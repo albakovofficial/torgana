@@ -272,7 +272,7 @@ export async function viewUser(id, q) {
   const followers = u.followers || 0;
   const deals = u.rep ? u.rep.total || 0 : 0;
   const sh = u.shop; // 1.46.1: у магазина — одна шапка: обложка, тариф, название, описание
-  const canWrite = !own && u.activeCount > 0 && u.block !== 'me' && !(sh && sh.official); // 1.54.0: «Написать» — о любом его объявлении
+  const canWrite = !own && !u.demo && u.activeCount > 0 && u.block !== 'me' && !(sh && sh.official); // 1.67.0: примеру не написать // 1.54.0: «Написать» — о любом его объявлении
   // 1.49.0: одна отметка проверки (галочка бренда — у имени); три числа всегда, даже 0: объявления, сделки, подписчики.
   const badges = String(html`${planBadge(sh)}${trustBadges(u.badges && { ...u.badges, shop: false, tm: null })}`).trim();
   const num = (n, one, few, many, attr = '') => html`<div class="pf-num"><b${raw(attr)}>${NF.format(n)}</b><span>${plural(n, one, few, many)}</span></div>`;
@@ -287,6 +287,7 @@ export async function viewUser(id, q) {
         ${sh && sh.official ? '' : repLine(u.rep, `/u/${u.id}?tab=rep`, { shop: !!sh, deals: false, first: u.badges && u.badges.first, who: sh ? sh.name : u.name, kind: own ? 'me' : '' })}
         ${sh && sh.about ? html`<p class="shop-about">${sh.about}</p>` : ''}
         ${badges ? html`<div class="pf-badges">${raw(badges)}</div>` : ''}
+        ${u.demo ? html`<p class="demo-who">${ic('info', 15, 2)}Пример продавца — так выглядит профиль на Торгане</p>` : ''}
       </div>
       <div class="pub-side">
         <div class="pf-nums">

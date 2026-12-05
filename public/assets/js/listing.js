@@ -88,6 +88,10 @@ export async function viewListing(id) {
       ${tiles.length ? html`<div class="own-acts n${tiles.length}">${tiles}</div>` : ''}
       <button type="button" class="own-del" data-delete>${ic('trash', 16, 2)}Удалить объявление</button>
     </div>`;
+  } else if (l.demo) {
+    // 1.67.0: пример объявления (lib/demo.js) — продавца нет, написать и предложить цену нельзя.
+    actions = html`<div class="demo-note">${ic('info', 20, 2)}<div><b>Это пример объявления</b>Так выглядит оформленное объявление на Торгане. Продавца нет — написать ему нельзя.
+      <a class="btn btn-accent btn-block" href="/new">${ic('plus', 18, 2.2)}Разместить своё</a></div></div>`;
   } else if (l.status === 'active') {
     actions = html`<div style="display:flex;flex-direction:column;gap:10px">
       <button class="btn btn-accent btn-lg btn-block" data-write>${ic('chat', 20)}Написать продавцу</button>
@@ -111,7 +115,7 @@ export async function viewListing(id) {
               <button class="icon-btn white gallery-nav next" data-g="1" aria-label="Вперёд">${ic('right', 20)}</button>
               <span class="gallery-count" id="gcount">1 из ${media.length}</span>` : ''}
             ${vIdx > 0 ? html`<button type="button" class="g-video-btn" id="gvbtn" data-t="${vIdx}">${ic('play', 14, 0)}Видео</button>` : ''}
-            ${l.status === 'sold' ? html`<span class="tag dark" style="position:absolute;top:18px;left:18px">Продано</span>` : ''}
+            ${l.status === 'sold' ? html`<span class="tag dark" style="position:absolute;top:18px;left:18px">Продано</span>` : l.demo ? html`<span class="demo-badge g">Пример</span>` : ''}
           </div>
           ${media.length > 1 ? html`<div class="thumbs">${media.map((m, i) => (m.video
   ? html`<button class="thumb vthumb ${i === 0 ? 'on' : ''}" data-t="${i}" aria-label="Видео">${photos[0] ? html`<img src="${photos[0]}" alt="" loading="lazy">` : ''}<span>${ic('play', 16, 0)}</span></button>`
@@ -144,7 +148,7 @@ export async function viewListing(id) {
   : marketChip ? html`<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${marketChip}<span class="muted" style="font-size:13px">по ${market.count} ${plural(market.count, 'похожему объявлению', 'похожим объявлениям', 'похожим объявлениям')}${market.basis ? ` · ${market.basis}` : ''}</span></div>` : ''}
           </div>
           ${actions}
-          <div style="display:${l.isOwner ? 'none' : 'flex'};flex-direction:column;gap:14px">
+          <div style="display:${l.isOwner || l.demo ? 'none' : 'flex'};flex-direction:column;gap:14px">
             ${S.config.payments
   ? html`<div class="note"><span style="color:var(--accent)">${ic('shield', 22)}</span><div><strong>Безопасная сделка.</strong> Продавец получит деньги, только когда вы заберёте и проверите товар.</div></div>`
   : html`<div class="note"><span style="color:var(--accent)">${ic('shield', 22)}</span><div><strong>Общайтесь в чате Торганы.</strong> Так переписка сохранится, а мы сможем помочь при споре.</div></div>`}

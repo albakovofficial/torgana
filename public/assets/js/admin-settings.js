@@ -317,6 +317,38 @@ export async function renderBackupAdmin(box) {
 
 // Модерация с нового устройства: код из письма (lib/ops.js). Ниже кода — что стало с письмом:
 // принято почтовым сервисом (тогда искать в «Спаме») или не ушло (с текстом ошибки).
+// ---------- примеры объявлений (1.67.0, lib/demo.js) ----------
+// 25 продавцов и 50 объявлений с объёмными фото: видны всем с пометкой «Пример», написать продавцу нельзя,
+// в поисковики и в сводку не попадают. Добавляются и удаляются разом.
+export async function renderDemoAdmin(box) {
+  const d = await api('GET', '/api/admin/demo');
+  const on = d.listings > 0;
+  box.innerHTML = String(html`<div class="adm-head"><h1>Примеры объявлений</h1><span class="pf-badge ${on ? 'ok' : ''}">${on ? 'на сайте' : 'не добавлены'}</span></div>
+    <section class="panel settings" style="max-width:640px">
+      <p style="margin:0">${on ? html`Сейчас на сайте <b>${NF.format(d.listings)} ${plural(d.listings, 'пример', 'примера', 'примеров')}</b> от ${NF.format(d.sellers)} ${plural(d.sellers, 'продавца', 'продавцов', 'продавцов')}.`
+    : html`Добавим <b>${d.available.listings} оформленных объявлений</b> с фото от ${d.available.sellers} продавцов из разных городов — у кого-то одно, у кого-то два-три.`}</p>
+      <ul class="demo-rules">
+        <li>${ic('tag', 16, 2)}В ленте и поиске — с пометкой «Пример»</li>
+        <li>${ic('ban', 16, 2)}Написать продавцу и предложить цену нельзя — вместо кнопок подсказка «Разместить своё»</li>
+        <li>${ic('search', 16, 2)}Яндекс и Google их не видят: не в карте сайта, закрыты от индекса</li>
+        <li>${ic('chart', 16, 2)}Не входят в сводку, «Итоги дня» и счётчики модерации</li>
+      </ul>
+      <div class="set-btns">${on ? html`<button type="button" class="btn btn-danger" data-demo="remove">${ic('trash', 18, 2)}Удалить все примеры</button>`
+    : html`<button type="button" class="btn btn-accent" data-demo="add">${ic('plus', 18, 2.2)}Добавить примеры</button>`}</div>
+    </section>`);
+  const b = $('[data-demo]', box);
+  b.onclick = async () => {
+    const add = b.dataset.demo === 'add';
+    if (!add && !(await confirmModal('Удалить все примеры?', 'Уйдут все примеры объявлений, их фото и продавцы. Настоящие объявления не затронутся.', 'Удалить', true))) return;
+    b.disabled = true; b.lastChild.textContent = add ? 'Добавляем…' : 'Удаляем…';
+    try {
+      const r = await api('POST', '/api/admin/demo', { action: b.dataset.demo });
+      toast(add ? `Добавлено ${r.listings} ${plural(r.listings, 'пример', 'примера', 'примеров')}` : 'Примеры удалены');
+    } catch (e) { toast(e.message, true); }
+    renderDemoAdmin(box);
+  };
+}
+
 export async function viewDevice() {
   setTitle('Вход в модерацию');
   const st = await api('GET', '/api/admin/device').catch(() => ({}));

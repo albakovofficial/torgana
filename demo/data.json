@@ -1,0 +1,1130 @@
+{
+ "sellers": [
+  {
+   "name": "Алексей Волков",
+   "city": "Москва",
+   "days": 40
+  },
+  {
+   "name": "Мария Кузнецова",
+   "city": "Санкт-Петербург",
+   "days": 77
+  },
+  {
+   "name": "Дмитрий Орлов",
+   "city": "Казань",
+   "days": 114
+  },
+  {
+   "name": "Мебель у дома",
+   "city": "Екатеринбург",
+   "days": 151
+  },
+  {
+   "name": "Ольга Соколова",
+   "city": "Новосибирск",
+   "days": 188
+  },
+  {
+   "name": "Игорь Лебедев",
+   "city": "Краснодар",
+   "days": 225
+  },
+  {
+   "name": "Екатерина Морозова",
+   "city": "Нижний Новгород",
+   "days": 262
+  },
+  {
+   "name": "Сергей Павлов",
+   "city": "Самара",
+   "days": 299
+  },
+  {
+   "name": "Анастасия Фёдорова",
+   "city": "Ростов-на-Дону",
+   "days": 336
+  },
+  {
+   "name": "Никита Ершов",
+   "city": "Уфа",
+   "days": 73
+  },
+  {
+   "name": "Юлия Белова",
+   "city": "Воронеж",
+   "days": 110
+  },
+  {
+   "name": "Павел Громов",
+   "city": "Пермь",
+   "days": 147
+  },
+  {
+   "name": "Светлана Ильина",
+   "city": "Москва",
+   "days": 184
+  },
+  {
+   "name": "Артём Зайцев",
+   "city": "Санкт-Петербург",
+   "days": 221
+  },
+  {
+   "name": "Дарья Котова",
+   "city": "Казань",
+   "days": 258
+  },
+  {
+   "name": "Роман Киселев",
+   "city": "Екатеринбург",
+   "days": 295
+  },
+  {
+   "name": "Виктория Ларина",
+   "city": "Краснодар",
+   "days": 332
+  },
+  {
+   "name": "Максим Тихонов",
+   "city": "Новосибирск",
+   "days": 69
+  },
+  {
+   "name": "Полина Егорова",
+   "city": "Москва",
+   "days": 106
+  },
+  {
+   "name": "Кирилл Попов",
+   "city": "Санкт-Петербург",
+   "days": 143
+  },
+  {
+   "name": "Елена Васильева",
+   "city": "Нижний Новгород",
+   "days": 180
+  },
+  {
+   "name": "Тимур Хасанов",
+   "city": "Казань",
+   "days": 217
+  },
+  {
+   "name": "Ирина Носова",
+   "city": "Самара",
+   "days": 254
+  },
+  {
+   "name": "Глеб Сорокин",
+   "city": "Москва",
+   "days": 291
+  },
+  {
+   "name": "Татьяна Медведева",
+   "city": "Пермь",
+   "days": 328
+  }
+ ],
+ "listings": [
+  {
+   "seller": 1,
+   "category": "electronics",
+   "subcategory": "phones",
+   "attrs": {
+    "brand": "Apple",
+    "model": "iPhone 15 Pro",
+    "memory": "256 ГБ",
+    "color": "Чёрный",
+    "battery": "Больше 90%",
+    "warranty": "Нет"
+   },
+   "title": "iPhone 15 Pro",
+   "price": 89990,
+   "condition": "used",
+   "description": "Покупал в магазине в прошлом году, всё время в чехле и со стеклом — ни царапин, ни сколов. Аккумулятор 92%. В комплекте коробка и кабель. Не ремонтировался, Face ID работает.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "1-1",
+    "1-2",
+    "1-3"
+   ],
+   "views": 65
+  },
+  {
+   "seller": 1,
+   "category": "electronics",
+   "subcategory": "audio",
+   "attrs": {
+    "audioType": "Наушники"
+   },
+   "title": "AirPods Pro 2 с кейсом MagSafe",
+   "price": 15500,
+   "condition": "used",
+   "description": "Оригинал, куплены в официальном магазине. Шумоподавление и прозрачный режим работают отлично, кейс без царапин. Отдам с запасными амбушюрами.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "2-1",
+    "2-2"
+   ],
+   "views": 118
+  },
+  {
+   "seller": 1,
+   "category": "electronics",
+   "subcategory": "gadgets",
+   "attrs": {
+    "gadgetType": "Смарт-часы"
+   },
+   "title": "Apple Watch Series 8, 45 мм",
+   "price": 21000,
+   "condition": "used",
+   "description": "Корпус «тёмная ночь», ремешок спортивный. Носил в бампере, экран без следов. Аккумулятор держит полтора дня. Зарядка в комплекте.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "3-1",
+    "3-2"
+   ],
+   "views": 171
+  },
+  {
+   "seller": 2,
+   "category": "personal",
+   "subcategory": "bags",
+   "attrs": {
+    "color": "Бежевый"
+   },
+   "title": "Кожаная сумка, натуральная кожа",
+   "price": 6500,
+   "condition": "used",
+   "description": "Сумка из натуральной кожи, вмещает формат А4. Носила пару сезонов аккуратно, углы не потёрты, фурнитура целая. Внутри карман на молнии.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "4-1",
+    "4-2",
+    "4-3"
+   ],
+   "views": 224
+  },
+  {
+   "seller": 2,
+   "category": "personal",
+   "subcategory": "bags",
+   "attrs": {
+    "color": "Чёрный"
+   },
+   "title": "Солнцезащитные очки в чехле",
+   "price": 3200,
+   "condition": "new",
+   "description": "Новые, не подошёл размер. Поляризационные линзы, защита UV400. Отдам с фирменным чехлом и салфеткой.",
+   "delivery": true,
+   "bargain": false,
+   "photos": [
+    "5-1",
+    "5-2"
+   ],
+   "views": 37
+  },
+  {
+   "seller": 3,
+   "category": "hobby",
+   "subcategory": "bikes",
+   "attrs": {
+    "bikeType": "Горный",
+    "wheels": "27,5″",
+    "frame": "M"
+   },
+   "title": "Горный велосипед, колёса 27,5″",
+   "price": 34000,
+   "condition": "used",
+   "description": "Алюминиевая рама M, гидравлические дисковые тормоза, вилка с блокировкой. Обслужен этой весной: новая цепь и кассета. Подойдёт на рост 170–182 см.",
+   "delivery": false,
+   "bargain": true,
+   "photos": [
+    "6-1",
+    "6-2",
+    "6-3"
+   ],
+   "views": 90
+  },
+  {
+   "seller": 4,
+   "category": "home",
+   "subcategory": "furniture",
+   "attrs": {
+    "furnType": "Диван",
+    "material": "Ткань",
+    "color": "Серый"
+   },
+   "title": "Диван трёхместный, велюр",
+   "price": 48000,
+   "condition": "new",
+   "description": "Новый диван из нашей мастерской: каркас из массива сосны, пружинный блок, съёмные чехлы. Ширина 220 см. Доставим по Екатеринбургу и соберём.",
+   "delivery": true,
+   "bargain": false,
+   "photos": [
+    "7-1",
+    "7-2",
+    "7-3"
+   ],
+   "views": 143
+  },
+  {
+   "seller": 4,
+   "category": "home",
+   "subcategory": "furniture",
+   "attrs": {
+    "furnType": "Кресло",
+    "material": "Ткань",
+    "color": "Синий"
+   },
+   "title": "Кресло с подлокотниками",
+   "price": 14900,
+   "condition": "new",
+   "description": "Уютное кресло в рогожке, ножки из бука. Есть шесть цветов обивки — пришлём образцы в чате. Доставка по городу бесплатно.",
+   "delivery": true,
+   "bargain": false,
+   "photos": [
+    "8-1",
+    "8-2",
+    "8-3"
+   ],
+   "views": 196
+  },
+  {
+   "seller": 4,
+   "category": "home",
+   "subcategory": "furniture",
+   "attrs": {
+    "furnType": "Стол",
+    "material": "Дерево",
+    "color": "Коричневый"
+   },
+   "title": "Обеденный стол из дуба, 140×80",
+   "price": 12500,
+   "condition": "new",
+   "description": "Столешница из массива дуба, масло-воск, металлические ножки. На 4–6 человек. Можем сделать под ваш размер за неделю.",
+   "delivery": true,
+   "bargain": false,
+   "photos": [
+    "9-1",
+    "9-2"
+   ],
+   "views": 249
+  },
+  {
+   "seller": 5,
+   "category": "personal",
+   "subcategory": "kids",
+   "attrs": {
+    "kidsGoods": "Коляска",
+    "kidsAge": "0–1 год"
+   },
+   "title": "Прогулочная коляска",
+   "price": 18000,
+   "condition": "used",
+   "description": "Лёгкая, складывается одной рукой, помещается в багажник. Спинка до положения лёжа, большой капюшон, корзина. Всё работает, ткань постирана.",
+   "delivery": false,
+   "bargain": true,
+   "photos": [
+    "10-1",
+    "10-2",
+    "10-3"
+   ],
+   "views": 62
+  },
+  {
+   "seller": 5,
+   "category": "personal",
+   "subcategory": "kids",
+   "attrs": {
+    "kidsGoods": "Игрушки",
+    "kidsAge": "1–3 года"
+   },
+   "title": "Плюшевый мишка, 40 см",
+   "price": 1200,
+   "condition": "new",
+   "description": "Мягкий и приятный на ощупь, глазки пришиты надёжно. Подарили два одинаковых — один отдаём. С биркой.",
+   "delivery": true,
+   "bargain": false,
+   "photos": [
+    "11-1",
+    "11-2"
+   ],
+   "views": 115
+  },
+  {
+   "seller": 6,
+   "category": "hobby",
+   "subcategory": "sport",
+   "attrs": {
+    "sportType": "Фитнес и тренажёры"
+   },
+   "title": "Гантели разборные, 2 × 20 кг",
+   "price": 7500,
+   "condition": "used",
+   "description": "Обрезиненные блины, грифы с замками-гайками. Можно собрать от 5 до 20 кг каждую. Самовывоз, могу помочь донести до машины.",
+   "delivery": false,
+   "bargain": true,
+   "photos": [
+    "12-1",
+    "12-2"
+   ],
+   "views": 168
+  },
+  {
+   "seller": 7,
+   "category": "home",
+   "subcategory": "furniture",
+   "attrs": {
+    "furnType": "Декор",
+    "color": "Голубой"
+   },
+   "title": "Керамическая ваза ручной работы",
+   "price": 2400,
+   "condition": "new",
+   "description": "Лепила сама на гончарном круге, покрыта глазурью — воду держит. Высота 30 см. Красиво смотрится и с сухоцветами, и пустая.",
+   "delivery": true,
+   "bargain": false,
+   "photos": [
+    "13-1",
+    "13-2"
+   ],
+   "views": 221
+  },
+  {
+   "seller": 7,
+   "category": "home",
+   "subcategory": "garden",
+   "attrs": {},
+   "title": "Монстера в керамическом горшке",
+   "price": 3500,
+   "condition": "used",
+   "description": "Здоровая монстера, 7 больших листьев, недавно пересажена. Отдаю, потому что переезжаю. Горшок в подарок.",
+   "delivery": false,
+   "bargain": true,
+   "photos": [
+    "14-1",
+    "14-2",
+    "14-3"
+   ],
+   "views": 34
+  },
+  {
+   "seller": 7,
+   "category": "home",
+   "subcategory": "furniture",
+   "attrs": {
+    "furnType": "Освещение",
+    "material": "Металл",
+    "color": "Белый"
+   },
+   "title": "Торшер с тканевым абажуром",
+   "price": 5900,
+   "condition": "used",
+   "description": "Высота 160 см, тёплый свет, выключатель на проводе. Абажур без пятен. Лампочка в комплекте.",
+   "delivery": false,
+   "bargain": true,
+   "photos": [
+    "15-1",
+    "15-2"
+   ],
+   "views": 87
+  },
+  {
+   "seller": 8,
+   "category": "electronics",
+   "subcategory": "games",
+   "attrs": {
+    "gameType": "Геймпады",
+    "platform": "PlayStation 5"
+   },
+   "title": "Геймпад DualSense для PS5",
+   "price": 4800,
+   "condition": "used",
+   "description": "Оригинальный, без дрифта стиков, все кнопки работают. Брал вторым для гостей — почти не пользовались.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "16-1",
+    "16-2"
+   ],
+   "views": 140
+  },
+  {
+   "seller": 8,
+   "category": "electronics",
+   "subcategory": "games",
+   "attrs": {
+    "gameType": "Приставка",
+    "platform": "PlayStation 5"
+   },
+   "title": "PlayStation 5 с дисководом",
+   "price": 49000,
+   "condition": "used",
+   "description": "Ростест, куплена в 2024 году. Не перегревается, работает тихо. Отдам с родным геймпадом и тремя дисками.",
+   "delivery": false,
+   "bargain": true,
+   "photos": [
+    "17-1",
+    "17-2",
+    "17-3"
+   ],
+   "views": 193
+  },
+  {
+   "seller": 9,
+   "category": "personal",
+   "subcategory": "beauty",
+   "attrs": {},
+   "title": "Парфюмерная вода, 50 мл",
+   "price": 5500,
+   "condition": "new",
+   "description": "Новая, в плёнке, подарили — не мой аромат. Ноты бергамота, жасмина и ванили. Подойдёт в подарок.",
+   "delivery": true,
+   "bargain": false,
+   "photos": [
+    "18-1",
+    "18-2"
+   ],
+   "views": 246
+  },
+  {
+   "seller": 10,
+   "category": "electronics",
+   "subcategory": "laptops",
+   "attrs": {
+    "brand": "Apple",
+    "screen": 13.6,
+    "cpu": "Apple M2",
+    "ram": "8 ГБ",
+    "storage": "256 ГБ"
+   },
+   "title": "MacBook Air 13″, M2, 8/256 ГБ",
+   "price": 79000,
+   "condition": "used",
+   "description": "Цвет «серебристый». 54 цикла зарядки, экран и клавиатура без следов. Коробка и зарядка в комплекте. Проверка при встрече.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "19-1",
+    "19-2",
+    "19-3"
+   ],
+   "views": 59
+  },
+  {
+   "seller": 10,
+   "category": "electronics",
+   "subcategory": "computers",
+   "attrs": {
+    "compType": "Монитор"
+   },
+   "title": "Монитор 27″, 2K, 165 Гц",
+   "price": 16000,
+   "condition": "used",
+   "description": "IPS-матрица, без битых пикселей. Отлично для игр и работы. Подставка регулируется по высоте. Кабель DisplayPort в комплекте.",
+   "delivery": false,
+   "bargain": true,
+   "photos": [
+    "20-1",
+    "20-2"
+   ],
+   "views": 112
+  },
+  {
+   "seller": 11,
+   "category": "home",
+   "subcategory": "appliances",
+   "attrs": {
+    "applType": "Мелкая техника"
+   },
+   "title": "Электрочайник, 1,7 л",
+   "price": 2900,
+   "condition": "new",
+   "description": "Новый, не распакованный. Выбор температуры, поддержание тепла. Подарили второй такой же.",
+   "delivery": true,
+   "bargain": false,
+   "photos": [
+    "21-1",
+    "21-2"
+   ],
+   "views": 165
+  },
+  {
+   "seller": 11,
+   "category": "home",
+   "subcategory": "kitchen",
+   "attrs": {},
+   "title": "Набор кружек, 3 штуки",
+   "price": 1500,
+   "condition": "new",
+   "description": "Керамика, по 350 мл. Можно в посудомойку и микроволновку. Цвета как на фото.",
+   "delivery": true,
+   "bargain": false,
+   "photos": [
+    "22-1",
+    "22-2"
+   ],
+   "views": 218
+  },
+  {
+   "seller": 11,
+   "category": "home",
+   "subcategory": "kitchen",
+   "attrs": {},
+   "title": "Чугунная сковорода, 26 см",
+   "price": 2200,
+   "condition": "used",
+   "description": "Хорошо прокалена, ничего не пригорает. Подходит для индукции и духовки. Ручка не шатается.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "23-1",
+    "23-2"
+   ],
+   "views": 31
+  },
+  {
+   "seller": 12,
+   "category": "hobby",
+   "subcategory": "music",
+   "attrs": {
+    "instrument": "Гитара"
+   },
+   "title": "Акустическая гитара с чехлом",
+   "price": 11000,
+   "condition": "used",
+   "description": "Корпус дредноут, верхняя дека из ели. Строй держит, струны недавно поменял. Отдам с мягким чехлом и тюнером.",
+   "delivery": false,
+   "bargain": true,
+   "photos": [
+    "24-1",
+    "24-2",
+    "24-3"
+   ],
+   "views": 84
+  },
+  {
+   "seller": 13,
+   "category": "personal",
+   "subcategory": "shoes",
+   "attrs": {
+    "shoeSize": 38,
+    "gender": "Женская",
+    "brand": "Nike",
+    "color": "Белый",
+    "season": "Всесезон"
+   },
+   "title": "Кроссовки Nike, 38 размер",
+   "price": 6900,
+   "condition": "used",
+   "description": "Надевала пару раз, малы. Подошва без стёртостей, внутри чисто. Стелька 24 см.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "25-1",
+    "25-2",
+    "25-3"
+   ],
+   "views": 137
+  },
+  {
+   "seller": 13,
+   "category": "personal",
+   "subcategory": "bags",
+   "attrs": {
+    "color": "Синий"
+   },
+   "title": "Городской рюкзак, 20 л",
+   "price": 3900,
+   "condition": "used",
+   "description": "Отделение для ноутбука до 15″, водоотталкивающая ткань, мягкая спинка. Молнии работают, без пятен.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "26-1",
+    "26-2"
+   ],
+   "views": 190
+  },
+  {
+   "seller": 14,
+   "category": "electronics",
+   "subcategory": "photo",
+   "attrs": {
+    "photoType": "Фотоаппарат"
+   },
+   "title": "Беззеркальная камера с объективом",
+   "price": 54000,
+   "condition": "used",
+   "description": "Пробег 8 тыс. кадров. Матрица чистая, видоискатель без пятен. Отдам с китовым объективом, двумя аккумуляторами и ремнём.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "27-1",
+    "27-2",
+    "27-3"
+   ],
+   "views": 243
+  },
+  {
+   "seller": 14,
+   "category": "electronics",
+   "subcategory": "photo",
+   "attrs": {
+    "photoType": "Объектив"
+   },
+   "title": "Портретный объектив 50 мм f/1.8",
+   "price": 23000,
+   "condition": "used",
+   "description": "Резкий уже с открытой диафрагмы, автофокус тихий. Стёкла без царапин и грибка. Бленда и обе крышки в комплекте.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "28-1",
+    "28-2"
+   ],
+   "views": 56
+  },
+  {
+   "seller": 14,
+   "category": "electronics",
+   "subcategory": "audio",
+   "attrs": {
+    "audioType": "Наушники"
+   },
+   "title": "Беспроводные наушники с шумоподавлением",
+   "price": 16500,
+   "condition": "used",
+   "description": "Отличное шумоподавление, до 30 часов без подзарядки. Амбушюры недавно поменял на новые. Чехол и кабель в комплекте.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "29-1",
+    "29-2",
+    "29-3"
+   ],
+   "views": 109
+  },
+  {
+   "seller": 15,
+   "category": "animals",
+   "subcategory": "pet_goods",
+   "attrs": {
+    "petFor": "Кошки"
+   },
+   "title": "Лежанка для кошки, 60 см",
+   "price": 2300,
+   "condition": "new",
+   "description": "Мягкая, с высокими бортиками, чехол снимается и стирается. Новая — наша кошка выбрала коробку.",
+   "delivery": true,
+   "bargain": false,
+   "photos": [
+    "30-1",
+    "30-2"
+   ],
+   "views": 162
+  },
+  {
+   "seller": 15,
+   "category": "animals",
+   "subcategory": "pet_goods",
+   "attrs": {
+    "petFor": "Кошки"
+   },
+   "title": "Когтеточка-домик с полками",
+   "price": 4500,
+   "condition": "used",
+   "description": "Высота 120 см, столбики в сизале, полки устойчивые. Кошка выросла — нужна побольше. Разбирается для перевозки.",
+   "delivery": false,
+   "bargain": true,
+   "photos": [
+    "31-1",
+    "31-2"
+   ],
+   "views": 215
+  },
+  {
+   "seller": 16,
+   "category": "hobby",
+   "subcategory": "sport",
+   "attrs": {
+    "sportType": "Ролики и скейты"
+   },
+   "title": "Скейтборд в сборе",
+   "price": 4200,
+   "condition": "used",
+   "description": "Канадский клён, подшипники ABEC-7, колёса 54 мм. Шкурка новая. Отлично подойдёт для начала.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "32-1",
+    "32-2"
+   ],
+   "views": 28
+  },
+  {
+   "seller": 17,
+   "category": "hobby",
+   "subcategory": "books",
+   "attrs": {
+    "bookType": "Художественная"
+   },
+   "title": "Книги, 4 штуки одним лотом",
+   "price": 1800,
+   "condition": "used",
+   "description": "Классика и современная проза, твёрдые обложки, читались аккуратно. Отдам всё вместе, по одной — тоже можно.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "33-1",
+    "33-2",
+    "33-3"
+   ],
+   "views": 81
+  },
+  {
+   "seller": 17,
+   "category": "personal",
+   "subcategory": "kids",
+   "attrs": {
+    "kidsGoods": "Игрушки",
+    "kidsAge": "1–3 года"
+   },
+   "title": "Деревянные кубики, 30 штук",
+   "price": 900,
+   "condition": "used",
+   "description": "Натуральное дерево, безопасная краска. Все кубики на месте, складываются в коробку.",
+   "delivery": true,
+   "bargain": false,
+   "photos": [
+    "34-1",
+    "34-2"
+   ],
+   "views": 134
+  },
+  {
+   "seller": 18,
+   "category": "home",
+   "subcategory": "appliances",
+   "attrs": {
+    "applType": "Пылесос"
+   },
+   "title": "Робот-пылесос с влажной уборкой",
+   "price": 12900,
+   "condition": "used",
+   "description": "Строит карту квартиры, управляется из приложения. Есть салфетка для влажной уборки и запасные щётки. Работает без нареканий.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "35-1",
+    "35-2"
+   ],
+   "views": 187
+  },
+  {
+   "seller": 18,
+   "category": "home",
+   "subcategory": "appliances",
+   "attrs": {
+    "applType": "Мелкая техника"
+   },
+   "title": "Автоматическая кофемашина",
+   "price": 19500,
+   "condition": "used",
+   "description": "Встроенная кофемолка, капучинатор. Регулярно чистилась от накипи. Продаю, потому что подарили новую.",
+   "delivery": false,
+   "bargain": true,
+   "photos": [
+    "36-1",
+    "36-2",
+    "36-3"
+   ],
+   "views": 240
+  },
+  {
+   "seller": 18,
+   "category": "home",
+   "subcategory": "appliances",
+   "attrs": {
+    "applType": "Микроволновка"
+   },
+   "title": "Микроволновая печь, 20 л",
+   "price": 4500,
+   "condition": "used",
+   "description": "Пять режимов мощности и гриль. Внутри чистая, тарелка без сколов. Самовывоз.",
+   "delivery": false,
+   "bargain": true,
+   "photos": [
+    "37-1",
+    "37-2"
+   ],
+   "views": 53
+  },
+  {
+   "seller": 19,
+   "category": "personal",
+   "subcategory": "bags",
+   "attrs": {
+    "color": "Синий"
+   },
+   "title": "Бейсболка, хлопок",
+   "price": 1900,
+   "condition": "new",
+   "description": "Регулируется сзади, подойдёт на 54–60 см. Новая, с биркой.",
+   "delivery": true,
+   "bargain": false,
+   "photos": [
+    "38-1",
+    "38-2"
+   ],
+   "views": 106
+  },
+  {
+   "seller": 19,
+   "category": "personal",
+   "subcategory": "jewelry",
+   "attrs": {},
+   "title": "Наручные часы, кожаный ремешок",
+   "price": 8900,
+   "condition": "used",
+   "description": "Кварцевый механизм, сапфировое стекло без царапин. Батарейку поменяла месяц назад. Коробка и документы есть.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "39-1",
+    "39-2",
+    "39-3"
+   ],
+   "views": 159
+  },
+  {
+   "seller": 20,
+   "category": "electronics",
+   "subcategory": "audio",
+   "attrs": {
+    "audioType": "Другое"
+   },
+   "title": "Виниловый проигрыватель",
+   "price": 17000,
+   "condition": "used",
+   "description": "Ременной привод, встроенный фонокорректор — можно подключить к любой колонке. Игла почти новая. Отдам с тремя пластинками.",
+   "delivery": false,
+   "bargain": true,
+   "photos": [
+    "40-1",
+    "40-2",
+    "40-3"
+   ],
+   "views": 212
+  },
+  {
+   "seller": 20,
+   "category": "electronics",
+   "subcategory": "audio",
+   "attrs": {
+    "audioType": "Колонки"
+   },
+   "title": "Портативная колонка",
+   "price": 8500,
+   "condition": "used",
+   "description": "Громкая, с хорошим басом, защита от воды. Держит заряд целый день. Царапин нет.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "41-1",
+    "41-2"
+   ],
+   "views": 25
+  },
+  {
+   "seller": 21,
+   "category": "home",
+   "subcategory": "furniture",
+   "attrs": {
+    "furnType": "Комод, тумба",
+    "material": "ДСП, МДФ",
+    "color": "Белый"
+   },
+   "title": "Комод с тремя ящиками",
+   "price": 9800,
+   "condition": "used",
+   "description": "Ширина 120 см, ящики на доводчиках. Без сколов и царапин. Разберу и помогу погрузить.",
+   "delivery": false,
+   "bargain": true,
+   "photos": [
+    "42-1",
+    "42-2"
+   ],
+   "views": 78
+  },
+  {
+   "seller": 21,
+   "category": "home",
+   "subcategory": "furniture",
+   "attrs": {
+    "furnType": "Стулья",
+    "material": "Дерево",
+    "color": "Коричневый"
+   },
+   "title": "Стулья из бука, 4 штуки",
+   "price": 8000,
+   "condition": "used",
+   "description": "Крепкие, не шатаются. Сиденья жёсткие, можно положить подушки. Продаю комплектом.",
+   "delivery": false,
+   "bargain": true,
+   "photos": [
+    "43-1",
+    "43-2"
+   ],
+   "views": 131
+  },
+  {
+   "seller": 21,
+   "category": "electronics",
+   "subcategory": "tablets",
+   "attrs": {
+    "brand": "Apple",
+    "memory": "64 ГБ",
+    "color": "Голубой"
+   },
+   "title": "iPad 10, 64 ГБ, Wi-Fi",
+   "price": 27000,
+   "condition": "used",
+   "description": "Покупали ребёнку для учёбы, всегда был в чехле. Экран без царапин, аккумулятор держит отлично. Чехол отдам в подарок.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "44-1",
+    "44-2"
+   ],
+   "views": 184
+  },
+  {
+   "seller": 22,
+   "category": "electronics",
+   "subcategory": "phones",
+   "attrs": {
+    "brand": "Samsung",
+    "model": "Galaxy S24",
+    "memory": "128 ГБ",
+    "color": "Фиолетовый",
+    "battery": "Больше 90%",
+    "warranty": "Есть"
+   },
+   "title": "Galaxy S24",
+   "price": 52000,
+   "condition": "used",
+   "description": "На гарантии ещё полгода. Ни одной царапины, всё время в чехле. Полный комплект с коробкой и чеком.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "45-1",
+    "45-2",
+    "45-3"
+   ],
+   "views": 237
+  },
+  {
+   "seller": 22,
+   "category": "electronics",
+   "subcategory": "computers",
+   "attrs": {
+    "compType": "Клавиатура, мышь"
+   },
+   "title": "Механическая клавиатура",
+   "price": 5600,
+   "condition": "used",
+   "description": "Коричневые переключатели, подсветка, съёмный кабель USB-C. Кириллица нанесена лазером. Все клавиши работают.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "46-1",
+    "46-2"
+   ],
+   "views": 50
+  },
+  {
+   "seller": 23,
+   "category": "hobby",
+   "subcategory": "sport",
+   "attrs": {
+    "sportType": "Зимний спорт"
+   },
+   "title": "Горнолыжный шлем, размер M",
+   "price": 3300,
+   "condition": "used",
+   "description": "Регулировка по размеру, вентиляция открывается. Один сезон катания, без ударов. Подкладка снимается и стирается.",
+   "delivery": true,
+   "bargain": true,
+   "photos": [
+    "47-1",
+    "47-2"
+   ],
+   "views": 103
+  },
+  {
+   "seller": 23,
+   "category": "hobby",
+   "subcategory": "sport",
+   "attrs": {
+    "sportType": "Фитнес и тренажёры"
+   },
+   "title": "Гиря 16 кг",
+   "price": 2100,
+   "condition": "used",
+   "description": "Литая, с удобной ручкой. Немного потёртости краски, на работу не влияет. Самовывоз.",
+   "delivery": false,
+   "bargain": true,
+   "photos": [
+    "48-1",
+    "48-2"
+   ],
+   "views": 156
+  },
+  {
+   "seller": 24,
+   "category": "hobby",
+   "subcategory": "music",
+   "attrs": {
+    "instrument": "Клавишные"
+   },
+   "title": "Синтезатор, 49 клавиш",
+   "price": 21000,
+   "condition": "used",
+   "description": "Динамичная клавиатура, много тембров и ритмов, выход на наушники. Блок питания и подставка для нот в комплекте.",
+   "delivery": false,
+   "bargain": true,
+   "photos": [
+    "49-1",
+    "49-2",
+    "49-3"
+   ],
+   "views": 209
+  },
+  {
+   "seller": 25,
+   "category": "hobby",
+   "subcategory": "sport",
+   "attrs": {
+    "sportType": "Игры с мячом"
+   },
+   "title": "Футбольный мяч, размер 5",
+   "price": 1600,
+   "condition": "new",
+   "description": "Новый, для игры на газоне и искусственном покрытии. Держит давление, швы ручные.",
+   "delivery": true,
+   "bargain": false,
+   "photos": [
+    "50-1",
+    "50-2"
+   ],
+   "views": 22
+  }
+ ]
+}
