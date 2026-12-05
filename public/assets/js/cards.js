@@ -32,7 +32,7 @@ export function card(it) {
         ${xl ? boostImg(it.photo, 'main') : it.photo ? html`<img src="${it.photo}" alt="" loading="lazy">` : svg(P.image, 40, 1.2)}
         ${xl ? html`<span class="xl-side">${boostImg(side[0])}${boostImg(side[1], '', bo.more ? html`<em>+${bo.more} фото</em>` : '')}</span>` : ''}
         ${tags ? html`<span class="b-tags">${tags.map((t, i) => html`<span class="b-tag${i ? ' alt' : ''}" title="${t}"><span>${t}</span></span>`)}</span>` : ''}
-        ${!ad && it.status === 'sold' ? html`<span class="tag dark sold-badge">Продано</span>` : ''}
+        ${!ad && it.status === 'sold' ? html`<span class="tag dark sold-badge">Продано</span>` : it.demo ? html`<span class="demo-badge" title="Пример объявления — продавца нет">Пример</span>` : ''}
         ${low ? html`<span class="b-low">${low}</span>` : ''}
         ${xl ? html`<span class="price-pill">${price(it.price, it.priceUnit)}</span>` : ''}
         ${it.hasVideo ? html`<span class="vid-badge" title="Есть видео">${ic('play', 14, 0)}<span class="sr">Есть видео</span></span>` : ''}

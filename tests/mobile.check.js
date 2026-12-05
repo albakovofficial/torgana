@@ -592,7 +592,7 @@ async function main() {
           if (await page.$('.adm-up, .adm-back')) errors.push('лишняя ссылка «‹ Модерация» / «‹ Настройки»');
           if (vp.viewport.width <= 900) {
             const n = (await page.$$('.adm-home-lists .adm-row')).length;
-            if (n !== 14) errors.push(`под плитками не 14 разделов и настроек, а ${n}`);
+            if (n !== 15) errors.push(`под плитками не 15 разделов и настроек (с «Примеры объявлений»), а ${n}`);
             if (!(await page.isVisible('.pcover.adm-cover .pc-back'))) errors.push('нет «‹» в обложке');
           } else {
             if ((await page.$$('.adm-nav a')).length !== 14) errors.push(`в меню модерации не 14 пунктов (с «Пультом»), а ${(await page.$$('.adm-nav a')).length}`);
