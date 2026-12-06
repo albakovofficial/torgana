@@ -25,15 +25,11 @@ export async function blockFlow(user, blocked) {
   } catch (e) { toast(e.message, true); return undefined; }
 }
 // 1.47.2: аватарка Торганы — объёмный круг «небо → сирень» с бликом и знаком (та же, что на экране «Сделка состоялась»).
-let avaN = 0;
 export const torganaAva = (size) => {
-  const k = `ta${++avaN}`;
-  return raw(`<svg width="${size}" height="${size}" viewBox="0 0 112 112" aria-hidden="true"><defs>
-    <linearGradient id="${k}a" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#4C86E0"/><stop offset=".55" stop-color="#3D67D0"/><stop offset="1" stop-color="#6A63D8"/></linearGradient>
-    <linearGradient id="${k}g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".32"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
-    <circle cx="56" cy="56" r="56" fill="url(#${k}a)"/><ellipse cx="48" cy="28" rx="40" ry="22" fill="url(#${k}g)"/>
-    <circle cx="56" cy="56" r="55" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="2"/>
-    <g transform="scale(2.3333) translate(6.5 6.5) scale(.73)">${MARK.replace(/fill="#[0-9A-Fa-f]{6}"\/>$/, 'fill="#4566D2"/>')}</g></svg>`);
+  // 1.68.0: белый круг со знаком «В слове» — как иконка приложения.
+  return raw(`<svg width="${size}" height="${size}" viewBox="0 0 112 112" aria-hidden="true">
+    <circle cx="56" cy="56" r="56" fill="#fff"/><circle cx="56" cy="56" r="55.5" fill="none" stroke="#101828" stroke-opacity=".08"/>
+    <g transform="translate(30.45 26.3) scale(.7)">${MARK}</g></svg>`);
 };
 export const supportAva = (size = 52) => html`<span class="conv-img support-ava" style="width:${size}px;height:${size}px" aria-hidden="true">${torganaAva(size)}</span>`;
 // Функция, а не готовая строка: галочка (verifiedSeal) объявлена ниже и у каждой — свои id градиентов.
