@@ -6,7 +6,7 @@ import { go } from './router.js';
 import { levelMedal } from './reputation.js';
 
 // Красный градиент для сердечка «В избранное» (1.35.2) — один на страницу, на него ссылаются стили .fav-btn.
-document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="tg-heart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF6B6B"/><stop offset="1" stop-color="#E0115F"/></linearGradient></defs></svg>');
+document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="tg-heart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7A6E"/><stop offset="1" stop-color="#FF5A4E"/></linearGradient></defs></svg>');
 
 // ================= карточки =================
 // it.ad — карточка из блока «Реклама»: пометка и рекламодатель по кнопке «Реклама».
