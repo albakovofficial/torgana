@@ -136,10 +136,12 @@ button { cursor: pointer; }
 .header:empty { min-height: calc(76px + env(safe-area-inset-top, 0px)); }
 #app { min-height: 100vh; }
 .header-in { display: flex; align-items: center; height: 76px; }
-.logo { display: flex; align-items: center; gap: 10px; flex: none; color: var(--text); }
+/* 1.68.0: логотип «В слове» — знак на месте первой «т». Размеры знака — в em от кегля: x-height Onest = 0,527 em,
+   высота «т» = 0,95 x-height, перекладина на высоте строчных, ножка — до строки, улыбка ниже строки (top). */
+.logo { display: flex; align-items: baseline; gap: .09em; flex: none; color: var(--text); font-size: 25px; font-weight: 800; line-height: 1; letter-spacing: -0.012em; }
 .logo:hover { color: var(--text); }
-.logo-mark { width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex: none; }
-.logo-text { font-size: 22px; font-weight: 700; letter-spacing: -0.03em; }
+.logo-mark { width: .677em; height: .802em; flex: none; position: relative; top: .275em; }
+.logo-text { font-size: 1em; }
 .header-nav { display: flex; align-items: center; }
 .nav-link { position: relative; height: 44px; display: inline-flex; align-items: center; gap: 8px; padding: 0 14px; border-radius: 999px; font-size: 14px; font-weight: 500; }
 .nav-link:hover { background: var(--surface); color: var(--text); }
@@ -722,7 +724,7 @@ mark { background: var(--c-ffe6a3); color: var(--text); border-radius: 4px; padd
 }
 
 @media (max-width: 420px) {
-  .logo-text { font-size: 20px; }
+  .logo { font-size: 22px; }
 }
 
 /* ---------- страницы сайта в приложении iPhone: «потянуть вниз — обновить» ---------- */
@@ -1115,7 +1117,7 @@ a.rep-line:hover { color: var(--text); text-decoration: underline; }
 .pt-banner { display: flex; gap: 10px; padding: 12px 14px; border-radius: 20px; background: var(--surface); box-shadow: 0 6px 20px rgba(16, 20, 40, .08); }
 .pt-banner > span:last-child { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .pt-banner b { font-size: 14.5px; } .pt-banner small { font-size: 13.5px; color: var(--text-2); line-height: 1.35; }
-.pt-logo { width: 38px; height: 38px; flex: none; border-radius: 10px; display: grid; place-items: center; color: #fff; font-weight: 900; font-size: 20px; background: linear-gradient(135deg, #3D67D0, #5B5CE0); }
+.pt-logo { width: 38px; height: 38px; flex: none; border-radius: 10px; display: grid; place-items: center; background: #fff; box-shadow: inset 0 0 0 1px rgba(16, 24, 40, .08); }
 .pt-vars { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .pt-vars small { width: 100%; }
 .pt-vars .chip { height: 32px; padding: 0 12px; font-size: 13px; color: var(--accent); background: var(--accent-soft); border-color: transparent; }
@@ -2199,7 +2201,7 @@ body.pv-open { overflow: hidden; }
 .nt-badge.gray { background: #8A8A86; }
 .nt-ph { position: relative; width: 48px; height: 48px; flex: none; }
 .nt-ph img { width: 100%; height: 100%; object-fit: cover; border-radius: 14px; background: var(--surface); }
-.nt-ph.brand { display: grid; place-items: center; border-radius: 14px; background: radial-gradient(90% 60% at 35% 10%, rgba(255, 255, 255, .28), transparent 70%), linear-gradient(135deg, #4C86E0, #3D67D0 55%, #6A63D8); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .18); }
+.nt-ph.brand { display: grid; place-items: center; border-radius: 14px; background: #fff; box-shadow: inset 0 0 0 1px rgba(16, 24, 40, .08); } /* 1.68.0: знак на белой плитке, как иконка приложения */
 .nt-badge { position: absolute; right: -5px; bottom: -5px; width: 22px; height: 22px; display: grid; place-items: center; border-radius: 50%; border: 2.5px solid #fff; color: #fff; }
 .nt-it { align-items: flex-start; }
 .nt-t b { font-weight: 700; }
@@ -3066,7 +3068,7 @@ body.pv-open { overflow: hidden; }
 
 /* ---------- палитра «Небо и сирень» (предпросмотр): градиент на главных элементах ---------- */
 body { background: linear-gradient(180deg, var(--c-edf2ff) 0px, var(--bg) 340px) no-repeat, var(--bg); }
-.btn-accent, .logo-mark, .bottom-nav a.plus, .bz-flow li.done > span { background: var(--grad); }
+.btn-accent, .bottom-nav a.plus, .bz-flow li.done > span { background: var(--grad); }
 .btn-accent:hover { background: var(--grad); filter: brightness(1.06); color: #fff; }
 .bottom-nav a.plus { color: #fff; box-shadow: 0 8px 20px rgba(91, 95, 214, .35); }
 .bz-free { background: var(--grad-soft); color: var(--c-3a3fa8); }

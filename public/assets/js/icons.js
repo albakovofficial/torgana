@@ -86,5 +86,9 @@ const CAT_P = {
 export const svg = (paths, size = 20, sw = 1.8) => raw(`<svg width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="${sw}" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${paths}</svg>`);
 export const ic = (name, size, sw) => svg(P[name], size, sw);
 export const catIc = (id, size = 28) => svg(CAT_P[id] || P.image, size, 1.5);
-export const MARK = '<path d="M13.5 11H34.5a4.5 4.5 0 0 1 0 9H13.5L9 15.5z" fill="#fff" stroke="#fff" stroke-width="1.5" stroke-linejoin="round"/><rect x="19.5" y="15" width="9" height="24" rx="4.5" fill="#fff"/><circle cx="14.6" cy="15.5" r="1.7" fill="#3D67D0"/>';
-export const logo = () => html`<a href="/" class="logo" aria-label="Торгана — на главную"><span class="logo-mark"><svg width="24" height="24" viewBox="0 0 48 48" aria-hidden="true">${raw(MARK)}</svg></span><span class="logo-text">торгана</span></a>`;
+// 1.68.0: знак «В слове» — синяя «т» (перекладина и ножка со скруглёнными концами) и коралловая улыбка под ней.
+// Сетка 73 × 86,5 (MARK_VB); та же геометрия — в приложении (Design/Brand.swift) и в значках (favicon.svg, icons/*.png).
+export const MARK_VB = '0 0 73 86.5';
+export const MARK = '<rect x="2.5" width="68" height="19.5" rx="9.75" fill="#2F6BFF"/><rect x="27" width="19" height="54" rx="9.5" fill="#2F6BFF"/><path d="M6.5 66Q36.5 94 66.5 66" fill="none" stroke="#FF5A4E" stroke-width="13" stroke-linecap="round"/>';
+// Логотип одним словом: знак встаёт на место первой «т» — перекладина на высоте строчных, улыбка уходит вниз (.logo-mark).
+export const logo = () => html`<a href="/" class="logo" aria-label="Торгана — на главную"><svg class="logo-mark" viewBox="${MARK_VB}" aria-hidden="true">${raw(MARK)}</svg><span class="logo-text">органа</span></a>`;
