@@ -1,8 +1,9 @@
 'use strict';
-// 1.48.0: название из характеристик — один код на сервере (lib/taxonomy.js) и в браузере (public/assets/js/rules.js).
+// 1.48.0: название из характеристик (с 1.71.0 — lib/titles.js; превью для сайта и приложения — с сервера).
 const { test, describe, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { autoTitle, TITLE_SUBS, CARD_WORDS, cleanAttrs, summaryOf, publicTaxonomy, vinNorm, vinOk } = require('../lib/taxonomy');
+const { CARD_WORDS, cleanAttrs, summaryOf, publicTaxonomy, vinNorm, vinOk } = require('../lib/taxonomy');
+const { autoTitle } = require('../lib/titles');
 
 // Браузерный модуль правил (public/assets/js/rules.js) — без обращений к странице, подключаем как есть.
 let client;
@@ -32,7 +33,8 @@ const CASES = [
   ['land', { land: 10, landUse: 'Сельхозназначение' }, 'Участок · 10 соток · сельхозназначение'],
   ['garages', { garageType: 'Машиноместо', area: 14 }, 'Машиноместо · 14 м²'],
   ['commercial', { commType: 'Общепит', area: 80 }, 'Помещение под общепит · 80 м²'],
-  ['laptops', { brand: 'Apple' }, '']
+  ['laptops', { brand: 'Apple' }, ''],
+  ['laptops', { brand: 'Apple', model: 'MacBook Air M2', ram: '16 ГБ', storage: '512 ГБ' }, 'MacBook Air M2 · 16 ГБ · 512 ГБ']
 ];
 
 test('название из характеристик: свой стиль Торганы — части через «·», полными словами, без сокращений', () => {
@@ -43,9 +45,7 @@ test('название из характеристик: свой стиль То
   }
 });
 
-test('в браузере — тот же код: те же названия и те же слова в карточке', () => {
-  assert.deepEqual([...client.TITLE_SUBS], [...TITLE_SUBS]);
-  for (const [sub, a] of CASES) assert.equal(client.autoTitle(sub, a), autoTitle(sub, a), sub);
+test('в браузере — те же слова в карточке', () => {
   assert.deepEqual(client.CARD_WORDS, CARD_WORDS);
 });
 

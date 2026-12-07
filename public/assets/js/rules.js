@@ -1,51 +1,5 @@
-// Правила, общие с сервером: название из характеристик, слова в карточке, предупреждения в чате, адреса с названием.
+// Правила, общие с сервером: слова в карточке, предупреждения в чате, адреса с названием.
 // Без обращений к странице — тесты Node подключают этот модуль напрямую.
-// 1.48.0: название из характеристик — свой стиль Торганы: короткие части через «·», полными словами
-// (вариант B владельца): «Toyota Camry · 2018 · автомат», «Квартира · 2 комнаты · 54,5 м²». Тот же код — в lib/taxonomy.js (тест сверяет).
-export const TITLE_SUBS = new Set(['cars', 'moto', 'phones', 'flats', 'flats_rent', 'daily', 'rooms', 'houses', 'land', 'garages', 'commercial']);
-export function autoTitle(sub, a) {
-  if (!TITLE_SUBS.has(sub) || !a) return '';
-  const n = (v) => (Math.abs(Number(v)) >= 10000 ? new Intl.NumberFormat('ru-RU').format(v) : String(v).replace('.', ','));
-  const has = (k) => a[k] !== undefined && a[k] !== null && a[k] !== '';
-  const dot = (...xs) => xs.filter(Boolean).join('\u00a0· '); // точка не переносится в начало строки
-  const pl = (v, one, few, many) => { const x = Number(v); if (!Number.isInteger(x)) return few; const d = x % 10; const h = x % 100; return d === 1 && h !== 11 ? one : d >= 2 && d <= 4 && (h < 12 || h > 14) ? few : many; };
-  const rooms = () => (a.rooms === 'Студия' ? '' : a.rooms === '5+' ? '5\u00a0и больше комнат' : `${a.rooms}\u00a0${pl(a.rooms, 'комната', 'комнаты', 'комнат')}`);
-  const flat = () => (a.rooms === 'Студия' ? 'Квартира-студия' : 'Квартира');
-  const named = (brand, model, skip) => {
-    if (!model) return '';
-    const m = String(model);
-    if (!brand || skip || m.toLowerCase().startsWith(String(brand).toLowerCase())) return m;
-    return `${brand} ${m}`;
-  };
-  if (sub === 'cars') {
-    if (!has('brand') || !has('model') || !has('year')) return '';
-    return dot(named(a.brand, a.model, a.brand === 'Другая'), String(a.year), has('gearbox') ? String(a.gearbox).toLowerCase() : '');
-  }
-  if (sub === 'moto') {
-    if (!has('motoType') || !has('model') || !has('year')) return '';
-    return dot([a.motoType === 'Мотоцикл' ? '' : a.motoType, a.model].filter(Boolean).join(' '), String(a.year));
-  }
-  if (sub === 'phones') {
-    if (!has('brand') || !has('model') || !has('memory')) return '';
-    return dot(named(a.brand, a.model, a.brand === 'Другой' || (a.brand === 'Apple' && /^iphone/i.test(a.model))), a.memory);
-  }
-  if (sub === 'flats' || sub === 'flats_rent') return has('rooms') && has('area') ? dot(flat(), rooms(), `${n(a.area)}\u00a0м²`) : '';
-  if (sub === 'daily') return has('rooms') && has('guests') ? dot(flat(), rooms(), `до ${a.guests}\u00a0${pl(a.guests, 'гостя', 'гостей', 'гостей')}`) : '';
-  if (sub === 'rooms') return has('area') ? dot('Комната', `${n(a.area)}\u00a0м²`) : '';
-  if (sub === 'houses') return has('houseType') && has('area') ? dot(a.houseType, `${n(a.area)}\u00a0м²`, Number(a.land) > 0 ? `${n(a.land)}\u00a0${pl(a.land, 'сотка', 'сотки', 'соток')}` : '') : '';
-  if (sub === 'land') {
-    if (!has('land')) return '';
-    const use = { ИЖС: 'ИЖС', 'СНТ, ДНП': 'СНТ, ДНП', Сельхозназначение: 'сельхозназначение', Промназначение: 'промназначение' }[a.landUse];
-    return dot('Участок', `${n(a.land)}\u00a0${pl(a.land, 'сотка', 'сотки', 'соток')}`, use || '');
-  }
-  if (sub === 'garages') return has('garageType') ? dot(a.garageType, has('area') ? `${n(a.area)}\u00a0м²` : '') : '';
-  if (sub === 'commercial') {
-    if (!has('commType') || !has('area')) return '';
-    const t = { Торговое: 'Торговое помещение', Производство: 'Производственное помещение', Общепит: 'Помещение под общепит', 'Свободное назначение': 'Помещение свободного назначения' }[a.commType] || a.commType;
-    return dot(t, `${n(a.area)}\u00a0м²`);
-  }
-  return '';
-}
 // Слова для строки в карточке: «Седан, бензин, передний привод» (то же — в lib/taxonomy.js).
 export const CARD_WORDS = {
   fuel: { Бензин: 'бензин', Дизель: 'дизель', Гибрид: 'гибрид', Электро: 'электро', Газ: 'газ' },

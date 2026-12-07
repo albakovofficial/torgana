@@ -139,10 +139,10 @@ test('правка: старый клиент без вариантов их н�
   const id = await publish(seller, admin, coat({ variants: [{ color: 'Чёрный', sizes: [{ v: 'S', price: 7900 }, 'M'] }] }));
   const before = await listing(id, seller);
   // Старое приложение присылает то, что видело: цену из карточки (самую низкую) и без вариантов.
-  let r = await seller.patch(`/api/listings/${id}`, { ...coat({ title: 'Пальто шерстяное, новое' }), price: before.price });
+  let r = await seller.patch(`/api/listings/${id}`, { ...coat({ title: 'Пальто шерстяное, длинное' }), price: before.price });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   let l = await listing(id, seller);
-  assert.equal(l.title, 'Пальто шерстяное, новое');
+  assert.equal(l.title, 'Пальто шерстяное, длинное');
   assert.deepEqual(l.variants.items[0].sizes.map((s) => [s.v, s.price]), [['S', 7900], ['M', 9900]], 'M не подешевел до 7 900');
   assert.equal(l.price, 7900);
   // Новый клиент присылает варианты целиком — в том числе пустые: вариантов больше нет, размер — в характеристиках.
