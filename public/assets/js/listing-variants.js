@@ -26,7 +26,9 @@ export function mountVariantPicker(box, l, { onColor, onPrice }) {
   const priceText = () => {
     const s = size();
     if (s) return price(s.price, l.priceUnit);
-    const ps = cur().sizes.filter((x) => !x.out).map((x) => x.price);
+    // Цвет закончился целиком — цена по всем его размерам (подпись «нет в наличии» — у цвета).
+    const pool = live(cur()) ? cur().sizes.filter((x) => !x.out) : cur().sizes;
+    const ps = pool.map((x) => x.price);
     const known = ps.filter((p) => p !== null && p !== undefined);
     return priceFrom(known.length ? Math.min(...known) : null, l.priceUnit, new Set(ps).size > 1);
   };
@@ -44,7 +46,7 @@ export function mountVariantPicker(box, l, { onColor, onPrice }) {
       return html`<button type="button" role="radio" class="vp-s${x.v === sv ? ' on' : ''}${x.out ? ' out' : ''}" aria-checked="${x.v === sv ? 'true' : 'false'}" ${x.out && !l.isOwner ? raw('aria-disabled="true"') : ''} aria-label="${x.label}${unitOf(v)}${x.out ? ', нет в наличии' : ''}" data-vp-s="${x.v}"><b>${x.label}${unitOf(v)}</b>${diff ? html`<small>${price(x.price, l.priceUnit)}</small>` : ''}</button>`;
     };
     box.innerHTML = String(html`
-      ${named ? html`<div class="vp-row"><span class="vp-l">Цвет: <b>${it.color}</b></span><div class="vp-cs" role="radiogroup" aria-label="Цвет">${v.items.map(colorBtn)}</div></div>` : ''}
+      ${named ? html`<div class="vp-row"><span class="vp-l">Цвет: <b>${it.color}</b>${live(it) ? '' : ' · нет в наличии'}</span><div class="vp-cs" role="radiogroup" aria-label="Цвет">${v.items.map(colorBtn)}</div></div>` : ''}
       <div class="vp-row"><span class="vp-l">${v.axis.label}${s ? html`: <b>${s.label}${unitOf(v)}</b>` : ''}</span><div class="vp-ss" role="radiogroup" aria-label="${v.axis.label}">${it.sizes.map(sizeBtn)}</div></div>
       ${l.isOwner && s ? html`<button type="button" class="btn btn-soft btn-block vp-stock" data-vp-stock>${ic(s.out ? 'refresh' : 'pause', 17, 2)}${s.out ? 'Снова в наличии' : 'Нет в наличии'}</button>
         <small class="vp-note">Сразу, без проверки модератором. Покупатели увидят ${v.axis.label.toLowerCase()} зачёркнутым.</small>` : ''}`);

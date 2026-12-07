@@ -55,6 +55,15 @@ export function variantsText(subId, items) {
   }).join(' · ');
 }
 
+/** Варианты объявления с сервера одной строкой для модератора: «Чёрный: S, M (нет), XL — 13 900 ₽ · Белый: M». Своя цена — только если не общая. */
+export function listingVariantsText(v, unit) {
+  const u = v.axis.unit ? ` ${v.axis.unit}` : '';
+  return v.items.map((it) => {
+    const list = it.sizes.map((s) => `${s.label}${u}${s.price !== v.base && s.price !== null ? ` — ${price(s.price, unit)}` : ''}${s.out ? ' (нет)' : ''}`).join(', ');
+    return `${it.color ? `${it.color}: ` : ''}${list}`;
+  }).join(' · ');
+}
+
 /** Значение оси, набранное вручную (размер обуви «38,5») → строка как на сервере, или null. */
 export function typedSize(axis, raw) {
   const n = Number(String(raw).trim().replace(',', '.'));

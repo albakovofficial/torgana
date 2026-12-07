@@ -7,6 +7,7 @@ import { mountChat, supportAva } from './messages.js';
 import { go, render, requireAuth, setCleanup, setTitle, viewNotFound } from './router.js';
 import { CHECK_ICON, STATUS_LABEL, bindModActions, modButtons } from './admin.js';
 import { stemHits } from './admin-settings.js';
+import { listingVariantsText, priceFrom } from './variants.js';
 
 // ---------- репутация (1.46.0): жалобы по сделкам и подозрительные сделки ----------
 export async function renderRepAdmin(box) {
@@ -146,8 +147,12 @@ function modParts(d) {
   const { listing: l, seller: u, events, reports } = d;
   const words = l.matches.flatMap((m) => m.words);
   const open = reports.filter((r) => !r.resolvedAt);
+  // Фото → цвет варианта: подпись на фото, чтобы модератор видел, что цвету показано именно его фото.
+  const colorOf = new Map((l.variants ? l.variants.items : []).flatMap((it) => it.photos.map((p) => [p, it.color])));
   const specs = [['Категория', catName(l.category)], ['Раздел', subName(l.subcategory) || '—'], ...(l.specs || []).map((x) => [x.label, x.value]),
-    ['Цена', price(l.price, l.priceUnit)], ['Город', l.city], ...(l.metro ? [['Метро', l.metro]] : []), ...(l.district ? [['Район', l.district]] : []), ['Состояние', CONDITION_LABEL[l.condition]],
+    // 1.70.0: у объявления с вариантами — «от …», общая цена и все цвета с размерами, своими ценами и наличием.
+    ...(l.variants ? [['Цена', `${priceFrom(l.price, l.priceUnit, l.variants.priceFrom)} · общая ${price(l.variants.base, l.priceUnit)}`], ['Цвета и размеры', listingVariantsText(l.variants, l.priceUnit)]] : [['Цена', price(l.price, l.priceUnit)]]),
+    ['Город', l.city], ...(l.metro ? [['Метро', l.metro]] : []), ...(l.district ? [['Район', l.district]] : []), ['Состояние', CONDITION_LABEL[l.condition]],
     ['Доставка', l.delivery ? 'Отправит по России' : 'Только встреча'], ['Создано', when(l.createdAt)], ['Изменено', when(l.updatedAt)],
     ['Просмотры', NF.format(l.views)], ['В избранном', NF.format(l.favCount)], ['Диалогов', NF.format(l.chats)]];
   const main = html`
@@ -160,7 +165,7 @@ function modParts(d) {
           <ul class="chk-ul">${l.checks.map((c) => html`<li>${ic(CHECK_ICON[c.kind] || 'warn', 16, 2)}<span>${c.text}${c.ref ? html` · <a href="/admin/l/${c.ref}" target="_blank">открыть</a>` : ''}</span></li>`)}</ul></div>` : ''}
         <h1 class="mod-title">${highlight(l.title, words)}</h1>
         ${l.video ? html`<div class="mod-video"><video src="${l.video}#t=0.1" controls playsinline preload="metadata"></video><span class="muted">${ic('video', 16)}Видео — проверьте так же, как фото: только этот товар, без контактов и ссылок</span></div>` : ''}
-        <div class="mod-photos">${l.photos.length ? l.photos.map((p, i) => html`<a href="${p}" target="_blank" class="mod-photo" data-pv-src="${p}" data-pv-group="mod"><img src="${p}" alt="Фото ${i + 1}" loading="lazy"><span>${i + 1}</span></a>`) : html`<div class="empty" style="padding:28px"><p style="margin:0">Без фото</p></div>`}</div>
+        <div class="mod-photos">${l.photos.length ? l.photos.map((p, i) => html`<a href="${p}" target="_blank" class="mod-photo" data-pv-src="${p}" data-pv-group="mod"><img src="${p}" alt="Фото ${i + 1}" loading="lazy"><span>${i + 1}${colorOf.get(p) ? ` · ${colorOf.get(p)}` : ''}</span></a>`) : html`<div class="empty" style="padding:28px"><p style="margin:0">Без фото</p></div>`}</div>
         <section><h2 class="h2">Описание</h2><p class="desc">${l.description ? highlight(l.description, words) : html`<span class="muted">Описания нет</span>`}</p></section>
         <section><h2 class="h2">Все поля</h2><div class="specs">${specs.map(([k, v]) => html`<div class="spec"><div class="k">${k}</div><div class="v">${v}</div></div>`)}</div></section>
         ${l.rejectReason && l.status === 'rejected' ? html`<div class="banner danger"><strong>Причина отклонения:</strong> ${l.rejectReason}</div>` : ''}

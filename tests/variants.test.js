@@ -63,6 +63,17 @@ test('ошибки формы понятны, а раздел без вариа�
   assert.match((await seller.post('/api/listings', coat())).data.error, /Размер/);
 });
 
+test('фото цвета — только свои и прикреплённые к объявлению; мусор в вариантах — понятная ошибка', async () => {
+  const mine = await upload(seller, 'd4d4d4d4d4d4d4d4');
+  const other = await upload(buyer, 'e5e5e5e5e5e5e5e5'); // чужая загрузка: имя файла можно подсмотреть, взять — нельзя
+  const id = await publish(seller, admin, coat({ photos: [mine, other], variants: [{ color: 'Чёрный', photos: [other, mine], sizes: ['M'] }] }));
+  const l = await listing(id);
+  assert.deepEqual(l.photos, [`/uploads/${mine}`]);
+  assert.deepEqual(l.variants.items[0].photos, [`/uploads/${mine}`], 'чужое фото в цвет не попадает');
+  const r = await seller.post('/api/listings', coat({ variants: [null] }));
+  assert.equal(r.status, 400); assert.match(r.data.error, /Проверьте цвета и размеры/);
+});
+
 test('обувь — размер числом, телефоны — память: название без памяти, «от …» по самой дешёвой', async () => {
   const shoes = await publish(seller, admin, { title: 'Кеды', category: 'personal', subcategory: 'shoes', city: 'Москва', price: 4500,
     variants: [{ color: 'Белый', sizes: ['41', '38,5', 40] }] });
