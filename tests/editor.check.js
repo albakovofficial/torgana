@@ -1,7 +1,7 @@
 'use strict';
 
 // Размещение объявления в настоящем браузере (Chromium через Playwright): фото и видео, раздел и характеристики,
-// название из характеристик, VIN, черновик, правка, ошибки без обязательных полей. Запуск: npm run test:ui.
+// название из характеристик (1.71.0 — везде, своего нет), VIN, черновик, правка, ошибки без обязательных полей. Запуск: npm run test:ui.
 const fs = require('node:fs');
 const path = require('node:path');
 const { test, before, after } = require('node:test');
@@ -53,9 +53,11 @@ test('новое объявление: два фото и видео, разде
   await p.setInputFiles('#vfile', { name: 'clip.mp4', mimeType: 'video/mp4', buffer: mp4(5) });
   await p.waitForFunction(() => !document.querySelector('#video-slot .ed-video.uploading, #photos .ed-video.uploading'), null, { timeout: 15000 });
   await next(p);
-  await p.fill('#title', 'Собрание сочинений Чехова');
   await p.click('[data-cat="hobby"]');
   await p.click('[data-sub="books"]');
+  await p.fill('#at-bookTitle', 'Собрание сочинений');
+  await p.fill('#at-author', 'Антон Чехов');
+  await p.waitForFunction(() => /Собрание сочинений/.test(document.querySelector('#auto-title').textContent));
   await p.fill('#price', '3500');
   await p.fill('#city', 'Казань');
   await p.press('#city', 'Escape');
@@ -64,7 +66,7 @@ test('новое объявление: два фото и видео, разде
   await send(p);
   await p.waitForURL(/\/l\/\d+/);
   const l = await listing(idFromUrl(p));
-  assert.equal(l.title, 'Собрание сочинений Чехова');
+  assert.equal(l.title.replace(/\s/g, ' '), '«Собрание сочинений» · Антон Чехов', 'своего названия нет — из характеристик (1.71.0)');
   assert.equal(l.price, 3500);
   assert.equal(l.category, 'hobby');
   assert.equal(l.subcategory, 'books');
@@ -124,13 +126,16 @@ test('черновик: после перезагрузки страница в�
   await p.setInputFiles('#file', PHOTO);
   await p.waitForFunction(() => document.querySelectorAll('#photos img').length >= 1);
   await next(p);
-  await p.fill('#title', 'Гитара Yamaha F310');
+  await p.click('[data-cat="hobby"]');
+  await p.click('[data-sub="music"]');
+  await p.click('[data-field="instrument"] [data-av="Гитара"]');
+  await p.fill('#at-model', 'Yamaha F310');
   await p.waitForFunction(() => { try { return /Yamaha/.test(localStorage.getItem('tg_draft') || ''); } catch { return false; } }, null, { timeout: 5000 });
   await p.reload();
   await p.waitForSelector('#draft-drop');
-  assert.equal(await p.inputValue('#title'), 'Гитара Yamaha F310');
+  assert.equal(await p.inputValue('#at-model'), 'Yamaha F310');
   await p.click('#draft-drop');
-  await p.waitForFunction(() => !document.querySelector('#draft-drop') && !document.querySelector('#title').value);
+  await p.waitForFunction(() => !document.querySelector('#draft-drop') && !document.querySelector('#at-model'));
   await p.context().close();
 });
 
@@ -140,11 +145,15 @@ test('правка: поля заполнены, новая цена сохра�
   await p.goto(`${srv.base}/edit/${id}`);
   await p.locator('#dock-next').waitFor();
   await next(p);
-  assert.equal(await p.inputValue('#title'), 'Велосипед Stels Navigator');
+  // Своё название старого объявления — до правки; в правке поля «Название» нет, оно собирается из характеристик.
+  assert.equal(await p.locator('#title').count(), 0);
+  await p.fill('#at-model', 'Stels Navigator 500');
+  await p.waitForFunction(() => /Stels Navigator 500/.test(document.querySelector('#auto-title').textContent));
   await p.fill('#price', '13000');
   await send(p);
   await p.waitForURL(new RegExp(`/l/${id}`));
   const l = await listing(id);
+  assert.equal(l.title, 'Горный велосипед Stels Navigator 500');
   assert.equal(l.price, 13000);
   assert.equal(l.status, 'pending');
   assert.deepEqual(p.errors, []);

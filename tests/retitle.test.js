@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
 const { startServer, registerUser, publish, client } = require('./helpers');
-const { retitle } = require('../lib/taxonomy');
+const { retitle } = require('../lib/titles');
 
 const sp = (s) => String(s).replace(/\s/g, ' ');
 

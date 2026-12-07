@@ -3,7 +3,6 @@
 // editor-deal (категория, цена, метро), editor-ready (готовность, советы, черновик).
 import { $, $$, CONDITION_CATS, NF, S, api, app, dateShort, html, raw, rub, subOf, when } from './core.js';
 import { catIc, ic } from './icons.js';
-import { autoTitle } from './rules.js';
 import { confirmModal, toast } from './ui.js';
 import { go, render, requireAuth, setCleanup, setTitle, viewNotFound } from './router.js';
 import { BOOST, bindBoostPicker, boostBusy, boostOn, boostPay, boostPicker, boostPrices, boostQuote } from './boost.js';
@@ -76,9 +75,6 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
           <div id="ai-slot"></div>
           <input type="file" id="vfile" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" class="sr" tabindex="-1">`)}
         ${step(2, 's-what', 'Что и сколько', '', html`
-          <div class="field" id="title-field"><label for="title">Название</label>
-            <div class="ed-input"><input id="title" name="title" class="input" maxlength="80" placeholder="Например: iPhone 15 Pro, 256 ГБ" value="${src.title || ''}" autocomplete="off"><span class="ed-count" id="title-count"></span></div>
-            <span class="help">Марка, модель и главное — так объявление легче найти.</span></div>
           <div class="field"><span class="label">Категория</span><div class="ed-cats" role="radiogroup" aria-label="Категория">
             ${S.config.categories.map((c) => html`<button type="button" role="radio" aria-checked="false" data-cat="${c.id}"><span class="ed-cat-ic">${catIc(c.id, 24)}</span><span>${c.name}</span></button>`)}</div></div>
           <div class="field hidden" id="sub-field"><span class="label">Раздел</span><div class="ed-subs" id="subs" role="radiogroup" aria-label="Раздел"></div></div>
@@ -187,7 +183,7 @@ export async function viewEditor(id) {
   // Не form.when: у элементов в браузерах появился свой метод when() (Observable API).
   const laterOn = () => canSchedule && !!$('input[name="pub-when"][value="later"]:checked');
   const body = () => ({
-    title: ed.isAuto() ? autoTitle(st.sub, st.attrs) : form.title.value.trim(), category: st.category, condition: CONDITION_CATS.has(st.category) ? st.condition : '',
+    title: ed.titleOf(), category: st.category, condition: CONDITION_CATS.has(st.category) ? st.condition : '',
     price: st.negotiable ? '' : ed.priceDigits(), priceUnit: st.priceUnit, city: form.city.value.trim(),
     delivery: form.delivery.checked, description: form.description.value.trim(),
     photos: st.photos.filter((p) => p.file).map((p) => p.file),
@@ -197,7 +193,6 @@ export async function viewEditor(id) {
     publishAt: laterOn() ? mskTs($('#w-day').value, $('#w-time').value) : null
   });
   ed.body = body;
-  form.title.oninput = () => { ed.changed(); ed.fetchHintSoon(); };
   form.district.oninput = ed.changed;
   form.description.oninput = ed.changed;
   form.delivery.onchange = ed.changed;
@@ -238,14 +233,17 @@ export async function viewEditor(id) {
     if (st.busy) { toast('Подождите, фото ещё загружаются', true); return; }
     if (st.video && st.video.uploading) { toast(`Видео ещё загружается — ${Math.round((st.video.progress || 0) * 100)}%. Подождите немного`, true); return; }
     st.tried = true;
+    sending = true; // пока ждём название с сервера, второе нажатие не отправит дважды
+    await ed.autoNow(); // название — свежее, с сервера (1.71.0)
     const b = body();
     const bad = Object.keys(ed.ERR).find((sid) => ed.ERR[sid](b));
     ed.changed();
-    if (bad) { goStep(ED_STEPS.findIndex(([sid]) => sid === bad)); ed.focusErr(bad); return; }
-    sending = true;
+    if (bad) { sending = false; goStep(ED_STEPS.findIndex(([sid]) => sid === bad)); ed.focusErr(bad); return; }
     $$('[data-submit]').forEach((x) => { x.disabled = true; });
     try {
-      const r = l ? await api('PATCH', `/api/listings/${l.id}`, b) : await api('POST', '/api/listings', b);
+      // Своё название не шлём: сервер соберёт его из характеристик (непустое — признак старого клиента, lib/listings.js).
+      const send = { ...b, title: '' };
+      const r = l ? await api('PATCH', `/api/listings/${l.id}`, send) : await api('POST', '/api/listings', send);
       if (!l) draftDrop();
       const lid = l ? l.id : r.id;
       if (canBoost && boostQuote(st.boost).any) {

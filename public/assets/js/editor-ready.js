@@ -69,10 +69,18 @@ export function readyPart(ed) {
     ['s-what', 'Город', (b) => b.city.length >= 2, true],
     ['s-what', 'Описание', (b) => b.description.length >= 20, false]
   ];
+  // 1.71.0: название собирается на сервере — пока оно в пути, не ругаемся; не собралось — подсказываем, что заполнить.
+  const titleField = (sub) => (subOf(sub) || { fields: [] }).fields.find((f) => f.type === 'text' && f.title);
+  const titleErr = (b) => {
+    if (b.title || !b.subcategory || st.autoBusy) return '';
+    if (st.autoErr) return st.autoErr;
+    const f = titleField(b.subcategory);
+    return f ? `Заполните «${f.label}» — из него собирается название.` : 'Заполните главные характеристики — из них собирается название.';
+  };
   const ERR = {
-    's-what': (b) => (b.title.length < 3 && !ed.isAuto() ? 'Напишите название — хотя бы пару слов.' : b.vin && !vinOk(b.vin) ? 'Проверьте VIN: 17 латинских букв и цифр без I, O, Q или номер кузова — либо оставьте поле пустым.' : !b.category ? 'Выберите категорию.' : !b.subcategory && subsOf(b.category).length ? 'Выберите раздел — так объявление попадёт в нужные фильтры.'
+    's-what': (b) => (b.vin && !vinOk(b.vin) ? 'Проверьте VIN: 17 латинских букв и цифр без I, O, Q или номер кузова — либо оставьте поле пустым.' : !b.category ? 'Выберите категорию.' : !b.subcategory && subsOf(b.category).length ? 'Выберите раздел — так объявление попадёт в нужные фильтры.'
       : (subOf(b.subcategory) || { fields: [] }).fields.some((f) => f.fixed && !ed.modelOk(f)) ? `Выберите модель ${st.attrs.brand} из списка.`
-      : attrsMissing(b).length ? `Укажите: ${attrsMissing(b).map((f) => f.label.toLowerCase()).join(', ')}.` : ed.variantsErr() || (b.city.length < 2 ? 'Укажите город.' : '')),
+      : attrsMissing(b).length ? `Укажите: ${attrsMissing(b).map((f) => f.label.toLowerCase()).join(', ')}.` : ed.variantsErr() || titleErr(b) || (b.city.length < 2 ? 'Укажите город.' : '')),
     's-publish': (b) => (b.publishAt !== null && b.publishAt < Date.now() + 5 * 60 * 1000 ? 'Выберите время позже — хотя бы через несколько минут.' : boostErr(st.boost))
   };
   // 1.70.0: объявление с вариантами — цена «от …» по самой дешёвой в наличии, кружки цветов и «S–XL».
@@ -80,9 +88,8 @@ export function readyPart(ed) {
   let saveTimer = null;
   function changed() {
     const b = ed.body();
-    $('#title-count').textContent = `${form.title.value.length}/80`;
     ed.renderAuto(); renderAdvice(b);
-    if (ed.isAuto() && b.title !== st.autoT) { st.autoT = b.title; setTimeout(() => ed.fetchHintSoon(), 0); } // цена похожих — по новому названию
+    if (b.title !== st.autoT) { st.autoT = b.title; setTimeout(() => ed.fetchHintSoon(), 0); } // цена похожих — по новому названию
     $('#desc-count').textContent = `${form.description.value.length}/4000`;
     const done = CHECK.filter((c) => c[2](b)).length;
     const pct = Math.round((done / CHECK.length) * 100);
@@ -147,7 +154,7 @@ export function readyPart(ed) {
   const focusErr = (sid) => {
     const b = ed.body();
     const miss = sid === 's-what' && b.subcategory ? attrsMissing(b)[0] : null;
-    const f = sid === 's-what' && b.title.length < 3 && !ed.isAuto() ? form.title : sid === 's-what' && b.vin && !vinOk(b.vin) ? $('#vin') : sid === 's-what' && b.category && !b.subcategory ? $('[data-sub]')
+    const f = sid === 's-what' && titleErr(b) && titleField(b.subcategory) ? $(`#at-${titleField(b.subcategory).key}`) : sid === 's-what' && b.vin && !vinOk(b.vin) ? $('#vin') : sid === 's-what' && b.category && !b.subcategory ? $('[data-sub]')
       : miss ? $(`#at-${miss.key}`) || $(`[data-field="${miss.key}"] button`) : sid === 's-what' && b.city.length < 2 ? form.city : sid === 's-publish' ? $('#w-time + .pick-btn') : null;
     if (f) setTimeout(() => { f.focus({ preventScroll: true }); if (miss) f.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);
   };
