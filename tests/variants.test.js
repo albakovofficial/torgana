@@ -71,6 +71,10 @@ test('обувь — размер числом, телефоны — памят�
   assert.equal(s.variants.priceFrom, false);
   assert.match((await seller.post('/api/listings', { title: 'Кеды', category: 'personal', subcategory: 'shoes', city: 'Москва', variants: [{ sizes: ['38,3'] }] })).data.error, /от 15 до 50/);
 
+  const kids = await publish(seller, admin, { title: 'Комбинезон', category: 'personal', subcategory: 'kids_wear', city: 'Москва', price: 3500, variants: [{ sizes: ['3–7 лет', '1–3 года'] }] });
+  const kc = (await buyer.get('/api/listings?sub=kids_wear')).data.items.find((x) => x.id === kids);
+  assert.equal(kc.variants.sizes, '1–3 года, 3–7 лет', 'возраст с тире — не склеиваем в диапазон');
+
   const phone = await publish(seller, admin, { title: 'x', category: 'electronics', subcategory: 'phones', city: 'Москва', price: 79990,
     attrs: { brand: 'Apple', model: 'iPhone 15' },
     variants: [{ color: 'Чёрный', sizes: [{ v: '256 ГБ', price: 89990 }, '128 ГБ'] }, { color: 'Синий', sizes: [{ v: '512 ГБ', price: 109990 }] }] });
@@ -79,7 +83,7 @@ test('обувь — размер числом, телефоны — памят�
   assert.equal(p.price, 79990);
   assert.equal(p.goodPrice ?? null, null);
   const pc = (await buyer.get('/api/listings?sub=phones')).data.items.find((x) => x.id === phone);
-  assert.deepEqual(pc.variants, { colors: ['Чёрный', 'Синий'], sizes: '128 ГБ–512 ГБ', priceFrom: true });
+  assert.deepEqual(pc.variants, { colors: ['Чёрный', 'Синий'], sizes: '128–512 ГБ', priceFrom: true });
 });
 
 test('поиск: цвет и размер должны совпасть в одном варианте в наличии; словом тоже находится', async () => {

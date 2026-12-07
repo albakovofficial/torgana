@@ -17,7 +17,7 @@ export function mediaPart(ed) {
           <button type="button" class="ed-ph-btn rm" data-rm="${i}" aria-label="Удалить фото ${i + 1}">${ic('close', 15, 2.2)}</button>
           ${n > 1 ? html`<div class="ed-ph-move">${i > 0 ? html`<button type="button" class="ed-ph-btn" data-mv="${i}" data-d="-1" aria-label="Переместить левее">${ic('left', 15, 2.2)}</button>` : ''}${i > 0 ? html`<button type="button" class="ed-ph-btn txt" data-cover="${i}">Обложка</button>` : ''}${i < n - 1 ? html`<button type="button" class="ed-ph-btn" data-mv="${i}" data-d="1" aria-label="Переместить правее">${ic('right', 15, 2.2)}</button>` : ''}</div>` : ''}`}
       </div>`)}
-      ${n < 10 ? html`<button type="button" class="ed-add" data-pick>${ic('plus', 24, 2)}<span>Ещё фото</span><small>${n} из 10</small></button>` : ''}</div>`
+      ${n < ed.photoMax() ? html`<button type="button" class="ed-add" data-pick>${ic('plus', 24, 2)}<span>Ещё фото</span><small>${n} из ${ed.photoMax()}</small></button>` : ''}</div>`
       : html`<button type="button" class="ed-drop" data-pick>
         <span class="ed-drop-ic">${ic('camera', 28, 1.7)}</span><b>Добавьте фото</b><span>Нажмите или перетащите сюда · JPG, PNG, WebP</span></button>
       <ul class="ed-photo-tips"><li>${ic('sparkle', 16)}Светлое фото при дневном свете</li><li>${ic('image', 16)}Несколько ракурсов и детали</li><li>${ic('check', 16, 2)}Только ваш товар, без надписей</li></ul>`);
@@ -26,6 +26,7 @@ export function mediaPart(ed) {
     $$('[data-mv]', box).forEach((b) => { b.onclick = () => { const i = Number(b.dataset.mv); const j = i + Number(b.dataset.d); [st.photos[i], st.photos[j]] = [st.photos[j], st.photos[i]]; ed.changed(); renderPhotos(); }; });
     $$('[data-cover]', box).forEach((b) => { b.onclick = () => { const [p] = st.photos.splice(Number(b.dataset.cover), 1); st.photos.unshift(p); ed.changed(); renderPhotos(); }; });
     renderAi();
+    ed.renderVariants(); // 1.70.0: у каждого цвета — свои фото из этих
   };
   const zone = $('#s-photos');
   zone.ondragover = (e) => { e.preventDefault(); zone.classList.add('over'); };
@@ -33,7 +34,7 @@ export function mediaPart(ed) {
   zone.ondrop = (e) => { e.preventDefault(); zone.classList.remove('over'); addFiles([...e.dataTransfer.files]); };
 
   const addFiles = async (files) => {
-    const imgs = files.filter((f) => /^image\//.test(f.type)).slice(0, 10 - st.photos.length);
+    const imgs = files.filter((f) => /^image\//.test(f.type)).slice(0, ed.photoMax() - st.photos.length);
     if (!imgs.length) { if (files.length) toast('Загрузите фото в формате JPG, PNG или WebP', true); return; }
     const slots = imgs.map(() => { const s = { loading: true, url: '' }; st.photos.push(s); return s; });
     renderPhotos();
