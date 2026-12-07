@@ -1,7 +1,7 @@
 // Редактор объявления: раздел и характеристики, название из характеристик, VIN, подсказки «что написать».
-import { $, $$, NF, html, subOf, subsOf } from './core.js';
+import { $, $$, NF, api, html, subOf, subsOf } from './core.js';
 import { ic } from './icons.js';
-import { autoTitle, vinNorm, vinOk } from './rules.js';
+import { vinNorm, vinOk } from './rules.js';
 import { attrChoice, bindAttrChoices } from './ui.js';
 
 const DESC_TIPS = ['Состояние', 'Комплектация', 'Причина продажи', 'Дефекты', 'Где можно посмотреть'];
@@ -31,11 +31,12 @@ export function attrsPart(ed) {
   // Главные характеристики (req) — на шаге «Что и сколько», остальные — в «Ещё по желанию» на последнем шаге.
   // 1.48.0: модель — поле с подсказками частых моделей выбранной марки. 1.60.1: у машин — только из списка марки:
   // плашками первые восемь (частые), полный список — подсказкой при вводе; не из списка — сразу говорим.
-  const modelList = (f) => (f.suggest ? f.suggest[st.attrs.brand] || [] : []);
+  // 1.71.0: подсказки без марки (должность) — под ключом «*».
+  const modelList = (f) => (f.suggest ? f.suggest[st.attrs.brand] || f.suggest['*'] || [] : []);
   const modelOk = (f) => { const v = st.attrs[f.key]; const list = modelList(f); const k = (x) => String(x).toLowerCase().replace(/[\s-]+/g, ''); return !f.fixed || !v || !list.length || list.some((m) => k(m) === k(v)); };
   const modelSug = (f) => { const list = modelList(f); const v = st.attrs[f.key];
     const chips = [...list.slice(0, 8), ...(v && list.slice(8).includes(v) ? [v] : [])];
-    return list.length ? html`<div class="av-chips at-sug" role="group" aria-label="Частые модели">${chips.map((o) => html`<button type="button" class="av-chip${o === v ? ' on' : ''}" data-sug="${o}">${o}</button>`)}</div>
+    return list.length ? html`<div class="av-chips at-sug" role="group" aria-label="Подсказки">${chips.map((o) => html`<button type="button" class="av-chip${o === v ? ' on' : ''}" data-sug="${o}">${o}</button>`)}</div>
       <datalist id="dl-${f.key}">${list.map((o) => html`<option value="${o}"></option>`)}</datalist>
       ${f.fixed ? html`<small class="at-bad${modelOk(f) ? ' hidden' : ''}">Такой модели нет у ${st.attrs.brand} — выберите из списка</small>` : ''}` : ''; };
   const attrField = (f) => {
@@ -100,22 +101,52 @@ export function attrsPart(ed) {
     ed.renderVariants(); // сначала варианты: с ними цвет и размер задаются там, а не здесь
     const skip = ed.varKeys();
     const fields = (subOf(st.sub) || { fields: [] }).fields.filter((f) => !skip.includes(f.key));
-    paintAttrs($('#attrs'), fields.filter((f) => f.req), '');
-    paintAttrs($('#attrs-more'), fields.filter((f) => !f.req), html`<div class="ed-attrs-h"><b>Характеристики</b><span>По ним покупатели находят объявление в фильтрах</span></div>`);
+    // 1.71.0: поля, из которых собирается название (title), — тоже на первом шаге, даже необязательные.
+    paintAttrs($('#attrs'), fields.filter((f) => f.req || f.title), '');
+    paintAttrs($('#attrs-more'), fields.filter((f) => !f.req && !f.title), html`<div class="ed-attrs-h"><b>Характеристики</b><span>По ним покупатели находят объявление в фильтрах</span></div>`);
     renderVin(); renderDescTips();
   };
-  // 1.48.0: название из характеристик — у машин, квартир, телефонов и других разделов, где оно есть (как на Авито).
-  const isAuto = () => !!(subOf(st.sub) || {}).auto;
+  // 1.48.0: название из характеристик; 1.71.0 — во всех разделах, своего названия нет. Собирает сервер
+  // (POST /api/listings/title — тот же код, что при сохранении), подача показывает его вживую и что вычистили.
+  let autoKey = '';
+  let autoTimer = null;
+  let autoSeq = 0;
+  const autoState = () => `${st.sub}|${JSON.stringify(Object.entries(st.attrs).filter(([k]) => !ed.varKeys().includes(k)))}`;
+  const loadAuto = async () => {
+    const key = autoState();
+    if (key === autoKey) return;
+    autoKey = key;
+    const seq = ++autoSeq;
+    if (!st.sub) { Object.assign(st, { autoName: '', autoCut: [], autoErr: '', autoBusy: false }); renderAuto(); return; }
+    st.autoBusy = true;
+    try {
+      const skip = ed.varKeys();
+      const attrs = Object.fromEntries(Object.entries(st.attrs).filter(([k]) => !skip.includes(k)));
+      const r = await api('POST', '/api/listings/title', { subcategory: st.sub, attrs });
+      if (seq !== autoSeq) return;
+      Object.assign(st, { autoName: r.title || '', autoCut: r.removed || [], autoErr: r.error || '' });
+    } catch { if (seq === autoSeq) autoKey = ''; }
+    if (seq !== autoSeq) return;
+    st.autoBusy = false;
+    ed.changed();
+  };
+  // Характеристики поменялись — через четверть секунды спрашиваем сервер; отправка ждёт свежее название (autoNow).
+  const autoSoon = () => { if (autoState() === autoKey) return; clearTimeout(autoTimer); autoTimer = setTimeout(loadAuto, 250); };
+  const autoNow = async () => { clearTimeout(autoTimer); await loadAuto(); };
+  const titleOf = () => st.autoName || '';
   const renderAuto = () => {
-    const on = isAuto();
-    $('#title-field').classList.toggle('hidden', on);
+    autoSoon();
     const box = $('#auto-title');
-    box.classList.toggle('hidden', !on);
-    if (!on) return;
-    const t = autoTitle(st.sub, st.attrs);
-    const need = (subOf(st.sub) || { fields: [] }).fields.filter((f) => f.req && st.attrs[f.key] === undefined).map((f) => f.label.toLowerCase());
+    const sub = subOf(st.sub);
+    box.classList.toggle('hidden', !st.category);
+    if (!st.category) return;
+    const skip = ed.varKeys();
+    const need = sub ? sub.fields.filter((f) => f.req && !skip.includes(f.key) && st.attrs[f.key] === undefined).map((f) => f.label.toLowerCase()) : [];
+    const t = st.autoName;
+    const wait = !sub ? 'Появится, когда выберете раздел' : `Появится, когда укажете ${need.length ? need.join(', ') : 'главное'}`;
     box.innerHTML = String(html`<span class="at-ic">${ic('sparkle', 18, 2)}</span><div class="at-t"><small>Название объявления</small>
-      ${t ? html`<b>${t}</b>` : html`<b class="at-wait">Появится, когда укажете ${need.length ? need.join(', ') : 'главное'}</b>`}
+      ${t ? html`<b>${t}</b>` : html`<b class="at-wait">${wait}</b>`}
+      ${st.autoErr ? html`<span class="at-err">${st.autoErr}</span>` : st.autoCut && st.autoCut.length ? html`<span class="at-cut">Убрали из названия: ${st.autoCut.map((w) => `«${w}»`).join(', ')} — в названии только товар</span>` : ''}
       <span>Собирается из характеристик — только главное. Поменяете их — название обновится.</span></div>`);
   };
   // 1.48.0: VIN или номер кузова — у машин. В объявлении виден частично, целиком — по кнопке «Показать».
@@ -152,5 +183,5 @@ export function attrsPart(ed) {
     st.sub = id;
     renderSubs(); renderAttrs(); ed.changed();
   };
-  return { renderSubs, renderAttrs, setSub, isAuto, renderAuto, modelOk };
+  return { renderSubs, renderAttrs, setSub, renderAuto, titleOf, autoNow, modelOk };
 }

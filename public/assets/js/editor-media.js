@@ -1,5 +1,5 @@
 // Редактор объявления: фото (порядок, обложка), «Заполнить по фото» и видео с загрузкой частями.
-import { $, $$, S, api, html, raw } from './core.js';
+import { $, $$, S, api, html, raw, subOf } from './core.js';
 import { ic } from './icons.js';
 import { toast } from './ui.js';
 import { resizeImage } from './photos.js';
@@ -55,7 +55,7 @@ export function mediaPart(ed) {
         renderPhotos(); ed.changed();
       }
     }));
-    if (!l && !st.aiDone && !form.title.value.trim()) aiFill();
+    if (!l && !st.aiDone) aiFill();
   };
   fileInput.onchange = () => { addFiles([...fileInput.files]); fileInput.value = ''; };
 
@@ -69,18 +69,24 @@ export function mediaPart(ed) {
     if (b) b.onclick = () => aiFill(true);
   };
   // Заполнить по фото: название, категорию, раздел, главные характеристики, состояние, описание.
-  // Сам — один раз, когда загрузилось первое фото и название ещё пустое; кнопкой — когда угодно.
+  // Сам — один раз, когда загрузилось первое фото; кнопкой — когда угодно.
   const aiFill = async (manual = false) => {
     const first = st.photos.find((p) => p.file && !p.loading);
     if (!S.config.ai || !first || st.aiBusy) return;
     st.aiBusy = true; renderAi();
     try {
       const r = await api('POST', '/api/ai/suggest', { file: first.file });
-      if (r.title && (manual || !form.title.value.trim())) form.title.value = r.title; // у разделов с названием из характеристик оно не нужно, но пусть будет, если раздел сменят
       if (r.description && !form.description.value.trim()) form.description.value = r.description;
       if (r.category && (manual || !st.category)) ed.setCat(r.category);
       if (r.subcategory && (manual || !st.sub)) ed.setSub(r.subcategory);
-      if (r.attrs && Object.keys(r.attrs).length) { for (const [k, v] of Object.entries(r.attrs)) if (manual || st.attrs[k] === undefined) st.attrs[k] = v; ed.renderAttrs(); }
+      if (r.attrs && Object.keys(r.attrs).length) { for (const [k, v] of Object.entries(r.attrs)) if (manual || st.attrs[k] === undefined) st.attrs[k] = v; }
+      // 1.71.0: своего названия нет — то, что ИИ назвал, кладём в поле, из которого название собирается («Что именно», «Модель»).
+      const tf = r.title && (subOf(st.sub) || { fields: [] }).fields.find((f) => f.type === 'text' && f.title);
+      if (tf && (manual || st.attrs[tf.key] === undefined)) {
+        const max = tf.max || 30; const v = String(r.title).trim();
+        st.attrs[tf.key] = v.length > max ? v.slice(0, max).replace(/\s+\S*$/, '') || v.slice(0, max) : v;
+      }
+      ed.renderAttrs();
       if (r.condition && (manual || !st.condition)) ed.setCond(r.condition);
       if (r.priceHint) ed.showHint(r.priceHint, r.priceHintCount); else ed.fetchHint();
       st.aiDone = true;
