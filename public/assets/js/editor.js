@@ -1,5 +1,6 @@
 // Размещение и правка объявления: три шага, фото и видео, характеристики, черновик.
-// Части: editor-media (фото, видео), editor-attrs (раздел, характеристики, VIN), editor-deal (категория, цена, метро), editor-ready (готовность, советы, черновик).
+// Части: editor-media (фото, видео), editor-attrs (раздел, характеристики, VIN), editor-variants (цвета и размеры, 1.70.0),
+// editor-deal (категория, цена, метро), editor-ready (готовность, советы, черновик).
 import { $, $$, CONDITION_CATS, NF, S, api, app, dateShort, html, raw, rub, subOf, when } from './core.js';
 import { catIc, ic } from './icons.js';
 import { autoTitle } from './rules.js';
@@ -10,6 +11,7 @@ import { firstMedal, firstName } from './badges.js';
 import { mediaPart } from './editor-media.js';
 import { attrsPart } from './editor-attrs.js';
 import { dealPart } from './editor-deal.js';
+import { variantsPart, varsFrom } from './editor-variants.js';
 import { ED_STEPS, draftDrop, draftLoad, readyPart } from './editor-ready.js';
 
 // Отпечаток фото (dHash, 64 бита): одинаковые снимки дают почти одинаковый отпечаток даже после пересжатия.
@@ -69,7 +71,7 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
     <nav class="ed-steps" aria-label="Шаги">${ED_STEPS.map(([sid, t], i) => html`<button type="button" data-step="${i}" aria-controls="${sid}" aria-label="Шаг ${i + 1}: ${t}"><i></i><span>${ic('check', 14, 2.6)}${t}</span></button>`)}</nav>
     <div class="ed-grid">
       <form id="ed" class="ed-form" novalidate>
-        ${step(1, 's-photos', 'Фото и видео', 'До 10 фото и одно видео до минуты. Первое фото — обложка в поиске.', html`<div id="photos"></div>
+        ${step(1, 's-photos', 'Фото и видео', 'До 10 фото (с несколькими цветами — до 20) и одно видео до минуты. Первое фото — обложка в поиске.', html`<div id="photos"></div>
           <input type="file" id="file" accept="image/jpeg,image/png,image/webp" multiple class="sr" tabindex="-1">
           <div id="ai-slot"></div>
           <input type="file" id="vfile" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" class="sr" tabindex="-1">`)}
@@ -81,6 +83,7 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
             ${S.config.categories.map((c) => html`<button type="button" role="radio" aria-checked="false" data-cat="${c.id}"><span class="ed-cat-ic">${catIc(c.id, 24)}</span><span>${c.name}</span></button>`)}</div></div>
           <div class="field hidden" id="sub-field"><span class="label">Раздел</span><div class="ed-subs" id="subs" role="radiogroup" aria-label="Раздел"></div></div>
           <div class="ed-attrs hidden" id="attrs"></div>
+          <div class="vr hidden" id="variants"></div>
           <div class="ed-autot hidden" id="auto-title" aria-live="polite"></div>
           <div class="field hidden" id="cond-field"><span class="label">Состояние</span><div class="ed-seg" role="radiogroup" aria-label="Состояние">
             ${[['new', 'Новое'], ['used', 'Б/у'], ['', 'Не указывать']].map(([v, t]) => html`<button type="button" role="radio" data-cond="${v}">${t}</button>`)}</div></div>
@@ -157,12 +160,14 @@ export async function viewEditor(id) {
   }
   setTitle(l ? 'Редактирование' : 'Новое объявление');
   const draft = l ? null : draftLoad();
-  const src = l ? { ...l, photos: l.photos.map((u) => ({ file: u.split('/').pop(), url: u })), negotiable: l.price === null } : draft || {};
+  // 1.70.0: у объявления с вариантами в поле «Цена» — общая цена (variants.base), а не самая низкая из вариантов.
+  const basePrice = l && l.variants ? l.variants.base : l ? l.price : null;
+  const src = l ? { ...l, price: basePrice, photos: l.photos.map((u) => ({ file: u.split('/').pop(), url: u })), negotiable: basePrice === null } : draft || {};
   const srcVideo = l ? (l.video ? { file: l.video.split('/').pop().split('#')[0], url: l.video } : null) : (src.video && src.video.file ? src.video : null);
   const st = {
     photos: (src.photos || []).filter((p) => p.file),
     category: src.category || '', condition: src.condition || '', priceUnit: src.priceUnit || '',
-    sub: src.subcategory || '', attrs: { ...(src.attrs || {}) }, video: srcVideo,
+    sub: src.subcategory || '', attrs: { ...(src.attrs || {}) }, vars: varsFrom(src), video: srcVideo,
     negotiable: !!src.negotiable, busy: 0, tried: false, vin: src.vin || '',
     step: Math.min(Math.max(Number(src.step) || 0, 0), ED_STEPS.length - 1)
   };
@@ -177,7 +182,7 @@ export async function viewEditor(id) {
   const form = $('#ed');
   // Части редактора общаются через ed: каждая добавляет в него свои функции, вызовы — ed.имя() в момент вызова.
   const ed = { st, l, src, form, sendLabel };
-  Object.assign(ed, mediaPart(ed), attrsPart(ed), dealPart(ed), readyPart(ed));
+  Object.assign(ed, mediaPart(ed), attrsPart(ed), variantsPart(ed), dealPart(ed), readyPart(ed));
 
   // Не form.when: у элементов в браузерах появился свой метод when() (Observable API).
   const laterOn = () => canSchedule && !!$('input[name="pub-when"][value="later"]:checked');
@@ -186,7 +191,7 @@ export async function viewEditor(id) {
     price: st.negotiable ? '' : ed.priceDigits(), priceUnit: st.priceUnit, city: form.city.value.trim(),
     delivery: form.delivery.checked, description: form.description.value.trim(),
     photos: st.photos.filter((p) => p.file).map((p) => p.file),
-    subcategory: st.sub, attrs: st.attrs, metro: $('#metro-field').classList.contains('hidden') ? '' : form.metro.value,
+    subcategory: st.sub, attrs: st.attrs, variants: ed.variantsBody(), metro: $('#metro-field').classList.contains('hidden') ? '' : form.metro.value,
     district: form.district.value.trim(), video: st.video && st.video.file ? st.video.file : '',
     bargain: form.bargain.checked, exchange: form.exchange.checked, vin: st.sub === 'cars' ? st.vin : '',
     publishAt: laterOn() ? mskTs($('#w-day').value, $('#w-time').value) : null
@@ -261,6 +266,7 @@ export async function viewEditor(id) {
   setCleanup(() => { document.body.classList.remove('editing'); ed.stopDraft(); if (st.video && st.video.local) URL.revokeObjectURL(st.video.local); st.video = null; });
   ed.setCat(st.category); ed.setCond(st.condition); ed.setUnit(st.priceUnit); ed.setNeg(st.negotiable);
   if (canBoost) bindBoostPicker($('#s-publish'), st.boost, ed.changed);
+  ed.bindVariants();
   ed.renderPhotos(); ed.renderVideo(); ed.loadMetro();
   if (src.district || src.metro || st.video || st.vin || (subOf(st.sub) || { fields: [] }).fields.some((f) => !f.req && st.attrs[f.key] !== undefined)) $('#ed-more').open = true;
   goStep(st.step);

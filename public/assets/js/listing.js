@@ -4,13 +4,14 @@ import { P, ic, svg } from './icons.js';
 import { COLOR_HEX, openModal, reasonModal, toast } from './ui.js';
 import { photoViewer } from './photos.js';
 import { grid, statSource } from './cards.js';
-import { followBtn, offerModal, reviewCard } from './messages.js';
+import { chatDraft, followBtn, offerModal, reviewCard } from './messages.js';
 import { go, render, requireAuth, setTitle } from './router.js';
 import { deleteListing } from './editor.js';
 import { BOOST, boostBusy, boostCard, boostModal, boostOn, boostPrices, promoCard } from './boost.js';
 import { repCard, repLine } from './reputation.js';
 import { MY_TAG, atTime, isExpired, shareLink } from './profile.js';
 import { nameSeal, trustBadges } from './badges.js';
+import { mountVariantPicker } from './listing-variants.js';
 
 // ================= объявление =================
 export async function viewListing(id) {
@@ -142,11 +143,12 @@ export async function viewListing(id) {
             ${l.isOwner ? '' : html`<button class="icon-btn ${l.isFav ? 'on' : ''}" data-fav="${l.id}" aria-label="${l.isFav ? 'Убрать из избранного' : 'В избранное'}" aria-pressed="${l.isFav ? 'true' : 'false'}">${ic('heart', 20)}</button>`}
             <button class="icon-btn" data-share aria-label="Поделиться">${ic('share', 20)}</button>
           </div>
-          <div><div class="item-price">${price(l.price, l.priceUnit)}${l.priceWas ? html` <s class="price-was">${price(l.priceWas, l.priceUnit)}</s>` : ''}</div>
+          <div><div class="item-price"><span data-price>${price(l.price, l.priceUnit)}</span>${l.priceWas ? html` <s class="price-was">${price(l.priceWas, l.priceUnit)}</s>` : ''}</div>
             ${market && market.level === 'good' ? html`<div class="gp-box"><span class="gp-ic">${ic('check', 16, 2.8)}</span><div><b>Хорошая цена</b>
               <span>${market.perM2 ? 'Цена за м² на' : 'На'} ${market.pct}% ниже, чем в среднем у ${market.count} ${plural(market.count, 'похожего объявления', 'похожих объявлений', 'похожих объявлений')} на Торгане${market.basis ? ` — ${market.basis}` : ''}</span></div></div>`
   : marketChip ? html`<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${marketChip}<span class="muted" style="font-size:13px">по ${market.count} ${plural(market.count, 'похожему объявлению', 'похожим объявлениям', 'похожим объявлениям')}${market.basis ? ` · ${market.basis}` : ''}</span></div>` : ''}
           </div>
+          ${l.variants ? html`<div class="vp" id="vp"></div>` : ''}
           ${actions}
           <div style="display:${l.isOwner || l.demo ? 'none' : 'flex'};flex-direction:column;gap:14px">
             ${S.config.payments
@@ -238,6 +240,12 @@ export async function viewListing(id) {
   g.addEventListener('touchcancel', swEnd);
   window.addEventListener('resize', () => place(0, false), { passive: true });
 
+  // 1.70.0: цвет и размер — цвет листает галерею к своим фото, размер меняет цену.
+  const picker = l.variants ? mountVariantPicker($('#vp'), l, {
+    onColor: (src) => { const i = media.findIndex((m) => m.src === src); if (i >= 0) show(i); },
+    onPrice: (t) => { $('[data-price]').textContent = t; }
+  }) : null;
+
   // 1.48.0: VIN целиком — по кнопке, только вошедшим.
   const vinCopy = (btn) => { btn.onclick = async () => { try { await navigator.clipboard.writeText($('#vin-val').textContent.trim()); toast('VIN скопирован'); } catch { toast('Не удалось скопировать — выделите VIN и скопируйте вручную', true); } }; };
   const vs = $('[data-vin-show]');
@@ -273,7 +281,12 @@ export async function viewListing(id) {
   if (w) {
     w.onclick = async () => {
       if (!S.user) { go(`/login?next=${encodeURIComponent(location.pathname)}`); return; }
-      try { const { id: cid } = await api('POST', '/api/conversations', { listingId: l.id }); go(`/messages/${cid}`); } catch (e) { toast(e.message, true); }
+      try {
+        const { id: cid } = await api('POST', '/api/conversations', { listingId: l.id });
+        const want = picker && picker.pick();
+        if (want) chatDraft.set(cid, `Здравствуйте! Интересует: ${want}. Есть в наличии?`);
+        go(`/messages/${cid}`);
+      } catch (e) { toast(e.message, true); }
     };
   }
   $$('[data-status]').forEach((b) => {

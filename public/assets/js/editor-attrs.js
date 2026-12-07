@@ -97,7 +97,9 @@ export function attrsPart(ed) {
     });
   }
   const renderAttrs = () => {
-    const fields = (subOf(st.sub) || { fields: [] }).fields;
+    ed.renderVariants(); // сначала варианты: с ними цвет и размер задаются там, а не здесь
+    const skip = ed.varKeys();
+    const fields = (subOf(st.sub) || { fields: [] }).fields.filter((f) => !skip.includes(f.key));
     paintAttrs($('#attrs'), fields.filter((f) => f.req), '');
     paintAttrs($('#attrs-more'), fields.filter((f) => !f.req), html`<div class="ed-attrs-h"><b>Характеристики</b><span>По ним покупатели находят объявление в фильтрах</span></div>`);
     renderVin(); renderDescTips();

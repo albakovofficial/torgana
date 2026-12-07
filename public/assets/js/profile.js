@@ -11,6 +11,7 @@ import { renderFollowing } from './search.js';
 import { appealModal } from './listing.js';
 import { deleteListing } from './editor.js';
 import { BOOST, boostBusy, boostModal, boostOn, boostPrices, mlBoostRow } from './boost.js';
+import { priceFrom } from './variants.js';
 import { verifyModal } from './auth.js';
 import { levelMedal, repCard, repHow, repLine, repTasks } from './reputation.js';
 import { nameSeal, planBadge, trustBadges, verifiedSeal } from './badges.js';
@@ -289,7 +290,7 @@ function renderMyListings(items, status, reload) {
           <span class="ml-tag ${tone}"><i></i>${label}</span>
           <a href="/l/${i.id}" class="ml-title">${i.title}</a>
           ${i.status === 'active' && pinnedIds().includes(i.id) ? html`<span class="ml-promo pinned">${ic('pushpin', 13, 2)}Закреплено на витрине</span>` : ''}
-          <div class="ml-price">${price(i.price, i.priceUnit)}</div>
+          <div class="ml-price">${priceFrom(i.price, i.priceUnit, i.variants && i.variants.priceFrom)}</div>
           ${i.promo ? html`<span class="ml-promo ${i.promo.status}">${ic('megaphone', 13, 2)}${i.promo.status === 'active' ? `Реклама · ещё ${dayWord(Math.max(1, daysLeft(i.promo.endsAt)))}` : 'Реклама'}</span>` : ''}
           <div class="ml-meta"><span title="Просмотры">${svg(P.eye, 15, 1.8)} ${NF.format(i.views)}</span><span title="В избранном">${svg(P.heart, 15, 1.8)} ${i.favCount}</span><span>${i.city} · ${shortWhen(i.createdAt)}</span>${i.status === 'active' && i.expiresAt ? html`<span title="Объявление висит 30 дней, потом его можно бесплатно опубликовать снова">${ic('clock', 15, 1.8)} до ${dateShort(i.expiresAt)}</span>` : ''}</div>
         </div>

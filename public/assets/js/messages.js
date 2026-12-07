@@ -52,7 +52,14 @@ const tickMark = (read) => html`<i class="tk ${read ? 'rd' : ''}" data-tk role="
 // «… печатает» (r.typing) и отметка собеседнику, пока я набираю (typing — функция, шлёт не чаще раза в 3 секунды).
 // 27.11: шапка — обложка, как у внутренних страниц: строка «‹ … » (head) и под ней top (карточка объявления).
 // «печатает…» показывается в шапке на месте строки репутации (класс .is-typing у чата).
-export function mountChat(box, { head, top = '', below = '', load, send, scam = false, empty, placeholder = 'Сообщение…', onActivity, back = '/messages', decorate, onData, tools = '', left = '', reply = null, typing = null, receipts = false }) {
+// 1.70.0: черновик первого сообщения — «Интересует: чёрный, M» со страницы объявления с вариантами.
+// Кладут перед переходом в диалог, забирает поле ввода этого диалога (один раз).
+export const chatDraft = {
+  set(cid, text) { S.chatDraft = { cid: Number(cid), text }; },
+  take(cid) { const d = S.chatDraft; S.chatDraft = null; return d && d.cid === Number(cid) ? d.text : ''; }
+};
+
+export function mountChat(box, { head, top = '', below = '', load, send, scam = false, empty, placeholder = 'Сообщение…', onActivity, back = '/messages', decorate, onData, tools = '', left = '', reply = null, typing = null, receipts = false, draft = '' }) {
   box.innerHTML = String(html`
     <div class="chat-head">
       <div class="chat-row"><a href="${back}" class="pc-back chat-back" aria-label="Назад">${ic('left', 20, 2.2)}</a>${head}</div>
@@ -124,6 +131,7 @@ export function mountChat(box, { head, top = '', below = '', load, send, scam = 
     ta.style.height = 'auto'; ta.style.height = `${Math.min(ta.scrollHeight, 160)}px`;
     if (typing && ta.value.trim() && Date.now() - tpSent > 3000) { tpSent = Date.now(); typing().catch(() => {}); }
   };
+  if (draft) { ta.value = draft; ta.style.height = `${Math.min(ta.scrollHeight, 160)}px`; } // не отправляем сами — человек может поправить
   ta.onkeydown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
     if (e.key === 'Escape' && replyTo) { e.preventDefault(); setReply(null); }
@@ -491,6 +499,7 @@ export async function viewMessages(cid) {
     })(),
     reply: { other: other.name },
     receipts: true,
+    draft: chatDraft.take(convId),
     typing: () => api('POST', `/api/conversations/${convId}/typing`),
     below: html`<div data-deal-slot></div>`,
     load: async (after, edits) => {
