@@ -4,9 +4,10 @@ import { P, ic, svg } from './icons.js';
 import { openModal, toast } from './ui.js';
 import { go } from './router.js';
 import { levelMedal } from './reputation.js';
+import { cardVariants, priceFrom } from './variants.js';
 
 // Красный градиент для сердечка «В избранное» (1.35.2) — один на страницу, на него ссылаются стили .fav-btn.
-document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="tg-heart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF6B6B"/><stop offset="1" stop-color="#E0115F"/></linearGradient></defs></svg>');
+document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="tg-heart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7A6E"/><stop offset="1" stop-color="#FF5A4E"/></linearGradient></defs></svg>');
 
 // ================= карточки =================
 // it.ad — карточка из блока «Реклама»: пометка и рекламодатель по кнопке «Реклама».
@@ -16,6 +17,7 @@ const boostImg = (src, cls = '', extra = '') => html`<span class="xl-ph ${cls}${
 // 1.26 (вариант 7 «С продавцом»): под описанием карточки — фото и имя продавца, значок уровня (1.46.0), если он есть.
 const cardSeller = (s) => html`<span class="card-seller">${ava(s, 'xs')}<span class="cs-name">${s.name}</span>${s.shop ? html`<span class="cs-shop" title="Магазин на Торгане">${ic('store', 12, 2.2)}<span class="sr">Магазин</span></span>` : ''}${s.level ? html`<span class="cs-rate" title="${['', 'Надёжный', 'Опытный', 'Мастер Торганы'][s.level]} продавец">${levelMedal(s.level, 14)}</span>` : ''}</span>`;
 export function card(it) {
+  const cost = priceFrom(it.price, it.priceUnit, it.variants && it.variants.priceFrom); // 1.70.0: «от …» у объявления с вариантами
   const meta = [it.metro ? `м. ${it.metro}` : it.city, shortWhen(it.createdAt)].filter(Boolean).join(' · ');
   const ad = it.ad;
   const bo = !ad && it.boost && it.status !== 'sold' ? it.boost : null;
@@ -34,12 +36,13 @@ export function card(it) {
         ${tags ? html`<span class="b-tags">${tags.map((t, i) => html`<span class="b-tag${i ? ' alt' : ''}" title="${t}"><span>${t}</span></span>`)}</span>` : ''}
         ${!ad && it.status === 'sold' ? html`<span class="tag dark sold-badge">Продано</span>` : it.demo ? html`<span class="demo-badge" title="Пример объявления — продавца нет">Пример</span>` : ''}
         ${low ? html`<span class="b-low">${low}</span>` : ''}
-        ${xl ? html`<span class="price-pill">${price(it.price, it.priceUnit)}</span>` : ''}
+        ${xl ? html`<span class="price-pill">${cost}</span>` : ''}
         ${it.hasVideo ? html`<span class="vid-badge" title="Есть видео">${ic('play', 14, 0)}<span class="sr">Есть видео</span></span>` : ''}
       </div>
       <div class="card-body">
-        ${xl ? '' : html`<span class="card-price">${price(it.price, it.priceUnit)}</span>`}
+        ${xl ? '' : html`<span class="card-price">${cost}</span>`}
         <span class="card-title">${it.title}</span>
+        ${cardVariants(it.variants)}
         ${xl && (bo.desc || it.summary) ? html`<span class="card-desc">${[it.summary, bo.desc].filter(Boolean).join('. ')}</span>` : it.summary ? html`<span class="card-sum">${it.summary}</span>` : ''}
         <span class="card-meta">${meta}</span>
         ${it.delivery || it.exchange ? html`<span class="card-perks">${ic(it.delivery ? 'truck' : 'refresh', 13, 2.2)}${[it.delivery && 'Доставка', it.exchange && 'Обмен'].filter(Boolean).join(' · ')}</span>` : ''}

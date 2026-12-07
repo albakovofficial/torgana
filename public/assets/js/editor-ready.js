@@ -5,6 +5,7 @@ import { vinOk } from './rules.js';
 import { card } from './cards.js';
 import { boostErr, boostQuote } from './boost.js';
 import { descTips } from './editor-attrs.js';
+import { axisOf, previewOf, priceFrom, variantsText } from './variants.js';
 
 // 1.36: три шага — фото, «что и сколько» (главное), «проверьте и отправьте» (город, описание, остальное свёрнуто).
 export const ED_STEPS = [['s-photos', 'Фото'], ['s-what', 'Что и сколько'], ['s-publish', 'Отправка']];
@@ -53,10 +54,10 @@ export function readyPart(ed) {
     const el = what === 'vin' ? $('#vin') : what === 'price' ? form.price : what === 'desc' ? form.description : what === 'metro' ? form.metro : what === 'more' ? $('#attrs-more') : what === 'photos' ? $('[data-pick]') : null;
     if (el) setTimeout(() => { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (el.focus) el.focus({ preventScroll: true }); }, 80);
   });
-  // Заполнены ли главные характеристики (те, что видны в карточке).
-  const attrsDone = (b) => { const x = subOf(b.subcategory); return !x || !x.summary.length || x.summary.every((k) => b.attrs[k] !== undefined); };
+  // Заполнены ли главные характеристики (те, что видны в карточке). Цвет и размер при вариантах — в вариантах (1.70.0).
+  const attrsDone = (b) => { const x = subOf(b.subcategory); const skip = ed.varKeys(); return !x || !x.summary.length || x.summary.every((k) => skip.includes(k) || b.attrs[k] !== undefined); };
   // Главные характеристики раздела (req) — обязательны, как на сервере.
-  const attrsMissing = (b) => ((subOf(b.subcategory) || { fields: [] }).fields.filter((f) => f.req && b.attrs[f.key] === undefined));
+  const attrsMissing = (b) => { const skip = ed.varKeys(); return (subOf(b.subcategory) || { fields: [] }).fields.filter((f) => f.req && !skip.includes(f.key) && b.attrs[f.key] === undefined); };
   const attrsReq = () => !!(subOf(st.sub) || { fields: [] }).fields.some((f) => f.req);
   const CHECK = [
     ['s-photos', 'Фото', (b) => b.photos.length > 0, false],
@@ -71,9 +72,11 @@ export function readyPart(ed) {
   const ERR = {
     's-what': (b) => (b.title.length < 3 && !ed.isAuto() ? 'Напишите название — хотя бы пару слов.' : b.vin && !vinOk(b.vin) ? 'Проверьте VIN: 17 латинских букв и цифр без I, O, Q или номер кузова — либо оставьте поле пустым.' : !b.category ? 'Выберите категорию.' : !b.subcategory && subsOf(b.category).length ? 'Выберите раздел — так объявление попадёт в нужные фильтры.'
       : (subOf(b.subcategory) || { fields: [] }).fields.some((f) => f.fixed && !ed.modelOk(f)) ? `Выберите модель ${st.attrs.brand} из списка.`
-      : attrsMissing(b).length ? `Укажите: ${attrsMissing(b).map((f) => f.label.toLowerCase()).join(', ')}.` : b.city.length < 2 ? 'Укажите город.' : ''),
+      : attrsMissing(b).length ? `Укажите: ${attrsMissing(b).map((f) => f.label.toLowerCase()).join(', ')}.` : ed.variantsErr() || (b.city.length < 2 ? 'Укажите город.' : '')),
     's-publish': (b) => (b.publishAt !== null && b.publishAt < Date.now() + 5 * 60 * 1000 ? 'Выберите время позже — хотя бы через несколько минут.' : boostErr(st.boost))
   };
+  // 1.70.0: объявление с вариантами — цена «от …» по самой дешёвой в наличии, кружки цветов и «S–XL».
+  const pvOf = (b) => (b.variants ? previewOf(b.subcategory, st.vars.items, b.price ? Number(b.price) : null) : null);
   let saveTimer = null;
   function changed() {
     const b = ed.body();
@@ -102,7 +105,8 @@ export function readyPart(ed) {
     const pb = st.boost;
     const ready = st.photos.filter((p) => p.url && !p.loading);
     const prevBoost = pb.xl || pb.frame || pb.tags.length ? { xl: pb.xl, frame: pb.frame, tags: pb.tags, photos: ready.slice(1, 3).map((p) => p.url), more: Math.max(0, ready.length - 3), desc: b.description.replace(/\s+/g, ' ').slice(0, 180) } : null;
-    $('#preview').innerHTML = String(card({ id: 0, title: b.title || 'Название объявления', price: b.price ? Number(b.price) : null, priceUnit: b.priceUnit, city: b.city || 'Город', createdAt: Date.now(), photo: first ? first.url : null, delivery: b.delivery, exchange: b.exchange,
+    const pv = pvOf(b); // 1.70.0: «от …», цвета и размеры
+    $('#preview').innerHTML = String(card({ id: 0, title: b.title || 'Название объявления', price: pv ? pv.min : b.price ? Number(b.price) : null, variants: pv && pv.card, priceUnit: b.priceUnit, city: b.city || 'Город', createdAt: Date.now(), photo: first ? first.url : null, delivery: b.delivery, exchange: b.exchange,
       summary: attrSummary(b.subcategory, b.attrs), metro: b.metro, hasVideo: !!st.video, boost: prevBoost }));
     const q = boostQuote(pb);
     $$('[data-submit]').forEach((x) => { const t = x.id === 'dock-send' ? (l ? 'Сохранить' : 'На проверку') : sendLabel; x.textContent = q.any ? `${t} · ${rub(q.amount)}` : t; });
@@ -122,12 +126,14 @@ export function readyPart(ed) {
     const box = $('#review'); if (!box) return;
     const ph = st.photos.filter((p) => p.url && !p.loading);
     const x = subOf(b.subcategory);
-    const kv = [...(x ? x.fields.filter((f) => b.attrs[f.key] !== undefined).map((f) => [f.label, `${typeof b.attrs[f.key] === 'number' ? NF.format(b.attrs[f.key]) : b.attrs[f.key]}${f.unit ? ` ${f.unit}` : ''}`]) : []), ...(b.vin ? [['VIN', b.vin]] : [])];
+    const pv = pvOf(b);
+    const vt = pv ? [st.vars.items.some((it) => it.color) ? `Цвета и ${axisOf(b.subcategory).label.toLowerCase()}` : axisOf(b.subcategory).label, variantsText(b.subcategory, st.vars.items)] : null;
+    const kv = [...(vt ? [vt] : []), ...(x ? x.fields.filter((f) => b.attrs[f.key] !== undefined).map((f) => [f.label, `${typeof b.attrs[f.key] === 'number' ? NF.format(b.attrs[f.key]) : b.attrs[f.key]}${f.unit ? ` ${f.unit}` : ''}`]) : []), ...(b.vin ? [['VIN', b.vin]] : [])];
     const deal = [b.bargain && !st.negotiable && 'Торг', b.exchange && 'Обмен', b.delivery && 'Доставка'].filter(Boolean);
     const cat = S.config.categories.find((c) => c.id === b.category);
     box.innerHTML = String(html`<div class="rv-media">${ph.length ? html`<div class="rv-main"><img src="${ph[0].url}" alt=""></div>${ph.length > 1 ? html`<div class="rv-strip">${ph.slice(1, 5).map((p, k) => html`<span><img src="${p.url}" alt="">${k === 3 && ph.length > 5 ? html`<em>+${ph.length - 5}</em>` : ''}</span>`)}</div>` : ''}` : html`<button type="button" class="rv-nophoto" data-rv="0">${ic('camera', 26, 1.7)}<b>Без фото</b><span>Объявления с фото смотрят в разы чаще — добавить</span></button>`}${st.video ? html`<span class="rv-vid">${ic('play', 12, 0)}Видео</span>` : ''}</div>
       <div class="rv-body">
-        <div class="rv-top"><b class="rv-price">${b.price ? price(Number(b.price), b.priceUnit) : 'Цена договорная'}</b><button type="button" class="rv-edit" data-rv="1">${ic('edit', 15, 2)}Изменить</button></div>
+        <div class="rv-top"><b class="rv-price">${pv ? priceFrom(pv.min, b.priceUnit, pv.card.priceFrom) : b.price ? price(Number(b.price), b.priceUnit) : 'Цена договорная'}</b><button type="button" class="rv-edit" data-rv="1">${ic('edit', 15, 2)}Изменить</button></div>
         <h3>${b.title || 'Без названия'}</h3>
         <span class="rv-where">${ic('pin', 15, 2)}${b.city || 'Город не указан'}${b.metro ? ` · м. ${b.metro}` : ''}${b.district ? ` · ${b.district}` : ''}</span>
         ${cat ? html`<span class="rv-cat">${cat.name}${x ? ` › ${x.name}` : ''}${CONDITION_CATS.has(b.category) && b.condition ? ` · ${b.condition === 'new' ? 'новое' : 'б/у'}` : ''}</span>` : ''}
