@@ -81,7 +81,9 @@ describe('документы', () => {
 
   test('реквизиты и контакты по 149-ФЗ: владелец, email для заявлений; соглашение — порядок для правообладателей', async () => {
     const c = (await guest.get('/api/pages/contacts')).data.html;
-    assert.match(c, /ИП Албаков И\. М\./);
+    assert.match(c, /Индивидуальный предприниматель Албаков Ибрагим Магомедович/);
+    assert.match(c, /Республика Ингушетия/, 'место нахождения по 149-ФЗ');
+    assert.match(c, /самостоятельно в настройках профиля/);
     assert.match(c, /support@test\.local/, 'email из настроек сервера');
     assert.equal(require('../lib/legal').operator().email === 'support@torgana.ru' || !!process.env.SUPPORT_EMAIL, true, 'по умолчанию — support@torgana.ru');
     const t = (await guest.get('/api/pages/terms')).data.html;
@@ -92,10 +94,20 @@ describe('документы', () => {
     assert.deepEqual(cfg.operator, { name: 'ИП Албаков И. М.', inn: '060302809413', ogrnip: '322060000007916' });
   });
 
-  test('политика: без функции «по фото» — без трансграничной передачи', async () => {
+  test('политика: без функции «по фото» трансграничная передача — только Apple (вход через Apple и push)', async () => {
     const html = (await guest.get('/api/pages/privacy')).data.html;
-    assert.match(html, /Трансграничная передача не ведётся/);
+    assert.match(html, /Трансграничная передача ведётся только в случаях/);
+    assert.match(html, /Вход через Apple/);
     assert.doesNotMatch(html, /распознавания изображений/);
+  });
+
+  test('для приложения: удаление профиля самостоятельно, нетерпимость к недопустимому контенту, блокировка', async () => {
+    const t = (await guest.get('/api/pages/terms')).data.html;
+    assert.match(t, /приложением «Торгана» для iPhone/);
+    assert.match(t, /Удалить навсегда/);
+    assert.doesNotMatch(t, /Удалить аккаунт можно по запросу/);
+    assert.match(t, /Нетерпимость к недопустимому контенту/);
+    assert.match(t, /заблокировать собеседника/);
   });
 });
 
