@@ -4038,3 +4038,13 @@ a.trust-row:hover { background: var(--surface); }
   html[data-route="profile"] .pf2.is-hub .pf-side .pf-nav { display: none; }
   html[data-path="/profile"] .pf-main > .pcover, html[data-path="/profile/reputation"] .pf-main > .pcover { display: none; }
 }
+.m-searchbar { display: none; }
+@media (max-width: 760px) {
+  .m-searchbar { display: flex; gap: 10px; align-items: center; padding-top: 12px; padding-bottom: 4px; }
+  .m-searchbar .inbox-q { flex: 1; height: 44px; }
+}
+@media (max-width: 760px) {
+  .m-searchbar .inbox-q { background: var(--card); border: 1px solid var(--line); box-shadow: 0 4px 14px rgba(16, 24, 40, .06); padding-right: 4px; border-radius: 22px; }
+  .m-searchbar .hs-go { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--accent-fill); color: #fff; display: grid; place-items: center; }
+  .search-page .rh-title h1 { font-size: 22px; }
+}
