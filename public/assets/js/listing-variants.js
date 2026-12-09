@@ -33,6 +33,8 @@ export function mountVariantPicker(box, l, { onColor, onPrice }) {
     return priceFrom(known.length ? Math.min(...known) : null, l.priceUnit, new Set(ps).size > 1);
   };
 
+  // 9.12: остаток на складе — автор видит всегда, покупатель — когда осталось мало (до 5 шт.).
+  const left = (s) => (s.out || !s.qty ? '' : l.isOwner ? html` · на складе ${s.qty} шт.` : s.qty <= 5 ? html` · <span class="vp-left">осталось ${s.qty} шт.</span>` : '');
   function render() {
     const it = cur(); const s = size();
     const named = v.items.some((x) => x.color);
@@ -47,7 +49,7 @@ export function mountVariantPicker(box, l, { onColor, onPrice }) {
     };
     box.innerHTML = String(html`
       ${named ? html`<div class="vp-row"><span class="vp-l">Цвет: <b>${it.color}</b>${live(it) ? '' : ' · нет в наличии'}</span><div class="vp-cs" role="radiogroup" aria-label="Цвет">${v.items.map(colorBtn)}</div></div>` : ''}
-      <div class="vp-row"><span class="vp-l">${v.axis.label}${s ? html`: <b>${s.label}${unitOf(v)}</b>` : ''}</span><div class="vp-ss" role="radiogroup" aria-label="${v.axis.label}">${it.sizes.map(sizeBtn)}</div></div>
+      <div class="vp-row"><span class="vp-l">${v.axis.label}${s ? html`: <b>${s.label}${unitOf(v)}</b>${left(s)}` : ''}</span><div class="vp-ss" role="radiogroup" aria-label="${v.axis.label}">${it.sizes.map(sizeBtn)}</div></div>
       ${l.isOwner && s ? html`<button type="button" class="btn btn-soft btn-block vp-stock" data-vp-stock>${ic(s.out ? 'refresh' : 'pause', 17, 2)}${s.out ? 'Снова в наличии' : 'Нет в наличии'}</button>
         <small class="vp-note">Сразу, без проверки модератором. Покупатели увидят ${v.axis.label.toLowerCase()} зачёркнутым.</small>` : ''}`);
     onPrice(priceText());

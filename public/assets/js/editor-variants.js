@@ -21,7 +21,7 @@ export function varsFrom(src) {
     items: v.items.map((it) => ({
       color: it.color || '',
       photos: (it.photos || []).map((p) => String(p).split('/').pop()),
-      sizes: (it.sizes || []).map((s) => ({ v: String(s.v), price: own(s.price), out: !!s.out }))
+      sizes: (it.sizes || []).map((s) => ({ v: String(s.v), price: own(s.price), out: !!s.out, qty: s.qty || '' }))
     }))
   };
 }
@@ -39,7 +39,7 @@ export function variantsPart(ed) {
     if (!on()) return null;
     const files = new Set(st.photos.filter((p) => p.file).map((p) => p.file));
     return { items: st.vars.items.map((it) => ({ color: it.color, photos: it.photos.filter((f) => files.has(f)),
-      sizes: it.sizes.map((s) => ({ v: s.v, ...(s.price !== '' ? { price: s.price } : {}), ...(s.out ? { out: true } : {}) })) })) };
+      sizes: it.sizes.map((s) => ({ v: s.v, ...(s.price !== '' ? { price: s.price } : {}), ...(s.out ? { out: true } : s.qty !== '' && s.qty !== undefined ? { qty: s.qty } : {}) })) })) };
   };
 
   // Что не так — тем же языком, что и сервер; '' — всё в порядке.
@@ -86,8 +86,9 @@ export function variantsPart(ed) {
   const sizeRows = (a, it, i) => (it.sizes.length ? html`<div class="vr-rows">${it.sizes.map((s) => html`<div class="vr-row${s.out ? ' is-out' : ''}">
       <b class="vr-sz">${sizeLabel(a, s.v)}${a.unit ? ` ${a.unit}` : ''}</b>
       <span class="vr-price"><label class="sr" for="vr-p-${i}-${s.v}">Цена ${sizeLabel(a, s.v)}</label><input id="vr-p-${i}-${s.v}" class="input" inputmode="numeric" autocomplete="off" placeholder="Общая" value="${fmtPrice(s.price)}" data-vr-price="${i}|${s.v}"><span>₽</span></span>
+      <span class="vr-price vr-qty"><label class="sr" for="vr-q-${i}-${s.v}">Сколько на складе: ${sizeLabel(a, s.v)}</label><input id="vr-q-${i}-${s.v}" class="input" inputmode="numeric" autocomplete="off" placeholder="—" value="${s.out ? '' : s.qty || ''}" ${s.out ? raw('disabled') : ''} data-vr-qty="${i}|${s.v}"><span>шт.</span></span>
       <label class="vr-stock"><input type="checkbox" ${s.out ? '' : raw('checked')} data-vr-out="${i}|${s.v}"><span>${s.out ? 'Нет' : 'Есть'}</span></label>
-    </div>`)}<small class="vr-note">Пустая цена — общая из поля «Цена». «Нет» — покупатели увидят размер зачёркнутым.</small></div>` : '');
+    </div>`)}<small class="vr-note">Пустая цена — общая из поля «Цена». «шт.» — сколько на складе, по желанию: 0 — нет в наличии, когда останется мало, покупатели увидят «Осталось 2 шт.». «Нет» — размер зачёркнут.</small></div>` : '');
   // 9.12 (как в приложении): «+ Ещё размер для этого цвета» прямо в карточке цвета — системный список оставшихся значений.
   const moreSize = (a, it, i) => {
     const vals = (a.type === 'select' ? a.options : numberChips(a)).filter((v) => !it.sizes.some((s) => s.v === v));
@@ -150,10 +151,18 @@ export function variantsPart(ed) {
       const t = e.target;
       if (t.matches('[data-vr-on]')) { setOn(t.checked); return; }
       if (t.matches('[data-vr-out]')) { sizeOf(t.dataset.vrOut).out = !t.checked; render(); ed.changed(); }
+      if (t.matches('[data-vr-qty]')) { const sz = sizeOf(t.dataset.vrQty); if (sz.qty === 0) { sz.out = true; sz.qty = ''; render(); ed.changed(); } }
       if (t.matches('[data-vr-more]') && t.value) { addSize(st.vars.items[Number(t.dataset.vrMore)], t.value); render(); ed.changed(); }
     });
     box.addEventListener('input', (e) => {
       const t = e.target;
+      if (t.matches('[data-vr-qty]')) {
+        const d = t.value.replace(/\D/g, '').slice(0, 5);
+        t.value = d;
+        const sz = sizeOf(t.dataset.vrQty); sz.qty = d === '' ? '' : Number(d);
+        ed.changed();
+        return;
+      }
       if (!t.matches('[data-vr-price]')) return;
       const d = t.value.replace(/\D/g, '').slice(0, 10);
       t.value = d ? NF.format(Number(d)) : '';

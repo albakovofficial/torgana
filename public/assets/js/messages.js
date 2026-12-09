@@ -424,7 +424,7 @@ async function repPopover(btn, o, role) {
   btn.setAttribute('aria-expanded', 'true');
 }
 
-// Свайп вправо по строке списка открывает красную кнопку «Удалить» слева; длинный свайп — сразу спрашивает.
+// Свайп влево по строке списка открывает красную кнопку «Удалить» справа (как в iOS); длинный свайп — сразу спрашивает.
 function swipeRows(box, onDelete) {
   if (!box) return;
   const OPEN = 92;
@@ -440,10 +440,10 @@ function swipeRows(box, onDelete) {
     const mx = e.touches[0].clientX - x0; const my = e.touches[0].clientY - y0;
     if (!mode) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; mode = Math.abs(mx) > Math.abs(my) ? 'x' : 'y'; }
     if (mode !== 'x') return;
-    const base = row.classList.contains('open') ? OPEN : 0;
-    dx = Math.max(0, Math.min(row.offsetWidth, base + mx));
+    const base = row.classList.contains('open') ? -OPEN : 0;
+    dx = Math.min(0, Math.max(-row.offsetWidth, base + mx));
     const a = row.querySelector('.conv'); a.style.transition = 'none'; a.style.transform = `translateX(${dx}px)`; row.classList.add('act');
-    row.classList.toggle('far', dx > row.offsetWidth * 0.55);
+    row.classList.toggle('far', dx < -row.offsetWidth * 0.55);
   }, { passive: true });
   box.addEventListener('touchend', async () => {
     if (!row || mode !== 'x') { row = null; return; }
@@ -452,12 +452,12 @@ function swipeRows(box, onDelete) {
     r.dataset.swiped = '1'; setTimeout(() => { delete r.dataset.swiped; }, 350);
     if (r.classList.contains('far')) {
       r.classList.remove('far');
-      a.style.transform = `translateX(${OPEN}px)`; r.classList.add('open');
+      a.style.transform = `translateX(-${OPEN}px)`; r.classList.add('open');
       if (!(await onDelete(Number(r.dataset.sw)))) close();
       return;
     }
-    const open = dx > OPEN / 2;
-    r.classList.toggle('open', open); a.style.transform = open ? `translateX(${OPEN}px)` : '';
+    const open = dx < -OPEN / 2;
+    r.classList.toggle('open', open); a.style.transform = open ? `translateX(-${OPEN}px)` : '';
   });
   box.addEventListener('click', async (e) => {
     const d = e.target.closest('[data-conv-del]');
@@ -513,7 +513,7 @@ export async function viewMessages(cid) {
       </a></div>`)}`)
       : String(html`<div style="padding:8px 22px 22px" class="muted">${all.length ? 'Ничего не нашлось.' : 'Здесь появятся переписки с продавцами и покупателями.'}</div>`);
   };
-  // 9.12 (как в приложении): свайп вправо по переписке — «Удалить»; чат пропадает только у меня.
+  // 9.12 (как в приложении): свайп влево по переписке — «Удалить»; чат пропадает только у меня.
   const delConv = async (id) => {
     const ok = await confirmModal('Удалить чат?', 'Переписка пропадёт только у вас. Если собеседник напишет снова — она вернётся.', 'Удалить', true);
     if (!ok) return false;
