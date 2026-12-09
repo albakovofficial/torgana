@@ -163,3 +163,18 @@ test('таксономия сообщает клиентам ось вариан
   assert.equal(sub('electronics', 'tablets').variants, 'memory');
   assert.equal(sub('personal', 'bags').variants, null);
 });
+
+// 9.12: остаток на складе у каждого размера — по желанию; 0 — нет в наличии; меняется и быстрой кнопкой.
+test('остаток на складе: сохраняется, 0 — нет в наличии, правка через /stock', async () => {
+  const f = await upload(seller, 'd4d4d4d4d4d4d4d4');
+  const id = await publish(seller, admin, coat({ photos: [f], variants: { items: [{ color: 'Красный', photos: [f], sizes: [{ v: 'S', qty: 3 }, { v: 'M', qty: '0' }, { v: 'L' }] }] } }));
+  const s = (await listing(id)).variants.items[0].sizes;
+  assert.deepEqual(s.map((x) => [x.v, x.qty, x.out]), [['S', 3, false], ['M', undefined, true], ['L', undefined, false]]);
+  assert.equal((await seller.post('/api/listings', coat({ variants: { items: [{ color: 'Красный', sizes: [{ v: 'S', qty: -1 }] }] } }))).status, 400);
+  let r = await seller.post(`/api/listings/${id}/stock`, { color: 'Красный', size: 'S', qty: 7 });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.variants.items[0].sizes[0].qty, 7);
+  r = await seller.post(`/api/listings/${id}/stock`, { color: 'Красный', size: 'S', qty: 0 });
+  assert.equal(r.data.variants.items[0].sizes[0].out, true);
+  assert.equal(r.data.variants.items[0].sizes[0].qty, undefined);
+});
