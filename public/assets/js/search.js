@@ -70,7 +70,9 @@ export async function viewSearch(_, q, sec = null) {
   const subChips = category && !sub ? subsOf(category) : [];
   const onMap = S.config.maps && params.view === 'map';
   const nFilters = ['category', 'city', 'min', 'max', 'delivery', 'bargain', 'exchange', 'trusted', 'metro'].filter((k) => params[k]).length + (sub ? 1 : 0) + Object.keys(params).filter((k) => k.startsWith('a_') && params[k]).length;
-  app.innerHTML = String(html`<div class="wrap search-page">
+  app.innerHTML = String(html`<form class="wrap m-searchbar" id="m-searchbar" role="search"><a href="/" class="pc-back" data-m-sback aria-label="Назад">${ic('left', 20, 2.2)}</a>
+    <label class="inbox-q"><span class="sr">Поиск по объявлениям</span>${ic('search', 17, 2)}<input type="search" name="q" value="${params.q || ''}" placeholder="Поиск по объявлениям" enterkeyhint="search" autocomplete="off"><button type="submit" class="hs-go" aria-label="Найти">${ic('search', 16, 2.2)}</button></label></form>
+  <div class="wrap search-page">
     <aside class="filters ${filtersOpen && !window.matchMedia('(max-width: 900px)').matches ? '' : 'collapsed'}" id="filters">
       <button type="button" class="btn btn-soft btn-block" id="filters-toggle" aria-controls="filter-form" aria-expanded="false">${ic('filter', 18)}Фильтры${nFilters ? html`<span class="f-count">${nFilters}</span>` : ''}</button>
       <form id="filter-form" class="filters-body">
@@ -163,6 +165,9 @@ export async function viewSearch(_, q, sec = null) {
   // 1.35: на компьютере фильтры применяются сразу (любой выбор, переключатель, поле — по Enter или уходу из поля);
   // на телефоне панель открывается кнопкой «Фильтры», а «Показать» внизу сразу пишет, сколько найдётся.
   const narrow = () => window.matchMedia('(max-width: 900px)').matches;
+  // 9.12: на телефоне шапки нет — строка поиска с «‹» над результатами, как в приложении
+  { const f = $('#m-searchbar'); if (f) { f.onsubmit = (e) => { e.preventDefault(); goSearch({ ...params, q: f.q.value.trim(), page: undefined }); };
+    $('[data-m-sback]', f).onclick = (e) => { if (S.from) { e.preventDefault(); history.back(); } }; } }
   const toggle = $('#filters-toggle');
   toggle.onclick = () => { const open = $('#filters').classList.toggle('collapsed') === false; filtersOpen = open; toggle.setAttribute('aria-expanded', String(open)); $('#filters-open').setAttribute('aria-expanded', String(open)); };
   $('#filters-open').setAttribute('aria-expanded', String(!$('#filters').classList.contains('collapsed')));

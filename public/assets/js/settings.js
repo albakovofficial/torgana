@@ -63,6 +63,7 @@ export function viewDeactivated() {
 // На телефоне без якоря — карточка и список разделов; раздел открывается своим экраном со ссылкой «Настройки».
 export const SET_SECTIONS = [['sf', 'user', 'Профиль'], ['sn', 'bell', 'Уведомления'], ['sp', 'lock', 'Пароль и вход'], ['s-look', 'moon', 'Оформление'], ['s-block', 'ban', 'Чёрный список'], ['s-biz', 'shield', 'Для бизнеса'], ['s-acc', 'mail', 'Аккаунт']];
 const SET_ALIAS = { 's-photo': 'sf' };
+const SET_TONE = { sf: 'blue', sn: 'red', sp: 'gray', 's-look': 'purple', 's-block': 'gray', 's-biz': 'green', 's-acc': 'blue' };
 // Яндекс ID и VK ID: включённые на сайте и уже привязанные (отвязать можно, даже если вход выключили).
 const myOauth = (u) => OAUTH.filter(([k]) => (S.config.oauth && S.config.oauth[k]) || u.oauth.includes(k));
 export function viewSettings() {
@@ -114,7 +115,9 @@ export function viewSettings() {
 
 function renderSettings(sec, reload) {
   const u = S.user;
-  const head = (t, sub) => html`<div class="set-h"><h2>${t}</h2><p>${sub}</p></div>`;
+  // 9.12: на телефоне раздел открывается с обложкой «‹ Заголовок · значок», как в приложении; на компьютере — простой заголовок
+  const [, sIcon] = SET_SECTIONS.find(([id]) => id === sec) || [];
+  const head = (t, sub) => html`<div class="set-h"><h2>${t}</h2><p>${sub}</p></div>${pageCover({ title: t, sub, back: '/profile/settings', icon: sIcon || 'gear', tone: SET_TONE[sec] || 'blue', cls: 'set-mcover' })}`;
   const row = (icon, label, value, action = '') => html`<div class="set-row"><span class="set-ic">${ic(icon, 20)}</span><div><span class="set-k">${label}</span><span class="set-v">${value}</span></div>${action}</div>`;
   const oauth = myOauth(u);
   const names = oauth.map(([, name]) => name).join(' или ');

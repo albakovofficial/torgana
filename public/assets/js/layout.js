@@ -67,7 +67,7 @@ function noticeDay(ts) {
   if (d.toDateString() === y.toDateString()) return 'Вчера';
   return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(d.getFullYear() !== t.getFullYear() ? { year: 'numeric' } : {}) });
 }
-async function openNotices() {
+export async function openNotices() {
   openModal(String(html`<div class="nt-top"><h2>Уведомления</h2><button type="button" class="icon-btn" data-x aria-label="Закрыть">${ic('close', 20, 2)}</button></div><div class="nt-body" id="nt-body"><div class="loader"></div></div>`), async (m, close) => {
     m.classList.add('drawer', 'nt-drawer'); m.parentElement.classList.add('drawer-back'); m.setAttribute('aria-label', 'Уведомления');
     $('[data-x]', m).onclick = close;
@@ -96,7 +96,8 @@ export function renderBottomNav() {
     ${item('/favorites', 'heart', 'Избранное', p === '/favorites')}
     <a href="/new" class="plus" aria-label="Разместить объявление">${ic('plus', 22, 2.4)}</a>
     ${item('/messages', 'chat', 'Сообщения', p.startsWith('/messages'), html`<span class="badge ${S.unread ? '' : 'hidden'}" data-unread>${S.unread}</span>`)}
-    ${item(S.user ? '/profile' : '/login', 'user', 'Профиль', p.startsWith('/profile') || p === '/login')}`);
+    ${S.user ? html`<a href="/profile" class="${on(p.startsWith('/profile'))} bn-me" aria-label="Профиль"${p.startsWith('/profile') ? raw(' aria-current="page"') : ''}><span class="bn-i">${ava(S.user, 'bn-ava')}</span><span class="bn-t" aria-hidden="true">Профиль</span></a>`
+    : item('/login', 'user', 'Профиль', p === '/login')}`); // 9.12: как в приложении — у вошедшего аватар
 }
 
 // Подвал: знак и кнопка поддержки, разделы (на телефоне раскрываются), контакты, © с реквизитами оператора, документы. Последняя колонка FOOTER_COLS — документы (их же показывает меню ≡).
