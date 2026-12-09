@@ -284,6 +284,8 @@ export async function renderAdsAdmin(box, q) {
         <h3 class="set-h3">${ic('bolt', 18, 2)}Продвижение в ленте · 7 дней</h3><div class="price-row">${[['xl', 'XL'], ['frame', 'Рамка'], ['tags', 'Метки'], ['all', 'Всё в одном']].map(([k, t]) => priceIn(`boost.${k}`, pr.boost[k], t))}</div>
         <h3 class="set-h3">${ic('megaphone', 18, 2)}Реклама над поиском</h3><div class="price-row">${[3, 7, 30].map((dd) => priceIn(`promo.${dd}`, pr.promo[dd], `${dd} ${plural(dd, 'день', 'дня', 'дней')}`))}</div>
         <div class="field"><label for="pd">Скидка на рекламу над поиском для «Магазин Про», %</label><input id="pd" name="proDiscount" class="input" inputmode="numeric" value="${pr.proDiscount}"></div>
+        <div class="field"><label for="pb">Бюджет на продвижение в «Магазин Про» на 30 дней, ₽ (0 — нет)</label><input id="pb" name="proBudget" class="input" inputmode="numeric" value="${pr.proBudget}"></div>
+        <div class="field"><label for="ad">Скидка при автопродлении тарифа, % (0 — без скидки)</label><input id="ad" name="autoDiscount" class="input" inputmode="numeric" value="${pr.autoDiscount}"></div>
         <div class="set-btns"><button class="btn btn-dark" type="submit">Сохранить цены</button><button type="button" class="btn btn-soft" data-defaults>Цены по умолчанию</button></div>
       </form>
     </div>`);
