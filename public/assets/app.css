@@ -4016,3 +4016,25 @@ a.trust-row:hover { background: var(--surface); }
   html[data-path="/messages"] .inbox, html[data-path="/messages"] .inbox-list { background: none; border: 0; box-shadow: none; }
   html[data-path="/messages"] .inbox-list h1 { font-size: 30px; padding: 12px 12px 12px; }
 }
+.pf-macts, .pf-mseg { display: none; }
+@media (max-width: 760px) {
+  /* профиль как в приложении: по центру крупный аватар, имя, значки, цифры строкой, «Изменить профиль», «Объявления · Репутация» */
+  html[data-route="profile"] .pf-card:not(.shop) { background: none; padding: 6px 0 0; align-items: center; text-align: center; }
+  html[data-route="profile"] .pf-card:not(.shop) .pf-who { flex-direction: column; padding-right: 0; gap: 10px; }
+  html[data-route="profile"] .pf-card:not(.shop) .pf-who-txt { align-items: center; }
+  html[data-route="profile"] .pf-card:not(.shop) .pf-ava .avatar.lg { width: 96px; height: 96px; font-size: 38px; }
+  html[data-route="profile"] .pf-card:not(.shop) .pf-name { font-size: 24px; font-weight: 800; }
+  html[data-route="profile"] .pf-card:not(.shop) .pf-badges { justify-content: center; }
+  html[data-route="profile"] .pf-card .pf-nums { display: flex; justify-content: center; gap: 44px; }
+  html[data-route="profile"] .pf-card .pf-num { background: none; padding: 0; align-items: center; }
+  html[data-route="profile"] .pf-card .pf-progress { display: none; }
+  .pf-mtools { top: 0; right: -4px; }
+  .pf-macts { display: flex; gap: 10px; margin-top: 4px; }
+  .pf-macts .btn { flex: 1; height: 48px; border-radius: 24px; }
+  .pf-macts .pf-share { flex: none; width: 48px; height: 48px; border-radius: 50%; background: var(--surface); }
+  .pf-mseg { display: flex; margin-top: 4px; }
+  .pf-mseg a { flex: 1; text-align: center; }
+  /* разделы — в меню ≡, как в приложении */
+  html[data-route="profile"] .pf2.is-hub .pf-side .pf-nav { display: none; }
+  html[data-path="/profile"] .pf-main > .pcover, html[data-path="/profile/reputation"] .pf-main > .pcover { display: none; }
+}

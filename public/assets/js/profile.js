@@ -81,6 +81,10 @@ export function bindIdCard(again) {
   $('[data-ava-pick]').onclick = () => pickAvatar(again);
   // 9.12: на телефоне шапки нет — колокольчик и меню ≡ в карточке профиля, как в приложении
   { const b = $('[data-bell-p]'); if (b) b.onclick = openNotices; const m = $('[data-menu-p]'); if (m) m.onclick = openMenu; }
+  { const sh = $('[data-share-me]'); if (sh) sh.onclick = async () => { // как «Поделиться» в приложении: ссылка на свою страницу продавца
+    const url = `${location.origin}/u/${S.user.id}`;
+    try { if (navigator.share) await navigator.share({ title: S.user.name, url }); else { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); } } catch { /* отменили */ }
+  }; }
   // 1.50.4: своё описание магазина — первые строки и «Ещё», если текст длиннее.
   const ab = $('[data-about]'); const more = $('[data-about-more]');
   if (ab && more) {
@@ -257,6 +261,8 @@ export async function viewProfile(section, q) {
   app.innerHTML = String(html`<div class="wrap pf2 ${hub ? 'is-hub' : 'is-section'}">
     <aside class="pf-side">
       ${idCard(u, [[nActive, plural(nActive, 'активное', 'активных', 'активных'), '/profile?status=active'], [count('sold'), 'продано', '/profile?status=sold']])}
+      ${hub || sec === 'reputation' ? html`<div class="pf-macts"><a class="btn btn-dark" href="/profile/settings">Изменить профиль</a><button type="button" class="icon-btn pf-share" data-share-me aria-label="Поделиться профилем">${ic('share', 20, 2)}</button></div>
+      <nav class="seg pf-mseg" aria-label="Профиль"><a href="/profile" class="${sec === 'listings' ? 'on' : ''}">Объявления</a><a href="/profile/reputation" class="${sec === 'reputation' ? 'on' : ''}">Репутация</a></nav>` : ''}
       ${profileNav()}
     </aside>
     <section class="pf-main">
