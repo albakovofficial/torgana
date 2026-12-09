@@ -4132,3 +4132,22 @@ a.trust-row:hover { background: var(--surface); }
   .set-ava .set-btns { justify-content: center; }
   .set-ava .set-btns .btn { height: 38px; border-radius: 19px; background: var(--accent-soft); color: var(--accent); }
 }
+@media (max-width: 760px) {
+  /* новое объявление как в приложении: «‹ Новое объявление» в строку, шаги — полосками, фото — большой синей плиткой */
+  .ed-head { display: grid; grid-template-columns: 40px minmax(0, 1fr); align-items: center; column-gap: 12px; padding: 12px 0 10px; }
+  .ed-head .pf-back { width: 40px; height: 40px; border-radius: 50%; background: var(--card); border: 1px solid var(--line); justify-content: center; font-size: 0; gap: 0; box-shadow: 0 3px 7px rgba(22, 26, 43, .08); }
+  .ed-head h1 { margin: 0; font-size: 24px; letter-spacing: -0.02em; }
+  .ed-head > p { display: none; }
+  .ed-head > :not(.pf-back):not(h1):not(p) { grid-column: 1 / -1; margin-top: 10px; }
+  .ed-steps { margin-bottom: 14px; }
+  .ed-steps span { display: none; }
+  .ed-steps button { min-height: 14px; }
+  .ed-step { padding: 0; border: 0; background: none; border-radius: 0; }
+  .ed-step-h .ed-kick, .ed-step-h p { display: none; }
+  .ed-step-h h2 { font-size: 20px; }
+  #s-photos .ed-step-h { display: none; }
+  .ed-drop { min-height: 220px; justify-content: center; border: 0; background: var(--accent-fill); color: #fff; border-radius: 22px; }
+  .ed-drop .ed-drop-ic { background: rgba(255, 255, 255, .18); color: #fff; }
+  .ed-drop > span:last-child { display: none; }
+  .ed-photo-tips { display: none; }
+}
