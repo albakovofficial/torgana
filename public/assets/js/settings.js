@@ -85,11 +85,10 @@ export function viewSettings() {
     's-acc': u.email
   };
   app.innerHTML = String(html`<div class="wrap setx ${cur ? 'has-sec' : ''}">
-    ${pageCover({ title: 'Настройки', sub: 'Как вас видят покупатели и как Торгана с вами связывается', back: '/profile', icon: 'gear', tone: 'gray', cls: 'setx-head' })}
+    ${pageCover({ title: 'Настройки', sub: 'Профиль и как Торгана с вами связывается', back: '/profile', icon: 'gear', tone: 'gray', cls: 'setx-head' })}
     <aside class="setx-side">
       ${idCard(u)}
       <nav class="setx-nav" aria-label="Разделы настроек">${SET_SECTIONS.map(([id, icon, label]) => html`<a href="/profile/settings#${id}" data-sec="${id}"><span class="setx-ic">${ic(icon, 20)}</span><span class="setx-t"><b>${label}</b><small>${hint[id]}</small></span>${ic('right', 18, 2)}</a>`)}</nav>
-      <a class="setx-pub" href="/u/${u.id}">${ic('eye', 18)}Как меня видят покупатели</a>
       <div class="setx-m"><a class="btn btn-soft" href="/profile">Мой профиль</a><button type="button" class="btn btn-soft" data-logout>Выйти</button></div>
     </aside>
     <section class="setx-main"><a class="setx-back" href="/profile/settings">${ic('left', 18, 2)}Настройки</a><div id="box" class="setx-panel"></div></section>
@@ -281,7 +280,6 @@ export async function viewUser(id, q) {
   const num = (n, one, few, many, attr = '') => html`<div class="pf-num"><b${raw(attr)}>${NF.format(n)}</b><span>${plural(n, one, few, many)}</span></div>`;
   // Сверху — широкая карточка продавца, ниже вкладки и объявления (у магазина — с колонкой «О магазине»).
   app.innerHTML = String(html`<div class="wrap pub">
-    ${own ? html`<div class="pub-own">${ic('eye', 18)}<span>Так ваш профиль видят покупатели</span><a href="/profile/settings">Изменить профиль</a><a href="/profile">Мой профиль</a></div>` : ''}
     <section class="pub-hero ${sh ? `is-shop ${sh.plan}` : ''}" aria-label="${sh ? 'Магазин' : 'Продавец'}">
       ${sh ? html`<div class="psh-cover">${sh.cover ? html`<img src="${sh.cover}" alt="">` : ''}</div>` : ''}
       <div class="pub-ava">${ava(u, 'xl')}</div>

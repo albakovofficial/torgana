@@ -132,7 +132,6 @@ function profileNav() {
     <hr>${item('/profile/settings', 'gear', 'Настройки', 'settings')}
     ${item('/messages/support', 'headset', 'Поддержка', 'support')}
     ${u.isAdmin ? item('/admin', 'shield', 'Модерация', 'admin') : ''}
-    ${item(`/u/${u.id}`, 'eye', 'Как меня видят покупатели')}
     <hr>
     <button type="button" class="out" data-logout>${ic('logout', 20, 2)}<span class="lbl">Выйти из аккаунта</span></button>
   </nav>`;
@@ -252,7 +251,7 @@ export async function viewProfile(section, q) {
   const head = sec === 'business'
     ? pageCover({ title: BIZ_TITLE[bizSub], back: bizSub ? '/profile/business' : '/profile', icon: (BIZ_COVER[bizSub] || BIZ_COVER.shop)[0], tone: (BIZ_COVER[bizSub] || BIZ_COVER.shop)[1],
       below: bizSub === 'stats' ? seg([['7', '7 дней'], ['30', '30 дней'], ['90', '90 дней']], bizDays, (v) => `/profile/business/stats?days=${v}`) : '',
-      side: bizSub === '' ? html`<a class="btn btn-soft" href="/business">${ic('tag', 18, 2)}<span>Тарифы и цены</span></a>` : bizSub === 'shop' ? html`<a class="btn btn-soft" href="/u/${u.id}">${ic('eye', 18, 2)}<span>Как видят покупатели</span></a>` : '' })
+      side: bizSub === '' ? html`<a class="btn btn-soft" href="/business">${ic('tag', 18, 2)}<span>Тарифы и цены</span></a>` : '' })
     : sec === 'stats'
     ? pageCover({ title: 'Статистика', back: '/profile', icon: 'chart', tone: 'teal', below: seg([['7', '7 дней'], ['30', '30 дней'], ['0', 'Всё время']], days, (v) => `/profile/stats/${statId}?days=${v}`) })
     : sec === 'following'
@@ -297,7 +296,7 @@ function renderMyListings(items, status, reload) {
       const free = BOOST.filter(([k]) => !busy[k]);
       const canBoost = boostOn() && ['active', 'pending', 'scheduled'].includes(i.status) && !isExpired(i) && free.length;
       return html`<article class="ml-card">
-        <a href="/l/${i.id}" class="ml-img" tabindex="-1" aria-hidden="true">${i.photo ? html`<img src="${i.photo}" alt="" loading="lazy">` : svg(P.image, 26, 1.3)}</a>
+        <a href="/l/${i.id}" class="ml-img${i.photo ? ' ph' : ''}" tabindex="-1" aria-hidden="true"${i.photo ? raw(` style="--ph:url('${esc(i.photo)}')"`) : ''}>${i.photo ? html`<img src="${i.photo}" alt="" loading="lazy">` : svg(P.image, 26, 1.3)}</a>
         <div class="ml-info">
           <span class="ml-tag ${tone}"><i></i>${label}</span>
           <a href="/l/${i.id}" class="ml-title">${i.title}</a>
