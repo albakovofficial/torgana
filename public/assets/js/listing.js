@@ -94,9 +94,9 @@ export async function viewListing(id) {
     actions = html`<div class="demo-note">${ic('info', 20, 2)}<div><b>Это пример объявления</b>Так выглядит оформленное объявление на Торгане. Продавца нет — написать ему нельзя.
       <a class="btn btn-accent btn-block" href="/new">${ic('plus', 18, 2.2)}Разместить своё</a></div></div>`;
   } else if (l.status === 'active') {
-    actions = html`<div style="display:flex;flex-direction:column;gap:10px">
-      <button class="btn btn-accent btn-lg btn-block" data-write>${ic('chat', 20)}Написать продавцу</button>
-      ${l.price && l.bargain ? html`<button class="btn btn-soft btn-lg btn-block" data-offer>${ic('tag', 19, 2)}Предложить цену</button>` : ''}
+    actions = html`<div class="item-acts" style="display:flex;flex-direction:column;gap:10px">
+      <div class="item-acts-main"><button class="btn btn-accent btn-lg btn-block" data-write>${ic('chat', 20)}<span>Написать<span class="hide-m"> продавцу</span></span></button>
+      ${l.price && l.bargain ? html`<button class="btn btn-soft btn-lg btn-block" data-offer>${ic('tag', 19, 2)}<span><span class="hide-m">Предложить цену</span><span class="show-m">Своя цена</span></span></button>` : ''}</div>
       <button class="btn btn-line btn-block" data-report>${ic('warn', 18)}Пожаловаться</button>
     </div>`;
   } else {
@@ -107,6 +107,7 @@ export async function viewListing(id) {
     <nav class="crumbs" aria-label="Навигация"><a href="/">Главная</a><span aria-hidden="true">›</span><a href="${cpath(l.category)}">${catName(l.category)}</a><span aria-hidden="true">›</span><a href="${cpath(l.category, l.city)}">${l.city}</a></nav>
     ${ownerBanner ? html`<div style="margin-bottom:20px">${ownerBanner}</div>` : ''}
     <div class="item">
+      <a href="${cpath(l.category, l.city)}" class="pc-back m-back" data-m-back aria-label="Назад">${ic('left', 20, 2.2)}</a>
       <div class="item-main">
         <div>
           <div class="gallery-main" id="gallery">
@@ -144,6 +145,7 @@ export async function viewListing(id) {
             <button class="icon-btn" data-share aria-label="Поделиться">${ic('share', 20)}</button>
           </div>
           <div><div class="item-price"><span data-price>${price(l.price, l.priceUnit)}</span>${l.priceWas ? html` <s class="price-was">${price(l.priceWas, l.priceUnit)}</s>` : ''}</div>
+            ${l.price && l.bargain || l.delivery || l.exchange ? html`<div class="m-chips">${l.price && l.bargain ? html`<span class="acc">Торг уместен</span>` : ''}${l.delivery ? html`<span>Доставка по России</span>` : ''}${l.exchange ? html`<span>Возможен обмен</span>` : ''}</div>` : ''}
             ${market && market.level === 'good' ? html`<div class="gp-box"><span class="gp-ic">${ic('check', 16, 2.8)}</span><div><b>Хорошая цена</b>
               <span>${market.perM2 ? 'Цена за м² на' : 'На'} ${market.pct}% ниже, чем в среднем у ${market.count} ${plural(market.count, 'похожего объявления', 'похожих объявлений', 'похожих объявлений')} на Торгане${market.basis ? ` — ${market.basis}` : ''}</span></div></div>`
   : marketChip ? html`<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${marketChip}<span class="muted" style="font-size:13px">по ${market.count} ${plural(market.count, 'похожему объявлению', 'похожим объявлениям', 'похожим объявлениям')}${market.basis ? ` · ${market.basis}` : ''}</span></div>` : ''}
@@ -210,6 +212,7 @@ export async function viewListing(id) {
   $$('[data-g]').forEach((b) => { b.onclick = () => show(idx + Number(b.dataset.g)); });
   $$('[data-t]').forEach((b) => { b.onclick = () => show(Number(b.dataset.t)); });
   // Свайп: слайд следует за пальцем; отпустили — доезжает до соседнего или возвращается.
+  { const mb = $('[data-m-back]'); if (mb) mb.onclick = (e) => { if (S.from) { e.preventDefault(); history.back(); } }; } // «‹» на фото: назад, откуда пришли
   const g = $('#gallery');
   let sw = null;
   g.addEventListener('touchstart', (e) => {

@@ -17,6 +17,7 @@ import { levelMedal, repCard, repHow, repLine, repTasks } from './reputation.js'
 import { nameSeal, planBadge, trustBadges, verifiedSeal } from './badges.js';
 import { viewSettings } from './settings.js';
 import { dayWord, daysLeft, renderBusinessHub, setPin } from './business.js';
+import { openNotices } from './layout.js';
 import { refreshMe } from './main.js';
 
 // ================= профиль =================
@@ -54,6 +55,7 @@ export function idCard(u, stats = []) {
         ${u.rep && !(sh && sh.official) ? repLine(u.rep, '/profile/reputation', { shop: !!sh, first: u.badges && u.badges.first, kind: 'me' }) : ''}
       </div>
       <a class="icon-btn pf-gear" href="/profile/settings" aria-label="Настройки">${ic('gear', 20)}</a>
+      <span class="pf-mtools">${html`<button type="button" class="icon-btn" data-bell-p aria-label="Уведомления">${ic('bell', 21, 1.8)}<span class="badge ${S.notices ? '' : 'hidden'}" data-notices>${S.notices || 0}</span></button><button type="button" class="icon-btn" data-menu-p aria-label="Меню">${ic('menu', 21, 2)}</button>`}</span>
     </div>
     ${String(badges).trim() ? html`<div class="pf-badges">${badges}</div>` : ''}
     ${sh && sh.about ? html`<div class="pf-about"><p data-about>${sh.about}</p><div class="pf-about-acts"><button type="button" class="pf-about-more" data-about-more hidden>Ещё</button><a href="/profile/business/shop#sh-about">${ic('edit', 14, 2.2)}Изменить</a></div></div>` : ''}
@@ -77,6 +79,12 @@ const todoClosed = () => { try { return localStorage.getItem(TODO_KEY) === '1'; 
 // «Что ещё заполнить»: фото — сразу выбор файла, город — настройки, почта — письмо с кодом, витрина — нужное поле.
 export function bindIdCard(again) {
   $('[data-ava-pick]').onclick = () => pickAvatar(again);
+  // 9.12: на телефоне шапки нет — колокольчик и меню ≡ в карточке профиля, как в приложении
+  { const b = $('[data-bell-p]'); if (b) b.onclick = openNotices; const m = $('[data-menu-p]'); if (m) m.onclick = openMenu; }
+  { const sh = $('[data-share-me]'); if (sh) sh.onclick = async () => { // как «Поделиться» в приложении: ссылка на свою страницу продавца
+    const url = `${location.origin}/u/${S.user.id}`;
+    try { if (navigator.share) await navigator.share({ title: S.user.name, url }); else { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); } } catch { /* отменили */ }
+  }; }
   // 1.50.4: своё описание магазина — первые строки и «Ещё», если текст длиннее.
   const ab = $('[data-about]'); const more = $('[data-about-more]');
   if (ab && more) {
@@ -222,6 +230,8 @@ export async function viewProfile(section, q) {
   const statId = section && section.startsWith('stats/') ? section.slice(6) : null;
   const bizSub = section && section.startsWith('business') ? section.split('/')[1] || '' : null;
   const sec = statId ? 'stats' : bizSub !== null ? 'business' : section || 'listings';
+  // значок и цвет обложки раздела — как в приложении (BizSection.tone)
+  const BIZ_COVER = { '': ['store', 'yellow'], shop: ['store', 'blue'], stats: ['chart', 'purple'], staff: ['users', 'green'], replies: ['bolt', 'teal'] };
   const BIZ_TITLE = { '': 'Для бизнеса', shop: 'Настройка витрины', stats: 'Статистика магазина', staff: 'Сотрудники', replies: 'Быстрые ответы' };
   setTitle(sec === 'business' ? BIZ_TITLE[bizSub] : { stats: 'Статистика', reputation: 'Репутация', following: 'Подписки' }[sec] || 'Профиль');
   const u = S.user;
@@ -240,7 +250,7 @@ export async function viewProfile(section, q) {
   const seg = (opts, cur, href) => html`<div class="seg" role="tablist">${opts.map(([v, t]) => html`<a role="tab" aria-selected="${v === cur ? 'true' : 'false'}" class="${v === cur ? 'on' : ''}" href="${href(v)}">${t}</a>`)}</div>`;
   const nActive = count('active'); const nPending = count('pending');
   const head = sec === 'business'
-    ? pageCover({ title: BIZ_TITLE[bizSub], back: bizSub ? '/profile/business' : '/profile', icon: 'store', tone: 'blue',
+    ? pageCover({ title: BIZ_TITLE[bizSub], back: bizSub ? '/profile/business' : '/profile', icon: (BIZ_COVER[bizSub] || BIZ_COVER.shop)[0], tone: (BIZ_COVER[bizSub] || BIZ_COVER.shop)[1],
       below: bizSub === 'stats' ? seg([['7', '7 дней'], ['30', '30 дней'], ['90', '90 дней']], bizDays, (v) => `/profile/business/stats?days=${v}`) : '',
       side: bizSub === '' ? html`<a class="btn btn-soft" href="/business">${ic('tag', 18, 2)}<span>Тарифы и цены</span></a>` : bizSub === 'shop' ? html`<a class="btn btn-soft" href="/u/${u.id}">${ic('eye', 18, 2)}<span>Как видят покупатели</span></a>` : '' })
     : sec === 'stats'
@@ -253,6 +263,8 @@ export async function viewProfile(section, q) {
   app.innerHTML = String(html`<div class="wrap pf2 ${hub ? 'is-hub' : 'is-section'}">
     <aside class="pf-side">
       ${idCard(u, [[nActive, plural(nActive, 'активное', 'активных', 'активных'), '/profile?status=active'], [count('sold'), 'продано', '/profile?status=sold']])}
+      ${hub || sec === 'reputation' ? html`<div class="pf-macts"><a class="btn btn-dark" href="/profile/settings">Изменить профиль</a><button type="button" class="icon-btn pf-share" data-share-me aria-label="Поделиться профилем">${ic('share', 20, 2)}</button></div>
+      <nav class="seg pf-mseg" aria-label="Профиль"><a href="/profile" class="${sec === 'listings' ? 'on' : ''}">Объявления</a><a href="/profile/reputation" class="${sec === 'reputation' ? 'on' : ''}">Репутация</a></nav>` : ''}
       ${profileNav()}
     </aside>
     <section class="pf-main">

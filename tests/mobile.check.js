@@ -494,8 +494,13 @@ async function main() {
         await page.goto(srv.base + url, { waitUntil: 'networkidle' });
         await page.waitForFunction(() => !document.querySelector('#app > .loader'), null, { timeout: 5000 }).catch(() => errors.push('страница не загрузилась'));
         await page.waitForTimeout(150);
-        if (open === 'menu') {
-          await page.click('[data-menu]');
+        if (open === 'menu' && kind === 'mobile' && !who) {
+          // 9.12: на телефоне шапки нет — гость открывает документы и помощь из подвала главной
+          if (!(await page.$('#footer a[href="/page/help"]'))) errors.push('в подвале главной нет помощи');
+        } else if (open === 'menu') {
+          // 9.12: на телефоне меню ≡ — в карточке профиля (как в приложении), на компьютере — в шапке
+          if (kind === 'mobile' && !(await page.$('[data-menu-p]'))) { await page.goto(`${srv.base}/profile`, { waitUntil: 'networkidle' }); await page.waitForTimeout(200); }
+          await page.click(kind === 'mobile' ? '[data-menu-p]' : '[data-menu]');
           await page.waitForTimeout(300);
           if (!(await page.$('.modal.drawer .menu-tiles'))) errors.push('меню ≡ не открылось');
           // 1.66.0, вариант A «Плитки»: шесть плиток у вошедшего, модерация — только модератору, «Выйти» — один раз.
@@ -704,7 +709,7 @@ async function main() {
           await page.waitForTimeout(300);
           if (!(await page.$('.gallery-main.is-video video'))) errors.push('видео в галерее не открылось');
         } else if (open) {
-          await page.click(open);
+          await page.click(open === '[data-bell]' && kind === 'mobile' ? '[data-bell-m]' : open); // 9.12: на телефоне колокольчик — у поиска на главной
           await page.waitForTimeout(400);
           if (!(await page.$('.modal, .pv'))) errors.push(`окно по ${open} не открылось`);
         }
@@ -736,7 +741,8 @@ async function main() {
         if (m.scrollW > m.clientW + 1) errors.push(`горизонтальная прокрутка: ${m.scrollW}px при ширине ${m.clientW}px (${m.wide.join(', ')})`);
         // На форме объявления на телефоне вместо нижнего меню — закреплённая кнопка отправки.
         if (kind === 'mobile' && m.editor && (m.navVisible || !m.dockVisible)) errors.push('на форме объявления должна быть закреплённая кнопка вместо нижнего меню');
-        if (kind === 'mobile' && !m.editor && !m.navVisible) errors.push('нет нижнего меню на телефоне');
+        // 9.12: открытая переписка — во весь экран без нижнего меню, как в приложении
+        if (kind === 'mobile' && !m.editor && !m.navVisible && !/^\/messages\/./.test(new URL(page.url()).pathname)) errors.push('нет нижнего меню на телефоне');
         if (kind === 'desktop' && m.dockVisible) errors.push('закреплённая кнопка формы видна на компьютере');
         if (kind === 'desktop' && m.navVisible) errors.push('нижнее меню видно на компьютере');
         if (m.appText < 20) errors.push('страница пустая');
