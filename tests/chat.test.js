@@ -202,3 +202,34 @@ describe('файлы, видео, правка', () => {
     assert.equal(quiet.edited.length, 0, 'правка приходит один раз');
   });
 });
+
+// 1.74.0: удалить чат из своего списка — только у себя, вернётся с новым сообщением.
+describe('удаление чата из списка', () => {
+  const assert = require('node:assert/strict');
+  const { startServer, registerUser, publish } = require('./helpers');
+  let srv; let admin; let seller; let buyer; let other;
+  test.before(async () => {
+    srv = await startServer();
+    admin = await registerUser(srv.base, { email: 'admin@test.local', name: 'Админ' });
+    seller = await registerUser(srv.base, { email: 'seller@test.ru', name: 'Олег' });
+    buyer = await registerUser(srv.base, { email: 'buyer@test.ru', name: 'Мария' });
+    other = await registerUser(srv.base, { email: 'other@test.ru', name: 'Чужой' });
+  });
+  test.after(() => srv.stop());
+
+  test('скрыт у удалившего, у собеседника остаётся, возвращается с новым сообщением', async () => {
+    const id = await publish(seller, admin, { category: 'transport', subcategory: 'cars', city: 'Москва', title: 'что угодно', price: 950000, attrs: { brand: 'Kia', model: 'Rio', year: 2017, mileage: 90000, gearbox: 'Автомат', engine: 1.6 } });
+    const conv = (await buyer.post('/api/conversations', { listingId: id })).data.id;
+    await buyer.post(`/api/conversations/${conv}/messages`, { body: 'Здравствуйте' });
+    assert.equal((await other.del(`/api/conversations/${conv}`)).status, 404, 'чужой чат — нельзя');
+    assert.equal((await seller.del(`/api/conversations/${conv}`)).status, 200);
+    assert.ok(!(await seller.get('/api/conversations')).data.items.some((c) => c.id === conv), 'у продавца пропал');
+    assert.ok((await buyer.get('/api/conversations')).data.items.some((c) => c.id === conv), 'у покупателя остался');
+    assert.equal((await seller.get('/api/me')).data.unread || 0, 0, 'непрочитанные удалённого чата не висят');
+    await new Promise((r) => setTimeout(r, 5));
+    await buyer.post(`/api/conversations/${conv}/messages`, { body: 'Ещё актуально?' });
+    const back = (await seller.get('/api/conversations')).data.items.find((c) => c.id === conv);
+    assert.ok(back, 'вернулся с новым сообщением');
+    assert.equal(back.unread, 1);
+  });
+});

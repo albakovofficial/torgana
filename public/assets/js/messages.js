@@ -424,6 +424,49 @@ async function repPopover(btn, o, role) {
   btn.setAttribute('aria-expanded', 'true');
 }
 
+// Свайп вправо по строке списка открывает красную кнопку «Удалить» слева; длинный свайп — сразу спрашивает.
+function swipeRows(box, onDelete) {
+  if (!box) return;
+  const OPEN = 92;
+  let row = null; let x0 = 0; let y0 = 0; let dx = 0; let mode = '';
+  const close = (except) => $$('.conv-sw.open', box).forEach((r) => { if (r !== except) { r.classList.remove('open'); r.querySelector('.conv').style.transform = ''; } });
+  box.addEventListener('touchstart', (e) => {
+    const r = e.target.closest('.conv-sw'); if (!r || e.target.closest('.conv-del')) return;
+    row = r; x0 = e.touches[0].clientX; y0 = e.touches[0].clientY; dx = 0; mode = '';
+    close(r);
+  }, { passive: true });
+  box.addEventListener('touchmove', (e) => {
+    if (!row) return;
+    const mx = e.touches[0].clientX - x0; const my = e.touches[0].clientY - y0;
+    if (!mode) { if (Math.abs(mx) < 8 && Math.abs(my) < 8) return; mode = Math.abs(mx) > Math.abs(my) ? 'x' : 'y'; }
+    if (mode !== 'x') return;
+    const base = row.classList.contains('open') ? OPEN : 0;
+    dx = Math.max(0, Math.min(row.offsetWidth, base + mx));
+    const a = row.querySelector('.conv'); a.style.transition = 'none'; a.style.transform = `translateX(${dx}px)`; row.classList.add('act');
+    row.classList.toggle('far', dx > row.offsetWidth * 0.55);
+  }, { passive: true });
+  box.addEventListener('touchend', async () => {
+    if (!row || mode !== 'x') { row = null; return; }
+    const r = row; row = null;
+    const a = r.querySelector('.conv'); a.style.transition = ''; r.classList.remove('act');
+    r.dataset.swiped = '1'; setTimeout(() => { delete r.dataset.swiped; }, 350);
+    if (r.classList.contains('far')) {
+      r.classList.remove('far');
+      a.style.transform = `translateX(${OPEN}px)`; r.classList.add('open');
+      if (!(await onDelete(Number(r.dataset.sw)))) close();
+      return;
+    }
+    const open = dx > OPEN / 2;
+    r.classList.toggle('open', open); a.style.transform = open ? `translateX(${OPEN}px)` : '';
+  });
+  box.addEventListener('click', async (e) => {
+    const d = e.target.closest('[data-conv-del]');
+    if (d) { e.preventDefault(); if (!(await onDelete(Number(d.dataset.convDel)))) close(); return; }
+    const r = e.target.closest('.conv-sw');
+    if (r && (r.dataset.swiped || r.classList.contains('open'))) { e.preventDefault(); e.stopPropagation(); close(); }
+  }, true);
+}
+
 export async function viewMessages(cid) {
   if (!requireAuth()) return;
   setTitle('Сообщения');
@@ -459,7 +502,7 @@ export async function viewMessages(cid) {
     const un = all.filter((c) => c.unread > 0).length;
     const n = $('[data-unread-n]'); if (n) n.textContent = un || '';
     const items = shown();
-    box.innerHTML = items.length ? String(html`${items.map((c) => html`<a href="/messages/${c.id}" class="conv ${c.id === convId ? 'on' : ''}">
+    box.innerHTML = items.length ? String(html`${items.map((c) => html`<div class="conv-sw" data-sw="${c.id}"><button type="button" class="conv-del" data-conv-del="${c.id}" tabindex="-1">${ic('trash', 20, 2)}<span>Удалить</span></button><a href="/messages/${c.id}" class="conv ${c.id === convId ? 'on' : ''}">
         <span class="conv-img">${c.photo ? html`<img src="${c.photo}" alt="" loading="lazy">` : svg(P.image, 22, 1.4)}${ava(c.other, 'xs conv-ava')}</span>
         <span class="conv-body">
           <span class="conv-top"><span class="conv-name">${c.shop ? html`<span class="conv-shop">${ic('store', 11, 2.4)}${c.shop.name}</span>` : ''}${c.other.name}${c.role === 'seller' ? html` <span class="conv-role">· покупатель</span>` : ''}</span><span class="conv-when">${shortWhen(c.updatedAt)}</span></span>
@@ -467,9 +510,20 @@ export async function viewMessages(cid) {
           <span class="conv-last" style="display:block">${c.lastMine ? tickMark(c.lastMine === 2) : ''}${c.lastBody || 'Нет сообщений'}</span>
         </span>
         ${c.unread ? html`<span class="badge">${c.unread}</span>` : ''}
-      </a>`)}`)
+      </a></div>`)}`)
       : String(html`<div style="padding:8px 22px 22px" class="muted">${all.length ? 'Ничего не нашлось.' : 'Здесь появятся переписки с продавцами и покупателями.'}</div>`);
   };
+  // 9.12 (как в приложении): свайп вправо по переписке — «Удалить»; чат пропадает только у меня.
+  const delConv = async (id) => {
+    const ok = await confirmModal('Удалить чат?', 'Переписка пропадёт только у вас. Если собеседник напишет снова — она вернётся.', 'Удалить', true);
+    if (!ok) return false;
+    try { await api('DELETE', `/api/conversations/${id}`); } catch (e) { toast(e.message, true); return false; }
+    all = all.filter((c) => c.id !== id); paintList(); refreshMe().catch(() => {});
+    toast('Чат удалён');
+    if (id === convId) go('/messages');
+    return true;
+  };
+  swipeRows($('#convs'), delConv);
   { const qi = $('#inbox-q'); if (qi) qi.oninput = () => { query = qi.value.trim().toLowerCase(); paintList(); }; }
   $$('[data-inbox-f]').forEach((b) => { b.onclick = () => { filter = b.dataset.inboxF; $$('[data-inbox-f]').forEach((x) => x.classList.toggle('on', x === b)); paintList(); }; });
   // Непрочитанные ответы поддержки — счётчик на закреплённом диалоге.
@@ -571,8 +625,10 @@ export async function viewMessages(cid) {
         { value: 'profile', label: 'Профиль собеседника' },
         ...(l.status !== 'deleted' ? [{ value: 'listing', label: 'Открыть объявление' }] : []),
         { value: block === 'me' ? 'unblock' : 'block', label: block === 'me' ? 'Разблокировать' : 'Заблокировать' },
-        { value: 'report', label: 'Пожаловаться в поддержку' }
+        { value: 'report', label: 'Пожаловаться в поддержку' },
+        { value: 'delete', label: 'Удалить чат' }
       ], onPick: async (v) => {
+        if (v === 'delete') { await delConv(convId); return; }
         if (v === 'profile') go(`/u/${other.id}`);
         else if (v === 'listing') go(`/l/${l.id}`);
         else if (v === 'report') go('/messages/support');

@@ -88,6 +88,14 @@ export function variantsPart(ed) {
       <span class="vr-price"><label class="sr" for="vr-p-${i}-${s.v}">Цена ${sizeLabel(a, s.v)}</label><input id="vr-p-${i}-${s.v}" class="input" inputmode="numeric" autocomplete="off" placeholder="Общая" value="${fmtPrice(s.price)}" data-vr-price="${i}|${s.v}"><span>₽</span></span>
       <label class="vr-stock"><input type="checkbox" ${s.out ? '' : raw('checked')} data-vr-out="${i}|${s.v}"><span>${s.out ? 'Нет' : 'Есть'}</span></label>
     </div>`)}<small class="vr-note">Пустая цена — общая из поля «Цена». «Нет» — покупатели увидят размер зачёркнутым.</small></div>` : '');
+  // 9.12 (как в приложении): «+ Ещё размер для этого цвета» прямо в карточке цвета — системный список оставшихся значений.
+  const moreSize = (a, it, i) => {
+    const vals = (a.type === 'select' ? a.options : numberChips(a)).filter((v) => !it.sizes.some((s) => s.v === v));
+    if (!vals.length || it.sizes.length >= MAX_SIZES) return '';
+    const what = a.label.toLowerCase();
+    return html`<label class="vr-more">${ic('plus', 18, 2.4)}${it.sizes.length ? `Ещё ${what} для этого цвета` : `Добавить ${what}`}
+      <select data-vr-more="${i}" aria-label="${it.sizes.length ? `Ещё ${what} для этого цвета` : `Добавить ${what}`}"><option value="">${a.label}</option>${vals.map((v) => html`<option value="${v}">${sizeLabel(a, v)}${a.unit ? ` ${a.unit}` : ''}</option>`)}</select></label>`;
+  };
   const photoPick = (it, i) => {
     const ready = st.photos.filter((p) => p.file && p.url && !p.loading);
     if (!ready.length) return html`<p class="vr-hint">${ic('camera', 16, 2)}Добавьте фото на шаге 1 — здесь отметите, какие из них этого цвета.</p>`;
@@ -105,7 +113,7 @@ export function variantsPart(ed) {
         ${many ? html`<button type="button" class="icon-btn vr-rm" data-vr-rm="${i}" aria-label="Убрать цвет ${it.color || i + 1}">${ic('trash', 17, 2)}</button>` : ''}</div>
       <div class="av-sw-row vr-colors" role="radiogroup" aria-label="Цвет">${Object.keys(COLOR_HEX).filter((c) => !taken.has(c)).map((c) => html`<button type="button" role="radio" class="av-sw${c === it.color ? ' on' : ''}" aria-checked="${c === it.color ? 'true' : 'false'}" title="${c}" aria-label="${c}" style="--sw:${COLOR_HEX[c]}" data-vr-color="${i}|${c}"></button>`)}</div>
       <div class="vr-sec"><span class="vr-l">Фото этого цвета</span>${photoPick(it, i)}</div>
-      <div class="vr-sec"><span class="vr-l">${a.label}<i class="rq">*</i></span>${sizeChips(a, it, i)}${sizeRows(a, it, i)}</div>
+      <div class="vr-sec"><span class="vr-l">${a.label}<i class="rq">*</i> · можно несколько</span>${sizeChips(a, it, i)}${sizeRows(a, it, i)}${moreSize(a, it, i)}</div>
     </div>`;
   };
   // Сменили раздел и ось другая (одежда → обувь) — прежние варианты не подходят, начинаем заново.
@@ -142,6 +150,7 @@ export function variantsPart(ed) {
       const t = e.target;
       if (t.matches('[data-vr-on]')) { setOn(t.checked); return; }
       if (t.matches('[data-vr-out]')) { sizeOf(t.dataset.vrOut).out = !t.checked; render(); ed.changed(); }
+      if (t.matches('[data-vr-more]') && t.value) { addSize(st.vars.items[Number(t.dataset.vrMore)], t.value); render(); ed.changed(); }
     });
     box.addEventListener('input', (e) => {
       const t = e.target;
