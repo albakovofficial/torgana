@@ -431,6 +431,8 @@ export async function viewMessages(cid) {
   const convId = cid && !isSupport ? Number(cid) : null;
   app.innerHTML = String(html`<div class="wrap"><div class="inbox ${cid ? 'has-chat' : ''}">
     <div class="inbox-list"><h1>Сообщения</h1>
+      <div class="inbox-tools"><label class="inbox-q">${ic('search', 17, 2)}<span class="sr">Поиск по перепискам</span><input type="search" id="inbox-q" placeholder="Поиск по перепискам" autocomplete="off"></label>
+        <div class="inbox-chips" role="tablist" aria-label="Какие переписки">${[['all', 'Все'], ['unread', 'Непрочитанные'], ['buy', 'Покупаю'], ['sell', 'Продаю']].map(([k, t]) => html`<button type="button" role="tab" class="chip ${k === 'all' ? 'on' : ''}" data-inbox-f="${k}">${t}${k === 'unread' ? html` <b data-unread-n></b>` : ''}</button>`)}</div></div>
       <a href="/messages/support" class="conv support ${isSupport ? 'on' : ''}" id="support-row">
         ${supportAva(44)}
         <span class="conv-body"><span class="support-name">${supportName()}</span><span class="conv-sub">Отвечают люди, а не боты</span></span>
@@ -442,10 +444,21 @@ export async function viewMessages(cid) {
     <section class="chat" id="chat">${cid ? html`<div class="loader" style="flex:1"></div>` : html`<div class="chat-empty"><div>${svg(P.chat, 40, 1.4)}<p>Выберите диалог слева.<br>Чтобы написать продавцу, откройте объявление.</p></div></div>`}</section>
   </div></div>`);
 
+  // 9.12 (как в приложении): поиск по перепискам и фильтры «Все · Непрочитанные · Покупаю · Продаю» — на месте, без запросов.
+  let all = []; let filter = 'all'; let query = '';
+  const shown = () => all.filter((c) => (filter === 'unread' ? c.unread > 0 : filter === 'buy' ? c.role === 'buyer' : filter === 'sell' ? c.role === 'seller' : true)
+    && (!query || [c.other && c.other.name, c.title, c.lastBody, c.shop && c.shop.name].some((x) => String(x || '').toLowerCase().includes(query))));
   const loadList = async () => {
     const { items } = await api('GET', '/api/conversations');
+    all = items;
+    paintList();
+  };
+  const paintList = () => {
     const box = $('#convs');
     if (!box) return;
+    const un = all.filter((c) => c.unread > 0).length;
+    const n = $('[data-unread-n]'); if (n) n.textContent = un || '';
+    const items = shown();
     box.innerHTML = items.length ? String(html`${items.map((c) => html`<a href="/messages/${c.id}" class="conv ${c.id === convId ? 'on' : ''}">
         <span class="conv-img">${c.photo ? html`<img src="${c.photo}" alt="" loading="lazy">` : svg(P.image, 22, 1.4)}${ava(c.other, 'xs conv-ava')}</span>
         <span class="conv-body">
@@ -455,11 +468,13 @@ export async function viewMessages(cid) {
         </span>
         ${c.unread ? html`<span class="badge">${c.unread}</span>` : ''}
       </a>`)}`)
-      : String(html`<div style="padding:8px 22px 22px" class="muted">Здесь появятся переписки с продавцами и покупателями.</div>`);
+      : String(html`<div style="padding:8px 22px 22px" class="muted">${all.length ? 'Ничего не нашлось.' : 'Здесь появятся переписки с продавцами и покупателями.'}</div>`);
   };
+  { const qi = $('#inbox-q'); if (qi) qi.oninput = () => { query = qi.value.trim().toLowerCase(); paintList(); }; }
+  $$('[data-inbox-f]').forEach((b) => { b.onclick = () => { filter = b.dataset.inboxF; $$('[data-inbox-f]').forEach((x) => x.classList.toggle('on', x === b)); paintList(); }; });
   // Непрочитанные ответы поддержки — счётчик на закреплённом диалоге.
   const supportBadge = () => {
-    const other = $$('#convs .badge').reduce((n, b) => n + Number(b.textContent || 0), 0);
+    const other = all.reduce((n, c) => n + (c.unread || 0), 0); // по всем перепискам, а не только показанным фильтром
     const n = Math.max(0, S.unread - other);
     const b = $('#support-badge'); if (b) { b.textContent = n; b.classList.toggle('hidden', !n || isSupport); }
   };
