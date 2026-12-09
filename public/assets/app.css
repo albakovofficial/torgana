@@ -4166,3 +4166,12 @@ a.trust-row:hover { background: var(--surface); }
   .bizhub .biz-tool b { flex: none; }
   .bizhub .biz-tool small { flex-basis: auto; padding-left: 0; margin-top: 0; }
 }
+.m-chips { display: none; }
+@media (max-width: 760px) {
+  /* как в приложении: метки сделки сразу под ценой */
+  .m-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
+  .m-chips span { display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border-radius: 14px; background: var(--surface); color: var(--text-2); font-size: 13px; font-weight: 600; }
+  .m-chips span.acc { background: var(--accent-soft); color: var(--accent); }
+  /* «Забыли пароль» и сброс — без рамки, как экран приложения */
+  html[data-route="forgot"] .auth, html[data-route="reset"] .auth { border: 0; box-shadow: none; padding: 16px 0; margin: 0 0 120px; text-align: left; }
+}

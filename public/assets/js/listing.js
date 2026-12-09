@@ -145,6 +145,7 @@ export async function viewListing(id) {
             <button class="icon-btn" data-share aria-label="Поделиться">${ic('share', 20)}</button>
           </div>
           <div><div class="item-price"><span data-price>${price(l.price, l.priceUnit)}</span>${l.priceWas ? html` <s class="price-was">${price(l.priceWas, l.priceUnit)}</s>` : ''}</div>
+            ${l.price && l.bargain || l.delivery || l.exchange ? html`<div class="m-chips">${l.price && l.bargain ? html`<span class="acc">Торг уместен</span>` : ''}${l.delivery ? html`<span>Доставка по России</span>` : ''}${l.exchange ? html`<span>Возможен обмен</span>` : ''}</div>` : ''}
             ${market && market.level === 'good' ? html`<div class="gp-box"><span class="gp-ic">${ic('check', 16, 2.8)}</span><div><b>Хорошая цена</b>
               <span>${market.perM2 ? 'Цена за м² на' : 'На'} ${market.pct}% ниже, чем в среднем у ${market.count} ${plural(market.count, 'похожего объявления', 'похожих объявлений', 'похожих объявлений')} на Торгане${market.basis ? ` — ${market.basis}` : ''}</span></div></div>`
   : marketChip ? html`<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${marketChip}<span class="muted" style="font-size:13px">по ${market.count} ${plural(market.count, 'похожему объявлению', 'похожим объявлениям', 'похожим объявлениям')}${market.basis ? ` · ${market.basis}` : ''}</span></div>` : ''}
