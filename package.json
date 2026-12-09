@@ -1,6 +1,6 @@
 {
   "name": "torgana",
-  "version": "1.72.0",
+  "version": "1.73.0",
   "description": "Торгана — площадка объявлений по всей России",
   "private": true,
   "main": "server.js",
