@@ -4102,3 +4102,21 @@ a.trust-row:hover { background: var(--surface); }
   .auth form .btn-dark { background: var(--accent-fill); color: #fff; border-radius: 26px; }
   .auth a.help { justify-self: end !important; color: var(--accent); text-decoration: none !important; font-weight: 600; }
 }
+@media (max-width: 760px) {
+  /* меню ≡ и уведомления — снизу, «шторкой», как в приложении */
+  .modal-back.drawer-back { justify-content: center; align-items: flex-end; }
+  .modal.drawer { width: 100%; height: auto; max-height: 88vh; border-radius: 28px 28px 0 0; padding-top: 22px; animation: sheet-up .22s ease-out; position: relative; }
+  .modal.drawer::before { content: ""; position: absolute; top: 8px; left: 50%; width: 38px; height: 5px; margin-left: -19px; border-radius: 3px; background: var(--line-2, #D5D9E6); }
+  .modal.drawer.nt-drawer { padding-top: 18px; }
+  /* переписка — во весь экран, без нижнего меню */
+  html[data-path^="/messages/"] .bottom-nav { display: none; }
+  /* репутация — вкладка профиля: шапка профиля и «Объявления · Репутация» сверху */
+  html[data-path="/profile/reputation"] .pf2.is-section .pf-side { display: block; }
+  html[data-path="/favorites"] .pcover .pc-sub { display: none; }
+}
+@media (max-width: 760px) {
+  /* открытая переписка — на весь экран без рамки, поле ввода у нижнего края */
+  html[data-path^="/messages/"] .wrap:has(> .inbox.has-chat) { padding: 0; }
+  html[data-path^="/messages/"] .inbox.has-chat { height: 100dvh; min-height: 0; margin: 0; border: 0; border-radius: 0; }
+  html[data-path^="/messages/"] .chat-form { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
+}

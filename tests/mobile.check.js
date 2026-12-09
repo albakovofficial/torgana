@@ -741,7 +741,8 @@ async function main() {
         if (m.scrollW > m.clientW + 1) errors.push(`горизонтальная прокрутка: ${m.scrollW}px при ширине ${m.clientW}px (${m.wide.join(', ')})`);
         // На форме объявления на телефоне вместо нижнего меню — закреплённая кнопка отправки.
         if (kind === 'mobile' && m.editor && (m.navVisible || !m.dockVisible)) errors.push('на форме объявления должна быть закреплённая кнопка вместо нижнего меню');
-        if (kind === 'mobile' && !m.editor && !m.navVisible) errors.push('нет нижнего меню на телефоне');
+        // 9.12: открытая переписка — во весь экран без нижнего меню, как в приложении
+        if (kind === 'mobile' && !m.editor && !m.navVisible && !/^\/messages\/./.test(new URL(page.url()).pathname)) errors.push('нет нижнего меню на телефоне');
         if (kind === 'desktop' && m.dockVisible) errors.push('закреплённая кнопка формы видна на компьютере');
         if (kind === 'desktop' && m.navVisible) errors.push('нижнее меню видно на компьютере');
         if (m.appText < 20) errors.push('страница пустая');
