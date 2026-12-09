@@ -4048,3 +4048,25 @@ a.trust-row:hover { background: var(--surface); }
   .m-searchbar .hs-go { flex: none; width: 36px; height: 36px; border-radius: 50%; border: 0; background: var(--accent-fill); color: #fff; display: grid; place-items: center; }
   .search-page .rh-title h1 { font-size: 22px; }
 }
+@media (max-width: 760px) {
+  /* объявление: одно большое фото без стрелок и полосы миниатюр — листается свайпом, как в приложении */
+  .item .thumbs, .item .gallery-nav { display: none; }
+  /* страница продавца: по центру, без подложки, цифры строкой */
+  .pub-hero:not(.is-shop) { background: none; border: 0; box-shadow: none; padding: 8px 0 0; display: flex; flex-direction: column; align-items: center; text-align: center; gap: 10px; }
+  .pub-hero:not(.is-shop) .pub-ava .avatar { width: 96px; height: 96px; font-size: 38px; }
+  .pub-hero:not(.is-shop) .pub-who { display: flex; flex-direction: column; align-items: center; }
+  .pub-hero:not(.is-shop) .pub-who h1 { font-size: 24px; }
+  .pub-hero:not(.is-shop) .pf-badges { justify-content: center; }
+  .pub-hero:not(.is-shop) .pub-side { width: 100%; }
+  .pub-hero:not(.is-shop) .pf-nums { display: flex; justify-content: center; gap: 36px; }
+  .pub-hero:not(.is-shop) .pf-num { background: none; padding: 0; align-items: center; }
+}
+.item-acts-main { display: flex; flex-direction: column; gap: 10px; }
+.item-acts .show-m { display: none; }
+@media (max-width: 760px) {
+  /* как в приложении: «Своя цена» и «Написать» в одну строку */
+  .item-acts-main { flex-direction: row-reverse; }
+  .item-acts-main .btn { flex: 1; min-width: 0; padding: 0 12px; }
+  .item-acts .hide-m { display: none; }
+  .item-acts .show-m { display: inline; }
+}

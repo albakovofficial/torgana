@@ -94,9 +94,9 @@ export async function viewListing(id) {
     actions = html`<div class="demo-note">${ic('info', 20, 2)}<div><b>Это пример объявления</b>Так выглядит оформленное объявление на Торгане. Продавца нет — написать ему нельзя.
       <a class="btn btn-accent btn-block" href="/new">${ic('plus', 18, 2.2)}Разместить своё</a></div></div>`;
   } else if (l.status === 'active') {
-    actions = html`<div style="display:flex;flex-direction:column;gap:10px">
-      <button class="btn btn-accent btn-lg btn-block" data-write>${ic('chat', 20)}Написать продавцу</button>
-      ${l.price && l.bargain ? html`<button class="btn btn-soft btn-lg btn-block" data-offer>${ic('tag', 19, 2)}Предложить цену</button>` : ''}
+    actions = html`<div class="item-acts" style="display:flex;flex-direction:column;gap:10px">
+      <div class="item-acts-main"><button class="btn btn-accent btn-lg btn-block" data-write>${ic('chat', 20)}<span>Написать<span class="hide-m"> продавцу</span></span></button>
+      ${l.price && l.bargain ? html`<button class="btn btn-soft btn-lg btn-block" data-offer>${ic('tag', 19, 2)}<span><span class="hide-m">Предложить цену</span><span class="show-m">Своя цена</span></span></button>` : ''}</div>
       <button class="btn btn-line btn-block" data-report>${ic('warn', 18)}Пожаловаться</button>
     </div>`;
   } else {
