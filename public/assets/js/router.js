@@ -88,7 +88,7 @@ const ROUTES = [
   [/^\/confirm$/, viewConfirm],
   [/^\/favorites$/, viewFavorites],
   [/^\/messages(?:\/(\d+|support))?$/, viewMessages],
-  [/^\/profile(?:\/(listings|settings|reputation|reviews|following|stats\/\d+|business(?:\/(?:shop|stats))?))?$/, viewProfile],
+  [/^\/profile(?:\/(listings|settings|reputation|reviews|following|stats\/\d+|business(?:\/(?:shop|stats|staff|replies))?))?$/, viewProfile],
   [/^\/business$/, viewBusiness],
   [/^\/pay\/([\w-]+)$/, viewPay],
   [/^\/u\/(\d+)$/, viewUser],

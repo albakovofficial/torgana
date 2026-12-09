@@ -2,7 +2,7 @@
 import { $, $$, NF, PAY, S, api, dateShort, html, raw, rub } from './core.js';
 import { ic } from './icons.js';
 import { openModal, toast } from './ui.js';
-import { PROMO_STATUS, dayWord, daysLeft, goPay, promoteModal } from './business.js';
+import { PROMO_STATUS, budgetPick, dayWord, daysLeft, fromBudget, goPay, promoteModal } from './business.js';
 
 // ================= продвижение в ленте (1.21) =================
 // Один выбор для формы объявления и окна «Продвинуть»: XL-карточка, рамка, метки (до двух) и пакет «Всё в одном».
@@ -129,6 +129,7 @@ export async function boostModal(listingId, title, promo = null) {
   openModal(String(html`<div class="bm"><h2>Продвижение</h2><p class="muted bm-sub">«${title}»${all ? '' : ` · ${d.days}\u00a0дней${d.status === 'active' ? '' : ' с публикации'}`}</p>
     ${boostCard(d.current)}
     ${all ? '' : d.ready ? boostPicker(busy, true) : html`<p class="muted">Оплата пока не подключена.</p>`}
+    ${!all && d.budget ? budgetPick(d.budget) : ''}
     <p class="bm-note">${all ? 'Все виды продвижения уже включены. ' : ''}Порядок выдачи не меняется — карточка просто заметнее.${all ? '' : ` Оплата на странице ЮKassa, чек — на ${S.user.email}.`} <a href="/page/terms#paid">Условия</a></p>
     <button type="button" class="bm-biz" data-biz>${ic('megaphone', 18, 2)}<span><b>Реклама над поиском</b><small>${promo ? PROMO_STATUS[promo.status][1].toLowerCase() : 'отдельный блок над выдачей'}</small></span>${ic('right', 18, 2)}</button>
     <div class="modal-actions"><button class="btn btn-soft" data-x>Закрыть</button>${!all && d.ready ? html`<button class="btn btn-accent" data-ok disabled>Выберите</button>` : ''}</div></div>`), (m, close) => {
@@ -141,7 +142,12 @@ export async function boostModal(listingId, title, promo = null) {
     ok.onclick = async () => {
       const err = boostErr(st);
       if (err) { toast(err, true); return; }
-      ok.disabled = true; ok.textContent = 'Открываем оплату…';
+      ok.disabled = true;
+      if (fromBudget(m)) { // 1.72.0: из бюджета «Магазина Про» — без страницы оплаты
+        try { await api('POST', `/api/listings/${listingId}/boost`, { ...boostBody(st), budget: true }); close(); toast(`Продвижение включено — списали ${rub(boostQuote(st).amount)} из бюджета Про`); } catch (ex) { toast(ex.message, true); ok.disabled = false; }
+        return;
+      }
+      ok.textContent = 'Открываем оплату…';
       try { await boostPay(listingId, st); } catch (ex) { toast(ex.message, true); ok.disabled = false; ok.textContent = `Оплатить ${rub(boostQuote(st).amount)}`; }
     };
   });

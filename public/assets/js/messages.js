@@ -102,8 +102,11 @@ export function mountChat(box, { head, top = '', below = '', load, send, scam = 
       const q = reply && m.reply ? quote(m.reply) : '';
       const can = reply && m.kind !== 'offer' ? 'can-rp' : ''; // на карточку предложения не отвечают — у неё свои кнопки
       const tm = html`<span class="t">${edMark(m)}${hm(m.createdAt)}${receipts && m.mine ? tickMark(m.read) : ''}</span>`;
+      // 1.72.0: автоответ магазина и подпись сотрудника (её видит только магазин)
+      const auto = m.auto ? html`<span class="msg-auto">${ic('bolt', 12, 2.4)}Автоответ</span><br>` : '';
+      const by = m.by ? html`<span class="msg-by">${ic('users', 12, 2.2)}Ответ: ${m.by} · видно только магазину</span>` : '';
       out += d2 ? String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${d2.cls} ${can}" data-mid="${m.id}">${q}${d2.body}${tm}${can ? rpBtn() : ''}</div>`)
-        : String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${m.photo ? 'has-photo' : ''} ${q ? 'has-q' : ''} ${can}" data-mid="${m.id}">${q}${m.photo ? html`<a class="msg-photo" href="${m.photo}" target="_blank" rel="noopener" data-pv-src="${m.photo}" data-pv-group="chat"><img src="${m.photo}" alt="Фото" loading="lazy"></a>` : ''}${attachHtml(m)}<span data-mb>${m.body}</span>${tm}${can ? rpBtn() : ''}</div>`);
+        : String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${m.photo ? 'has-photo' : ''} ${q ? 'has-q' : ''} ${can}" data-mid="${m.id}">${q}${auto}${m.photo ? html`<a class="msg-photo" href="${m.photo}" target="_blank" rel="noopener" data-pv-src="${m.photo}" data-pv-group="chat"><img src="${m.photo}" alt="Фото" loading="lazy"></a>` : ''}${attachHtml(m)}<span data-mb>${m.body}</span>${tm}${can ? rpBtn() : ''}${by}</div>`);
       const risk = scam && !m.mine && !m.kind ? riskOf(m.body) : null;
       if (risk) out += String(html`<div class="msg-risk r-${risk.k}" role="note">${ic(risk.k === 'messenger' ? 'chat' : risk.k === 'link' ? 'link' : risk.k === 'card' ? 'card' : 'shield', 16, 2.2)}<span>${risk.text}</span></div>`);
       lastId = Math.max(lastId, m.id);
@@ -326,7 +329,8 @@ const offerCard = (o, m) => html`<div class="offer-card" data-offer="${m.offerId
     <div class="offer-k">${ic('tag', 14, 2.2)}<span data-offer-k>Предложение цены</span></div>
     <div class="offer-sum"><b data-offer-sum></b><s data-offer-was></s><span class="offer-pct" data-offer-off></span></div>
     <div class="offer-foot" data-offer-foot></div></div>`;
-function paintOffers(root, offers, role) {
+// readOnly — сотрудник магазина: на предложения цены отвечает владелец.
+function paintOffers(root, offers, role, readOnly = false) {
   for (const o of offers || []) {
     const el = $(`[data-offer="${o.id}"]`, root);
     if (!el || el.dataset.state === o.status) continue;
@@ -340,7 +344,7 @@ function paintOffers(root, offers, role) {
     $('[data-offer-off]', el).textContent = o.listingPrice && o.price < o.listingPrice ? `−${Math.round((1 - o.price / o.listingPrice) * 100)}%` : '';
     el.closest('.msg').classList.toggle('offer-off', ['withdrawn', 'declined', 'countered'].includes(o.status));
     $('[data-offer-foot]', el).innerHTML = String(o.status === 'pending'
-      ? (!mine
+      ? (readOnly ? html`<span class="offer-st wait">${ic('clock', 15, 2)}Ответит владелец магазина</span>` : !mine
         ? html`<button type="button" class="btn btn-accent btn-sm" data-offer-act="accept" data-oid="${o.id}">${ic('check', 16, 2.4)}Принять</button><button type="button" class="btn btn-soft btn-sm" data-offer-act="counter" data-oid="${o.id}">${ic('tag', 16, 2)}Своя цена</button><button type="button" class="offer-link offer-no" data-offer-act="decline" data-oid="${o.id}">Отклонить</button>`
         : html`<span class="offer-st wait">${ic('clock', 15, 2)}Ждём ответа ${o.bySeller ? 'покупателя' : 'продавца'}</span><button type="button" class="offer-link" data-offer-act="withdraw" data-oid="${o.id}">Отозвать</button>`)
       : o.status === 'accepted' ? html`<span class="offer-st ok">${ic('check', 15, 2.6)}Договорились на ${rub(o.price)}</span>`
@@ -378,7 +382,8 @@ function repliesModal(items, done) {
 // Быстрые вопросы покупателя — под это объявление: торг — если продавец разрешил, доставка — если отправляет.
 const buyerAsks = (l) => ['Здравствуйте! Ещё актуально?', 'Где и когда можно посмотреть?',
   ...(l.price && l.bargain ? ['Торг возможен?'] : []), ...(l.delivery ? ['Отправите по России?'] : []), 'Пришлёте ещё фото?'];
-const repliesRow = (items) => html`${items.map((t) => html`<button type="button" class="chip" data-topic="${t}" title="${t}">${t.length > 42 ? `${t.slice(0, 40)}…` : t}</button>`)}<button type="button" class="chip qr-edit" data-qr-edit>${ic('edit', 15, 2)}${items.length ? 'Шаблоны' : 'Добавить шаблон'}</button>`;
+// readOnly — сотрудник магазина (1.72.0): шаблоны магазина только вставляет, правит владелец.
+const repliesRow = (items, readOnly = false) => html`${items.map((t) => html`<button type="button" class="chip" data-topic="${t}" title="${t}">${t.length > 42 ? `${t.slice(0, 40)}…` : t}</button>`)}${readOnly ? '' : html`<button type="button" class="chip qr-edit" data-qr-edit>${ic('edit', 15, 2)}${items.length ? 'Шаблоны' : 'Добавить шаблон'}</button>`}`;
 
 // ---------- подписка на продавца ----------
 const followLabel = (on) => html`${ic(on ? 'check' : 'bell', 18, 2.2)}<span>${on ? 'Вы подписаны' : 'Подписаться'}</span>`;
@@ -444,7 +449,7 @@ export async function viewMessages(cid) {
     box.innerHTML = items.length ? String(html`${items.map((c) => html`<a href="/messages/${c.id}" class="conv ${c.id === convId ? 'on' : ''}">
         <span class="conv-img">${c.photo ? html`<img src="${c.photo}" alt="" loading="lazy">` : svg(P.image, 22, 1.4)}${ava(c.other, 'xs conv-ava')}</span>
         <span class="conv-body">
-          <span class="conv-top"><span class="conv-name">${c.other.name}${c.role === 'seller' ? html` <span class="conv-role">· покупатель</span>` : ''}</span><span class="conv-when">${shortWhen(c.updatedAt)}</span></span>
+          <span class="conv-top"><span class="conv-name">${c.shop ? html`<span class="conv-shop">${ic('store', 11, 2.4)}${c.shop.name}</span>` : ''}${c.other.name}${c.role === 'seller' ? html` <span class="conv-role">· покупатель</span>` : ''}</span><span class="conv-when">${shortWhen(c.updatedAt)}</span></span>
           <span class="conv-title" style="display:block">${c.title} · ${c.status === 'deleted' ? 'объявление удалено' : price(c.price, c.priceUnit)}</span>
           <span class="conv-last" style="display:block">${c.lastMine ? tickMark(c.lastMine === 2) : ''}${c.lastBody || 'Нет сообщений'}</span>
         </span>
@@ -481,13 +486,14 @@ export async function viewMessages(cid) {
   const data = await api('GET', `/api/conversations/${convId}`);
   const { listing: l, other } = data;
   const role = data.conversation.role;
+  const staffShop = data.conversation.staff ? data.conversation.shop : null; // 1.72.0: я — сотрудник этого магазина
   const canOffer = role === 'buyer' && l.status === 'active' && (l.bargain || l.price === null); // продавец указал «без торга» — кнопки ₽ нет
   stopChat = mountChat($('#chat'), {
     // 27.11 («1+5 · аватар справа»): имя (нажатие — карточка репутации), под ним уровень или «печатает…», ⋮, аватар;
     // ниже — объявление: фото, название, цена или статус.
     head: html`<button type="button" class="ch-who" data-rep aria-haspopup="dialog" aria-expanded="false">
         <b class="ch-name">${nameSeal(other.name, other.badges)}</b>
-        <span class="ch-rep">${other.rep ? repLine(other.rep) : role === 'buyer' ? 'Продавец' : 'Покупатель'}</span>
+        <span class="ch-rep">${staffShop ? `Чат магазина «${staffShop.name}» · покупатель` : other.rep ? repLine(other.rep) : role === 'buyer' ? 'Продавец' : 'Покупатель'}</span>
         <span class="ch-typ"><span class="ct-dots" aria-hidden="true"><i></i><i></i><i></i></span>печатает…</span></button>
       <button type="button" class="icon-btn chat-more" data-chat-more aria-label="Ещё" aria-haspopup="menu">${ic('more', 20)}</button>
       <a href="/u/${other.id}" class="ch-ava" aria-label="Профиль: ${other.name}">${ava(other)}</a>`,
@@ -517,7 +523,7 @@ export async function viewMessages(cid) {
     },
     send: async (msg) => { const r = await api('POST', `/api/conversations/${convId}/messages`, msg); loadList().catch(() => {}); return r.message; },
     decorate: (m) => (m.kind === 'offer' ? { cls: 'offer-msg', body: offerCard(null, m) } : m.kind === 'offer-reply' ? { cls: 'offer-reply', body: html`${m.body}` } : null),
-    onData: (r) => { offersNow = r.offers || offersNow; paintOffers($('#chat'), r.offers, role); },
+    onData: (r) => { offersNow = r.offers || offersNow; paintOffers($('#chat'), r.offers, role, staffShop); },
     tools: role === 'seller' ? html`<div class="chat-tools" data-replies></div>`
       : l.status === 'active' ? html`<div class="chat-tools chat-asks" aria-label="Быстрые вопросы">${buyerAsks(l).map((t) => html`<button type="button" class="chip" data-topic="${t}">${t}</button>`)}</div>` : '',
     left: canOffer ? html`<button type="button" class="icon-btn chat-offer" data-make-offer title="Предложить цену" aria-label="Предложить цену">₽</button>` : '',
@@ -590,6 +596,6 @@ export async function viewMessages(cid) {
     if (e.target.closest('[data-qr-edit]')) repliesModal(qrItems, paintReplies);
   });
   let qrItems = [];
-  const paintReplies = (items, max) => { qrItems = items; if (max) qrMax = max; const row = $('[data-replies]', chatEl); if (row) row.innerHTML = String(repliesRow(items)); };
-  if (role === 'seller') api('GET', '/api/my/replies').then((r) => paintReplies(r.items, r.max)).catch(() => {});
+  const paintReplies = (items, max) => { qrItems = items; if (max) qrMax = max; const row = $('[data-replies]', chatEl); if (row) row.innerHTML = String(repliesRow(items, !!staffShop)); };
+  if (role === 'seller') api('GET', `/api/my/replies${staffShop ? `?shop=${staffShop.id}` : ''}`).then((r) => paintReplies(r.items, r.max)).catch(() => {});
 }

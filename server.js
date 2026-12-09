@@ -111,6 +111,7 @@ h.categoryIds = CATEGORY_IDS;
 // Платные услуги: оплата через ЮKassa, тарифы «Магазин» и «Магазин Про», реклама в ленте, продвижение.
 h.billing = mod('billing', { mailer, baseUrl: BASE_URL, testBase: process.env.YOOKASSA_TEST_BASE || '' });
 h.business = mod('business', { billing: h.billing, mailer, stats: h.stats });
+h.shoptools = mod('shoptools', { business: h.business }); // 1.72.0: сотрудники и автоответ «Магазина Про»
 h.promo = mod('promo', { billing: h.billing, business: h.business, stats: h.stats, mailer, searchSpec, specSql, categoryIds: CATEGORY_IDS });
 h.boost = mod('boost', { billing: h.billing }); // XL-карточка, рамка, метки на фото (1.21.0)
 h.blocks = mod('blocks'); // 1.48.0: чёрный список
