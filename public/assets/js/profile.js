@@ -17,6 +17,7 @@ import { levelMedal, repCard, repHow, repLine, repTasks } from './reputation.js'
 import { nameSeal, planBadge, trustBadges, verifiedSeal } from './badges.js';
 import { viewSettings } from './settings.js';
 import { dayWord, daysLeft, renderBusinessHub, setPin } from './business.js';
+import { openNotices } from './layout.js';
 import { refreshMe } from './main.js';
 
 // ================= профиль =================
@@ -54,6 +55,7 @@ export function idCard(u, stats = []) {
         ${u.rep && !(sh && sh.official) ? repLine(u.rep, '/profile/reputation', { shop: !!sh, first: u.badges && u.badges.first, kind: 'me' }) : ''}
       </div>
       <a class="icon-btn pf-gear" href="/profile/settings" aria-label="Настройки">${ic('gear', 20)}</a>
+      <span class="pf-mtools">${html`<button type="button" class="icon-btn" data-bell-p aria-label="Уведомления">${ic('bell', 21, 1.8)}<span class="badge ${S.notices ? '' : 'hidden'}" data-notices>${S.notices || 0}</span></button><button type="button" class="icon-btn" data-menu-p aria-label="Меню">${ic('menu', 21, 2)}</button>`}</span>
     </div>
     ${String(badges).trim() ? html`<div class="pf-badges">${badges}</div>` : ''}
     ${sh && sh.about ? html`<div class="pf-about"><p data-about>${sh.about}</p><div class="pf-about-acts"><button type="button" class="pf-about-more" data-about-more hidden>Ещё</button><a href="/profile/business/shop#sh-about">${ic('edit', 14, 2.2)}Изменить</a></div></div>` : ''}
@@ -77,6 +79,8 @@ const todoClosed = () => { try { return localStorage.getItem(TODO_KEY) === '1'; 
 // «Что ещё заполнить»: фото — сразу выбор файла, город — настройки, почта — письмо с кодом, витрина — нужное поле.
 export function bindIdCard(again) {
   $('[data-ava-pick]').onclick = () => pickAvatar(again);
+  // 9.12: на телефоне шапки нет — колокольчик и меню ≡ в карточке профиля, как в приложении
+  { const b = $('[data-bell-p]'); if (b) b.onclick = openNotices; const m = $('[data-menu-p]'); if (m) m.onclick = openMenu; }
   // 1.50.4: своё описание магазина — первые строки и «Ещё», если текст длиннее.
   const ab = $('[data-about]'); const more = $('[data-about-more]');
   if (ab && more) {

@@ -3959,3 +3959,47 @@ a.trust-row:hover { background: var(--surface); }
 .pay-from label:has(input:checked) { border: 2px solid var(--accent-fill); background: var(--accent-soft); padding: 11px; }
 .pay-from input { position: absolute; opacity: 0; pointer-events: none; }
 .bz .plans.two { padding-top: 14px; }
+
+/* ---------- 9.12: на телефоне сайт как приложение Торгана для iPhone ---------- */
+.m-bell { display: none; }
+@media (max-width: 760px) {
+  /* шапки нет (как в приложении): поиск, колокольчик и меню — на своих экранах; модерация — со своей шапкой */
+  html:not([data-route="admin"]) .header, html:not([data-route="admin"]) .header:empty { display: none; }
+  html:not([data-route="admin"]) body { padding-top: env(safe-area-inset-top, 0px); }
+  /* подвал с документами и реквизитами — только на главной; в остальном — меню ≡ в профиле */
+  html:not([data-route="home"]) .footer { display: none; }
+  /* главная: поиск и колокольчик в одну строку */
+  .home-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; padding-top: 12px; }
+  .home-top > .cat-rail, .home-top > h1 { grid-column: 1 / -1; }
+  .m-bell { display: inline-flex; position: relative; width: 44px; height: 44px; border-radius: 50%; align-items: center; justify-content: center; color: var(--text); }
+  .m-bell .badge { position: absolute; top: 2px; right: 0; }
+  /* нижнее меню: у вошедшего — аватар вместо силуэта */
+  .bottom-nav .bn-ava { width: 26px; height: 26px; font-size: 12px; }
+  .bottom-nav a.bn-me.on { padding-left: 8px; }
+}
+.pf-mtools { display: none; }
+@media (max-width: 760px) {
+  .pf-who .pf-gear { display: none; }
+  .pf-mtools { display: flex; gap: 4px; margin-left: auto; align-self: flex-start; }
+  .pf-mtools .icon-btn { position: relative; width: 42px; height: 42px; }
+  .pf-mtools .badge { position: absolute; top: 2px; right: 0; }
+}
+.m-back { display: none; }
+@media (max-width: 760px) {
+  /* профиль: колокольчик и ≡ в правом верхнем углу карточки */
+  .pf-card { position: relative; }
+  .pf-card .pf-who .pf-gear { display: none; }
+  .pf-mtools { position: absolute; top: 10px; right: 8px; margin: 0; z-index: 2; }
+  .pf-who { padding-right: 84px; }
+  /* объявление: без «хлебных крошек», «‹» на фото, цена — первой (как в приложении) */
+  .crumbs { display: none; }
+  .item { position: relative; }
+  .m-back { display: flex; position: absolute; top: 12px; left: 12px; z-index: 5; box-shadow: 0 3px 10px rgba(22, 26, 43, .14); }
+  .item-side .panel > div:has(> .item-price) { order: -1; }
+  .item-side .panel .item-price { font-size: 34px; }
+  /* вкладки «Избранное» и «Сообщения» — крупный заголовок без обложки, как в приложении */
+  html[data-path="/favorites"] .pcover, html[data-path="/messages"] .pcover { background: none; padding: 8px 2px 0; margin-top: 0; }
+  html[data-path="/favorites"] .pcover .pc-back, html[data-path="/messages"] .pcover .pc-back,
+  html[data-path="/favorites"] .pcover .tile-ic, html[data-path="/messages"] .pcover .tile-ic { display: none; }
+  html[data-path="/favorites"] .pcover h1, html[data-path="/messages"] .pcover h1 { font-size: 30px; }
+}

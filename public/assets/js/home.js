@@ -6,6 +6,7 @@ import { toast } from './ui.js';
 import { card, grid, skeletonGrid } from './cards.js';
 import { backTo, rememberFeed, requireAuth, setCleanup, setTitle } from './router.js';
 import { searchParams } from './search.js';
+import { openNotices } from './layout.js';
 
 // ================= главная =================
 // Лента объявлений в box: первая страница, дальше — кнопка «Показать ещё» в .more после box
@@ -73,6 +74,7 @@ export async function viewHome() {
         <button type="button" class="hs-city" data-city-btn aria-label="Город: ${S.city || 'Вся Россия'}">${ic('pin', 15, 2)}<span>${S.city || 'Вся Россия'}</span></button>
         <button class="hs-go" type="submit" aria-label="Найти">${ic('search', 16, 2.2)}</button>
       </form>
+      ${S.user ? html`<button type="button" class="icon-btn m-bell" data-bell-m aria-label="Уведомления">${ic('bell', 22, 1.8)}<span class="badge ${S.notices ? '' : 'hidden'}" data-notices>${S.notices || 0}</span></button>` : ''}
       <div class="cat-rail"><button type="button" class="cat-arrow prev" data-cat-scroll="-1" aria-label="Назад">${ic('left', 18, 2.2)}</button>
         <nav class="cat-pills" aria-label="Категории"><a class="cat-pill ${cat ? '' : 'on'}" data-cat="" href="/search${S.city ? `?city=${encodeURIComponent(S.city)}` : ''}" ${cat ? '' : raw('aria-current="true"')}>${ic('list', 17, 2)}Все</a>${S.config.categories.map((c) => html`<a class="cat-pill ${c.id === cat ? 'on' : ''}" data-cat="${c.id}" href="${cpath(c.id, S.city)}" ${c.id === cat ? raw('aria-current="true"') : ''}>${catIc(c.id, 18)}${c.name}</a>`)}</nav>
         <button type="button" class="cat-arrow next" data-cat-scroll="1" aria-label="Дальше">${ic('right', 18, 2.2)}</button></div>
@@ -89,6 +91,7 @@ export async function viewHome() {
     $$('.ads-row.feed').forEach((x) => x.remove());
     const name = cat ? catName(cat) : '';
     $('#feed-h').textContent = name ? `${name}${S.city ? ` · ${S.city}` : ''}` : `Все объявления${S.city ? ` · ${S.city}` : ''}`;
+    { const mb = $('[data-bell-m]'); if (mb) mb.onclick = openNotices; } // колокольчик у поиска — на телефоне вместо шапки
     $('#feed-all').href = cat ? cpath(cat, S.city) : `/search${S.city ? `?city=${encodeURIComponent(S.city)}` : ''}`;
     const params = { ...(S.city ? { city: S.city } : {}), ...(cat ? { category: cat } : {}) };
     const box = $('#feed');

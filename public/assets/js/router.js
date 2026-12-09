@@ -106,6 +106,9 @@ export async function render() {
   const path = location.pathname.replace(/\/+$/, '') || '/';
   renderHeader();
   renderBottomNav();
+  // 9.12: на телефоне сайт как приложение — шапки нет, подвал только на главной (app.css, «как в приложении»)
+  document.documentElement.dataset.route = path === '/' ? 'home' : path.split('/')[1];
+  document.documentElement.dataset.path = path;
   const q = new URLSearchParams(location.search);
   const r = ROUTES.find(([re]) => re.test(path));
   const keep = S.keep; S.keep = null;

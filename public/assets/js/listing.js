@@ -107,6 +107,7 @@ export async function viewListing(id) {
     <nav class="crumbs" aria-label="Навигация"><a href="/">Главная</a><span aria-hidden="true">›</span><a href="${cpath(l.category)}">${catName(l.category)}</a><span aria-hidden="true">›</span><a href="${cpath(l.category, l.city)}">${l.city}</a></nav>
     ${ownerBanner ? html`<div style="margin-bottom:20px">${ownerBanner}</div>` : ''}
     <div class="item">
+      <a href="${cpath(l.category, l.city)}" class="pc-back m-back" data-m-back aria-label="Назад">${ic('left', 20, 2.2)}</a>
       <div class="item-main">
         <div>
           <div class="gallery-main" id="gallery">
@@ -210,6 +211,7 @@ export async function viewListing(id) {
   $$('[data-g]').forEach((b) => { b.onclick = () => show(idx + Number(b.dataset.g)); });
   $$('[data-t]').forEach((b) => { b.onclick = () => show(Number(b.dataset.t)); });
   // Свайп: слайд следует за пальцем; отпустили — доезжает до соседнего или возвращается.
+  { const mb = $('[data-m-back]'); if (mb) mb.onclick = (e) => { if (S.from) { e.preventDefault(); history.back(); } }; } // «‹» на фото: назад, откуда пришли
   const g = $('#gallery');
   let sw = null;
   g.addEventListener('touchstart', (e) => {
