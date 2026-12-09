@@ -4175,3 +4175,6 @@ a.trust-row:hover { background: var(--surface); }
   /* «Забыли пароль» и сброс — без рамки, как экран приложения */
   html[data-route="forgot"] .auth, html[data-route="reset"] .auth { border: 0; box-shadow: none; padding: 16px 0; margin: 0 0 120px; text-align: left; }
 }
+@media (max-width: 760px) {
+  .ed-step .ed-subs { margin: 0; padding: 0 0 2px; } /* шаг без рамки — разделы не вылезают за край */
+}
