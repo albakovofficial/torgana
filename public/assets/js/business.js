@@ -343,7 +343,7 @@ export async function renderBusinessHub(sub, days, reload) {
     </div>`}
     ${checklist}
     <div class="biz-tools">
-      ${tool('/profile/business/shop', 'store', 'Витрина', d.shop.about || d.shop.cover ? 'заполнена · как видят покупатели' : 'обложка, описание, адрес, сайт', 'shop')}
+      ${tool('/profile/business/shop', 'store', 'Витрина', d.shop.about || d.shop.cover ? 'заполнена' : 'обложка, описание, адрес, сайт', 'shop')}
       ${tool('/profile/business/stats', 'chart', 'Статистика магазина', 'все объявления · выгрузка в Excel', 'shop')}
       ${tool('/profile/business/staff', 'users', 'Сотрудники', d.tools ? `${d.tools.staff} из ${d.tools.staffMax}${d.tools.invited ? ` · приглашено ${d.tools.invited}` : ''}` : 'до 3 человек в чатах', 'pro')}
       ${tool('/profile/business/replies', 'bolt', 'Быстрые ответы', d.tools && d.tools.autoReply ? 'автоответ включён · шаблоны' : 'шаблоны и автоответ', '')}
@@ -463,7 +463,7 @@ function renderShopEditor(box, d, reload) {
       <div class="field"><label for="sh-addr">Адрес магазина или пункта выдачи</label><input id="sh-addr" name="address" class="input" maxlength="200" value="${s.address}" placeholder="Казань, ул. Баумана, 1"></div>
       <div class="field"><label for="sh-delivery">Доставка</label><input id="sh-delivery" name="delivery" class="input" maxlength="200" value="${s.delivery}" placeholder="Самовывоз, курьер по городу, СДЭК по России"></div>
       <p class="muted" style="margin:0;font-size:13px">Витрину видят все на странице продавца. Пишите по правилам площадки: без телефонов и мессенджеров в описании — для связи есть чат. Модератор может очистить витрину, если она нарушает правила.</p>
-      <div class="set-btns"><button class="btn btn-dark" type="submit">Сохранить</button><a class="btn btn-soft" href="/u/${S.user.id}">${ic('eye', 18)}Как видят покупатели</a></div>
+      <div class="set-btns"><button class="btn btn-dark" type="submit">Сохранить</button></div>
     </section>
     <section class="set-group set-wide">
       <h2>Главное в магазине</h2>
