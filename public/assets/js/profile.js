@@ -248,7 +248,7 @@ export async function viewProfile(section, q) {
   const seg = (opts, cur, href) => html`<div class="seg" role="tablist">${opts.map(([v, t]) => html`<a role="tab" aria-selected="${v === cur ? 'true' : 'false'}" class="${v === cur ? 'on' : ''}" href="${href(v)}">${t}</a>`)}</div>`;
   const nActive = count('active'); const nPending = count('pending');
   const head = sec === 'business'
-    ? pageCover({ title: BIZ_TITLE[bizSub], back: bizSub ? '/profile/business' : '/profile', icon: 'store', tone: 'blue',
+    ? pageCover({ title: BIZ_TITLE[bizSub], back: bizSub ? '/profile/business' : '/profile', ...({ '': ['store', 'yellow'], stats: ['chart', 'purple'], staff: ['users', 'green'], replies: ['bolt', 'teal'] }[bizSub] ? { icon: { '': 'store', stats: 'chart', staff: 'users', replies: 'bolt' }[bizSub], tone: { '': 'yellow', stats: 'purple', staff: 'green', replies: 'teal' }[bizSub] } : { icon: 'store', tone: 'blue' }),
       below: bizSub === 'stats' ? seg([['7', '7 дней'], ['30', '30 дней'], ['90', '90 дней']], bizDays, (v) => `/profile/business/stats?days=${v}`) : '',
       side: bizSub === '' ? html`<a class="btn btn-soft" href="/business">${ic('tag', 18, 2)}<span>Тарифы и цены</span></a>` : bizSub === 'shop' ? html`<a class="btn btn-soft" href="/u/${u.id}">${ic('eye', 18, 2)}<span>Как видят покупатели</span></a>` : '' })
     : sec === 'stats'

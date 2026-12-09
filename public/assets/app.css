@@ -4151,3 +4151,18 @@ a.trust-row:hover { background: var(--surface); }
   .ed-drop > span:last-child { display: none; }
   .ed-photo-tips { display: none; }
 }
+@media (max-width: 760px) {
+  /* «Для бизнеса» как в приложении: тариф — синей карточкой, разделы — плитками по два */
+  .bizhub .plan-now.shop, .bizhub .plan-now.pro { background: linear-gradient(135deg, #4A85FF, #2457EB); border-radius: 22px; color: rgba(255, 255, 255, .88); }
+  .bizhub .biz-tools { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+  .bizhub .biz-tool { padding: 14px; border-radius: 20px; gap: 8px; background: var(--card); }
+  .bizhub .biz-tool .bt-ic { width: 32px; height: 32px; border-radius: 9px; background: linear-gradient(135deg, #4A85FF, #2F6BFF); color: #fff; }
+  .bizhub .biz-tool .bt-ic svg { width: 17px; height: 17px; }
+  .bizhub .biz-tool b { font-size: 15.5px; font-weight: 600; }
+  .bizhub .biz-tool small { font-size: 12.5px; }
+}
+@media (max-width: 760px) {
+  .bizhub .biz-tool { flex-direction: column; flex-wrap: nowrap; align-items: flex-start; }
+  .bizhub .biz-tool b { flex: none; }
+  .bizhub .biz-tool small { flex-basis: auto; padding-left: 0; margin-top: 0; }
+}
