@@ -4187,6 +4187,6 @@ a.trust-row:hover { background: var(--surface); }
 .conv-sw.act > .conv:not(.on), .conv-sw.open > .conv:not(.on), .conv-sw.far > .conv:not(.on) { background: var(--bg); }
 .conv-sw.act > .conv.on, .conv-sw.open > .conv.on, .conv-sw.far > .conv.on { background: linear-gradient(rgba(61, 103, 208, .10), rgba(61, 103, 208, .10)), var(--bg); }
 .conv-sw.far .conv-del { width: 100%; align-items: flex-start; padding-left: 30px; }
-.vr-more { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-top: 10px; border: 1.5px dashed rgba(61, 103, 208, .35); border-radius: 14px; color: var(--accent); font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.vr-more { position: relative; display: flex; align-items: center; justify-content: center; gap: 6px; min-height: 44px; margin-top: 10px; border: 1.5px dashed color-mix(in srgb, var(--accent) 45%, transparent); border-radius: 14px; color: var(--accent); font-size: 14.5px; font-weight: 600; cursor: pointer; }
 .vr-more:hover { background: var(--accent-soft); }
 .vr-more select { position: absolute; inset: 0; width: 100%; height: 100%; opacity: 0; cursor: pointer; font-size: 16px; }
