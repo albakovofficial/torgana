@@ -1,6 +1,6 @@
 // Вход и регистрация: пароль, код из письма, Яндекс ID и VK ID, «Войти с Apple» в приложении.
-import { $, $$, NATIVE, S, api, app, html, nativePost } from './core.js';
-import { ic } from './icons.js';
+import { $, $$, NATIVE, S, api, app, html, nativePost, raw } from './core.js';
+import { MARK, MARK_VB, ic } from './icons.js';
 import { openModal, toast } from './ui.js';
 import { go, render, setCleanup, setTitle } from './router.js';
 import { refreshMe, srcOf } from './main.js';
@@ -85,7 +85,7 @@ export async function viewConfirm() {
   if (st && st.email) { showCode(st.email, 60); return; }
   // Открыли страницу заново без адреса — спросим его и пришлём код.
   authPage('Подтверждение почты', 'Укажите почту, на которую регистрировались, — пришлём код.', html`<form id="f" novalidate>
-    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" class="input" autocomplete="email" required></div>
+    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="Почта" required></div>
     <button class="btn btn-dark btn-lg btn-block" type="submit">Прислать код</button></form>`);
   $('#f').onsubmit = async (e) => {
     e.preventDefault();
@@ -113,13 +113,13 @@ export async function verifyModal(done) {
 export async function viewLogin(_, q) {
   if (S.user) { go(q.get('next') || '/', true); return; }
   setTitle('Вход');
-  app.innerHTML = String(html`<div class="wrap"><div class="auth">
+  app.innerHTML = String(html`<div class="wrap">${authHero('С возвращением!', 'Войдите, чтобы писать продавцам')}<div class="auth">
     <h1>Вход</h1><p class="sub">Рады видеть вас снова.</p>
     ${q.get('oauth_error') ? html`<div class="banner danger" style="margin-bottom:16px">${q.get('oauth_error')}</div>` : ''}
     ${oauthButtons()}
     <form id="f" novalidate>
-      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" class="input" autocomplete="email" required></div>
-      <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" class="input" autocomplete="current-password" required>
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="Почта" required></div>
+      <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" class="input" autocomplete="current-password" placeholder="Пароль" required>
         ${S.config.mail ? html`<a class="help" href="/forgot" style="text-decoration:underline;justify-self:start">Забыли пароль?</a>` : ''}</div>
       <div class="form-error hidden" id="err" role="alert"></div>
       <button class="btn btn-dark btn-lg btn-block" type="submit">Войти</button>
@@ -133,13 +133,13 @@ export async function viewLogin(_, q) {
 export async function viewRegister(_, q) {
   if (S.user) { go(q.get('next') || '/', true); return; }
   setTitle('Регистрация');
-  app.innerHTML = String(html`<div class="wrap"><div class="auth">
+  app.innerHTML = String(html`<div class="wrap">${authHero('Создайте аккаунт', 'Объявления бесплатно и без лимитов')}<div class="auth">
     <h1>Регистрация</h1><p class="sub">Размещайте объявления бесплатно и пишите продавцам.</p>
     ${oauthButtons()}
     <form id="f" novalidate>
-      <div class="field"><label for="name">Имя</label><input id="name" name="name" class="input" autocomplete="given-name" maxlength="60" required></div>
-      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" class="input" autocomplete="email" required></div>
-      <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" minlength="8" required><span class="help">Минимум 8 символов</span></div>
+      <div class="field"><label for="name">Имя</label><input id="name" name="name" class="input" autocomplete="given-name" maxlength="60" placeholder="Имя" required></div>
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="Почта" required></div>
+      <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" minlength="8" placeholder="Пароль" required><span class="help">Минимум 8 символов</span></div>
       <label class="check"><input type="checkbox" name="consent" required><span>Даю <a href="/page/consent" target="_blank" style="text-decoration:underline">согласие на обработку персональных данных</a></span></label>
       <div class="form-error hidden" id="err" role="alert"></div>
       <button class="btn btn-dark btn-lg btn-block" type="submit">Создать аккаунт</button>
@@ -165,9 +165,17 @@ const oauthOn = () => OAUTH.filter(([k]) => S.config.oauth && S.config.oauth[k])
 const appleButton = (label = 'Войти с Apple') => (NATIVE ? html`<button type="button" class="btn btn-lg btn-block oauth-btn oauth-apple" data-apple><span class="apple-glyph" aria-hidden="true">\uF8FF</span>${label}</button>` : '');
 const oauthButtons = () => (oauthOn().length || NATIVE ? html`<div class="oauth">
     ${appleButton()}
-    ${oauthOn().map(([k, , label]) => html`<button type="button" class="btn btn-line btn-lg btn-block oauth-btn oauth-${k}" data-oauth="${k}"><span class="oauth-mark" aria-hidden="true">${k === 'vk' ? 'VK' : 'Я'}</span>${label}</button>`)}
+    ${oauthOn().map(([k, , label]) => html`<button type="button" class="btn btn-line btn-lg btn-block oauth-btn oauth-${k}" data-oauth="${k}" aria-label="${label}"><span class="oauth-mark" aria-hidden="true">${k === 'vk' ? 'VK' : 'Я'}</span><span class="ob-t">${label}</span></button>`)}
     <p class="oauth-note">Продолжая, вы принимаете <a href="/page/terms" target="_blank">соглашение</a> и даёте <a href="/page/consent" target="_blank">согласие на обработку данных</a>. Телефон из сервиса отметим как подтверждённый.</p>
-    <div class="or"><span>или по email</span></div></div>` : '');
+    <div class="or"><span>или<span class="or-mail"> по email</span></span></div></div>` : '');
+// 9.12: на телефоне — шапка входа как в приложении (вариант «A+C 2»): синий градиент, разделы «стеклом», крупный заголовок;
+// форма — белой карточкой поверх. На компьютере шапки нет (app.css).
+const HERO_CATS = ['Авто', 'Квартиры', 'Электроника', 'Одежда', 'Для дома', 'Услуги', 'Животные'];
+const authHero = (title, sub) => html`<section class="auth-hero" aria-label="${title}">
+  <div class="ah-top"><a href="/" class="ah-x" aria-label="Закрыть">${ic('close', 18, 2.4)}</a><span class="ah-mark"><svg viewBox="${MARK_VB}" width="22" height="26" aria-hidden="true">${raw(MARK)}</svg></span></div>
+  <div class="ah-cats" aria-hidden="true">${HERO_CATS.map((t) => html`<span>${t}</span>`)}</div>
+  <h2>${title}</h2><p>${sub}</p></section>`;
+
 // Начать вход или привязку: сервер даёт адрес страницы сервиса, туда и уходим.
 export async function oauthGo(provider, { next = '/', link = false } = {}) {
   try { const { url } = await api('POST', `/api/auth/oauth/${provider}/start`, { next, link, consent: !link, src: srcOf() }); location.href = url; } catch (e) { toast(e.message, true); }
@@ -244,7 +252,7 @@ export const authPage = (title, sub, form, alt = '') => {
 export async function viewForgot() {
   setTitle('Восстановление пароля');
   authPage('Забыли пароль?', 'Пришлём на почту ссылку, по которой можно задать новый пароль.', html`<form id="f" novalidate>
-      <div class="field"><label for="email">Email аккаунта</label><input id="email" name="email" type="email" class="input" autocomplete="email" required></div>
+      <div class="field"><label for="email">Email аккаунта</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="Почта" required></div>
       <div class="form-error hidden" id="err" role="alert"></div>
       <button class="btn btn-dark btn-lg btn-block" type="submit">Отправить ссылку</button>
     </form>`, html`<p class="alt">Вспомнили? <a href="/login">Войти</a></p>`);
@@ -264,7 +272,7 @@ export async function viewReset(_, q) {
     return;
   }
   authPage('Новый пароль', 'Придумайте пароль — после смены мы выйдем из аккаунта на других устройствах.', html`<form id="f" novalidate>
-      <div class="field"><label for="password">Новый пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" minlength="8" required><span class="help">Минимум 8 символов</span></div>
+      <div class="field"><label for="password">Новый пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" minlength="8" placeholder="Пароль" required><span class="help">Минимум 8 символов</span></div>
       <div class="field"><label for="password2">Ещё раз</label><input id="password2" name="password2" type="password" class="input" autocomplete="new-password" required></div>
       <div class="form-error hidden" id="err" role="alert"></div>
       <button class="btn btn-dark btn-lg btn-block" type="submit">Сохранить и войти</button>
