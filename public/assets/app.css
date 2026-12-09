@@ -4120,3 +4120,15 @@ a.trust-row:hover { background: var(--surface); }
   html[data-path^="/messages/"] .inbox.has-chat { height: 100dvh; min-height: 0; margin: 0; border: 0; border-radius: 0; }
   html[data-path^="/messages/"] .chat-form { padding-bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 }
+.set-mcover { display: none; }
+@media (max-width: 760px) {
+  .setx-main > .setx-back, .setx-panel .set-h { display: none; }
+  .setx-panel .set-mcover { display: block; margin: 0 0 16px; }
+  .setx-panel { padding-top: 6px; }
+  /* фото профиля — по центру, крупно, кнопка-капсула, как в приложении */
+  .set-ava { flex-direction: column; align-items: center; text-align: center; gap: 12px; background: none; border: 0; padding: 4px 0 8px; }
+  .set-ava .avatar.xl, .set-ava .set-ava-empty { width: 104px; height: 104px; }
+  .set-ava .set-ava-t { display: none; }
+  .set-ava .set-btns { justify-content: center; }
+  .set-ava .set-btns .btn { height: 38px; border-radius: 19px; background: var(--accent-soft); color: var(--accent); }
+}
