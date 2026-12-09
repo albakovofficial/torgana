@@ -12,26 +12,46 @@ import { refreshMe } from './main.js';
 // ================= для бизнеса: тарифы, оплата, продвижение =================
 const PLAN_NAME = { shop: 'Магазин', pro: 'Магазин Про' };
 export const daysLeft = (ts) => Math.max(0, Math.ceil((ts - Date.now()) / 86400000));
-// Что даёт каждый тариф — ровно то, что работает в коде (lib/business.js, lib/deals.js, lib/support.js, lib/promo.js).
-// 1.45.0: коротко — по три-четыре строки на тариф.
+// Что даёт каждый тариф — ровно то, что работает в коде (lib/business.js, lib/deals.js, lib/shoptools.js, lib/promo.js).
+// 1.72.0 (тарифы 2.0): [значок, текст, новое]. Порядок — от дешёвого к дорогому, на телефоне листаются свайпом.
 const planFeatures = (key, pr) => ({
-  shop: ['Витрина: обложка, поиск и разделы, «О магазине»', 'Значок «Магазин» у объявлений', 'Статистика всех объявлений и выгрузка в Excel'],
-  pro: ['Всё из «Магазина»', 'До 3 закреплённых товаров в начале витрины', pr.proDiscount ? `Скидка ${pr.proDiscount}% на рекламу над поиском` : 'Обращения в поддержку — первыми', ...(pr.proDiscount ? ['Обращения в поддержку — первыми'] : [])]
+  shop: [['store', 'Витрина: обложка, поиск и разделы, «О магазине»'], ['badge', 'Значок «Магазин» у имени и в объявлениях'], ['chart', 'Статистика всех объявлений и выгрузка в Excel'],
+    ['chat', 'До 30 шаблонов ответов в чате (без тарифа — 12)']],
+  pro: [['check', 'Всё, что есть в «Магазине»'], ['users', 'Сотрудники: до 3 человек отвечают в чатах', true], ...(pr.proBudget ? [['wallet', `${rub(pr.proBudget)} на продвижение каждый месяц`, true]] : []),
+    ['moon', 'Автоответ, пока магазин закрыт', true], ['trend', 'Путь покупателя: от показа до чата и сделки', true], ['pushpin', 'До 3 закреплённых объявлений на витрине'],
+    ...(pr.proDiscount ? [['tag', `Скидка ${pr.proDiscount}% на рекламу над поиском`]] : [])]
 })[key];
+// Что есть только в «Про» — подсказка на карточке «Магазина».
+const proOnly = (pr) => ['Сотрудники в чатах', ...(pr.proBudget ? [`${rub(pr.proBudget)} на продвижение каждый месяц`] : []), 'Автоответ, пока закрыто', 'Путь покупателя до сделки'];
 // Цена, зачёркнутая «от руки» (1.45.0): неровная линия рисуется при появлении.
 const handStrike = (text) => html`<span class="hand-strike">${text}<svg viewBox="0 0 120 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M3 15.5c13-2.6 27-5.4 43-6.4 17-1.1 33 .3 47-1.6 9.6-1.3 16-3.1 24-5.2"/><path pathLength="100" class="hs2" d="M8 19.5c18-3.3 39-6.1 61-6.3 15-.2 29 .4 46-3.9"/></svg></span>`;
 // Подтверждение покупки → страница оплаты ЮKassa.
-function payModal({ title, lines, amount, url, body }) {
+// auto — тариф (1.72.0): переключатель «Автопродление −N%» { discount, next } — цена со скидкой, дата следующего списания.
+function payModal({ title, lines, amount, url, body, auto = null }) {
+  let on = false;
+  const sum = () => (on ? Math.max(1, Math.round(amount * (100 - auto.discount) / 100)) : amount);
   openModal(String(html`<h2>${title}</h2>
-    <div class="pay-sum">${lines.map(([k, v]) => html`<div><span>${k}</span><b>${v}</b></div>`)}<div class="pay-total"><span>К оплате</span><b>${rub(amount)}</b></div></div>
+    <div class="pay-sum">${lines.map(([k, v]) => html`<div><span>${k}</span><b>${v}</b></div>`)}<div class="pay-total"><span>К оплате</span><b data-sum>${rub(amount)}</b></div></div>
+    ${auto ? html`<label class="switch pay-auto"><span class="pa-ic">${ic('repeat', 20, 2.2)}</span><span class="pa-t"><b>Автопродление −${auto.discount}%</b><small data-auto-note>Скидка на каждый платёж. Спишем за сутки до конца срока, напомним за 3 дня. Отключить — в любой момент.</small></span>
+      <input type="checkbox" data-auto aria-label="Автопродление"><span class="track"></span></label>` : ''}
     <p class="pay-note">${ic('lock', 16, 2)}<span>Оплата на защищённой странице ЮKassa — картой, через СБП и другими способами. Данные карты Торгана не получает. Чек придёт на ${S.user.email}.</span></p>
-    <p class="muted" style="margin:10px 0 0;font-size:13px">Нажимая «Оплатить», вы принимаете <a href="/page/terms#paid" style="text-decoration:underline">условия платных услуг</a>. Автоплатежей нет — продлеваете сами.</p>
+    <p class="muted" style="margin:10px 0 0;font-size:13px">Нажимая «Оплатить», вы принимаете <a href="/page/terms#paid" style="text-decoration:underline">условия платных услуг</a>.${auto ? ' Без автопродления — разовая оплата, продлеваете сами.' : ' Разовая оплата.'}</p>
     <div class="modal-actions"><button class="btn btn-soft" data-x>Отмена</button><button class="btn btn-accent" data-ok>Оплатить ${rub(amount)}</button></div>`), (m, close) => {
     $('[data-x]', m).onclick = close;
     m.addEventListener('click', (e) => { if (e.target.closest('a[href]')) close(); });
+    const sw = $('[data-auto]', m);
+    if (sw) {
+      sw.onchange = () => {
+        on = sw.checked;
+        $('[data-sum]', m).textContent = rub(sum());
+        $('[data-ok]', m).textContent = `Оплатить ${rub(sum())}`;
+        $('[data-auto-note]', m).textContent = on ? `Следующее списание — ${rub(sum())}, ${dateLong(auto.next)}. Напомним за 3 дня. Отключить — в любой момент в «Для бизнеса».`
+          : 'Скидка на каждый платёж. Спишем за сутки до конца срока, напомним за 3 дня. Отключить — в любой момент.';
+      };
+    }
     $('[data-ok]', m).onclick = async (e) => {
       const b = e.currentTarget; b.disabled = true; b.textContent = 'Открываем оплату…';
-      try { goPay(await api('POST', url, body)); } catch (ex) { toast(ex.message, true); b.disabled = false; b.textContent = `Оплатить ${rub(amount)}`; }
+      try { goPay(await api('POST', url, { ...body, ...(on ? { auto: true } : {}) })); } catch (ex) { toast(ex.message, true); b.disabled = false; b.textContent = `Оплатить ${rub(sum())}`; }
     };
   });
 }
@@ -41,7 +61,9 @@ function payModal({ title, lines, amount, url, body }) {
 const BIZ_FAQ = [
   ['Нужно ли платить, чтобы продавать?', 'Нет. Объявления бесплатны и без лимитов для всех. Тариф добавляет инструменты магазина.'],
   ['Кто может подключить тариф?', 'Любой пользователь. Проверка ИНН не обязательна: она даёт значок проверенного бизнеса в профиле.'],
-  ['Что будет после бесплатного периода?', 'Тариф просто закончится — объявления останутся. Продлить можно по обычной цене. Автоплатежей нет.'],
+  ['Что будет после бесплатного периода?', 'Тариф просто закончится — объявления останутся. Продлить можно по обычной цене. Сами по себе деньги не спишутся.'],
+  ['Как работает автопродление?', 'Включается при оплате и даёт скидку на каждый платёж. За 3 дня до конца срока напомним, за сутки — спишем за следующий срок. Отключить можно в любой момент в «Для бизнеса».'],
+  ['Что такое бюджет «Магазина Про»?', 'Каждые 30 дней оплаченного «Про» — сумма на продвижение объявлений: XL-карточку, рамку, метки или рекламу над поиском. Остаток на следующий месяц не переносится.'],
   ['Как оплатить и вернуть деньги?', 'Картой или через СБП на странице ЮKassa, чек придёт на почту. За неиспользованные дни вернём деньги через поддержку.']
 ];
 export async function viewBusiness(_, q) {
@@ -80,8 +102,10 @@ export async function viewBusiness(_, q) {
     <section class="biz-sec" id="plans">
       <div class="biz-sec-head"><div><h2>Тарифы</h2>${free ? html`<span class="bz-free">${ic('gift', 15, 2)}Первым ${st.limit} — ${st.days} ${plural(st.days, 'день', 'дня', 'дней')} бесплатно · осталось ${st.left} ${plural(st.left, 'место', 'места', 'мест')}</span>` : ''}</div>
         <div class="seg" role="tablist" aria-label="Срок">${[[1, '1 месяц'], [3, '3 месяца'], [12, '12 месяцев']].map(([m, t]) => html`<button type="button" role="tab" data-m="${m}">${t}</button>`)}</div></div>
+      ${pr.autoDiscount ? html`<p class="bz-auto">${ic('repeat', 15, 2.2)}<span>С автопродлением — ещё <b>−${pr.autoDiscount}%</b> на каждый платёж</span></p>` : ''}
       <div class="plans two" id="plan-cards"></div>
-      <p class="muted biz-small">Без тарифа всё бесплатно: объявления без лимитов, чат, торг и статистика каждого объявления. Автоплатежей нет.</p>
+      <div class="plan-dots" aria-hidden="true"><i class="on"></i><i></i><span>Свайп влево — «Магазин Про»</span></div>
+      <p class="muted biz-small">Без тарифа всё бесплатно: объявления без лимитов, чат, торг и статистика каждого объявления.</p>
     </section>
 
     <section class="biz-sec">
@@ -117,9 +141,20 @@ export async function viewBusiness(_, q) {
           <p class="plan-then">${months > 1 ? html`${rub(pr[key][months])} за ${months} мес.${save(key) ? html` · <span class="plan-save">выгода ${save(key)}%</span>` : ''}` : key === 'shop' ? 'Витрина и статистика' : 'Для тех, у кого много товаров'}</p>`);
     $('#plan-cards').innerHTML = String(html`
       ${['shop', 'pro'].map((key) => html`<div class="plan ${key} ${plan && plan.id === key ? 'current' : ''}">
-        <div class="plan-top"><h3>${PLAN_NAME[key]}${plan && plan.id === key ? html`<span class="plan-cur">ваш тариф</span>` : key === 'pro' ? html`<span class="plan-cur">больше всего</span>` : ''}</h3>${price(key)}</div>
-        <ul>${planFeatures(key, pr).map((f) => html`<li>${ic('check', 16, 2.4)}${f}</li>`)}</ul>
+        ${key === 'pro' ? html`<span class="plan-ribbon">${ic('star', 13, 2.4)}Выбирают магазины</span>` : ''}
+        <div class="plan-top"><h3><span class="plan-ic">${ic(key === 'pro' ? 'crown' : 'store', 22, 2)}</span>${PLAN_NAME[key]}${plan && plan.id === key ? html`<span class="plan-cur">ваш тариф</span>` : ''}</h3>${price(key)}</div>
+        ${key === 'pro' && pr.proBudget ? html`<div class="plan-gift">${ic('gift', 18, 2)}<span><b>${rub(pr.proBudget)} на продвижение</b> каждый месяц уже внутри тарифа</span></div>` : ''}
+        <ul>${planFeatures(key, pr).map(([icn, f, isNew]) => html`<li><span class="pl-ic">${ic(icn, 15, 2.3)}</span><span>${f}${isNew ? html` <em class="pl-new">Новое</em>` : ''}</span></li>`)}</ul>
+        ${key === 'shop' ? html`<div class="plan-more"><b>Есть в «Магазин Про»</b>${proOnly(pr).map((x) => html`<span>${ic('lock', 14, 2.2)}${x}</span>`)}</div>` : ''}
         ${cta(key)}</div>`)}`);
+    // На телефоне карточки листаются: точки под ними показывают, какая сейчас.
+    const cards = $('#plan-cards');
+    const dots = $$('.plan-dots i'); const hint = $('.plan-dots span');
+    cards.onscroll = () => {
+      const i = cards.scrollLeft > cards.scrollWidth / 4 ? 1 : 0;
+      dots.forEach((d, k) => d.classList.toggle('on', k === i));
+      if (hint) hint.textContent = i ? 'Свайп вправо — «Магазин»' : 'Свайп влево — «Магазин Про»';
+    };
     $$('[data-trial]').forEach((b) => {
       b.onclick = async () => {
         const key = b.dataset.trial;
@@ -131,7 +166,9 @@ export async function viewBusiness(_, q) {
     $$('[data-buy]').forEach((b) => {
       b.onclick = () => {
         const key = b.dataset.buy;
+        const start = plan && plan.id === key && !plan.trial ? plan.until : Date.now();
         payModal({ title: `Тариф «${PLAN_NAME[key]}»`, amount: pr[key][months], url: '/api/my/plan/pay', body: { plan: key, months },
+          auto: pr.autoDiscount ? { discount: pr.autoDiscount, next: start + months * 30 * 86400000 - 86400000 } : null,
           lines: [['Срок', `${months} мес. (${months * 30} дней)`], ...(plan && plan.id !== key ? [[plan.trial ? `Бесплатный «${plan.name}»` : `Остаток «${plan.name}»`, plan.trial ? 'закончится, новый тариф — с сегодня' : 'пересчитаем по цене месяца']] : plan ? [['Начало', `с ${dateShort(plan.until)}${plan.trial ? ', после бесплатного' : ''}`]] : [])] });
       };
     });
@@ -230,6 +267,7 @@ export async function promoteModal(listingId, title) {
     ${d.current ? html`<div class="banner ok" style="margin-bottom:14px"><strong>Продвигается</strong> ${promoLine(d.current)}. Новая оплата продлит срок.</div>` : ''}
     ${html`<div class="promo-pick" role="radiogroup" aria-label="Срок продвижения">${d.options.map((o) => html`<label class="promo-pick-opt"><input type="radio" name="days" value="${o.days}" ${o.days === days ? raw('checked') : ''}><span><b>${o.days} ${plural(o.days, 'день', 'дня', 'дней')}</b><em>${rub(o.price)}${o.price !== o.base ? html` <s>${rub(o.base)}</s>` : ''}</em></span></label>`)}</div>
     ${d.discount ? html`<p class="muted" style="margin:8px 0 0;font-size:13px">Скидка ${d.discount}% — тариф «Магазин Про».</p>` : ''}
+    ${d.budget ? budgetPick(d.budget) : ''}
     <ul class="promo-how"><li>${ic('megaphone', 17)}Покажем в блоке «Реклама» над выдачей и лентой тем, кто ищет похожее в городе ${d.city || 'объявления'}.</li>
       <li>${ic('bolt', 17)}Запустим сразу после оплаты — без ожидания.</li>
       <li>${ic('chart', 17)}Показы и переходы из блока — в статистике объявления.</li></ul>
@@ -238,9 +276,23 @@ export async function promoteModal(listingId, title) {
     m.addEventListener('click', (e) => { if (e.target.closest('a[href]')) close(); });
     m.addEventListener('change', (e) => { if (e.target.name === 'days') days = Number(e.target.value); });
     const ok = $('[data-ok]', m);
-    if (ok) ok.onclick = () => { const o = d.options.find((x) => x.days === days); close(); payModal({ title: 'Продвижение объявления', amount: o.price, url: `/api/listings/${listingId}/promote`, body: { days }, lines: [['Объявление', title], ['Срок', `${days} ${plural(days, 'день', 'дня', 'дней')}`]] }); };
+    if (ok) ok.onclick = async () => {
+      const o = d.options.find((x) => x.days === days);
+      if (fromBudget(m)) {
+        ok.disabled = true;
+        try { await api('POST', `/api/listings/${listingId}/promote`, { days, budget: true }); close(); toast(`Реклама запущена — списали ${rub(o.price)} из бюджета Про`); } catch (e) { toast(e.message, true); ok.disabled = false; }
+        return;
+      }
+      close(); payModal({ title: 'Продвижение объявления', amount: o.price, url: `/api/listings/${listingId}/promote`, body: { days }, lines: [['Объявление', title], ['Срок', `${days} ${plural(days, 'день', 'дня', 'дней')}`]] });
+    };
   });
 }
+
+// 1.72.0: чем платить за продвижение — бюджетом «Магазина Про» (если остался) или деньгами.
+export const budgetPick = (b) => html`<div class="pay-from" role="radiogroup" aria-label="Чем оплатить">
+  <label><input type="radio" name="from" value="budget" ${b.left > 0 ? raw('checked') : raw('disabled')}>${ic('wallet', 20, 2.2)}<b>Бюджет Про</b>осталось ${rub(b.left)} из ${rub(b.total)}</label>
+  <label><input type="radio" name="from" value="money" ${b.left > 0 ? '' : raw('checked')}>${ic('card', 20, 2.2)}<b>Картой или СБП</b>через ЮKassa</label></div>`;
+export const fromBudget = (m) => { const r = $('input[name="from"]:checked', m); return !!(r && r.value === 'budget'); };
 
 // ---------- профиль → «Для бизнеса» ----------
 export const PAY_STATUS = { succeeded: ['ok', 'Оплачен'], pending: ['wait', 'Ждёт оплаты'], canceled: ['off', 'Не оплачен'], error: ['bad', 'Ошибка'] };
@@ -252,7 +304,9 @@ export async function renderBusinessHub(sub, days, reload) {
   const gate = (need, text) => html`<div class="biz-gate">${ic('store', 26, 1.8)}<div><b>${text}</b><span>${lock(need) ? `Доступно ${lock(need)}.` : ''}</span></div><a class="btn btn-dark" href="/business">Выбрать тариф</a></div>`;
   if (sub === 'shop') return lock('shop') ? (box.innerHTML = String(gate('shop', 'Витрина магазина'))) : renderShopEditor(box, d, reload);
   if (sub === 'stats') return lock('shop') ? (box.innerHTML = String(gate('shop', 'Статистика магазина'))) : renderShopStats(box, days);
-  const tool = (href, icon, t, sub2, need) => html`<a class="biz-tool ${lock(need) ? 'locked' : ''}" href="${href}"><span class="bt-ic">${ic(icon, 22)}</span><b>${t}</b><small>${lock(need) ? html`${ic('lock', 13, 2)} ${lock(need)}` : sub2}</small></a>`;
+  if (sub === 'staff') return lock('pro') ? (box.innerHTML = String(gate('pro', 'Сотрудники в чатах магазина'))) : renderStaff(box);
+  if (sub === 'replies') return renderReplies(box, !lock('pro'));
+  const tool = (href, icon, t, sub2, need) => { const lk = need ? lock(need) : ''; return html`<a class="biz-tool ${lk ? 'locked' : ''}" href="${href}"><span class="bt-ic">${ic(icon, 22)}</span><b>${t}</b><small>${lk ? html`${ic('lock', 13, 2)} ${lk}` : sub2}</small></a>`; };
   // 1.61.0 (как в приложении): чек-лист «Запуск магазина», пока не настроен, и «Доверие покупателей» со статусами словами.
   const open = official || !!d.plan;
   const tm = S.user.trademark;
@@ -266,19 +320,35 @@ export async function renderBusinessHub(sub, days, reload) {
       <div class="launch-bar"><i style="width:${(done / steps.length) * 100}%"></i></div>
       <ol class="launch-steps">${steps.map(([t, ok, href], i) => html`<li class="${ok ? 'done' : ''}">${ok || !href ? html`<span class="ls-n">${ok ? ic('check', 14, 3) : i + 1}</span><b>${t}</b>` : html`<a href="${href}"><span class="ls-n">${i + 1}</span><b>${t}</b>${ic('right', 16, 2)}</a>`}</li>`)}</ol>
     </section>` : '';
+  // 1.72.0: приглашения стать сотрудником чужого магазина и магазины, где я уже сотрудник.
+  const invites = (d.invites || []).length ? html`<section class="st-card"><h2>Вы в команде магазина</h2>${d.invites.map((v) => html`<div class="invite-card">
+      <div><b>«${v.shop.name}»</b><small class="muted">${v.status === 'active' ? 'Вы отвечаете покупателям в чатах этого магазина — они в «Сообщениях»' : 'Зовёт вас отвечать покупателям в чатах магазина'}</small></div>
+      ${v.status === 'active' ? html`<button type="button" class="btn btn-soft btn-sm" data-leave="${v.id}">Уйти из магазина</button>`
+    : html`<button type="button" class="btn btn-soft btn-sm" data-leave="${v.id}">Отказаться</button><button type="button" class="btn btn-accent btn-sm" data-accept="${v.id}">Принять</button>`}</div>`)}</section>` : '';
+  const auto = d.auto && d.auto.on ? html`<span class="auto-line">${ic('repeat', 16, 2.2)}Автопродление: ${rub(d.auto.amount)} ${dateShort(d.auto.next)} · ${d.auto.method} <button type="button" data-auto-off>Отключить</button></span>` : '';
+  const budget = d.budget ? html`<section class="st-card biz-budget"><div class="st-card-head"><h2>Бюджет на продвижение</h2><a class="btn btn-soft btn-sm" href="/profile?status=active">${ic('trend', 16, 2)}Продвинуть</a></div>
+      <div class="bb-top"><b>${rub(d.budget.left)}</b><span class="muted">из ${rub(d.budget.total)}</span></div>
+      <div class="bb-bar"><i style="width:${Math.round((d.budget.left / d.budget.total) * 100)}%"></i></div>
+      <p class="muted" style="margin:0;font-size:13.5px">${d.budget.renews ? `Обновится ${dateShort(d.budget.renews)}. ` : ''}Остаток не переносится. Тратится на XL, рамку, метки и рекламу над поиском — при оплате выберите «Бюджет Про».</p>
+      ${d.budget.items.length ? html`<div class="pay-list">${d.budget.items.map((x) => html`<div class="pay-row"><div><b>${x.title}</b><small>${when(x.at)}</small></div><span class="pay-amt">−${rub(x.amount)}</span></div>`)}</div>` : ''}
+    </section>` : '';
   box.innerHTML = String(html`<div class="bizhub">
+    ${invites}
     ${official ? html`<div class="plan-now pro">
       <div class="pn-txt"><span class="pn-k">Аккаунт</span><b>«Официальный аккаунт Торганы»</b><span>Витрина, статистика и закреплённые — без тарифа и без срока.</span></div>
     </div>` : html`<div class="plan-now ${d.plan ? d.plan.id : 'none'}">
       <div class="pn-txt"><span class="pn-k">${d.plan && d.plan.trial ? 'Бесплатный тариф' : 'Тариф'}</span><b>${d.plan ? `«${d.plan.name}»` : 'Не подключён'}</b>
-        <span>${d.plan ? `до ${dateLong(d.plan.until)} · осталось ${daysLeft(d.plan.until)} ${plural(daysLeft(d.plan.until), 'день', 'дня', 'дней')}` : `Витрина и статистика магазина — от ${rub(d.prices.shop[1])} в месяц. Размещение объявлений бесплатно всегда.`}</span></div>
+        <span>${d.plan ? `до ${dateLong(d.plan.until)} · осталось ${daysLeft(d.plan.until)} ${plural(daysLeft(d.plan.until), 'день', 'дня', 'дней')}` : `Витрина и статистика магазина — от ${rub(d.prices.shop[1])} в месяц. Размещение объявлений бесплатно всегда.`}</span>${auto}</div>
       <a class="btn ${d.plan ? 'btn-light' : 'btn-dark'}" href="/business">${d.plan ? 'Продлить или сменить' : 'Выбрать тариф'}</a>
     </div>`}
     ${checklist}
     <div class="biz-tools">
       ${tool('/profile/business/shop', 'store', 'Витрина', d.shop.about || d.shop.cover ? 'заполнена · как видят покупатели' : 'обложка, описание, адрес, сайт', 'shop')}
       ${tool('/profile/business/stats', 'chart', 'Статистика магазина', 'все объявления · выгрузка в Excel', 'shop')}
+      ${tool('/profile/business/staff', 'users', 'Сотрудники', d.tools ? `${d.tools.staff} из ${d.tools.staffMax}${d.tools.invited ? ` · приглашено ${d.tools.invited}` : ''}` : 'до 3 человек в чатах', 'pro')}
+      ${tool('/profile/business/replies', 'bolt', 'Быстрые ответы', d.tools && d.tools.autoReply ? 'автоответ включён · шаблоны' : 'шаблоны и автоответ', '')}
     </div>
+    ${budget}
     <section class="st-card"><h2>Доверие покупателей</h2>
       <div class="trust-rows">
         ${trustRow(ic('shield', 20, 2), d.biz && d.biz.status === 'verified' && d.biz.kind !== 'ip' ? 'Компания проверена' : 'ИП или компания', 'Значок у имени — бесплатно', bizState(d.biz), '/profile/settings#s-biz')}
@@ -298,6 +368,70 @@ export async function renderBusinessHub(sub, days, reload) {
   : html`<p class="muted" style="margin:0">Платежей пока не было.</p>`}
     </section>
   </div>`);
+  bindHub(box, reload);
+}
+
+// Кнопки раздела: автопродление, приглашения в магазины.
+function bindHub(box, reload) {
+  const off = $('[data-auto-off]', box);
+  if (off) off.onclick = async () => {
+    if (!(await confirmModal('Отключить автопродление?', 'Тариф будет действовать до конца оплаченного срока, дальше — продлеваете сами. Сохранённый способ оплаты больше не используется.', 'Отключить'))) return;
+    try { await api('DELETE', '/api/my/plan/auto'); toast('Автопродление отключено'); reload(); } catch (e) { toast(e.message, true); }
+  };
+  $$('[data-accept]', box).forEach((b) => { b.onclick = async () => { try { await api('POST', `/api/my/staff-invites/${b.dataset.accept}/accept`); toast('Готово — чаты магазина появились в «Сообщениях»'); reload(); } catch (e) { toast(e.message, true); } }; });
+  $$('[data-leave]', box).forEach((b) => { b.onclick = async () => { if (!(await confirmModal('Выйти из магазина?', 'Чаты магазина перестанут быть вам видны.', 'Выйти'))) return; try { await api('POST', `/api/my/staff-invites/${b.dataset.leave}/leave`); reload(); } catch (e) { toast(e.message, true); } }; });
+}
+
+// 1.72.0: сотрудники «Магазина Про» — пригласить по почте аккаунта, убрать.
+async function renderStaff(box) {
+  const draw = (r) => {
+    box.innerHTML = String(html`<div class="bizhub">
+      <section class="st-card"><div class="st-card-head"><h2>Команда</h2><b>${r.items.length} из ${r.max}</b></div>
+        ${r.items.length ? html`<div class="staff-list">${r.items.map((s) => html`<div class="staff-row">${torganaAvaOf(s.user)}
+          <span class="sr-t"><b>${s.user.name} <span class="ml-tag ${s.status === 'active' ? 'ok' : 'wait'}"><i></i>${s.status === 'active' ? 'В чатах' : 'Приглашён'}</span></b><small>${s.user.email}</small><small>${s.status === 'active' ? (s.lastAt ? `последний ответ ${when(s.lastAt)}` : 'ещё не отвечал') : 'ждём, когда примет'}</small></span>
+          <button type="button" class="btn btn-line btn-sm" data-rm="${s.id}">Убрать</button></div>`)}</div>` : html`<p class="muted" style="margin:0">Пока никого. Пригласите человека, который будет отвечать покупателям.</p>`}
+        ${r.items.length < r.max ? html`<form class="staff-add" id="staff-add"><input class="input" type="email" name="email" required placeholder="Почта аккаунта сотрудника на Торгане" autocomplete="off"><button class="btn btn-dark" type="submit">${ic('plus', 16, 2.4)}Пригласить</button></form>` : ''}
+      </section>
+      <section class="st-card"><h2>Что может сотрудник</h2><ul class="staff-can">
+        <li>${ic('check', 16, 2.6)}Отвечать покупателям в чатах магазина</li><li>${ic('check', 16, 2.6)}Пользоваться шаблонами ответов</li>
+        <li>${ic('check', 16, 2.6)}Видеть объявления и витрину</li><li class="no">${ic('close', 16, 2.4)}Тариф, платежи, витрина и предложения цены — только у вас</li></ul></section>
+      <div class="banner soft">${ic('eye', 20, 2)}<span>Покупатель видит название магазина. Кто именно ответил, видите только вы и сотрудники — подпись под сообщением.</span></div>
+    </div>`);
+    const f = $('#staff-add', box);
+    if (f) f.onsubmit = async (e) => { e.preventDefault(); try { draw(await api('POST', '/api/my/staff', { email: f.email.value })); toast('Приглашение отправлено'); } catch (ex) { toast(ex.message, true); } };
+    $$('[data-rm]', box).forEach((b) => { b.onclick = async () => { if (!(await confirmModal('Убрать сотрудника?', 'Чаты магазина перестанут быть ему видны.', 'Убрать'))) return; try { draw(await api('DELETE', `/api/my/staff/${b.dataset.rm}`)); } catch (e) { toast(e.message, true); } }; });
+  };
+  draw(await api('GET', '/api/my/staff'));
+}
+const torganaAvaOf = (u) => (u.avatar ? html`<img class="ava" src="${u.avatar}" alt="" width="40" height="40" style="border-radius:50%;object-fit:cover">` : html`<span class="ava" style="width:40px;height:40px;border-radius:50%;display:grid;place-items:center;background:var(--accent-soft);color:var(--accent);font-weight:700">${(u.name || '?').slice(0, 1)}</span>`);
+
+// 1.72.0: быстрые ответы — шаблоны (у всех; с тарифом до 30) и автоответ в нерабочее время («Магазин Про»).
+const WEEK = ['Пн', 'Вт', 'Ср', 'Чт', 'Пт', 'Сб', 'Вс'];
+const hm = (m) => `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`;
+const mins = (v) => { const [a, b] = String(v || '').split(':').map(Number); return Number.isInteger(a) ? a * 60 + (b || 0) : null; };
+async function renderReplies(box, pro) {
+  const [a, r] = await Promise.all([api('GET', '/api/my/autoreply'), api('GET', '/api/my/replies')]);
+  box.innerHTML = String(html`<div class="bizhub"><form class="set" id="ar-form">
+    <section class="set-group set-wide"><h2>Автоответ ${pro ? '' : html`<span class="plan-cur">в «Магазин Про»</span>`}</h2>
+      <label class="switch"><span><b>Автоответ, пока магазин закрыт</b><br><small class="muted">Один раз, если покупатель пишет в нерабочее время. На скорость ответа не влияет.</small></span><input type="checkbox" name="on" ${a.on ? raw('checked') : ''} ${pro ? '' : raw('disabled')}><span class="track"></span></label>
+      <div class="field"><label for="ar-text">Текст автоответа</label><textarea id="ar-text" name="text" class="textarea" rows="3" maxlength="600">${a.text}</textarea></div>
+      <div class="field"><label for="ar-tz">Часовой пояс</label><select id="ar-tz" name="tz" class="input">${Object.entries(a.zones).map(([k, v]) => html`<option value="${k}" ${k === a.tz ? raw('selected') : ''}>${v}</option>`)}</select></div>
+      <div class="hours-grid">${a.hours.map((h, i) => html`<div class="hours-row"><b>${WEEK[i]}</b><label class="hr-t"><input type="checkbox" data-open="${i}" ${h ? raw('checked') : ''}> работаем</label>
+        <span class="hr-t"><input class="input" type="time" data-from="${i}" value="${h ? hm(h[0]) : '09:00'}"> — <input class="input" type="time" data-to="${i}" value="${h ? hm(Math.min(h[1], 1439)) : '20:00'}"></span></div>`)}</div>
+      <div class="set-btns"><button class="btn btn-dark" type="submit" ${pro ? '' : raw('disabled')}>Сохранить</button></div>
+    </section></form>
+    <section class="st-card"><div class="st-card-head"><h2>Шаблоны ответов · ${r.items.length} из ${r.max}</h2></div>
+      <div class="field"><label for="tpl">По одному на строку — появятся над полем ввода в любом чате магазина, у вас и у сотрудников.</label><textarea id="tpl" class="textarea" rows="7">${r.items.join('\n')}</textarea></div>
+      <div class="set-btns"><button class="btn btn-dark" type="button" data-tpl-save>Сохранить шаблоны</button><button class="btn btn-soft" type="button" data-tpl-reset>Вернуть стандартные</button></div>
+    </section></div>`);
+  $('#ar-form').onsubmit = async (e) => {
+    e.preventDefault();
+    const f = e.target;
+    const hours = WEEK.map((_, i) => { if (!$(`[data-open="${i}"]`, box).checked) return null; const x = mins($(`[data-from="${i}"]`, box).value); let y = mins($(`[data-to="${i}"]`, box).value); if (y === 1439) y = 1440; return [x, y]; });
+    try { await api('PUT', '/api/my/autoreply', { on: f.on.checked, text: f.text.value, tz: f.tz.value, hours }); toast('Автоответ сохранён'); } catch (ex) { toast(ex.message, true); }
+  };
+  $('[data-tpl-save]', box).onclick = async () => { try { const x = await api('PUT', '/api/my/replies', { items: $('#tpl', box).value.split('\n').map((v) => v.trim()).filter(Boolean) }); $('#tpl', box).value = x.items.join('\n'); toast('Шаблоны сохранены'); } catch (e) { toast(e.message, true); } };
+  $('[data-tpl-reset]', box).onclick = async () => { try { const x = await api('PUT', '/api/my/replies', { reset: true }); $('#tpl', box).value = x.items.join('\n'); toast('Вернули стандартные'); } catch (e) { toast(e.message, true); } };
 }
 
 // 1.49.0: закрепить на витрине («Магазин Про») или открепить; true — получилось.
@@ -367,6 +501,16 @@ function renderShopEditor(box, d, reload) {
   };
 }
 
+// 1.72.0 («Магазин Про»): показы → переходы → чаты → сделки за период, с долей перехода между шагами.
+function funnelCard(f) {
+  const steps = [['Увидели в ленте и поиске', f.impressions], ['Открыли объявление', f.views], ['Написали в чат', f.chats], ['Сделки', f.deals]];
+  const top = Math.max(1, f.impressions);
+  return html`<section class="st-card"><h2>Путь покупателя</h2><div class="funnel">${steps.map(([t, n], i) => {
+    const prev = i ? steps[i - 1][1] : 0;
+    const pc = i && prev ? Math.round((n / prev) * 100) : null;
+    return html`<div class="fn-row"><div class="fn-h"><span>${t}</span><span>${pc !== null ? html`<em>${pc}%</em>` : ''}<b>${NF.format(n)}</b></span></div><div class="fn-bar"><i style="width:${Math.max(2, Math.round(Math.sqrt(n / top) * 100))}%"></i></div></div>`;
+  })}</div><p class="muted" style="margin:0;font-size:13px">Чаты — новые переписки по объявлениям магазина; сделки — подтверждённые обеими сторонами. Процент — сколько дошло от предыдущего шага.</p></section>`;
+}
 async function renderShopStats(box, days) {
   const d = await api('GET', `/api/my/shop/stats?days=${days}`);
   const t = d.totals; const pv = d.prev;
@@ -387,6 +531,7 @@ async function renderShopStats(box, days) {
       <div class="st-chart" role="img" aria-label="Переходы по дням">${d.daily.map((x, i) => html`<div class="st-col" title="${dayLabel(x.day)}: переходов ${x.views}, показов ${x.impressions}, в избранное ${x.favs}"><div class="st-bar ${i === n - 1 ? 'now' : ''}" style="height:${x.views ? Math.max(4, Math.round((x.views / mx) * 100)) : 0}%">${x.favs ? html`<i class="st-dot"></i>` : ''}</div></div>`)}</div>
       <div class="st-axis">${labels.map((i) => html`<span>${dayLabel(d.daily[i].day)}</span>`)}</div>
     </section>
+    ${d.funnel ? funnelCard(d.funnel) : html`<section class="st-card"><h2>Путь покупателя</h2><p class="muted" style="margin:0">${ic('lock', 14, 2)} Сколько просмотров стало чатами и сделками — в тарифе «Магазин Про». <a href="/business" style="text-decoration:underline">Тарифы</a></p></section>`}
     <div class="st-row">
       <section class="st-card"><h2>Откуда переходили</h2>
         ${srcTotal ? srcRows(d.sources, () => false) : html`<p class="muted" style="margin:0">Появится после первых переходов.</p>`}

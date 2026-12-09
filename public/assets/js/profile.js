@@ -222,7 +222,7 @@ export async function viewProfile(section, q) {
   const statId = section && section.startsWith('stats/') ? section.slice(6) : null;
   const bizSub = section && section.startsWith('business') ? section.split('/')[1] || '' : null;
   const sec = statId ? 'stats' : bizSub !== null ? 'business' : section || 'listings';
-  const BIZ_TITLE = { '': 'Для бизнеса', shop: 'Настройка витрины', stats: 'Статистика магазина' };
+  const BIZ_TITLE = { '': 'Для бизнеса', shop: 'Настройка витрины', stats: 'Статистика магазина', staff: 'Сотрудники', replies: 'Быстрые ответы' };
   setTitle(sec === 'business' ? BIZ_TITLE[bizSub] : { stats: 'Статистика', reputation: 'Репутация', following: 'Подписки' }[sec] || 'Профиль');
   const u = S.user;
   const { items } = await api('GET', '/api/my/listings');
