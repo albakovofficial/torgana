@@ -224,13 +224,24 @@ async function seed(base, browser, srv) {
   await buyer.post(`/api/conversations/${convGone}/messages`, { body: 'Добрый день! Самокат ещё продаёте?' });
   await seller.post(`/api/conversations/${convGone}/messages`, { body: 'Уже продал, извините' });
   await seller.del(`/api/listings/${scooter}`);
+  // 1.75.0: защита переписки — ссылка нового аккаунта скрыта до проверки, предупреждения; поддержка позвана и подключилась.
+  const convRisk = (await buyer.post('/api/conversations', { listingId: ids[1] })).data.id;
+  await buyer.post(`/api/conversations/${convRisk}/messages`, { body: 'Здравствуйте! Ещё продаёте?' });
+  await seller.post(`/api/conversations/${convRisk}/messages`, { body: 'Да, продаю. Оплатите доставку здесь, курьер привезёт завтра: sdek-oplata.ru/89990' });
+  await seller.post(`/api/conversations/${convRisk}/messages`, { body: 'Нужна предоплата 50%, иначе не отправлю' });
+  const convSup = (await buyer.post('/api/conversations', { listingId: ids[2] })).data.id;
+  await buyer.post(`/api/conversations/${convSup}/messages`, { body: 'Добрый день! Квартира ещё сдаётся?' });
+  await seller.post(`/api/conversations/${convSup}/messages`, { body: 'Да. Переведите задаток 10 000 ₽ на карту, иначе отдам другим' });
+  await buyer.post(`/api/conversations/${convSup}/help`, { reason: 'Похоже на обман' });
+  await admin.post(`/api/admin/chats/${convSup}/join`);
+  await admin.post(`/api/admin/chats/${convSup}/messages`, { body: 'Здравствуйте! Это поддержка Торганы. Не переводите задаток до просмотра — так чаще всего обманывают.' });
   // 1.39: временно удалённый профиль — после входа экран «Восстановить»; второй — для карточки в модерации.
   const gone = await registerUser(base, { name: 'Глеб', email: 'gleb@test.local' });
   await gone.post('/api/me/deactivate');
   const gone2 = client(base);
   await gone2.post('/api/auth/login', { email: 'gleb@test.local', password: 'password123' });
   gone2.user = gone.user;
-  return { s3, seller, buyer, admin, ids, car, pending, thread, conv: conv.data.id, convReview: c3, wowConv, shop, s1, planPay, pendingPay, scheduled, boostPay, gone: gone2, convGone };
+  return { s3, seller, buyer, admin, ids, car, pending, thread, conv: conv.data.id, convReview: c3, wowConv, shop, s1, planPay, pendingPay, scheduled, boostPay, gone: gone2, convGone, convRisk, convSup };
 }
 
 function pages(d) {
@@ -297,6 +308,13 @@ function pages(d) {
     ['chat-deleted', `/messages/${d.convGone}`, d.buyer],
     // 1.38: быстрые вопросы покупателя — нажал, и вопрос ушёл продавцу
     ['chat-ask', `/messages/${d.conv}`, d.buyer, 'ask'],
+    // 1.75.0: предупреждения, «Позвать поддержку», жалоба на сообщение, поддержка в чате, модерация «Чаты»
+    ['chat-risk', `/messages/${d.convRisk}`, d.buyer],
+    ['chat-help-sheet', `/messages/${d.convRisk}`, d.buyer, '.msg-risk-acts [data-help]'],
+    ['chat-report-sheet', `/messages/${d.convRisk}`, d.buyer, '.msg-risk-acts [data-report]'],
+    ['chat-held-own', `/messages/${d.convRisk}`, d.seller],
+    ['chat-support', `/messages/${d.convSup}`, d.buyer],
+    ['admin-chats', `/admin?status=chats&c=${d.convSup}`, d.admin],
     ['admin', '/admin', d.admin],
     ['admin-mail', '/admin?status=mail', d.admin],
     ['admin-site', '/admin?status=site', d.admin],
@@ -593,14 +611,14 @@ async function main() {
         } else if (open === 'adm-home') {
           // 1.66.0, вариант A «Пульт»: шесть плиток очередей; телефон — ниже площадка и настройки одним списком,
           // компьютер — меню слева, следующие в очереди с решением и неделя. Своих «‹ Модерация» нет.
-          if ((await page.$$('.adm-tile')).length !== 6) errors.push(`плиток очередей не 6, а ${(await page.$$('.adm-tile')).length}`);
+          if ((await page.$$('.adm-tile')).length !== 7) errors.push(`плиток очередей не 7, а ${(await page.$$('.adm-tile')).length}`);
           if (await page.$('.adm-up, .adm-back')) errors.push('лишняя ссылка «‹ Модерация» / «‹ Настройки»');
           if (vp.viewport.width <= 900) {
             const n = (await page.$$('.adm-home-lists .adm-row')).length;
             if (n !== 15) errors.push(`под плитками не 15 разделов и настроек (с «Примеры объявлений»), а ${n}`);
             if (!(await page.isVisible('.pcover.adm-cover .pc-back'))) errors.push('нет «‹» в обложке');
           } else {
-            if ((await page.$$('.adm-nav a')).length !== 14) errors.push(`в меню модерации не 14 пунктов (с «Пультом»), а ${(await page.$$('.adm-nav a')).length}`);
+            if ((await page.$$('.adm-nav a')).length !== 15) errors.push(`в меню модерации не 15 пунктов (с «Пультом»), а ${(await page.$$('.adm-nav a')).length}`);
             if (!(await page.$('.adm-next [data-restore]'))) errors.push('в «Следующие в очереди» нет «Опубликовать»');
             if (await page.isVisible('.adm-cover')) errors.push('на компьютере видна обложка с «‹» — слева и так меню');
           }

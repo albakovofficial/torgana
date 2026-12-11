@@ -8,12 +8,13 @@ import { navLink } from './profile.js';
 import { verifiedSeal } from './badges.js';
 import { pageCover, tileIc } from './cover.js';
 import { renderAdsAdmin, renderUsersAdmin } from './admin-users.js';
+import { renderChatsAdmin } from './admin-chats.js';
 import { renderLogAdmin, renderModPane, renderOauthAdmin, renderRepAdmin, renderSiteAdmin, renderSupportAdmin } from './admin-content.js';
 import { renderAiAdmin, renderApnsAdmin, renderBackupAdmin, renderBillingAdmin, renderDemoAdmin, renderMailAdmin, renderNotifyAdmin, renderPaymentsAdmin, renderSeoAdmin, renderSourcesAdmin } from './admin-settings.js';
 
 // ================= модерация =================
 const REASONS = ['Запрещённый товар или услуга', 'Фото не соответствует описанию', 'Неверная категория', 'Признаки мошенничества', 'Контакты или ссылки в тексте и на фото', 'Повторное объявление', 'Оскорбительное содержание'];
-const BLOCK_REASONS = ['Мошенничество', 'Продажа запрещённого', 'Спам и повторные объявления', 'Чужие фото и подделки', 'Оскорбления'];
+export const BLOCK_REASONS = ['Мошенничество', 'Продажа запрещённого', 'Спам и повторные объявления', 'Чужие фото и подделки', 'Оскорбления'];
 
 // Кнопки модератора — одни обработчики для очереди и страницы проверки. after — что делать после решения.
 export function bindModActions(root, after = () => render()) {
@@ -61,7 +62,7 @@ export const STATUS_LABEL = { pending: 'На проверке', scheduled: 'За
 const ADMIN_NAV = [
   ['Ждут решения', [['pending', 'inbox', 'На проверке', 'pending', 'новые и изменённые объявления', 'blue'], ['reports', 'flag', 'Жалобы', 'reports', 'на объявления от покупателей', 'red'],
     ['appeals', 'reply', 'Апелляции', 'appeals', 'просят пересмотреть отказ', 'amber'], ['rep', 'handshake', 'Сделки', 'rep', 'жалобы по сделкам и накрутка', 'amber'],
-    ['support', 'headset', 'Поддержка', 'support', 'вопросы пользователей', 'violet'], ['biz', 'shield', 'Бизнес', 'biz', 'проверка ИП, компаний и брендов', 'violet']]],
+    ['chats', 'chat', 'Чаты', 'chats', 'зовут на помощь, жалобы, ссылки, рассылки', 'red'], ['support', 'headset', 'Поддержка', 'support', 'вопросы пользователей', 'violet'], ['biz', 'shield', 'Бизнес', 'biz', 'проверка ИП, компаний и брендов', 'violet']]],
   ['Площадка', [['dash', 'chart', 'Сводка', '', 'очередь, графики, воронка продавцов', 'sky'], ['active', 'tag', 'Объявления', '', 'опубликованные, отклонённые, проданные', 'sky'],
     ['users', 'users', 'Люди', '', 'поиск, блокировка, модераторы', 'sky'], ['payments', 'card', 'Деньги', '', 'платежи, реклама, настройки оплаты', 'sky'],
     ['sources', 'trend', 'Откуда приходят', '', 'источники посетителей', 'sky'], ['log', 'list', 'Журнал действий', '', 'кто и что сделал в модерации', 'sky']]],
@@ -188,6 +189,7 @@ export async function viewAdmin(_, q) {
     site: () => { box.innerHTML = String(head('Версия сайта')); box.insertAdjacentHTML('beforeend', '<div id="special-box"></div>'); renderSiteAdmin($('#special-box'), extra.update); },
     support: async () => { box.innerHTML = String(head('Поддержка')); box.insertAdjacentHTML('beforeend', '<div id="special-box"></div>'); await renderSupportAdmin($('#special-box'), q.get('t')); },
     rep: () => renderRepAdmin(box),
+    chats: () => renderChatsAdmin(box, q),
     settings: () => renderSettingsHub(box),
   };
   if (R[status]) { await R[status](); adminSubNav(box, status); return; }

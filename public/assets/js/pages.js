@@ -2,7 +2,7 @@
 import { PAY, S, api, app, html, plural, raw } from './core.js';
 import { pageCover, tileIc } from './cover.js';
 import { ic } from './icons.js';
-import { supportAva } from './messages.js';
+import { supportAva } from './chat-view.js';
 import { repHow } from './reputation.js';
 import { go, setTitle, viewNotFound } from './router.js';
 

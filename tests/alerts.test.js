@@ -129,7 +129,7 @@ test('push модератору: новое на проверку и подде�
     for (let t = 0; t < 4000; t += 50) { const hit = mine().find(fn); if (hit) return hit; await new Promise((r) => setTimeout(r, 50)); }
     throw new Error(`push модератору не пришёл; есть: ${mine().map((x) => x.title).join('; ')}`);
   };
-  assert.deepEqual((await admin.get('/api/admin/me/notify')).data.push, ['pending', 'sellers', 'waiting', 'appeals', 'reports', 'support', 'biz', 'rep', 'pay', 'medals', 'digest', 'ops']);
+  assert.deepEqual((await admin.get('/api/admin/me/notify')).data.push, ['pending', 'sellers', 'waiting', 'appeals', 'reports', 'support', 'biz', 'rep', 'chats', 'pay', 'medals', 'digest', 'ops']);
   const id = (await anna.post('/api/listings', { title: 'Комод из дуба', category: 'hobby', city: 'Казань', price: '5000' })).data.id;
   const m = await waitAdm((x) => x.title === 'Новое объявление на проверку');
   assert.match(m.body, /«Комод из дуба» — Анна\. В очереди: \d+/);
@@ -164,7 +164,7 @@ test('каталог push: каждый ключ отправляется из �
 
 test('тексты push: свой текст и «Стандартный», чужие подстановки — нельзя; пробное — только себе', async () => {
   const list = (await admin.get('/api/admin/push/texts')).data;
-  assert.ok(list.items.length > 40 && list.groups.length === 6 && list.kinds.length === 12);
+  assert.ok(list.items.length > 40 && list.groups.length === 6 && list.kinds.length === 13);
   const rej = list.items.find((x) => x.key === 'rejected');
   assert.deepEqual(rej.vars, ['объявление', 'причина']);
   assert.equal((await boris.get('/api/admin/push/texts')).status, 403);
@@ -180,13 +180,13 @@ test('тексты push: свой текст и «Стандартный», чу
   assert.equal((await admin.post('/api/admin/push/test', { key: 'rejected' })).data.sent, 1);
   const p = await waitPush((x) => x.title === 'Исправьте объявление', 'admin');
   assert.equal(p.url, '/admin?status=notify');
-  assert.equal((await admin.post('/api/admin/push/test', { all: true })).data.sent, 15);
-  assert.equal(apple.to('admin').length, before + 16);
+  assert.equal((await admin.post('/api/admin/push/test', { all: true })).data.sent, 19); // 1.75.0: ещё 4 уведомления о чатах
+  assert.equal(apple.to('admin').length, before + 20);
   assert.equal((await admin.post('/api/admin/push/test', { key: 'нет-такого' })).status, 400);
   // «Стандартный» — пустые поля; настоящее решение модерации идёт с текстом каталога.
   assert.equal((await admin.put('/api/admin/push/texts/rejected', { title: '', body: '' })).data.item.title, '');
   // Человек без iPhone: понятная подсказка, куда нажать.
-  const noPhone = await registerUser(srv.base, { name: 'Второй модератор', email: 'mod2@test.local', smtp });
+  const noPhone = await registerUser(srv.base, { name: 'Ольга Петрова', email: 'mod2@test.local', smtp }) // «Модератор…» — имя только для ADMIN_EMAIL (1.75.0);
   const { DatabaseSync: D } = require('node:sqlite');
   const db = new D(path.join(srv.tmp, 'data', 'torgana.db')); db.prepare('UPDATE users SET is_admin = 1 WHERE email = ?').run('mod2@test.local'); db.close();
   const r = await noPhone.post('/api/admin/push/test', { key: 'adm-new' });
