@@ -1,7 +1,7 @@
 // Сообщения: список, переписка, торг, быстрые ответы, подписка на продавца, поддержка.
 import { $, $$, NF, S, api, app, ava, hm, html, plural, price, rub, shortWhen } from './core.js';
 import { P, ic, svg } from './icons.js';
-import { helpSheet, paintHelp, reportSheet } from './chat-safety.js';
+import { helpSheet, paintHelp } from './chat-safety.js';
 import { chatDraft, mountChat, supportAva, tickMark } from './chat-view.js';
 import { confirmModal, openModal, pickList, toast } from './ui.js';
 import { go, requireAuth, setCleanup, setTitle } from './router.js';
@@ -379,7 +379,7 @@ export async function viewMessages(cid) {
     tools: role === 'seller' ? html`<div class="chat-tools" data-replies></div>`
       : l.status === 'active' ? html`<div class="chat-tools chat-asks" aria-label="Быстрые вопросы">${buyerAsks(l).map((t) => html`<button type="button" class="chip" data-topic="${t}">${t}</button>`)}</div>` : '',
     left: canOffer ? html`<button type="button" class="icon-btn chat-offer" data-make-offer title="Предложить цену" aria-label="Предложить цену">₽</button>` : '',
-    safety: { onHelp: () => callHelp(), onReport: (m) => reportSheet(convId, m, safe.reportReasons) },
+    safety: { onHelp: () => callHelp() },
     empty: html`<div class="chat-day">Напишите первое сообщение — например, уточните состояние или договоритесь о встрече.${canOffer && l.price ? ' Или предложите свою цену кнопкой ₽.' : ''}</div>`,
     onActivity: () => refreshMe()
   });

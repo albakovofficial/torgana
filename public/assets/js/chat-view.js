@@ -2,9 +2,9 @@
 // Вынесено из messages.js (1.75.0); здесь же аватарка Торганы и галочки «отправлено / прочитано».
 import { $, $$, S, api, hm, html, raw, shortWhen } from './core.js';
 import { MARK, ic } from './icons.js';
-import { pickList, toast } from './ui.js';
+import { toast } from './ui.js';
 import { resizeImage } from './photos.js';
-import { heldMark, riskCard, supportMsg, sysLine } from './chat-safety.js';
+import { confirmLeave, linked, riskCard, supportMsg, sysLine } from './chat-safety.js';
 // 1.47.2: аватарка Торганы — объёмный круг «небо → сирень» с бликом и знаком (та же, что на экране «Сделка состоялась»).
 export const torganaAva = (size) => {
   // 1.68.0: белый круг со знаком «В слове» — как иконка приложения.
@@ -26,8 +26,8 @@ export const tickMark = (read) => html`<i class="tk ${read ? 'rd' : ''}" data-tk
 // tools — над полем ввода (быстрые ответы); left — кнопка слева от поля (₽ — предложить цену).
 // 1.54.0: reply — { other: имя собеседника } включает ответ на конкретное сообщение: кнопка у сообщения (мышь),
 // свайп вправо или долгое нажатие (телефон); над полем — «Ответ …», в сообщении — цитата, нажатие ведёт к оригиналу.
-// 1.75.0: safety — { onHelp(), onReport(m) }: под предупреждением кнопки «Позвать поддержку» и «Пожаловаться»,
-// у чужого сообщения — флажок (мышь) и «Пожаловаться» в меню долгого нажатия (телефон).
+// 1.75.0: safety — { onHelp() }: под последним предупреждением кнопка «Позвать поддержку».
+// 1.76.0: ссылки в тексте (m.links) кликаются, перед переходом — предупреждение (confirmLeave).
 // 1.55.0: как в мессенджерах — у своих сообщений ✓ (отправлено) и ✓✓ синим (прочитано, r.readUpTo), строка
 // «… печатает» (r.typing) и отметка собеседнику, пока я набираю (typing — функция, шлёт не чаще раза в 3 секунды).
 // 27.11: шапка — обложка, как у внутренних страниц: строка «‹ … » (head) и под ней top (карточка объявления).
@@ -69,12 +69,11 @@ export function mountChat(box, { head, top = '', below = '', load, send, safety 
   const edMark = (m) => html`<span class="msg-ed ${m.editedAt ? '' : 'hidden'}" data-ed>изменено · </span>`; // не .ed — это форма объявления
   const quote = (q) => html`<button type="button" class="msg-q" data-goto="${q.id}"><b>${q.mine ? 'Вы' : reply.other}</b><span>${q.photo ? ic('camera', 13, 2) : ''}${qText(q)}</span></button>`;
   const rpBtn = () => (reply ? html`<button type="button" class="msg-rp" data-rp aria-label="Ответить">${ic('reply', 16, 2.2)}</button>` : '');
-  const rptBtn = (m) => (safety && !m.mine ? html`<button type="button" class="msg-rp msg-rpt" data-report="${m.id}" aria-label="Пожаловаться">${ic('flag', 15, 2.2)}</button>` : '');
   const append = (list) => {
     if (!list.length) return;
     const e = $('[data-empty]', msgs); if (e) e.remove();
     const nearBottom = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 120;
-    // Кнопки «Позвать поддержку» и «Пожаловаться» — только под последним предупреждением.
+    // Кнопка «Позвать поддержку» — только под последним предупреждением.
     const actsAt = safety ? (list.findLast((m) => m.risk) || {}).id : null;
     if (actsAt) $$('.msg-risk-acts', msgs).forEach((x) => x.remove());
     let out = '';
@@ -93,8 +92,8 @@ export function mountChat(box, { head, top = '', below = '', load, send, safety 
       const auto = m.auto ? html`<span class="msg-auto">${ic('bolt', 12, 2.4)}Автоответ</span><br>` : '';
       const by = m.by ? html`<span class="msg-by">${ic('users', 12, 2.2)}Ответ: ${m.by} · видно только магазину</span>` : '';
       out += d2 ? String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${d2.cls} ${can}" data-mid="${m.id}">${q}${d2.body}${tm}${can ? rpBtn() : ''}</div>`)
-        : String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${m.photo ? 'has-photo' : ''} ${q ? 'has-q' : ''} ${can}" data-mid="${m.id}">${q}${auto}${m.photo ? html`<a class="msg-photo" href="${m.photo}" target="_blank" rel="noopener" data-pv-src="${m.photo}" data-pv-group="chat"><img src="${m.photo}" alt="Фото" loading="lazy"></a>` : ''}${attachHtml(m)}<span data-mb>${m.body}</span>${m.held ? heldMark(m.mine) : ''}${tm}${can ? rpBtn() : ''}${rptBtn(m)}${by}</div>`);
-      if (m.risk) out += String(riskCard(m.risk, m.id, m.id === actsAt)); // 1.75.0: предупреждение считает сервер
+        : String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${m.photo ? 'has-photo' : ''} ${q ? 'has-q' : ''} ${can}" data-mid="${m.id}">${q}${auto}${m.photo ? html`<a class="msg-photo" href="${m.photo}" target="_blank" rel="noopener" data-pv-src="${m.photo}" data-pv-group="chat"><img src="${m.photo}" alt="Фото" loading="lazy"></a>` : ''}${attachHtml(m)}<span data-mb>${linked(m.body, m.links)}</span>${tm}${can ? rpBtn() : ''}${by}</div>`);
+      if (m.risk) out += String(riskCard(m.risk, m.id === actsAt)); // 1.75.0: предупреждение считает сервер
     }
     msgs.insertAdjacentHTML('beforeend', out);
     if (nearBottom || list.some((m) => m.mine)) msgs.scrollTop = msgs.scrollHeight;
@@ -110,7 +109,7 @@ export function mountChat(box, { head, top = '', below = '', load, send, safety 
     const el = $(`[data-mid="${e.id}"]`, msgs);
     const k = known.get(e.id); if (k) k.body = e.body;
     if (!el) return;
-    const b = $('[data-mb]', el); if (b) b.textContent = e.body;
+    const b = $('[data-mb]', el); if (b) b.innerHTML = String(html`${linked(e.body, e.links)}`);
     const ed = $('[data-ed]', el); if (ed) ed.classList.remove('hidden');
   });
   const poll = async () => { const r = await load(lastId, editsSince); if (r.messages.length) { append(r.messages); if (onActivity) onActivity(); } applyEdits(r.edited); if (r.now) editsSince = r.now; live(r); if (onData) onData(r); return r; };
@@ -138,20 +137,11 @@ export function mountChat(box, { head, top = '', below = '', load, send, safety 
     ta.focus();
   };
   if (bar) $('[data-rb-x]', bar).onclick = () => setReply(null);
-  const report = (id) => { const m = known.get(Number(id)); if (m) safety.onReport(m); };
-  if (safety) {
-    msgs.addEventListener('click', (e) => {
-      const r = e.target.closest('[data-report]');
-      if (r) { report(r.dataset.report); return; }
-      if (e.target.closest('[data-help]')) safety.onHelp();
-    });
-  }
-  // Долгое нажатие на сообщении (телефон): ответить; на чужом — ещё и «Пожаловаться».
-  const hold = (el) => {
-    if (!safety || el.classList.contains('out')) { setReply(el.dataset.mid); return; }
-    pickList({ anchor: el, title: 'Сообщение', search: false, items: [{ value: 'reply', label: 'Ответить' }, { value: 'report', label: 'Пожаловаться' }],
-      onPick: (v) => (v === 'reply' ? setReply(el.dataset.mid) : report(el.dataset.mid)) });
-  };
+  msgs.addEventListener('click', (e) => {
+    const a = e.target.closest('a[data-ext]');
+    if (a) { e.preventDefault(); confirmLeave(a.href); return; }
+    if (safety && e.target.closest('[data-help]')) safety.onHelp();
+  });
   if (reply) {
     msgs.addEventListener('click', (e) => {
       const rp = e.target.closest('[data-rp]');
@@ -170,7 +160,7 @@ export function mountChat(box, { head, top = '', below = '', load, send, safety 
       if (e.pointerType === 'mouse') return;
       const el = e.target.closest('.msg.can-rp');
       if (!el || e.target.closest('a, button')) return;
-      sw = { el, x: e.clientX, y: e.clientY, dx: 0, lp: setTimeout(() => { if (sw && Math.abs(sw.dx) < 8) { navigator.vibrate?.(10); hold(el); sw = null; } }, 480) };
+      sw = { el, x: e.clientX, y: e.clientY, dx: 0, lp: setTimeout(() => { if (sw && Math.abs(sw.dx) < 8) { navigator.vibrate?.(10); setReply(el.dataset.mid); sw = null; } }, 480) };
     });
     msgs.addEventListener('pointermove', (e) => {
       if (!sw) return;

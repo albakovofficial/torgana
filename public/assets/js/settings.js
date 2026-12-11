@@ -9,7 +9,7 @@ import { blockFlow, followBtn } from './messages.js';
 import { go, setCleanup, setTitle } from './router.js';
 import { listingFeed } from './home.js';
 import { OAUTH, appleGo, oauthGo, verifyModal } from './auth.js';
-import { levelMedal, repCard, repHow, repLine } from './reputation.js';
+import { levelMedal, repCard, repHowLink, repLine, repWhy } from './reputation.js';
 import { NOTIFY_ROWS, bindBizForm, bindIdCard, bizBlock, idCard, notifyCell, pickAvatar, removeAvatar, shareLink } from './profile.js';
 import { firstMedal, firstName, nameSeal, planBadge, trustBadges } from './badges.js';
 import { shopAbout } from './business.js';
@@ -326,7 +326,7 @@ export async function viewUser(id, q) {
     const r = await blockFlow(u, block === 'me'); if (r !== undefined) { block = r ? 'me' : null; paintPubBlock(); }
   } });
   if (tab === 'ads') return renderPubAds(u, sections, pinned);
-  $('#box').innerHTML = String(html`<div class="rep-page">${repCard(u.rep)}${repHow()}</div>`);
+  $('#box').innerHTML = String(html`<div class="rep-page">${repCard(u.rep)}${repWhy(u.rep)}${repHowLink()}</div>`);
 }
 
 // 1.49.0: объявления продавца — лентой с «Показать ещё». У магазина: закреплённые («Магазин Про»), поиск,

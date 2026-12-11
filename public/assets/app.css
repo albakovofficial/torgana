@@ -2977,22 +2977,52 @@ body.pv-open { overflow: hidden; }
 .rep-tags span { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--card); font-size: 13.5px; font-weight: 600; }
 .rep-tags b { color: var(--accent); }
 .rep-marks span { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--c-fff6e5); color: var(--c-7a4b08); font-size: 12.5px; font-weight: 700; }
-.rep-how { border-radius: 20px; background: var(--surface); font-size: 14px; color: var(--text-2); }
-.rep-how summary { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border-radius: 20px; cursor: pointer; list-style: none; color: var(--text); }
-.rep-how summary::-webkit-details-marker { display: none; }
-.rep-how summary:focus { outline: none; }
-.rep-how summary:focus-visible { box-shadow: 0 0 0 3px var(--accent-soft), 0 0 0 1.5px var(--accent) inset; }
-.rep-how summary b { flex: 1; font-size: 15px; font-weight: 700; }
 .rh-q { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--grad); color: #fff; }
-.rh-chev { flex: none; display: grid; color: var(--muted); transition: transform .2s ease; }
-.rep-how[open] .rh-chev { transform: rotate(180deg); }
-.rh-body { display: grid; gap: 14px; padding: 0 16px 16px; }
-.rh-rules { display: grid; gap: 10px; margin: 0; padding: 0; list-style: none; }
-.rh-rules li { display: flex; gap: 10px; align-items: flex-start; line-height: 1.45; }
-.rh-rules b { color: var(--text); }
-.rh-ic { flex: none; width: 26px; height: 26px; display: grid; place-items: center; border-radius: 9px; background: var(--card); color: var(--accent); }
+/* 1.77.0: «Из чего уровень», ссылка «Как считается репутация», сброс за накрутку, «Мои сделки» */
+.rep-how-link { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border-radius: 20px; background: var(--surface); color: var(--text); text-decoration: none; }
+.rep-how-link b { flex: 1; font-size: 15px; font-weight: 700; }
+.rep-how-link > svg { color: var(--muted); }
+.rep-how-link:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+.rep-why { padding: 18px; border-radius: 24px; border: 1px solid var(--line); background: var(--card); }
+.rep-why h2 { margin: 0; font-size: 18px; font-weight: 800; }
+.rep-why > p { margin: 3px 0 6px; font-size: 13.5px; }
+.rep-why ul { list-style: none; margin: 0; padding: 0; }
+.rep-why li { display: flex; align-items: flex-start; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
+.rep-why li:last-child { border-bottom: 0; }
+.rw-check { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--good-soft); color: var(--good); }
+.rw-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 3px; }
+.rw-text b { font-size: 15px; font-weight: 600; }
+.rw-text small { font-size: 13px; line-height: 1.38; color: var(--muted); }
+.rep-why em { flex: none; padding-top: 3px; font-style: normal; font-size: 14px; font-weight: 700; }
+.rep-why em small { font-weight: 500; color: var(--muted); }
+.rw-note { display: flex; gap: 9px; margin-top: 10px; padding: 11px 13px; border-radius: 14px; background: var(--accent-soft); font-size: 13px; line-height: 1.4; color: var(--text-2); }
+.rw-note > svg { flex: none; color: var(--accent); }
+.rep-reset { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 24px; background: var(--danger-soft); }
+.rr-head { display: flex; align-items: center; gap: 12px; }
+.rr-head > span:last-child { display: flex; flex-direction: column; gap: 2px; }
+.rr-head b { font-size: 17px; font-weight: 800; }
+.rr-head small { font-size: 13.5px; color: var(--text-2); }
+.rr-ic { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--danger); color: #fff; }
+.rep-reset p { margin: 0; font-size: 14.5px; line-height: 1.45; }
+.rep-reset .rr-only { display: flex; gap: 9px; align-items: center; font-size: 13.5px; color: var(--text-2); }
+.rr-acts { display: flex; gap: 10px; }
+.rr-acts .btn { flex: 1; background: var(--card); }
+.rep-deals:empty { display: none; }
+.rep-deals h2 { margin: 0 0 10px; font-size: 18px; font-weight: 800; }
+.md-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.md-tabs .chip { flex: none; gap: 6px; }
+.md-tabs .chip b { opacity: .7; }
+.my-deals { list-style: none; margin: 6px 0 0; padding: 0; }
+.my-deal a { display: flex; flex-direction: column; gap: 3px; padding: 12px 2px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+.md-top { display: flex; align-items: center; gap: 10px; }
+.md-top b { flex: 1; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-deal small { font-size: 13px; color: var(--muted); }
+.md-note { margin-top: 5px; padding: 9px 11px; border-radius: 12px; background: var(--surface); font-size: 13px; line-height: 1.38; color: var(--text-2); }
+.md-hint { display: flex; gap: 10px; margin: 14px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--accent-soft); font-size: 13.5px; line-height: 1.4; color: var(--text-2); }
+.md-hint > svg { flex: none; color: var(--accent); }
+.ml-tag.off { color: var(--muted); }
 .rh-levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.rh-levels li { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--card); }
+.rh-levels li { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--surface); }
 .rh-levels li > span { display: flex; flex-direction: column; gap: 3px; }
 .rh-levels b { font-size: 14px; font-weight: 700; color: var(--text); }
 .rh-levels small { font-size: 12.5px; line-height: 1.4; color: var(--muted); }
@@ -3447,8 +3477,8 @@ html.dw-open { overflow: hidden; }
 .msg-risk-acts .chip { gap: 6px; height: 36px; padding: 0 13px; font-size: 13.5px; background: var(--card); }
 .msg-risk-acts .rk-help { color: var(--accent); font-weight: 700; }
 .chat.has-help .rk-help, .chat.is-closed .msg-risk-acts { display: none; } /* поддержку уже позвали; чат закрыт */
-.msg-held { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
-.msg.in .msg-rpt { left: calc(100% + 48px); }
+.msg-link { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.msg.in .msg-link { color: var(--accent); }
 .chat-sys { align-self: center; max-width: min(420px, 86%); display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); text-align: center; }
 .chat-sys b { color: var(--text-2); font-weight: 650; }
 .chat-sys.by-sup b { color: var(--accent); }
@@ -3472,6 +3502,9 @@ html.dw-open { overflow: hidden; }
 .sf-head h2 { margin: 0; font-size: 22px; }
 .sf-head .muted { font-size: 13.5px; }
 .sf-ic { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.sf-ic.is-warn, .sf-steps > div > span.is-warn { background: var(--warn-soft); color: var(--c-8a5a00); }
+.sf-host { font-weight: 700; overflow-wrap: anywhere; }
+.sf-lead { margin: 0 0 16px; font-size: 14.5px; line-height: 1.45; }
 .sf-steps { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
 .sf-steps > div { display: flex; align-items: flex-start; gap: 12px; font-size: 14.5px; line-height: 1.42; }
 .sf-steps > div > span { flex: none; width: 28px; height: 28px; margin-top: -4px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
@@ -3479,8 +3512,6 @@ html.dw-open { overflow: hidden; }
 .sf-reasons { display: flex; flex-wrap: wrap; gap: 8px; }
 .sf-reasons .chip { max-width: 100%; height: auto; min-height: 38px; padding: 8px 14px; white-space: normal; text-align: left; line-height: 1.3; }
 .sf-note { margin: 14px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
-.sf-quote { margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; background: var(--surface); font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
-  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 /* Модерация → «Чаты» */
 .ac-kind { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .ac-kind.accent { background: var(--accent-soft); color: var(--accent); }
@@ -3495,10 +3526,9 @@ html.dw-open { overflow: hidden; }
 .ac-person small { color: var(--muted); }
 .ac-person .btn { margin-top: 6px; gap: 5px; }
 .ac-case { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface); font-size: 13.5px; }
-.ac-case q { display: block; margin-top: 2px; color: var(--text-2); }
 .ac-acts { display: flex; gap: 8px; margin-left: auto; }
 .ac-hint { margin: 10px 16px 14px; font-size: 13.5px; }
-.ac-risk { color: var(--danger); }
+.ac-risk { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--danger); }
 .ac-chat .msg .ms-by { color: var(--muted); font-weight: 650; }
 .ac-chat .msg-sup .ms-by { color: var(--accent); }
 @media (max-width: 600px) { .ac-people { gap: 8px; } .ac-person { padding: 8px 10px; font-size: 12.5px; } .ac-person .btn { height: 32px; padding: 0 10px; font-size: 12.5px; } .ac-acts { margin-left: 0; } }

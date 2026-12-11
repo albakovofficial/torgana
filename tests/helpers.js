@@ -43,6 +43,9 @@ async function startServer(extraEnv = {}, keepTmp = null) {
     METRO_SOURCE: path.join(ROOT, 'tests', 'fixtures', 'metro.json'), // справочник метро без сети
     INDEXNOW_URL: '', // IndexNow — только в tests/seo.test.js, на поддельный адрес
     ADMIN_DEVICE_CHECK: '0', // код для входа в модерацию проверяется в tests/ops.test.js
+    // 1.77.0: правила зачёта сделки (48 часов объявлению, 2 часа от первого сообщения, одна сеть — все с 127.0.0.1)
+    // проверяются в tests/rep-rules.test.js на боевых значениях; в остальных тестах сделка засчитывается сразу.
+    REP_LISTING_AGE_H: '0', REP_WAIT_MIN: '0', REP_NET: '0',
     ...extraEnv
   };
   // cwd — временная папка, чтобы не подхватить .env боевого сайта.

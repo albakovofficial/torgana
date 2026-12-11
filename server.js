@@ -58,7 +58,10 @@ const codesOn = () => mailer.ready() && (db.setting('mail_codes') || {}).on !== 
 
 const SECURITY_HEADERS = require('./lib/headers')({ publicUrl: PUBLIC_URL });
 let ops = null; // lib/ops.js — подключается ниже; до него ошибки только в журнал
-const api = require('./lib/router')({ db, trustProxy: process.env.TRUST_PROXY === '1', headers: SECURITY_HEADERS, onError: (e) => ops && ops.onError(e) });
+const api = require('./lib/router')({
+  db, trustProxy: process.env.TRUST_PROXY === '1', headers: SECURITY_HEADERS, onError: (e) => ops && ops.onError(e),
+  onUser: (id, ip) => h.reputation && h.reputation.seen(id, ip) // 1.77.0: сеть аккаунта — для проверки сделок
+});
 const { route } = api;
 
 const now = () => Date.now();
