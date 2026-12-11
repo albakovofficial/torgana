@@ -1,6 +1,6 @@
 'use strict';
-// 1.75.0: защита переписки — двойники Торганы, ссылки новичков на проверке, рассылка, предел диалогов без телефона,
-// служебные имена, жалоба на сообщение, «Позвать поддержку» и поддержка в чате.
+// 1.75.0: защита переписки — двойники Торганы, ссылки с предупреждением, рассылка, предел диалогов без телефона,
+// служебные имена, «Позвать поддержку» и поддержка в чате.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { startServer, registerUser, publish, phoneVerified } = require('./helpers');
@@ -45,25 +45,19 @@ test('предупреждение считает сервер: собеседн
   }
 });
 
-test('ссылка от нового аккаунта без телефона скрыта до проверки; модератор показывает её', async () => {
+test('ссылки видны сразу: у собеседника — предупреждение, у обоих — список ссылок для предупреждения перед переходом', async () => {
   const conv = await chat(buyer, seller, 2);
-  assert.equal((await buyer.post(`/api/conversations/${conv}/messages`, { body: 'Вот фото: photos-site.ru/a1' })).status, 200);
+  assert.equal((await buyer.post(`/api/conversations/${conv}/messages`, { body: 'Вот фото: photos-site.ru/a1. И ещё https://disk.example.com/x' })).status, 200);
   const theirs = await last(seller, conv);
-  assert.equal(theirs.held, true);
-  assert.equal(theirs.risk.k, 'held');
-  assert.ok(!theirs.body.includes('photos-site.ru'), 'получатель ссылку не видит');
+  assert.equal(theirs.body, 'Вот фото: photos-site.ru/a1. И ещё https://disk.example.com/x');
+  assert.deepEqual(theirs.links, ['photos-site.ru/a1', 'https://disk.example.com/x'], 'точка в конце — не часть ссылки');
+  assert.equal(theirs.risk.k, 'link');
   const mine = await last(buyer, conv);
-  assert.equal(mine.held, true);
-  assert.match(mine.body, /photos-site\.ru/, 'автор видит своё сообщение целиком');
-  const cases = (await admin.get('/api/admin/chats')).data.cases.filter((x) => x.conversationId === conv);
-  assert.deepEqual(cases.map((x) => x.kind), ['link']);
-  assert.equal((await admin.get('/api/admin/stats')).data.chats >= 1, true);
-  assert.equal((await admin.post(`/api/admin/chats/cases/${cases[0].id}`, { decision: 'approved' })).status, 200);
-  const shown = await last(seller, conv);
-  assert.match(shown.body, /photos-site\.ru/);
-  assert.equal(shown.risk.k, 'link', 'после проверки — обычное предупреждение о чужом сайте');
-  assert.equal((await seller.post(`/api/conversations/${conv}/messages`, { body: 'Мой сайт: shop-oleg.ru' })).status, 200);
-  assert.equal((await last(buyer, conv)).held, undefined, 'у продавца с телефоном ссылка не скрывается');
+  assert.deepEqual(mine.links, theirs.links);
+  assert.equal(mine.risk, undefined);
+  await buyer.post(`/api/conversations/${conv}/messages`, { body: 'Объявление: https://torgana.ru/l/5' });
+  assert.equal((await last(seller, conv)).links, undefined, 'ссылки на Торгану — без предупреждения');
+  assert.ok(!(await admin.get('/api/admin/chats')).data.cases.some((x) => x.conversationId === conv), 'модератору — ничего');
 });
 
 test('рассылка: просьба о предоплате трём людям за сутки — новые диалоги закрыты, модератор снимает запрет', async () => {
@@ -95,22 +89,6 @@ test('без подтверждённого телефона — не больш
   assert.equal(r.status, 429);
   assert.match(r.data.error, /Подтвердите телефон/);
   assert.equal((await fresh.post('/api/conversations', { listingId: ids[0] })).status, 200, 'начатый диалог открывается');
-});
-
-test('жалоба на сообщение: только на чужое, один раз, с причиной из списка', async () => {
-  const conv = await chat(buyer, seller, 30);
-  await seller.post(`/api/conversations/${conv}/messages`, { body: 'Пишите в телеграм' });
-  const m = await last(buyer, conv);
-  const url = `/api/conversations/${conv}/messages/${m.id}/report`;
-  const reasons = (await buyer.get(`/api/conversations/${conv}`)).data.safety.reportReasons;
-  assert.equal((await buyer.post(url, { reason: 'что-то своё' })).status, 400);
-  assert.equal((await seller.post(url, { reason: reasons[0] })).status, 404, 'на своё — нельзя');
-  assert.equal((await buyer.post(url, { reason: 'Зовёт в мессенджер' })).status, 200);
-  assert.equal((await buyer.post(url, { reason: 'Зовёт в мессенджер' })).status, 409);
-  const rep = (await admin.get('/api/admin/chats')).data.cases.find((x) => x.kind === 'report' && x.conversationId === conv);
-  assert.equal(rep.message, 'Пишите в телеграм');
-  assert.equal((await admin.post(`/api/admin/chats/cases/${rep.id}`, { decision: 'approved' })).status, 400, 'жалобу можно только закрыть');
-  assert.equal((await admin.post(`/api/admin/chats/cases/${rep.id}`, { decision: 'dismissed' })).status, 200);
 });
 
 test('«Позвать поддержку»: модератор подключается, пишет обоим, блокирует нарушителя — чат закрыт', async () => {

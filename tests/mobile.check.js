@@ -224,7 +224,7 @@ async function seed(base, browser, srv) {
   await buyer.post(`/api/conversations/${convGone}/messages`, { body: 'Добрый день! Самокат ещё продаёте?' });
   await seller.post(`/api/conversations/${convGone}/messages`, { body: 'Уже продал, извините' });
   await seller.del(`/api/listings/${scooter}`);
-  // 1.75.0: защита переписки — ссылка нового аккаунта скрыта до проверки, предупреждения; поддержка позвана и подключилась.
+  // 1.75.0: защита переписки — ссылка с предупреждением (1.76.0: видна сразу); поддержка позвана и подключилась.
   const convRisk = (await buyer.post('/api/conversations', { listingId: ids[1] })).data.id;
   await buyer.post(`/api/conversations/${convRisk}/messages`, { body: 'Здравствуйте! Ещё продаёте?' });
   await seller.post(`/api/conversations/${convRisk}/messages`, { body: 'Да, продаю. Оплатите доставку здесь, курьер привезёт завтра: sdek-oplata.ru/89990' });
@@ -308,11 +308,10 @@ function pages(d) {
     ['chat-deleted', `/messages/${d.convGone}`, d.buyer],
     // 1.38: быстрые вопросы покупателя — нажал, и вопрос ушёл продавцу
     ['chat-ask', `/messages/${d.conv}`, d.buyer, 'ask'],
-    // 1.75.0: предупреждения, «Позвать поддержку», жалоба на сообщение, поддержка в чате, модерация «Чаты»
+    // 1.75.0: предупреждения, «Позвать поддержку», поддержка в чате, модерация «Чаты»; 1.76.0: переход по ссылке
     ['chat-risk', `/messages/${d.convRisk}`, d.buyer],
     ['chat-help-sheet', `/messages/${d.convRisk}`, d.buyer, '.msg-risk-acts [data-help]'],
-    ['chat-report-sheet', `/messages/${d.convRisk}`, d.buyer, '.msg-risk-acts [data-report]'],
-    ['chat-held-own', `/messages/${d.convRisk}`, d.seller],
+    ['chat-link-leave', `/messages/${d.convRisk}`, d.buyer, '.msg-link'],
     ['chat-support', `/messages/${d.convSup}`, d.buyer],
     ['admin-chats', `/admin?status=chats&c=${d.convSup}`, d.admin],
     ['admin', '/admin', d.admin],

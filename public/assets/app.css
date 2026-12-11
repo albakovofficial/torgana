@@ -3447,8 +3447,8 @@ html.dw-open { overflow: hidden; }
 .msg-risk-acts .chip { gap: 6px; height: 36px; padding: 0 13px; font-size: 13.5px; background: var(--card); }
 .msg-risk-acts .rk-help { color: var(--accent); font-weight: 700; }
 .chat.has-help .rk-help, .chat.is-closed .msg-risk-acts { display: none; } /* поддержку уже позвали; чат закрыт */
-.msg-held { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
-.msg.in .msg-rpt { left: calc(100% + 48px); }
+.msg-link { color: inherit; text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 2px; overflow-wrap: anywhere; }
+.msg.in .msg-link { color: var(--accent); }
 .chat-sys { align-self: center; max-width: min(420px, 86%); display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); text-align: center; }
 .chat-sys b { color: var(--text-2); font-weight: 650; }
 .chat-sys.by-sup b { color: var(--accent); }
@@ -3472,6 +3472,9 @@ html.dw-open { overflow: hidden; }
 .sf-head h2 { margin: 0; font-size: 22px; }
 .sf-head .muted { font-size: 13.5px; }
 .sf-ic { flex: none; width: 46px; height: 46px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.sf-ic.is-warn, .sf-steps > div > span.is-warn { background: var(--warn-soft); color: var(--c-8a5a00); }
+.sf-host { font-weight: 700; overflow-wrap: anywhere; }
+.sf-lead { margin: 0 0 16px; font-size: 14.5px; line-height: 1.45; }
 .sf-steps { display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px; }
 .sf-steps > div { display: flex; align-items: flex-start; gap: 12px; font-size: 14.5px; line-height: 1.42; }
 .sf-steps > div > span { flex: none; width: 28px; height: 28px; margin-top: -4px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
@@ -3479,8 +3482,6 @@ html.dw-open { overflow: hidden; }
 .sf-reasons { display: flex; flex-wrap: wrap; gap: 8px; }
 .sf-reasons .chip { max-width: 100%; height: auto; min-height: 38px; padding: 8px 14px; white-space: normal; text-align: left; line-height: 1.3; }
 .sf-note { margin: 14px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); }
-.sf-quote { margin: 0 0 16px; padding: 10px 14px; border-radius: 12px; background: var(--surface); font-size: 14.5px; line-height: 1.45; white-space: pre-wrap; overflow-wrap: anywhere;
-  display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
 /* Модерация → «Чаты» */
 .ac-kind { display: inline-flex; align-items: center; gap: 4px; height: 22px; padding: 0 8px; border-radius: 11px; font-size: 12px; font-weight: 700; white-space: nowrap; }
 .ac-kind.accent { background: var(--accent-soft); color: var(--accent); }
@@ -3495,10 +3496,9 @@ html.dw-open { overflow: hidden; }
 .ac-person small { color: var(--muted); }
 .ac-person .btn { margin-top: 6px; gap: 5px; }
 .ac-case { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface); font-size: 13.5px; }
-.ac-case q { display: block; margin-top: 2px; color: var(--text-2); }
 .ac-acts { display: flex; gap: 8px; margin-left: auto; }
 .ac-hint { margin: 10px 16px 14px; font-size: 13.5px; }
-.ac-risk { color: var(--danger); }
+.ac-risk { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--danger); }
 .ac-chat .msg .ms-by { color: var(--muted); font-weight: 650; }
 .ac-chat .msg-sup .ms-by { color: var(--accent); }
 @media (max-width: 600px) { .ac-people { gap: 8px; } .ac-person { padding: 8px 10px; font-size: 12.5px; } .ac-person .btn { height: 32px; padding: 0 10px; font-size: 12.5px; } .ac-acts { margin-left: 0; } }
