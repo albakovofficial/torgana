@@ -3446,6 +3446,7 @@ html.dw-open { overflow: hidden; }
 .msg-risk-acts { align-self: flex-start; display: flex; flex-wrap: wrap; gap: 8px; margin: 0 0 6px; }
 .msg-risk-acts .chip { gap: 6px; height: 36px; padding: 0 13px; font-size: 13.5px; background: var(--card); }
 .msg-risk-acts .rk-help { color: var(--accent); font-weight: 700; }
+.chat.has-help .rk-help, .chat.is-closed .msg-risk-acts { display: none; } /* поддержку уже позвали; чат закрыт */
 .msg-held { display: flex; align-items: center; gap: 5px; margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
 .msg.in .msg-rpt { left: calc(100% + 48px); }
 .chat-sys { align-self: center; max-width: min(420px, 86%); display: flex; align-items: center; gap: 6px; padding: 4px 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); text-align: center; }
