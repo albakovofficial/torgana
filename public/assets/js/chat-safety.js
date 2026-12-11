@@ -32,7 +32,8 @@ export function linked(body, links) {
 export function confirmLeave(url) {
   const tips = ['Не вводите данные карты и коды из СМС', 'Не платите заранее — платите при встрече, когда увидите товар', 'Оплата «по ссылке» от продавца — частая уловка мошенников'];
   openModal(String(html`<div class="sf-head"><span class="sf-ic is-warn">${ic('link', 22, 2)}</span><div><h2>Переход на другой сайт</h2><span class="muted sf-host">${hostOf(url)}</span></div></div>
-    <p class="sf-lead">Этот сайт не относится к Торгане, и мы его не проверяли. <b>Торгана настоятельно не рекомендует переходить по чужим ссылкам.</b></p>
+    <p class="sf-lead">Этот сайт не относится к Торгане, и мы его не проверяли.</p>
+    <p class="sf-lead"><b>Торгана настоятельно не рекомендует переходить по чужим ссылкам.</b></p>
     <div class="sf-steps">${tips.map((t) => html`<div><span class="is-warn">${ic('warn', 15, 2.3)}</span>${t}</div>`)}</div>
     <div class="modal-actions"><button class="btn btn-soft" data-go>Перейти</button><button class="btn btn-accent" data-x>Остаться</button></div>`), (m, close) => {
     $('[data-x]', m).onclick = close;
