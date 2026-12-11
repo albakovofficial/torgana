@@ -390,6 +390,7 @@ export async function viewMessages(cid) {
     const f = $('[data-send]', chatEl); const tl = $('.chat-tools', chatEl); const old = $('.chat-blocked', chatEl);
     if (old) old.remove();
     const shut = !!(block || safe.closed);
+    chatEl.classList.toggle('is-closed', !!safe.closed);
     if (f) f.classList.toggle('hidden', shut);
     if (tl) tl.classList.toggle('hidden', shut);
     if (!shut) return;
