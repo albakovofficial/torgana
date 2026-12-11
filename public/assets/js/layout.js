@@ -168,6 +168,11 @@ export function metrikaStart() {
   document.head.appendChild(sc);
   window.ym(id, 'init', { defer: true, clickmap: true, trackLinks: true, accurateTrackBounce: true, webvisor: false });
 }
+// Цель Метрики (1.74.2): signup — регистрация по почте, listing_published — новое объявление отправлено.
+// Цели заведены в счётчике (Метрика → Цели → «Целевое событие»); без согласия на cookie ничего не уходит.
+export function metrikaGoal(name) {
+  if (ymOn) window.ym(Number(S.config.metrika), 'reachGoal', name);
+}
 // Просмотр страницы — после каждого перехода внутри сайта.
 export function metrikaHit() {
   if (!ymOn) return;
