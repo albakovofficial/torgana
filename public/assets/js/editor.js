@@ -7,6 +7,7 @@ import { confirmModal, toast } from './ui.js';
 import { go, render, requireAuth, setCleanup, setTitle, viewNotFound } from './router.js';
 import { BOOST, bindBoostPicker, boostBusy, boostOn, boostPay, boostPicker, boostPrices, boostQuote } from './boost.js';
 import { firstMedal, firstName } from './badges.js';
+import { metrikaGoal } from './layout.js';
 import { mediaPart } from './editor-media.js';
 import { attrsPart } from './editor-attrs.js';
 import { dealPart } from './editor-deal.js';
@@ -244,7 +245,7 @@ export async function viewEditor(id) {
       // Своё название не шлём: сервер соберёт его из характеристик (непустое — признак старого клиента, lib/listings.js).
       const send = { ...b, title: '' };
       const r = l ? await api('PATCH', `/api/listings/${l.id}`, send) : await api('POST', '/api/listings', send);
-      if (!l) draftDrop();
+      if (!l) { draftDrop(); metrikaGoal('listing_published'); }
       const lid = l ? l.id : r.id;
       if (canBoost && boostQuote(st.boost).any) {
         // Объявление сохранено — дальше страница оплаты ЮKassa. Не открылась — продвинуть можно позже из «Моих объявлений».

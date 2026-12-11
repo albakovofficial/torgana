@@ -2235,7 +2235,7 @@ body.pv-open { overflow: hidden; }
 .conv.on .conv-title { color: var(--accent); }
 .inbox-label { padding: 6px 12px 4px; font-size: 11px; font-weight: 650; letter-spacing: .07em; text-transform: uppercase; color: var(--muted); }
 /* поддержка — закреплена сверху: светлая карточка «небо → сирень», объёмная аватарка Торганы и галочка проверки */
-.inbox-list .conv.support { margin: 0 0 10px; padding: 14px; border-radius: 20px; background: var(--grad-soft); color: var(--text); box-shadow: inset 0 0 0 1px rgba(91, 95, 214, .12); }
+.inbox-list .conv.support { margin: 0 0 14px; padding: 14px; border-radius: 20px; background: var(--grad-soft); color: var(--text); box-shadow: inset 0 0 0 1px rgba(91, 95, 214, .12); }
 .inbox-list .conv.support:hover { background: linear-gradient(120deg, var(--c-d2e2ff) 0%, var(--c-e2dcff) 100%); }
 .inbox-list .conv.support.on { background: linear-gradient(120deg, var(--c-d2e2ff) 0%, var(--c-e2dcff) 100%); box-shadow: inset 0 0 0 2px rgba(61, 103, 208, .35); }
 .conv.support .support-ava { background: none; box-shadow: 0 6px 16px rgba(61, 79, 184, .28), 0 0 0 3px var(--card); }

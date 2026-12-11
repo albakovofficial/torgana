@@ -4,6 +4,7 @@ import { MARK, MARK_VB, ic } from './icons.js';
 import { openModal, toast } from './ui.js';
 import { go, render, setCleanup, setTitle } from './router.js';
 import { refreshMe, srcOf } from './main.js';
+import { metrikaGoal } from './layout.js';
 
 // ================= код подтверждения почты =================
 // Шесть клеток: цифры, вставка из буфера, автоподстановка кода на телефоне (one-time-code), стирание — назад.
@@ -233,6 +234,7 @@ function bindAuthForm(url, next, { extra = {}, check, done } = {}) {
     btn.disabled = true;
     try {
       const r = await api('POST', url, body);
+      if (url === '/api/auth/register') metrikaGoal('signup');
       if (r.needCode) { confirmStart(r.email, next); return; } // почта не подтверждена — сначала код из письма
       if (done) { done(r); return; }
       S.user = r.user;
