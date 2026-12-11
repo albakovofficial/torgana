@@ -2,7 +2,7 @@
 import { $, $$, NF, api, html, plural, raw } from './core.js';
 import { ic } from './icons.js';
 import { openModal, toast } from './ui.js';
-import { torganaAva } from './messages.js';
+import { torganaAva } from './chat-view.js';
 import { firstChip, verifiedSeal } from './badges.js';
 
 // ================= репутация (1.46.0): сделки, а не оценки =================

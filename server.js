@@ -90,7 +90,7 @@ Object.assign(h, { cardFromRow: cards.cardFromRow, attrsOf: cards.attrsOf });
 const listings = mod('listings', { cards, uploads, ttl: LISTING_TTL });
 Object.assign(h, { loadListing: listings.loadListing, publishListing: listings.publishListing, marketEstimate: listings.marketEstimate });
 const chat = mod('chat');
-Object.assign(h, { replyStats: chat.replyStats, unreadCount: chat.unreadCount, chatPhoto: chat.chatPhoto });
+Object.assign(h, { replyStats: chat.replyStats, unreadCount: chat.unreadCount, chatPhoto: chat.chatPhoto, loadConversation: chat.loadConversation });
 
 h.autoChecks = require('./lib/checks')({ db, marketEstimate: listings.marketEstimate });
 h.goodPrice = require('./lib/goodprice')({ db }); // 1.48.0: «Хорошая цена»
@@ -99,8 +99,8 @@ h.apns = mod('apns', { testUrl: process.env.APNS_TEST_URL || '' });
 db.exec("DROP TABLE IF EXISTS push_subs; DELETE FROM settings WHERE key = 'vapid';"); // подписки браузеров и их ключ больше не нужны
 h.alerts = mod('alerts', { mailer, apns: h.apns, categories: CATEGORIES });
 h.apns.setBadge((uid) => chat.unreadCount(uid) + h.alerts.unreadNotices(uid)); // число на значке приложения
-const { logEvent, audit } = mod('moderation', { mailer }); // очередь, проверка, жалобы, история
-Object.assign(h, { logEvent, audit }); // журнал модерации нужен и отзывам, и поддержке
+const { logEvent, audit, setBlocked } = mod('moderation', { mailer }); // очередь, проверка, жалобы, история
+Object.assign(h, { logEvent, audit, setBlocked }); // журнал модерации и блокировка нужны и отзывам, и поддержке, и чатам
 h.support = mod('support', { mailer });
 h.stats = mod('stats');
 h.trust = mod('trust', { mailer, dataDir: DATA_DIR }); // «Телефон подтверждён», проверенный бизнес
@@ -118,6 +118,7 @@ h.blocks = mod('blocks'); // 1.48.0: чёрный список
 h.first = require('./lib/first')({ db, h, alerts: h.alerts, business: h.business }); // 1.52.0: медаль «Один из первых»
 h.deals = mod('deals', { alerts: h.alerts }); // предложение цены, быстрые ответы, подписки
 h.reputation = mod('reputation', { replyStats: chat.replyStats }); // 1.46.0: репутация вместо отзывов
+h.safety = mod('safety'); // 1.75.0: защита переписки от мошенников и помощь поддержки в чате
 // Копия в облако (Selectel S3), письма владельцу о сбоях, вход в модерацию по коду с нового устройства.
 ops = mod('ops', { mailer, codesOn, root: ROOT, dataDir: DATA_DIR, uploadDir: UPLOAD_DIR, ownerEmail: OWNER_EMAIL, publicUrl: PUBLIC_URL, secureCookies: SECURE_COOKIES,
   deviceCheck: process.env.ADMIN_DEVICE_CHECK !== '0' });

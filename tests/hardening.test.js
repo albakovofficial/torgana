@@ -5,7 +5,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
-const { startServer, registerUser, publish, client } = require('./helpers');
+const { startServer, registerUser, publish, client, phoneVerified } = require('./helpers');
 
 let srv;
 before(async () => { srv = await startServer({ PUBLIC_URL: 'https://torgana.test' }); });
@@ -49,6 +49,7 @@ test('не больше 30 новых диалогов в час, в уже на
     const admin = await registerUser(s2.base, { name: 'Модератор', email: 'admin@test.local' });
     const sellers = [await registerUser(s2.base, { name: 'Продавец', email: 'seller@test.local' }), await registerUser(s2.base, { name: 'Магазин', email: 'shop@test.local' })];
     const buyer = await registerUser(s2.base, { name: 'Покупатель', email: 'buyer@test.local' });
+    phoneVerified(s2, buyer); // без телефона предел строже — 10 в сутки (проверено в safety.test.js)
     const ids = [];
     for (let i = 0; i < 31; i++) ids.push(await publish(sellers[i % 2], admin, { title: `Книга ${i}`, category: 'hobby', city: 'Казань', price: 100 + i }));
     for (let i = 0; i < 30; i++) assert.equal((await buyer.post('/api/conversations', { listingId: ids[i] })).status, 200);

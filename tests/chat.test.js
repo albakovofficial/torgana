@@ -42,7 +42,7 @@ describe('чёрный список и предупреждения', () => {
   });
 
   test('предупреждения в чате: ссылка на чужой сайт, номер карты, предоплата, мессенджер', async () => {
-    const { riskOf } = await import('../public/assets/js/rules.js'); // тот же модуль, что в браузере
+    const { riskOf } = require('../lib/risk'); // 1.75.0: предупреждения считает сервер
     const k = (t) => (riskOf(t) || {}).k || null;
     assert.equal(k('Оплатите тут: pay-secure.ru/a'), 'link');
     assert.equal(k('Смотрите https://torgana.ru/l/5'), null, 'ссылка на Торгану — не чужая');
@@ -166,7 +166,7 @@ describe('файлы, видео, правка', () => {
     assert.match(dl.headers.get('content-disposition'), /filename\*=UTF-8''%D0%94%D0%BE%D0%B3%D0%BE%D0%B2%D0%BE%D1%80/);
     assert.match(dl.headers.get('content-security-policy'), /sandbox/);
     const inbox = (await anna.get('/api/conversations')).data.items[0];
-    assert.equal(inbox.lastBody, '📎 Файл');
+    assert.equal(inbox.lastBody, '📎 Договор купли-продажи.pdf'); // 1.75.0: в списке — как в push, с названием файла
     const chat = (await anna.get(`/api/conversations/${cid}`)).data;
     assert.equal(chat.messages.at(-1).file.name, 'Договор купли-продажи.pdf');
   });

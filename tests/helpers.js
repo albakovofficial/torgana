@@ -276,4 +276,12 @@ async function fakeApns() {
   };
 }
 
-module.exports = { fakeApns, ROOT, PNG_1PX, JPEG_HEAD, startServer, startSmtp, client, registerUser, publish, codeOf, fakeS3 };
+// Телефон подтверждён — напрямую в базе тестового сервера (настоящее подтверждение идёт через звонок или СМС).
+function phoneVerified(srv, user) {
+  const { DatabaseSync } = require('node:sqlite');
+  const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
+  db.prepare('UPDATE users SET phone_verified = 1 WHERE id = ?').run(user.user.id);
+  db.close();
+}
+
+module.exports = { phoneVerified, fakeApns, ROOT, PNG_1PX, JPEG_HEAD, startServer, startSmtp, client, registerUser, publish, codeOf, fakeS3 };

@@ -101,7 +101,7 @@ test('журнал: кто и что сделал, фильтры', async () => 
 
 test('письма модератору: сразу — одним письмом о новом, «не присылать» — тишина', async () => {
   const s = await admin.put('/api/admin/me/notify', { mode: 'instant', kinds: ['pending', 'support'] });
-  assert.deepEqual(s.data, { mode: 'instant', kinds: ['pending', 'support'], push: ['pending', 'sellers', 'waiting', 'appeals', 'reports', 'support', 'biz', 'rep', 'pay', 'medals', 'digest', 'ops'] }); // 1.53.0: все 12 видов push
+  assert.deepEqual(s.data, { mode: 'instant', kinds: ['pending', 'support'], push: ['pending', 'sellers', 'waiting', 'appeals', 'reports', 'support', 'biz', 'rep', 'chats', 'pay', 'medals', 'digest', 'ops'] }); // 1.53.0: все виды push (1.75.0 — 13, с «Чатами»)
   await new Promise((r) => setTimeout(r, 300));
   await boris.post('/api/listings', { ...base, title: 'Велосипед Stels', price: 12000 });
   await boris.post('/api/support/messages', { body: 'Когда проверят объявление?' });
@@ -188,7 +188,7 @@ describe('push модераторам', () => {
     srv = await startServer({ ADMIN_EMAIL: 'admin@test.local,mod@test.local', PUBLIC_URL: 'http://torgana.test', APNS_TEST_URL: apple.url,
       ADMIN_TICK_MS: '200', ADMIN_WAIT_MS: '1', ADMIN_ANY_HOUR: '1', OPS_TICK_MS: '300' });
     admin = await registerUser(srv.base, { name: 'Модератор', email: 'admin@test.local' });
-    mod = await registerUser(srv.base, { name: 'Второй модератор', email: 'mod@test.local' });
+    mod = await registerUser(srv.base, { name: 'Ольга Петрова', email: 'mod@test.local' });
     anna = await registerUser(srv.base, { name: 'Анна Смирнова', email: 'anna@test.local' });
     await apple.connect(admin);
     await apple.phone(admin, 'admin');
@@ -196,8 +196,8 @@ describe('push модераторам', () => {
   });
   test.after(async () => { if (process.env.SHOW_PUSH) console.log(JSON.stringify(got('admin', phone).map((x) => [x.title, x.body]), null, 1)); await srv.stop(); apple.close(); });
 
-  test('по умолчанию включены все 12 видов; выключенный «Новые продавцы» — приходит обычное «на проверку»', async () => {
-    assert.equal((await admin.get('/api/admin/me/notify')).data.push.length, 12);
+  test('по умолчанию включены все 13 видов; выключенный «Новые продавцы» — приходит обычное «на проверку»', async () => {
+    assert.equal((await admin.get('/api/admin/me/notify')).data.push.length, 13);
     const r = await mod.put('/api/admin/me/notify', { push: ['pending', 'appeals'] });
     assert.deepEqual(r.data.push, ['pending', 'appeals']);
   });

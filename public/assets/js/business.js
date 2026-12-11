@@ -3,7 +3,7 @@ import { $, $$, NF, S, api, app, dateLong, dateShort, html, plural, raw, rub, wh
 import { P, ic, svg } from './icons.js';
 import { confirmModal, openModal, toast } from './ui.js';
 import { resizeImage } from './photos.js';
-import { torganaAva } from './messages.js';
+import { torganaAva } from './chat-view.js';
 import { go, setCleanup, setTitle } from './router.js';
 import { bizState, ctrOf, dayLabel, kpi, pct1, srcRows, tmState, trend, trustRow } from './profile.js';
 import { verifiedSeal } from './badges.js';

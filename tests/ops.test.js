@@ -170,7 +170,7 @@ test('почта сломана — владелец входит в модер�
   const s2 = await startServer({ ADMIN_DEVICE_CHECK: '1', MAIL_TICK_MS: '150' });
   try {
     const a = await registerUser(s2.base, { name: 'Владелец', email: 'admin@test.local' });
-    const helper = await registerUser(s2.base, { name: 'Модератор 2', email: 'mod2@test.local' });
+    const helper = await registerUser(s2.base, { name: 'Ольга Петрова', email: 'mod2@test.local' });
     // почтовый сервер «не отвечает»: порт, на котором никого нет
     await a.put('/api/admin/mail', { host: '127.0.0.1', port: 1, security: 'none', user: 'u', pass: 'p', from: 'no-reply@torgana.test' });
     // защита была включена раньше (модератор уже подтверждал устройство)
