@@ -13,7 +13,7 @@ import { deleteListing } from './editor.js';
 import { BOOST, boostBusy, boostModal, boostOn, boostPrices, mlBoostRow } from './boost.js';
 import { priceFrom } from './variants.js';
 import { verifyModal } from './auth.js';
-import { levelMedal, repCard, repHow, repLine, repTasks } from './reputation.js';
+import { levelMedal, paintMyDeals, repCard, repHowLink, repLine, repTasks, repWhy } from './reputation.js';
 import { nameSeal, planBadge, trustBadges, verifiedSeal } from './badges.js';
 import { viewSettings } from './settings.js';
 import { dayWord, daysLeft, renderBusinessHub, setPin } from './business.js';
@@ -360,10 +360,15 @@ async function renderMyRep(reload) {
     <b>${mine ? 'Вы пожаловались' : 'На вас пожаловались'}: ${x.reason}</b><small>«${x.title}» · ${when(x.at)}${x.note ? ` · ${x.note}` : ''}</small>
     ${x.reply ? html`<small>Ваше объяснение: ${x.reply}</small>` : ''}
     ${x.canReply ? html`<button type="button" class="btn btn-soft btn-sm" data-issue-reply="${x.id}">Объяснить модератору</button>` : ''}</div>`;
+  const reset = d.reset ? html`<section class="rep-reset" role="status"><div class="rr-head"><span class="rr-ic">${ic('warn', 22, 2.2)}</span><span><b>Уровень сброшен до «Новичка»</b><small>до ${dateLong(d.reset.until)}</small></span></div>
+    <p>${d.reset.note}${d.reset.dropped ? ` Модератор не засчитал ${d.reset.dropped} ${plural(d.reset.dropped, 'сделку', 'сделки', 'сделок')}, а уровень полгода не растёт.` : ' Уровень полгода не растёт.'}</p>
+    <p class="rr-only">${ic('eye', 16, 2)}Видите только вы — покупатели видят просто «Новичок»</p>
+    <div class="rr-acts"><a class="btn btn-soft" href="#my-deals">Какие сделки</a><a class="btn btn-soft" href="/messages/support">Не согласен</a></div></section>` : '';
   $('#box').innerHTML = String(html`<div class="rep-page">
-    ${repCard(d.rep)}${repTasks(d.next)}${repHow()}
+    ${reset}${repCard(d.rep)}${d.reset ? '' : repTasks(d.next)}${repWhy(d.rep)}${repHowLink()}<section class="rep-deals" id="my-deals"></section>
     ${d.against.length || d.mine.length ? html`<section class="rep-issues"><h2>Жалобы по сделкам</h2>${d.against.map((x) => row(x, false))}${d.mine.map((x) => row(x, true))}</section>` : ''}
   </div>`);
+  paintMyDeals($('#my-deals')).catch(() => {});
   $$('[data-issue-reply]').forEach((b) => {
     b.onclick = () => openModal(String(html`<h2>Ваше объяснение</h2><p class="muted" style="margin:0 0 12px">Увидит только модератор. Ответить можно один раз.</p>
       <label class="sr" for="ir-text">Объяснение</label><textarea id="ir-text" class="textarea" maxlength="1000" placeholder="Как всё было"></textarea>

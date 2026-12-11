@@ -8,7 +8,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const http = require('node:http');
 const { chromium } = require('playwright');
-const { startServer, registerUser, client, fakeS3 } = require('./helpers');
+const { startServer, registerUser, client, fakeS3, publish } = require('./helpers');
 
 const SHOTS = path.join(__dirname, 'screenshots');
 // UI_WIDTHS=320,390,768,1440 — проверить на других ширинах (до 430 — телефон, до 1024 — планшет, шире — компьютер).
@@ -208,12 +208,15 @@ async function seed(base, browser, srv) {
     const c = (await b.post('/api/conversations', { listingId: car })).data.id;
     await b.post(`/api/conversations/${c}/messages`, { body: 'Здравствуйте! Машина ещё продаётся?' });
     await seller.post(`/api/conversations/${c}/messages`, { body: 'Да, приезжайте посмотреть' });
-    // 1.46: пять подтверждённых сделок — уровень «Надёжный», комплименты
-    for (let i = 0; i < 2; i++) { await b.post(`/api/conversations/${c}/messages`, { body: 'Договорились' }); await seller.post(`/api/conversations/${c}/messages`, { body: 'Жду' }); }
-    await b.post(`/api/conversations/${c}/deal`, { answer: 'yes' });
-    await seller.post(`/api/conversations/${c}/deal`, { answer: 'yes' });
+    // 1.46: пять подтверждённых сделок — уровень «Надёжный», комплименты. 1.77.0: по «одной вещи» засчитывается одна
+    // сделка и после неё объявление снимается как «Продано» — у каждого покупателя своя вещь (автомобиль остаётся в продаже).
+    const thing = await publish(seller, admin, { title: `Шлем велосипедный ${askers.indexOf(b) + 1}`, category: 'hobby', city: 'Москва', price: '2500' });
+    const dc = (await b.post('/api/conversations', { listingId: thing })).data.id;
+    for (let i = 0; i < 3; i++) { await b.post(`/api/conversations/${dc}/messages`, { body: 'Договорились' }); await seller.post(`/api/conversations/${dc}/messages`, { body: 'Жду' }); }
+    await b.post(`/api/conversations/${dc}/deal`, { answer: 'yes' });
+    await seller.post(`/api/conversations/${dc}/deal`, { answer: 'yes' });
     // 1.47.2: у последнего — без комплиментов: на его экране «Сделка состоялась» кнопка «Отметить, что понравилось»
-    if (b === shop) wowConv = c; else await b.post(`/api/conversations/${c}/praise`, { tags: ['Всё как на фото', 'Быстро отвечает'] });
+    if (b === shop) wowConv = dc; else await b.post(`/api/conversations/${dc}/praise`, { tags: ['Всё как на фото', 'Быстро отвечает'] });
   }
   // 1.46: жалоба по сделке — в модерации «Репутация»
   await critic.post(`/api/conversations/${c2}/issue`, { reason: 'Не пришёл на встречу', text: 'Ждал у метро полчаса' });
@@ -470,7 +473,7 @@ async function main() {
   fs.rmSync(SHOTS, { recursive: true, force: true });
   fs.mkdirSync(SHOTS, { recursive: true });
   const yk = await startYookassa();
-  const srv = await startServer({ YOOKASSA_TEST_BASE: `http://127.0.0.1:${yk.address().port}`, REP_FRESH_DAYS: '0' });
+  const srv = await startServer({ YOOKASSA_TEST_BASE: `http://127.0.0.1:${yk.address().port}` });
   const browser = await chromium.launch();
   const problems = [];
   let checked = 0;

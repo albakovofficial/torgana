@@ -3,7 +3,7 @@
 // 1.43.0: поиск с опечатками и по триграммному индексу, лёгкие копии фото для ленты, как быстро отвечает продавец.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, registerUser, publish, client, PNG_1PX, JPEG_HEAD } = require('./helpers');
+const { startServer, registerUser, publish, client, PNG_1PX, JPEG_HEAD, phoneVerified } = require('./helpers');
 
 let srv; let admin; let seller; let guest;
 before(async () => {
@@ -64,18 +64,25 @@ test('лёгкая копия фото: в карточке ленты — он�
   assert.ok(id2);
 });
 
-test('как быстро отвечает продавец: от 5 чатов за 30 дней, доля отвеченных', async () => {
+test('как быстро отвечает продавец: от 5 чатов за 30 дней, доля отвеченных; 1.77.0 — только с покупателями с подтверждённым телефоном', async () => {
   const id = await publish(seller, admin, { title: 'Стол письменный', category: 'home', city: 'Казань', price: 5000 });
   const look = async () => (await guest.get(`/api/listings/${id}`)).data.seller.reply;
   for (let i = 0; i < 5; i++) {
     const b = await registerUser(srv.base, { name: `Покупатель ${i}`, email: `b${i}@test.local` });
+    phoneVerified(srv, b);
     const c = (await b.post('/api/conversations', { listingId: id })).data.id;
     await b.post(`/api/conversations/${c}/messages`, { body: 'Здравствуйте!' });
     if (i < 4) await seller.post(`/api/conversations/${c}/messages`, { body: 'Добрый день' });
   }
   // свежий чат без ответа (покупатель ждёт меньше суток) не считается: отвеченных 4 — меньше пяти, плиток нет
   assert.equal(await look(), null);
+  const noPhone = await registerUser(srv.base, { name: 'Без телефона', email: 'b7@test.local' });
+  const c0 = (await noPhone.post('/api/conversations', { listingId: id })).data.id;
+  await noPhone.post(`/api/conversations/${c0}/messages`, { body: 'А доставка есть?' });
+  await seller.post(`/api/conversations/${c0}/messages`, { body: 'Есть' });
+  assert.equal(await look(), null, 'покупатель без подтверждённого телефона скорость не накручивает');
   const b = await registerUser(srv.base, { name: 'Покупатель 6', email: 'b6@test.local' });
+  phoneVerified(srv, b);
   const c = (await b.post('/api/conversations', { listingId: id })).data.id;
   await b.post(`/api/conversations/${c}/messages`, { body: 'Ещё продаёте?' });
   await seller.post(`/api/conversations/${c}/messages`, { body: 'Да' });

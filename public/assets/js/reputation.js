@@ -1,5 +1,5 @@
 // Репутация: сделки, комплименты, «Что-то пошло не так».
-import { $, $$, NF, api, html, plural, raw } from './core.js';
+import { $, $$, NF, api, dateShort, html, plural, raw } from './core.js';
 import { ic } from './icons.js';
 import { openModal, toast } from './ui.js';
 import { torganaAva } from './chat-view.js';
@@ -49,14 +49,34 @@ export function repCard(r, compact = false) {
       ${r.buyer ? html`<span class="rep-buyer">${ic('check', 13, 2.6)}Надёжный покупатель</span>` : ''}</div>`}
     ${r.newbie ? '' : html`<div class="rep-nums">
       <span><b>${NF.format(r.deals)}</b>${plural(r.deals, 'сделка', 'сделки', 'сделок')}</span>
+      ${r.regulars ? html`<span><b>${NF.format(r.regulars)}</b>${plural(r.regulars, 'постоянный покупатель', 'постоянных покупателя', 'постоянных покупателей')}</span>` : ''}
       ${r.reply && r.reply.time ? html`<span><b>${REPLY_TXT[r.reply.time]}</b>ответ</span>` : ''}
       <span class="${r.complaints ? 'bad' : ''}"><b>${r.complaints}</b>${plural(r.complaints, 'жалоба', 'жалобы', 'жалоб')}</span></div>`}
     ${tags.length ? html`<div class="rep-tags">${tags.map((t) => html`<span>${t.tag}<b>${t.n}</b></span>`)}</div>` : ''}
     ${!compact && r.marks.length ? html`<div class="rep-marks">${r.marks.map((m) => html`<span>${ic('check', 13, 2.4)}${MARKS[m]}</span>`)}</div>` : ''}
   </div>`;
 }
-// Подсказка: как считается (одна строка, без простыни).
-// «Как считается»: три правила и лестница уровней (условия — как в lib/reputation.js).
+// 1.77.0: «Из чего уровень» — задания текущего уровня с цифрами (r.why, одни для всех продавцов; lib/reputation.js TASKS).
+const WHY = {
+  phone: ['Телефон подтверждён', ''], photo: ['Фото профиля', ''],
+  deals: ['Сделки', 'Обе стороны подтвердили, товар продан'], praise: ['Комплименты', 'Оставили покупатели после сделок'],
+  age: ['На Торгане от 2 месяцев', ''], clean: ['Подтверждённых жалоб нет', 'Последние 3 месяца']
+};
+const WHY_REPLY = { day: 'Отвечает в течение дня', hours: 'Отвечает за 1–3 часа', hour: 'Отвечает в течение часа' };
+const whyRow = (r, t) => {
+  const reply = t.key === 'reply' ? WHY_REPLY[['day', 'hours', 'hour'][r.level - 1]] : '';
+  const [title, sub] = reply ? [reply, 'По собеседникам с подтверждённым телефоном'] : WHY[t.key] || [t.text, ''];
+  const have = t.key === 'deals' ? r.deals : t.key === 'praise' ? r.praise : null;
+  return html`<li><span class="rw-check">${ic('check', 14, 3)}</span><span class="rw-text"><b>${title}</b>${sub ? html`<small>${sub}</small>` : ''}</span>${have !== null && t.need ? html`<em>${NF.format(have)} <small>из ${t.need}</small></em>` : ''}</li>`;
+};
+export function repWhy(r) {
+  if (!r || !r.why) return '';
+  return html`<section class="rep-why"><h2>Из чего уровень «${r.levelName}»</h2><p class="muted">Всё по фактам за 12 месяцев — так же для всех продавцов</p>
+    <ul>${r.why.map((t) => whyRow(r, t))}</ul>
+    ${r.regulars ? html`<div class="rw-note">${ic('repeat', 16, 2.2)}<span><b>${NF.format(r.regulars)} ${plural(r.regulars, 'покупатель вернулся', 'покупателя вернулись', 'покупателей вернулись')}</b> за второй покупкой — повторные покупки тоже в счёт</span></div>` : ''}
+  </section>`;
+}
+export const repHowLink = () => html`<a class="rep-how-link" href="/page/deals"><span class="rh-q">${ic('info', 16, 2)}</span><b>Как считается репутация</b>${ic('right', 16, 2.2)}</a>`;
 // 1.59.0: условия — задания уровня (как в lib/reputation.js TASKS).
 const REP_STEPS = [
   ['Новичок', 'с первого дня'],
@@ -73,16 +93,31 @@ export const repTasks = (next) => (next ? html`<section class="rep-tasks">
       return !t.done && (t.key === 'phone' || t.key === 'photo') ? html`<li><a href="/profile/settings">${body}${ic('right', 16, 2)}</a></li>` : html`<li class="${t.done ? 'done' : ''}">${body}</li>`;
     })}</ul>
   </section>` : html`<section class="rep-tasks top"><div class="rt-head">${levelMedal(3, 36)}<span><small>Все задания выполнены</small><b>Высший уровень</b></span></div></section>`);
-export const repHow = () => html`<details class="rep-how"><summary><span class="rh-q">${ic('info', 16, 2)}</span><b>Как считается</b><span class="rh-chev">${ic('down', 16, 2.2)}</span></summary>
-  <div class="rh-body">
-    <ul class="rh-rules">
-      <li><span class="rh-ic">${ic('check', 15, 2.4)}</span><span><b>Сделка</b> — когда её подтвердили обе стороны в чате</span></li>
-      <li><span class="rh-ic">${ic('sparkle', 15, 2)}</span><span><b>Комплименты</b> — только после сделки</span></li>
-      <li><span class="rh-ic">${ic('shield', 15, 2)}</span><span><b>Жалобы</b> проверяет модератор. Подтверждённая видна в профиле и на 90 дней снижает уровень</span></li>
-    </ul>
-    <ol class="rh-levels">${REP_STEPS.map(([name, rule], i) => html`<li>${levelMedal(i, 28)}<span><b>${name}</b><small>${rule}</small></span></li>`)}</ol>
-  </div></details>`;
+// Лестница уровней — на странице «Как считается репутация» (/page/deals).
+export const repLevels = () => html`<ol class="rh-levels">${REP_STEPS.map(([name, rule], i) => html`<li>${levelMedal(i, 28)}<span><b>${name}</b><small>${rule}</small></span></li>`)}</ol>`;
 
+// 1.77.0: «Мои сделки» на своей странице репутации — какие засчитаны, а какие нет и почему (видит только продавец).
+const DEAL_ST = { counted: ['ok', 'Засчитана'], wait: ['wait', 'Засчитается'], review: ['wait', 'На проверке'], off: ['off', 'Не засчитана'], removed: ['off', 'Снята'] };
+const DEAL_TABS = [['all', 'Все'], ['counted', 'Засчитаны'], ['off', 'Не засчитаны'], ['review', 'На проверке']];
+const dealIn = (tab, x) => tab === 'all' || x.status === tab || (tab === 'off' && x.status === 'removed') || (tab === 'review' && x.status === 'wait');
+function dealRow(x) {
+  const note = x.reason || (x.repeat ? html`<b>Повторная покупка</b> — уже покупал(а) у вас` : x.newBuyer ? html`<b>Новый покупатель</b> — засчитано сразу` : '');
+  return html`<li class="my-deal"><a href="/messages/${x.conversationId}"><span class="md-top"><b>${x.title || 'Объявление удалено'}</b><span class="ml-tag ${DEAL_ST[x.status][0]}"><i></i>${DEAL_ST[x.status][1]}</span></span>
+    <small>${x.buyer.name} · ${dateShort(x.at)}</small>${note ? html`<span class="md-note">${note}</span>` : ''}</a></li>`;
+}
+export async function paintMyDeals(box) {
+  const d = await api('GET', '/api/my/deals');
+  if (!d.items.length) { box.innerHTML = ''; return; }
+  let tab = 'all';
+  const paint = () => {
+    box.innerHTML = String(html`<h2>Мои сделки</h2>
+      <div class="chips md-tabs" role="tablist">${DEAL_TABS.map(([k, t]) => html`<button type="button" role="tab" class="chip ${tab === k ? 'on' : ''}" aria-selected="${tab === k ? 'true' : 'false'}" data-dt="${k}">${t}<b>${d.counts[k]}</b></button>`)}</div>
+      <ul class="my-deals">${d.items.filter((x) => dealIn(tab, x)).map(dealRow)}</ul>
+      <p class="md-hint">${ic('info', 16, 2)}Причины видите только вы. Покупатели видят уровень и число засчитанных сделок.</p>`);
+    $$('[data-dt]', box).forEach((b) => { b.onclick = () => { tab = b.dataset.dt; paint(); }; });
+  };
+  paint();
+}
 // В чате: «Сделка состоялась?» → комплименты; «Что-то пошло не так» → модератору.
 export function dealBar(st) {
   if (!st) return '';
@@ -142,7 +177,16 @@ export function dealWow(convId, st, slot) {
   $('.dw-card', back).focus(); // фокус в окне, без рамки на кнопке; Tab — к кнопкам
 }
 export function bindDeal(slot, convId, reset) {
-  $$('[data-deal]', slot).forEach((b) => { b.onclick = async () => { try { const r = await api('POST', `/api/conversations/${convId}/deal`, { answer: b.dataset.deal }); if (b.dataset.deal === 'yes' && !(r && r.deal && r.deal.confirmed)) toast('Отмечено'); reset(); } catch (e) { toast(e.message, true); } }; });
+  const answer = async (yes, variant) => {
+    try { const r = await api('POST', `/api/conversations/${convId}/deal`, { answer: yes ? 'yes' : 'no', ...(variant ? { variant } : {}) }); if (yes && !(r && r.deal && r.deal.confirmed)) toast('Отмечено'); reset(); } catch (e) { toast(e.message, true); }
+  };
+  $$('[data-deal]', slot).forEach((b) => {
+    b.onclick = () => {
+      const yes = b.dataset.deal === 'yes';
+      const stock = yes ? JSON.parse(slot.dataset.state).stock : null; // 1.77.0: продавец отмечает, что продал, — минус штука
+      if (stock && stock.length) stockModal(stock, (v) => answer(true, v)); else answer(yes);
+    };
+  });
   const tags = $$('[data-deal-tag]', slot); const send = $('[data-deal-praise]', slot);
   tags.forEach((b) => {
     b.onclick = () => {
@@ -155,6 +199,16 @@ export function bindDeal(slot, convId, reset) {
   if (send) send.onclick = async () => { try { await api('POST', `/api/conversations/${convId}/praise`, { tags: tags.filter((x) => x.getAttribute('aria-pressed') === 'true').map((x) => x.dataset.dealTag) }); toast('Спасибо!'); reset(); } catch (e) { toast(e.message, true); } };
   const pb = $('[data-deal-issue]', slot);
   if (pb) pb.onclick = () => issueModal(convId, JSON.parse(slot.dataset.state).reasons, reset);
+}
+// 1.77.0: «Что продали?» — вариант с остатком; после сделки его станет на штуку меньше.
+function stockModal(stock, done) {
+  openModal(String(html`<h2>Что продали?</h2><p class="muted" style="margin:0 0 12px">Отметим — после сделки этого варианта станет на одну штуку меньше.</p>
+    <div class="rv-reasons">${stock.map((x, i) => html`<label><input type="radio" name="sold" value="${i}"${i === 0 ? raw(' checked') : ''}><span>${x.label} <span class="muted">· ${x.qty} шт.</span></span></label>`)}
+      <label><input type="radio" name="sold" value=""><span>Не отмечать</span></label></div>
+    <div class="modal-actions"><button class="btn btn-soft" data-x>Отмена</button><button class="btn btn-dark" data-ok>Сделка состоялась</button></div>`), (m, close) => {
+    $('[data-x]', m).onclick = close;
+    $('[data-ok]', m).onclick = () => { const v = $('input[name="sold"]:checked', m).value; close(); done(v === '' ? null : { color: stock[Number(v)].color, size: stock[Number(v)].size }); };
+  });
 }
 function issueModal(convId, reasons, done) {
   openModal(String(html`<h2>Что случилось?</h2><p class="muted" style="margin:0 0 12px">Увидит только модератор. Вторая сторона сможет объясниться.</p>

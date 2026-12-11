@@ -100,6 +100,7 @@ export async function viewAdminUser(id) {
         <div class="adm-person-act"><a class="btn btn-soft btn-sm" href="/u/${u.id}" target="_blank">${ic('store', 16)}Витрина</a><button class="btn btn-line btn-sm" data-shop-clear="${u.id}">Очистить витрину</button></div>` : html`<div class="muted" style="font-size:14px">Витрина не заполнена.</div>`}
         <a href="/admin?status=payments" class="muted" style="font-size:13px;text-decoration:underline">Платежи и возвраты</a></div>` : ''}
       ${svcBrief(u, d.services)}
+      ${u.repReset ? html`<div class="banner danger"><strong>Репутация сброшена до «Новичка» до ${dateLong(u.repReset.until)}.</strong> ${u.repReset.note}</div>` : ''}
       ${u.blocked ? html`<div class="banner danger"><strong>Заблокирован${u.blockedAt ? ` ${when(u.blockedAt)}` : ''}${blockedBy && blockedBy.admin ? ` · ${blockedBy.admin.name}` : ''}.</strong> ${u.blockReason || 'Причина не указана.'}</div>` : ''}
       <div class="adm-facts">${[
         ['Email', u.email], ['Телефон', u.phone || '—'],
@@ -110,6 +111,7 @@ export async function viewAdminUser(id) {
         <button class="btn btn-dark btn-sm" data-support="${u.id}">${ic('headset', 18)}Написать</button>
         <a class="btn btn-soft btn-sm" href="/u/${u.id}" target="_blank">${ic('eye', 18)}Публичный профиль</a>
         ${u.avatar ? html`<button class="btn btn-soft btn-sm" data-ava-remove="${u.id}">${ic('image', 18)}Убрать фото</button>` : ''}
+        ${u.isAdmin || u.deletedAt ? '' : html`<button class="btn btn-line btn-sm" data-rep-reset>${ic('warn', 18)}${u.repReset ? 'Снять сброс репутации' : 'Накрутка: сбросить репутацию'}</button>`}
         ${u.isAdmin || u.deletedAt ? '' : html`<button class="btn ${u.blocked ? 'btn-line' : 'btn-danger'} btn-sm" data-block="${u.id}" data-blocked="${u.blocked ? '1' : ''}">${ic('lock', 18)}${u.blocked ? 'Разблокировать' : 'Заблокировать'}</button>`}
       </div>
       ${u.isAdmin ? '' : u.deletedAt ? html`<div class="banner danger"><strong>Профиль удалён навсегда ${when(u.deletedAt)}.</strong> Личные данные стёрты, объявления удалены; платежи сохранены обезличенно.</div>`
@@ -158,6 +160,10 @@ export async function viewAdminUser(id) {
   if (uRe) uRe.onclick = async () => { if (!(await confirmModal('Восстановить профиль?', 'Профиль снова будет виден. Объявления останутся в архиве — пользователь опубликует их сам.', 'Восстановить'))) return; try { await api('POST', `/api/admin/users/${u.id}/restore`); toast('Профиль восстановлен'); render(); } catch (e) { toast(e.message, true); } };
   const uEr = $('[data-u-erase]');
   if (uEr) uEr.onclick = () => eraseModal(`Удалить профиль ${u.name} навсегда?`, 'Личные данные сотрутся, объявления с фото, избранное и подписки удалятся. Платежи останутся обезличенными для учёта и возвратов. Отменить нельзя.', async (word) => { await api('POST', `/api/admin/users/${u.id}/erase`, { confirm: word }); toast('Профиль удалён навсегда'); render(); });
+  // 1.77.0: накрутка — «Новичок» на 6 месяцев; пояснение увидит продавец у себя (покупатели — просто «Новичок»).
+  const rr = $('[data-rep-reset]');
+  if (rr && u.repReset) rr.onclick = async () => { if (!(await confirmModal('Снять сброс репутации?', 'Уровень сразу пересчитается по засчитанным сделкам.', 'Снять'))) return; try { await api('POST', `/api/admin/users/${u.id}/rep-reset`, { undo: true }); toast('Сброс снят'); render(); } catch (e) { toast(e.message, true); } };
+  else if (rr) rr.onclick = () => reasonModal({ title: 'Сбросить репутацию до «Новичка»?', hint: 'На 6 месяцев уровень не растёт. Сначала не засчитайте накрученные сделки в разделе «Репутация» — их число попадёт в пояснение. Пояснение увидит продавец; покупатели увидят просто «Новичок».', url: `/api/admin/users/${u.id}/rep-reset`, okLabel: 'Сбросить', reasons: ['Сделки со своих аккаунтов', 'Сделки с аккаунтами из одной сети', 'Встречные сделки ради уровня'], placeholder: 'Что нашли — для продавца' });
   const sc = $('[data-shop-clear]');
   if (sc) sc.onclick = () => reasonModal({ title: 'Очистить витрину', hint: 'Уберём описание, обложку, часы, адрес и сайт. Тариф продолжит действовать. Причину увидит продавец.', url: `/api/admin/users/${u.id}/shop/clear`, okLabel: 'Очистить', reasons: ['Контакты и мессенджеры в описании', 'Оскорбительное или недостоверное содержание', 'Ссылка на подозрительный сайт', 'Чужое фото на обложке'], placeholder: 'Что не так — для продавца' });
   bindModActions(app);

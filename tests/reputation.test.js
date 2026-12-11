@@ -9,7 +9,7 @@ const { startServer, registerUser, publish, client } = require('./helpers');
 
 let srv; let admin; let seller; const buyers = [];
 before(async () => {
-  srv = await startServer({ REP_FRESH_DAYS: '0', REPLY_CACHE_MS: '1' });
+  srv = await startServer({ REPLY_CACHE_MS: '1' });
   admin = await registerUser(srv.base, { name: 'Модератор', email: 'admin@test.local' });
   seller = await registerUser(srv.base, { name: 'Ольга', email: 'olga@test.local' });
   for (let i = 0; i < 6; i++) buyers.push(await registerUser(srv.base, { name: `Покупатель ${i + 1}`, email: `b${i}@test.local` }));
@@ -64,12 +64,14 @@ test('комплименты: после сделки, до трёх из спи
   assert.equal((await rep(b)).buyerTags[0].tag, 'Пришёл вовремя');
 });
 
-test('защита: та же пара за 30 дней не засчитывается, встречная сделка — на проверку модератору', async () => {
+test('1.77.0: повторная покупка у того же продавца засчитывается; встречная сделка — на проверку модератору', async () => {
   const b = buyers[0];
   const again = await chat(b, 'Самокат второй');
   await say(b, again.cid, 3); await say(seller, again.cid, 3);
   await deal(b, again.cid); await deal(seller, again.cid);
-  assert.equal((await rep(seller)).deals, 1, 'повтор пары не считается');
+  const r2 = await rep(seller);
+  assert.equal(r2.deals, 2, 'повторная покупка — в счёт');
+  assert.equal(r2.regulars, 1, 'постоянный покупатель');
   // Встречная: покупатель продаёт продавцу.
   const id = await publish(b, admin, { title: 'Гитара', category: 'hobby', city: 'Казань', price: '5000' });
   const cid = (await seller.post('/api/conversations', { listingId: id })).data.id;
@@ -93,6 +95,8 @@ test('уровень «Надёжный» — задания: телефон, ф
     await deal(b, x.cid); await deal(seller, x.cid);
     last = { b, cid: x.cid };
   }
+  const shelf = await publish(seller, admin, { title: 'Ролики', category: 'hobby', city: 'Казань', price: '2000' }); // проданные снялись сами — нужна одна активная
+  assert.ok(shelf && await publish(buyers[5], admin, { title: 'Коньки', category: 'hobby', city: 'Казань', price: '1500' }), 'и чужое — у продавца без уровня');
   // 1.59.0: сделок хватает, но телефона, фото и третьего комплимента нет — уровня ещё нет, задания видны на своей странице.
   assert.equal((await rep(seller)).level, 0);
   const my = (await seller.get('/api/my/reputation')).data;
@@ -106,7 +110,8 @@ test('уровень «Надёжный» — задания: телефон, ф
   xdb.prepare('UPDATE users SET phone_verified = 1, avatar = ? WHERE id = ?').run('ava.jpg', seller.user.id);
   xdb.close();
   let r = await rep(seller);
-  assert.equal(r.deals, 5); assert.equal(r.level, 1); assert.equal(r.levelName, 'Надёжный'); assert.equal(r.newbie, false);
+  assert.equal(r.deals, 6); assert.equal(r.level, 1); assert.equal(r.levelName, 'Надёжный'); assert.equal(r.newbie, false);
+  assert.deepEqual(r.why.map((t) => [t.key, t.done]), [['phone', true], ['photo', true], ['deals', true], ['praise', true], ['reply', true]], '1.77.0: «Из чего уровень» — всем');
   assert.ok((await seller.get('/api/notices')).data.items.some((n) => n.title === 'Новый уровень: Надёжный'), '1.47.2: уведомление о новом уровне');
   const all = (await client(srv.base).get('/api/listings?city=Казань')).data.total;
   const trusted = (await client(srv.base).get('/api/listings?city=Казань&trusted=1')).data;
@@ -152,20 +157,4 @@ test('отзывов нет: ни API, ни оценки в профиле, ни
     assert.deepEqual(db.prepare("SELECT name FROM sqlite_master WHERE name LIKE '%review%' AND name NOT LIKE '%deals%'").all(), []);
     assert.deepEqual(db.prepare("SELECT name FROM pragma_table_info('users') WHERE name LIKE '%review%'").all(), []);
   } finally { db.close(); }
-});
-
-test('защита: новые аккаунты без подтверждённого телефона чужую репутацию не поднимают', async () => {
-  const s2 = await startServer();
-  try {
-    const adm = await registerUser(s2.base, { name: 'Модератор', email: 'admin@test.local' });
-    const sel = await registerUser(s2.base, { name: 'Продавец', email: 's@test.local' });
-    const buy = await registerUser(s2.base, { name: 'Покупатель', email: 'p@test.local' });
-    const id = await publish(sel, adm, { title: 'Лампа', category: 'hobby', city: 'Казань', price: '900' });
-    const cid = (await buy.post('/api/conversations', { listingId: id })).data.id;
-    for (let i = 0; i < 3; i++) { await buy.post(`/api/conversations/${cid}/messages`, { body: 'Вопрос' }); await sel.post(`/api/conversations/${cid}/messages`, { body: 'Ответ' }); }
-    await buy.post(`/api/conversations/${cid}/deal`, { answer: 'yes' });
-    await sel.post(`/api/conversations/${cid}/deal`, { answer: 'yes' });
-    assert.equal((await buy.get(`/api/conversations/${cid}`)).data.deal.confirmed, true, 'подтверждена');
-    assert.equal((await client(s2.base).get(`/api/users/${sel.user.id}`)).data.user.rep.deals, 0, 'но не засчитана');
-  } finally { await s2.stop(); }
 });
