@@ -162,9 +162,8 @@ export function openMenu() {
     m.addEventListener('click', (e) => { if (e.target.closest('a[href], [data-logout]')) close(); });
     // Модераторам — что ждёт решения (те же счётчики, что на пульте модерации).
     if (u && u.isAdmin) api('GET', '/api/admin/stats').then((st) => {
-      const parts = [st.pending && `${st.pending} на проверке`, st.reports && `${st.reports} ${plural(st.reports, 'жалоба', 'жалобы', 'жалоб')}`, st.support && `${st.support} в поддержке`, st.appeals && `${st.appeals} ${plural(st.appeals, 'апелляция', 'апелляции', 'апелляций')}`].filter(Boolean);
-      const total = ['pending', 'reports', 'appeals', 'rep', 'support', 'biz'].reduce((n, k) => n + (st[k] || 0), 0);
-      const sub = $('[data-mod-sub]', m); if (sub) sub.textContent = parts.length ? parts.join(' · ') : 'Всё разобрано';
+      const total = st.inbox || 0;
+      const sub = $('[data-mod-sub]', m); if (sub) sub.textContent = total ? `${total} ${plural(total, 'ждёт', 'ждут', 'ждут')} решения` : 'Всё разобрано';
       const n = $('[data-mod-n]', m); if (n && total) { n.textContent = total; n.hidden = false; }
     }).catch(() => {});
   });

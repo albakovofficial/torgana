@@ -96,10 +96,9 @@ test('«Позвать поддержку»: модератор подключа
   const conv = await chat(buyer, cheat, 40);
   await cheat.post(`/api/conversations/${conv}/messages`, { body: 'Продиктуйте код из смс' });
   const url = `/api/conversations/${conv}/help`;
-  assert.equal((await buyer.post(url, { reason: 'Не знаю' })).status, 400);
-  assert.equal((await buyer.post(url, { reason: 'Похоже на обман' })).status, 200);
-  assert.equal((await cheat.post(url, { reason: 'Грубит' })).status, 409, 'поддержка уже позвана');
-  assert.deepEqual(await last(buyer, conv).then((m) => [m.kind, m.body, m.note]), ['sys', 'Вы позвали поддержку', 'Причина: похоже на обман']);
+  assert.equal((await buyer.post(url, {})).status, 200, 'без выбора причины (12 декабря)');
+  assert.equal((await cheat.post(url, { reason: 'Грубит' })).status, 409, 'поддержка уже позвана; старые приложения с причиной — тоже принимаются');
+  assert.deepEqual(await last(buyer, conv).then((m) => [m.kind, m.body, m.note]), ['sys', 'Вы позвали поддержку', undefined]);
   assert.equal((await last(cheat, conv)).body, 'В чат позвали поддержку Торганы');
   assert.equal((await buyer.get(`/api/conversations/${conv}`)).data.safety.help, 'wait');
 

@@ -45,10 +45,11 @@ test('автопроверки: контакты, цена ниже рынка, 
   assert.deepEqual(await checksOf(clean), []);
 });
 
-test('сводка: очередь, время проверки, 30 дней', async () => {
+test('сводка: время проверки, 30 дней; одно число «ждут решения»', async () => {
   const d = (await admin.get('/api/admin/dashboard')).data;
-  assert.ok(d.queue.pending >= 4);
-  assert.ok(d.queue.flagged >= 3);
+  const st = (await admin.get('/api/admin/stats')).data;
+  assert.ok(st.pending >= 4);
+  assert.equal(st.inbox, ['pending', 'reports', 'appeals', 'rep', 'chats', 'support', 'biz'].reduce((n, k) => n + st[k], 0), 'пульт, меню сайта и приложения — одно число');
   assert.equal(d.days.length, 30);
   assert.ok(d.days[29].listings >= 8);
   assert.ok(d.speed.count >= 4, 'одобренные учтены во времени проверки');
