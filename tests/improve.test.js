@@ -64,7 +64,7 @@ test('лёгкая копия фото: в карточке ленты — он�
   assert.ok(id2);
 });
 
-test('как быстро отвечает продавец: от 5 чатов за 30 дней, доля отвеченных; 1.77.0 — только с покупателями с подтверждённым телефоном', async () => {
+test('как быстро отвечает продавец: от 5 чатов за 30 дней, доля отвеченных; 1.77.0 — по покупателям с телефоном, если их от пяти', async () => {
   const id = await publish(seller, admin, { title: 'Стол письменный', category: 'home', city: 'Казань', price: 5000 });
   const look = async () => (await guest.get(`/api/listings/${id}`)).data.seller.reply;
   for (let i = 0; i < 5; i++) {
@@ -80,7 +80,7 @@ test('как быстро отвечает продавец: от 5 чатов �
   const c0 = (await noPhone.post('/api/conversations', { listingId: id })).data.id;
   await noPhone.post(`/api/conversations/${c0}/messages`, { body: 'А доставка есть?' });
   await seller.post(`/api/conversations/${c0}/messages`, { body: 'Есть' });
-  assert.equal(await look(), null, 'покупатель без подтверждённого телефона скорость не накручивает');
+  assert.deepEqual(await look(), { rate: 10, time: 'hour' }, 'с телефоном меньше пяти — считаем по всем перепискам (решение 12 декабря)');
   const b = await registerUser(srv.base, { name: 'Покупатель 6', email: 'b6@test.local' });
   phoneVerified(srv, b);
   const c = (await b.post('/api/conversations', { listingId: id })).data.id;
