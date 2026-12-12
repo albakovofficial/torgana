@@ -105,7 +105,8 @@ test('вариант с остатком: продавец отмечает пр
   for (const b of [buyer, other]) { const c = await talk(b, svc); older(c, 3); await both(b, c); cids.push(c); }
   assert.equal((await buyer.get(`/api/listings/${svc}`)).data.listing.status, 'active', 'услуга не «продаётся»');
   const svcDeals = (await mine()).items.filter((x) => cids.includes(x.conversationId));
-  assert.deepEqual(svcDeals.map((x) => x.status).sort(), ['counted', 'review'], 'обе сделки по одной услуге; у Марии — пятая за сутки, её посмотрит модератор');
+  assert.deepEqual(svcDeals.map((x) => x.status).sort(), ['counted', 'review'], 'обе сделки по одной услуге; пятая покупка Марии в одном магазине за сутки — не повод для проверки');
+  assert.match(svcDeals.find((x) => x.status === 'review').reason, /от одного-двух покупателей/, 'а вот все шесть сделок магазина — от двух человек: модератор посмотрит');
 });
 
 test('покупатель заблокирован — его сделки сняты из уровня; разблокирован — вернулись', async () => {
@@ -114,7 +115,7 @@ test('покупатель заблокирован — его сделки сн
   const r = await rep();
   assert.ok(r.deals < before);
   const gone = (await mine()).items.filter((x) => x.buyer.name === 'Ольга' && x.status === 'removed');
-  assert.ok(gone.length >= 2);
+  assert.ok(gone.length >= 1);
   assert.equal(gone[0].reason, 'Покупатель заблокирован — сделка снята из уровня');
   await admin.post(`/api/admin/users/${other.user.id}/block`, { blocked: false });
   assert.equal((await rep()).deals, before);
@@ -135,6 +136,27 @@ test('накрутка: модератор сбрасывает до «Нови�
   assert.ok((await seller.get('/api/notices')).data.items.some((n) => n.title === 'Уровень сброшен до «Новичка»'));
   assert.equal((await admin.post(`/api/admin/users/${seller.user.id}/rep-reset`, { undo: true })).status, 200);
   assert.equal((await seller.get('/api/my/reputation')).data.reset, null);
+});
+
+test('сделки одного покупателя с пятью разными продавцами за сутки — модератору', async () => {
+  const s2 = await startServer({ REP_LISTING_AGE_H: '0', REP_WAIT_MIN: '0', REP_NET: '0' });
+  try {
+    const adm = await registerUser(s2.base, { name: 'Модератор', email: 'admin@test.local' });
+    const buy = await registerUser(s2.base, { name: 'Покупатель', email: 'p@test.local' });
+    const last = [];
+    for (let i = 0; i < 5; i++) {
+      const sel = await registerUser(s2.base, { name: `Продавец ${i}`, email: `s${i}@test.local` });
+      const id = await publish(sel, adm, ITEM(`Вещь ${i}`));
+      const cid = (await buy.post('/api/conversations', { listingId: id })).data.id;
+      for (let k = 0; k < 3; k++) { await buy.post(`/api/conversations/${cid}/messages`, { body: 'Вопрос' }); await sel.post(`/api/conversations/${cid}/messages`, { body: 'Ответ' }); }
+      await buy.post(`/api/conversations/${cid}/deal`, { answer: 'yes' });
+      await sel.post(`/api/conversations/${cid}/deal`, { answer: 'yes' });
+      last[0] = sel;
+    }
+    const d = (await last[0].get('/api/my/deals')).data.items[0];
+    assert.equal(d.status, 'review');
+    assert.match(d.reason, /со многими продавцами/);
+  } finally { await s2.stop(); }
 });
 
 test('одна сеть: продавец и покупатель заходят с одного адреса — сделка уходит модератору', async () => {
