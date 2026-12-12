@@ -408,7 +408,7 @@ export async function viewMessages(cid) {
   }
   const callHelp = () => {
     if (safe.help) { toast(safe.help === 'in' ? 'Поддержка уже в чате' : 'Поддержка уже позвана — скоро подключится'); return; }
-    helpSheet(convId, other.name, safe.helpReasons, () => stopChat.poll().catch(() => {}));
+    helpSheet(convId, other.name, () => stopChat.poll().catch(() => {}));
   };
   paintBlock();
   paintHelp(chatEl, safe);

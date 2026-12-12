@@ -235,8 +235,14 @@ async function seed(base, browser, srv) {
   const convSup = (await buyer.post('/api/conversations', { listingId: ids[2] })).data.id;
   await buyer.post(`/api/conversations/${convSup}/messages`, { body: 'Добрый день! Квартира ещё сдаётся?' });
   await seller.post(`/api/conversations/${convSup}/messages`, { body: 'Да. Переведите задаток 10 000 ₽ на карту, иначе отдам другим' });
-  await buyer.post(`/api/conversations/${convSup}/help`, { reason: 'Похоже на обман' });
+  await buyer.post(`/api/conversations/${convSup}/help`, {});
   await admin.post(`/api/admin/chats/${convSup}/join`);
+  // 1.78.0: ещё один вызов поддержки — ждёт модератора, первым в ленте «Ждут решения».
+  const oleg = await registerUser(base, { name: 'Олег', email: 'oleg-help@test.local' });
+  const convHelp = (await oleg.post('/api/conversations', { listingId: ids[2] })).data.id;
+  await oleg.post(`/api/conversations/${convHelp}/messages`, { body: 'Можно посмотреть квартиру завтра?' });
+  await seller.post(`/api/conversations/${convHelp}/messages`, { body: 'Сначала задаток на карту' });
+  await oleg.post(`/api/conversations/${convHelp}/help`, {});
   await admin.post(`/api/admin/chats/${convSup}/messages`, { body: 'Здравствуйте! Это поддержка Торганы. Не переводите задаток до просмотра — так чаще всего обманывают.' });
   // 1.39: временно удалённый профиль — после входа экран «Восстановить»; второй — для карточки в модерации.
   const gone = await registerUser(base, { name: 'Глеб', email: 'gleb@test.local' });
@@ -339,7 +345,7 @@ function pages(d) {
     ['admin-notify-texts', '/admin?status=notify#texts', d.admin, 'push-texts'], // 1.66.0: тексты push — открытый редактор
     ['admin-settings', '/admin?status=settings', d.admin], // 1.47.2: настройки — плитками
     ['admin-listings-sold', '/admin?status=sold', d.admin], // 1.47.2: статусы объявлений — вкладками
-    ['admin-home', '/admin', d.admin, 'adm-home'], // 1.62.0: телефон — разделы списком; компьютер — очередь: список и объявление рядом
+    ['admin-home', '/admin', d.admin, 'adm-home'], // 1.78.0: лента «Ждут решения», меню из пяти пунктов
     ['admin-pending', '/admin?status=pending', d.admin],
     ['admin-check', `/admin/l/${d.pending}`, d.admin],
     ['admin-reports', '/admin?status=reports', d.admin],
@@ -611,17 +617,23 @@ async function main() {
           if ((await page.$$('.rules-list li .ban-t')).length < 10) errors.push('запрещённое не плитками с пояснением');
           if (!(await page.isVisible(vp.viewport.width <= 900 ? '.doc-toc-m' : '.doc-toc'))) errors.push('нет содержания');
         } else if (open === 'adm-home') {
-          // 1.66.0, вариант A «Пульт»: шесть плиток очередей; телефон — ниже площадка и настройки одним списком,
-          // компьютер — меню слева, следующие в очереди с решением и неделя. Своих «‹ Модерация» нет.
-          if ((await page.$$('.adm-tile')).length !== 7) errors.push(`плиток очередей не 7, а ${(await page.$$('.adm-tile')).length}`);
-          if (await page.$('.adm-up, .adm-back')) errors.push('лишняя ссылка «‹ Модерация» / «‹ Настройки»');
+          // 1.78.0: пульт — одна лента «Ждут решения» по срочности, решение прямо в ленте; меню из пяти пунктов.
+          // Телефон: ниже ленты — четыре раздела, кнопки по две в ряд (не налезают), «‹» в обложке.
+          const cards = await page.$$('.inb-card');
+          if (cards.length < 4) errors.push(`в ленте не хватает задач: ${cards.length}`);
+          const kinds = await page.$$eval('.inb-kind', (xs) => xs.map((x) => x.textContent));
+          if (kinds[0] !== 'Позвали поддержку') errors.push(`первой в ленте не «Позвали поддержку», а «${kinds[0]}»`);
+          if (!(await page.$('.inb-card [data-act]'))) errors.push('в ленте нет кнопок решения');
+          if ((await page.$$('.inb-filters a')).length !== 4) errors.push('фильтров не 4');
+          if (await page.$('.adm-tile, .adm-next')) errors.push('остались плитки очередей или «Следующие в очереди»');
+          const overlap = await page.$$eval('.inb-acts', (rows) => rows.some((r) => { const bs = [...r.children].map((c) => c.getBoundingClientRect()); return bs.some((x, i) => bs.some((y, j) => i < j && x.right > y.left + 1 && y.right > x.left + 1 && x.bottom > y.top + 1 && y.bottom > x.top + 1)); }));
+          if (overlap) errors.push('кнопки в ленте налезают друг на друга');
           if (vp.viewport.width <= 900) {
             const n = (await page.$$('.adm-home-lists .adm-row')).length;
-            if (n !== 15) errors.push(`под плитками не 15 разделов и настроек (с «Примеры объявлений»), а ${n}`);
+            if (n !== 4) errors.push(`под лентой не 4 раздела, а ${n}`);
             if (!(await page.isVisible('.pcover.adm-cover .pc-back'))) errors.push('нет «‹» в обложке');
           } else {
-            if ((await page.$$('.adm-nav a')).length !== 15) errors.push(`в меню модерации не 15 пунктов (с «Пультом»), а ${(await page.$$('.adm-nav a')).length}`);
-            if (!(await page.$('.adm-next [data-restore]'))) errors.push('в «Следующие в очереди» нет «Опубликовать»');
+            if ((await page.$$('.adm-nav a')).length !== 5) errors.push(`в меню модерации не 5 пунктов, а ${(await page.$$('.adm-nav a')).length}`);
             if (await page.isVisible('.adm-cover')) errors.push('на компьютере видна обложка с «‹» — слева и так меню');
           }
         } else if (open === 'step:2:more') {

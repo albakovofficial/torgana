@@ -1,7 +1,7 @@
 // 1.75.0: защита переписки — предупреждение под сообщением собеседника (его считает сервер, lib/risk.js),
 // сообщения и строки «Поддержки Торганы», «Позвать поддержку», если не могут решить спор.
 // 1.76.0: ссылки видны и кликаются (m.links нашёл сервер), перед переходом — ещё одно предупреждение.
-import { $, $$, api, esc, hm, html, raw } from './core.js';
+import { $, api, esc, hm, html, raw } from './core.js';
 import { ic } from './icons.js';
 import { openModal, toast } from './ui.js';
 import { verifiedSeal } from './badges.js';
@@ -63,35 +63,22 @@ export function paintHelp(chatEl, st) {
   form.insertAdjacentHTML('beforebegin', String(html`<div class="help-wait">${ic('shield', 20, 2.2)}<div><b>Поддержка скоро подключится</b><span>Обычно — за 15 минут. Пока не платите и не переходите по ссылкам.</span></div></div>`));
 }
 
-// Выбор причины: чипы, одна выбрана.
-const reasonChips = (list, on) => html`<div class="sf-reasons" role="radiogroup">${list.map((r) => html`<button type="button" class="chip ${r === on ? 'on' : ''}" role="radio" aria-checked="${r === on ? 'true' : 'false'}" data-reason="${r}">${r}</button>`)}</div>`;
-function bindReasons(m, set) {
-  $$('[data-reason]', m).forEach((b) => {
-    b.onclick = () => {
-      $$('[data-reason]', m).forEach((x) => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b ? 'true' : 'false'); });
-      set(b.dataset.reason);
-    };
-  });
-}
 async function submit(btn, fn) {
   btn.disabled = true;
   try { await fn(); } catch (e) { toast(e.message, true); btn.disabled = false; }
 }
 
-/** «Позвать поддержку»: что будет дальше, причина, кнопка. done — после успешного вызова. */
-export function helpSheet(convId, otherName, reasons, done) {
-  let reason = reasons[0];
+/** «Позвать поддержку»: что будет дальше и одна кнопка — без выбора причины (решение владельца 12 декабря). done — после вызова. */
+export function helpSheet(convId, otherName, done) {
   const steps = [['eye', 'Сотрудник поддержки увидит эту переписку'], ['chat', 'Подключится к чату — его сообщения увидите вы оба'], ['shield', 'Если это обман — заблокирует аккаунт и предупредит других']];
   openModal(String(html`<div class="sf-head"><span class="sf-ic">${ic('headset', 22, 2)}</span><div><h2>Позвать поддержку</h2><span class="muted">Отвечаем обычно за 15 минут, круглосуточно</span></div></div>
     <div class="sf-steps">${steps.map(([i, t]) => html`<div><span>${ic(i, 15, 2.3)}</span>${t}</div>`)}</div>
-    <b class="sf-label">Что случилось?</b>${reasonChips(reasons, reason)}
     <p class="sf-note">${otherName} увидит, что вы позвали поддержку. Платить и переходить по ссылкам пока не нужно.</p>
     <div class="modal-actions"><button class="btn btn-soft" data-x>Отмена</button><button class="btn btn-accent" data-ok>Позвать поддержку</button></div>`), (m, close) => {
-    bindReasons(m, (r) => { reason = r; });
     $('[data-x]', m).onclick = close;
     const ok = $('[data-ok]', m);
     ok.onclick = () => submit(ok, async () => {
-      await api('POST', `/api/conversations/${convId}/help`, { reason });
+      await api('POST', `/api/conversations/${convId}/help`, {});
       close(); toast('Поддержка позвана — скоро подключится к чату'); done();
     });
   });
