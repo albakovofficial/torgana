@@ -425,16 +425,13 @@ button { cursor: pointer; }
 .set-k { font-size: 13px; color: var(--muted); }
 .set-v { font-size: 15px; font-weight: 600; overflow-wrap: anywhere; }
 .set-small { margin: 0; font-size: 13px; color: var(--muted); }
-.ntf { width: 100%; border-collapse: collapse; }
-.ntf th, .ntf td { padding: 10px 0; border-top: 1px solid var(--line); text-align: left; vertical-align: middle; }
-.ntf thead th { padding-top: 0; border-top: 0; font-size: 13px; font-weight: 600; color: var(--muted); vertical-align: bottom; }
-.ntf thead th + th, .ntf td { width: 76px; text-align: center; }
-.ntf thead th svg { display: block; margin: 0 auto 2px; }
-.ntf tbody th { padding-right: 12px; font-weight: 400; }
-.ntf tbody th b { display: block; font-size: 15px; font-weight: 600; }
-.ntf tbody th small { display: block; font-size: 13px; color: var(--muted); }
-.ntf .mini-switch { padding: 9px 0; vertical-align: middle; }
-.ntf-none { color: var(--muted); }
+/* 1.79.0: уведомления как в приложении — событие, пояснение, под ними «Push» и «Почта» */
+.ntf-row { padding: 14px 0; border-top: 1px solid var(--line); }
+.ntf-row:first-child { border-top: 0; padding-top: 0; }
+.ntf-row b { display: block; font-size: 15.5px; font-weight: 600; }
+.ntf-row small { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--muted); }
+.ntf-sw { display: flex; gap: 22px; margin-top: 10px; }
+.ntf-t { align-items: center; gap: 10px; font-size: 15px; }
 
 /* ---------- публичный профиль: широкая карточка продавца сверху ---------- */
 .pub { display: flex; flex-direction: column; gap: 24px; padding-top: 24px; }
@@ -853,7 +850,6 @@ a.pf-num:hover { color: var(--text); box-shadow: 0 6px 18px rgba(16, 16, 16, .07
   .set-ava { padding: 16px; }
   .set-ava .avatar.xl, .set-ava-empty { width: 72px; height: 72px; }
   .set-row { padding: 10px 12px 10px 14px; flex-wrap: wrap; }
-  .ntf thead th + th, .ntf td { width: 60px; }
 }
 
 /* ---------- статистика объявления ---------- */
@@ -4348,3 +4344,24 @@ a.trust-row:hover { background: var(--surface); }
   .adm-main:has(.inbox.has-chat) > .adm-cover, .adm-box:has(.inbox.has-chat) > .adm-tabs { display: none; }
   .ac-person .btn { width: 100%; justify-content: center; }
 }
+
+/* 1.79.0: «Для бизнеса» в профиле как в приложении — вступление, тарифы прямо в разделе, «Доверие покупателей» плитками */
+.biz-intro { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 20px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); text-align: center; }
+.biz-intro .bi-ic { width: 56px; height: 56px; margin-bottom: 8px; border-radius: 17px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.biz-intro b { font-size: 19px; font-weight: 800; }
+.biz-intro > span:last-child { font-size: 14px; color: var(--muted); max-width: 420px; }
+.bizhub .biz-sec { margin: 0; }
+.trust-tiles h2 { margin: 0 4px 8px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
+.tt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.tt { display: flex; flex-direction: column; gap: 6px; padding: 14px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); color: var(--text); text-decoration: none; }
+.tt:hover { border-color: var(--line-2); }
+.tt-top { display: flex; justify-content: space-between; align-items: flex-start; gap: 6px; margin-bottom: 4px; }
+.tt-ic { width: 48px; height: 48px; border-radius: 15px; display: grid; place-items: center; color: #fff; }
+.tt-ic.green { background: linear-gradient(160deg, #2BC27F, #149158); }
+.tt-ic.teal { background: linear-gradient(160deg, #23BCCB, #0D8C9F); }
+.tt-top .ml-tag { padding: 3px 8px; border-radius: 999px; background: var(--surface); font-size: 11.5px; }
+.tt b { font-size: 15.5px; font-weight: 700; }
+.tt small { flex: 1; font-size: 12.5px; line-height: 1.4; color: var(--muted); }
+.tt-btn { margin-top: 6px; height: 38px; border-radius: 999px; display: flex; align-items: center; justify-content: center; gap: 6px; background: var(--accent-fill); color: #fff; font-size: 14px; font-weight: 700; }
+.tt.locked .tt-btn { background: var(--surface); color: var(--muted); }
+.tt-btn.done { background: var(--good-soft); color: var(--good); }

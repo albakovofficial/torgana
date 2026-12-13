@@ -5,26 +5,13 @@ import { confirmModal, openModal, toast } from './ui.js';
 import { resizeImage } from './photos.js';
 import { torganaAva } from './chat-view.js';
 import { go, setCleanup, setTitle } from './router.js';
-import { bizState, ctrOf, dayLabel, kpi, pct1, srcRows, tmState, trend, trustRow } from './profile.js';
+import { bizState, ctrOf, dayLabel, kpi, pct1, srcRows, trend } from './profile.js';
 import { verifiedSeal } from './badges.js';
 import { refreshMe } from './main.js';
+import { PLAN_NAME, bindPlans, plansSection } from './plans.js';
 
 // ================= для бизнеса: тарифы, оплата, продвижение =================
-const PLAN_NAME = { shop: 'Магазин', pro: 'Магазин Про' };
 export const daysLeft = (ts) => Math.max(0, Math.ceil((ts - Date.now()) / 86400000));
-// Что даёт каждый тариф — ровно то, что работает в коде (lib/business.js, lib/deals.js, lib/shoptools.js, lib/promo.js).
-// 1.72.0 (тарифы 2.0): [значок, текст, новое]. Порядок — от дешёвого к дорогому, на телефоне листаются свайпом.
-const planFeatures = (key, pr) => ({
-  shop: [['store', 'Витрина: обложка, поиск и разделы, «О магазине»'], ['badge', 'Значок «Магазин» у имени и в объявлениях'], ['chart', 'Статистика всех объявлений и выгрузка в Excel'],
-    ['chat', 'До 30 шаблонов ответов в чате (без тарифа — 12)']],
-  pro: [['check', 'Всё, что есть в «Магазине»'], ['users', 'Сотрудники: до 3 человек отвечают в чатах', true], ...(pr.proBudget ? [['wallet', `${rub(pr.proBudget)} на продвижение каждый месяц`, true]] : []),
-    ['moon', 'Автоответ, пока магазин закрыт', true], ['trend', 'Путь покупателя: от показа до чата и сделки', true], ['pushpin', 'До 3 закреплённых объявлений на витрине'],
-    ...(pr.proDiscount ? [['tag', `Скидка ${pr.proDiscount}% на рекламу над поиском`]] : [])]
-})[key];
-// Что есть только в «Про» — подсказка на карточке «Магазина».
-const proOnly = (pr) => ['Сотрудники в чатах', ...(pr.proBudget ? [`${rub(pr.proBudget)} на продвижение каждый месяц`] : []), 'Автоответ, пока закрыто', 'Путь покупателя до сделки'];
-// Цена, зачёркнутая «от руки» (1.45.0): неровная линия рисуется при появлении.
-const handStrike = (text) => html`<span class="hand-strike">${text}<svg viewBox="0 0 120 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M3 15.5c13-2.6 27-5.4 43-6.4 17-1.1 33 .3 47-1.6 9.6-1.3 16-3.1 24-5.2"/><path pathLength="100" class="hs2" d="M8 19.5c18-3.3 39-6.1 61-6.3 15-.2 29 .4 46-3.9"/></svg></span>`;
 // Подтверждение покупки → страница оплаты ЮKassa.
 // auto — тариф (1.72.0): переключатель «Автопродление −N%» { discount, next } — цена со скидкой, дата следующего списания.
 function payModal({ title, lines, amount, url, body, auto = null }) {
@@ -75,7 +62,7 @@ export async function viewBusiness(_, q) {
   const st = S.config.billing.starter; // бесплатный старт: { days, limit, left } — пока есть места
   // 0 ₽ показываем гостю и тем, кому старт доступен.
   const free = !!st && (!me || me.trial);
-  let months = ['1', '3', '12'].includes(q.get('m')) ? Number(q.get('m')) : 1;
+  const months = ['1', '3', '12'].includes(q.get('m')) ? Number(q.get('m')) : 1;
   const bp = pr.boost || {};
   const flow = (n, t, done) => html`<li class="${done ? 'done' : ''}"><span>${done ? ic('check', 14, 3) : n}</span>${t}</li>`;
   const heroCta = !S.user ? html`<a class="btn btn-accent btn-lg" href="/login?next=/business">Войти и начать</a>`
@@ -99,14 +86,7 @@ export async function viewBusiness(_, q) {
     ${!ready ? html`<div class="banner soft biz-banner">${ic('clock', 20, 2)}<span><strong>Оплата подключается.</strong> Цены действуют, но оплатить пока нельзя.</span></div>` : ''}
     ${plan ? html`<div class="banner ok biz-banner">${ic('check', 20, 2.2)}<span>${plan.trial ? 'Бесплатный тариф' : 'Тариф'} <strong>«${plan.name}»</strong> до ${dateLong(plan.until)}. <a href="/profile/business" style="text-decoration:underline">Мой магазин</a></span></div>` : ''}
 
-    <section class="biz-sec" id="plans">
-      <div class="biz-sec-head"><div><h2>Тарифы</h2>${free ? html`<span class="bz-free">${ic('gift', 15, 2)}Первым ${st.limit} — ${st.days} ${plural(st.days, 'день', 'дня', 'дней')} бесплатно · осталось ${st.left} ${plural(st.left, 'место', 'места', 'мест')}</span>` : ''}</div>
-        <div class="seg" role="tablist" aria-label="Срок">${[[1, '1 месяц'], [3, '3 месяца'], [12, '12 месяцев']].map(([m, t]) => html`<button type="button" role="tab" data-m="${m}">${t}</button>`)}</div></div>
-      ${pr.autoDiscount ? html`<p class="bz-auto">${ic('repeat', 15, 2.2)}<span>С автопродлением — ещё <b>−${pr.autoDiscount}%</b> на каждый платёж</span></p>` : ''}
-      <div class="plans two" id="plan-cards"></div>
-      <div class="plan-dots" aria-hidden="true"><i class="on"></i><i></i><span>Свайп влево — «Магазин Про»</span></div>
-      <p class="muted biz-small">Без тарифа всё бесплатно: объявления без лимитов, чат, торг и статистика каждого объявления.</p>
-    </section>
+    ${plansSection({ pr, free, st })}
 
     <section class="biz-sec">
       <div class="biz-sec-head"><h2>Продвижение</h2></div>
@@ -122,59 +102,7 @@ export async function viewBusiness(_, q) {
       <p class="muted biz-small">Условия — в <a href="/page/terms#paid" style="text-decoration:underline">разделе 7 Пользовательского соглашения</a>. Исполнитель — ${S.config.operator ? `${S.config.operator.name}, ИНН ${S.config.operator.inn}` : 'оператор Торганы'}.</p>
     </section>
   </div>`);
-  const paint = () => {
-    $$('[data-m]').forEach((b) => { b.classList.toggle('on', Number(b.dataset.m) === months); b.setAttribute('aria-selected', Number(b.dataset.m) === months ? 'true' : 'false'); });
-    const save = (key) => { const full = pr[key][1] * months; return full > pr[key][months] ? Math.round((1 - pr[key][months] / full) * 100) : 0; };
-    const perMonth = (key) => Math.round(pr[key][months] / months);
-    const cta = (key) => {
-      const cls = key === 'pro' ? 'btn-accent' : 'btn-dark';
-      if (!S.user) return html`<a class="btn ${cls} btn-block" href="/login?next=/business">${free ? 'Войти и начать бесплатно' : 'Войти и подключить'}</a>`;
-      if (free && !plan) return html`<button type="button" class="btn ${cls} btn-block" data-trial="${key}">Начать бесплатно</button>`;
-      if (!ready) return html`<button type="button" class="btn btn-soft btn-block" disabled>Оплата скоро</button>`;
-      return html`<button type="button" class="btn ${cls} btn-block" data-buy="${key}">${plan && plan.id === key ? `Продлить на ${months} мес.` : plan ? `Перейти на «${PLAN_NAME[key]}»` : 'Подключить'}</button>`;
-    };
-    const price = (key) => (free ? html`
-          <div class="plan-price is-free"><b>0 ₽</b>${handStrike(rub(perMonth(key)))}</div>
-          <p class="plan-then">${st.days} ${plural(st.days, 'день', 'дня', 'дней')} бесплатно, далее <b>${rub(perMonth(key))}</b> в месяц</p>`
-      : html`
-          <div class="plan-price"><b>${rub(perMonth(key))}</b><span>в месяц</span></div>
-          <p class="plan-then">${months > 1 ? html`${rub(pr[key][months])} за ${months} мес.${save(key) ? html` · <span class="plan-save">выгода ${save(key)}%</span>` : ''}` : key === 'shop' ? 'Витрина и статистика' : 'Для тех, у кого много товаров'}</p>`);
-    $('#plan-cards').innerHTML = String(html`
-      ${['shop', 'pro'].map((key) => html`<div class="plan ${key} ${plan && plan.id === key ? 'current' : ''}">
-        ${key === 'pro' ? html`<span class="plan-ribbon">${ic('star', 13, 2.4)}Выбирают магазины</span>` : ''}
-        <div class="plan-top"><h3><span class="plan-ic">${ic(key === 'pro' ? 'crown' : 'store', 22, 2)}</span>${PLAN_NAME[key]}${plan && plan.id === key ? html`<span class="plan-cur">ваш тариф</span>` : ''}</h3>${price(key)}</div>
-        ${key === 'pro' && pr.proBudget ? html`<div class="plan-gift">${ic('gift', 18, 2)}<span><b>${rub(pr.proBudget)} на продвижение</b> каждый месяц уже внутри тарифа</span></div>` : ''}
-        <ul>${planFeatures(key, pr).map(([icn, f, isNew]) => html`<li><span class="pl-ic">${ic(icn, 15, 2.3)}</span><span>${f}${isNew ? html` <em class="pl-new">Новое</em>` : ''}</span></li>`)}</ul>
-        ${key === 'shop' ? html`<div class="plan-more"><b>Есть в «Магазин Про»</b>${proOnly(pr).map((x) => html`<span>${ic('lock', 14, 2.2)}${x}</span>`)}</div>` : ''}
-        ${cta(key)}</div>`)}`);
-    // На телефоне карточки листаются: точки под ними показывают, какая сейчас.
-    const cards = $('#plan-cards');
-    const dots = $$('.plan-dots i'); const hint = $('.plan-dots span');
-    cards.onscroll = () => {
-      const i = cards.scrollLeft > cards.scrollWidth / 4 ? 1 : 0;
-      dots.forEach((d, k) => d.classList.toggle('on', k === i));
-      if (hint) hint.textContent = i ? 'Свайп вправо — «Магазин»' : 'Свайп влево — «Магазин Про»';
-    };
-    $$('[data-trial]').forEach((b) => {
-      b.onclick = async () => {
-        const key = b.dataset.trial;
-        if (!(await confirmModal(`«${PLAN_NAME[key]}» бесплатно на ${st.days} ${plural(st.days, 'день', 'дня', 'дней')}?`, `Без оплаты и без карты. Дальше — ${rub(pr[key][1])} в месяц, только если продлите сами. Бесплатный период — один раз.`, 'Начать бесплатно'))) return;
-        b.disabled = true;
-        try { await api('POST', '/api/my/plan/trial', { plan: key }); await refreshMe(); toast(`«${PLAN_NAME[key]}» подключён — оформите витрину`); go('/profile/business/shop'); } catch (ex) { toast(ex.message, true); b.disabled = false; }
-      };
-    });
-    $$('[data-buy]').forEach((b) => {
-      b.onclick = () => {
-        const key = b.dataset.buy;
-        const start = plan && plan.id === key && !plan.trial ? plan.until : Date.now();
-        payModal({ title: `Тариф «${PLAN_NAME[key]}»`, amount: pr[key][months], url: '/api/my/plan/pay', body: { plan: key, months },
-          auto: pr.autoDiscount ? { discount: pr.autoDiscount, next: start + months * 30 * 86400000 - 86400000 } : null,
-          lines: [['Срок', `${months} мес. (${months * 30} дней)`], ...(plan && plan.id !== key ? [[plan.trial ? `Бесплатный «${plan.name}»` : `Остаток «${plan.name}»`, plan.trial ? 'закончится, новый тариф — с сегодня' : 'пересчитаем по цене месяца']] : plan ? [['Начало', `с ${dateShort(plan.until)}${plan.trial ? ', после бесплатного' : ''}`]] : [])] });
-      };
-    });
-  };
-  $$('[data-m]').forEach((b) => { b.onclick = () => { months = Number(b.dataset.m); history.replaceState({}, '', `/business?m=${months}`); paint(); }; });
-  paint();
+  bindPlans(app, { pr, plan, ready, st, free, months, payModal, onMonths: (m) => history.replaceState({}, '', `/business?m=${m}`) });
 }
 
 // /pay/:id — человек вернулся со страницы ЮKassa. Пока платёж в обработке — проверяем каждые 2,5 секунды.
@@ -296,6 +224,11 @@ export const fromBudget = (m) => { const r = $('input[name="from"]:checked', m);
 
 // ---------- профиль → «Для бизнеса» ----------
 export const PAY_STATUS = { succeeded: ['ok', 'Оплачен'], pending: ['wait', 'Ждёт оплаты'], canceled: ['off', 'Не оплачен'], error: ['bad', 'Ошибка'] };
+// 1.79.0: «Доверие покупателей» — две большие плитки, как в приложении (BizHubView.trust): значок, статус, текст, кнопка.
+const trustTile = ({ icon, tone, title, text, state = null, done, locked = false, button }) => html`<a class="tt ${locked ? 'locked' : ''}" href="/profile/settings#s-biz">
+  <span class="tt-top"><span class="tt-ic ${tone}">${icon}</span>${state && !done && state[0] !== 'off' ? html`<span class="ml-tag ${state[0]}"><i></i>${state[1]}</span>` : ''}</span>
+  <b>${title}</b><small>${text}</small>
+  ${done ? html`<span class="tt-btn done">${ic('check', 16, 2.6)}Готово</span>` : html`<span class="tt-btn">${locked ? ic('lock', 14, 2.4) : ''}${button}</span>`}</a>`;
 export async function renderBusinessHub(sub, days, reload) {
   const d = await api('GET', '/api/my/business');
   const box = $('#box');
@@ -310,6 +243,9 @@ export async function renderBusinessHub(sub, days, reload) {
   // 1.61.0 (как в приложении): чек-лист «Запуск магазина», пока не настроен, и «Доверие покупателей» со статусами словами.
   const open = official || !!d.plan;
   const tm = S.user.trademark;
+  const st = S.config.billing.starter;
+  const free = !!st && !!d.trial;
+  const bizSent = !!(d.biz && ['pending', 'verified'].includes(d.biz.status));
   const steps = [[official ? 'Официальный аккаунт' : `Тариф «${d.plan ? d.plan.name : ''}»`, open, ''],
     ['Обложка и описание', !!(d.shop.cover && d.shop.about), '/profile/business/shop'],
     ['Подтвердите ИП или компанию', !!(d.biz && d.biz.status === 'verified'), '/profile/settings#s-biz'],
@@ -332,15 +268,16 @@ export async function renderBusinessHub(sub, days, reload) {
       <p class="muted" style="margin:0;font-size:13.5px">${d.budget.renews ? `Обновится ${dateShort(d.budget.renews)}. ` : ''}Остаток не переносится. Тратится на XL, рамку, метки и рекламу над поиском — при оплате выберите «Бюджет Про».</p>
       ${d.budget.items.length ? html`<div class="pay-list">${d.budget.items.map((x) => html`<div class="pay-row"><div><b>${x.title}</b><small>${when(x.at)}</small></div><span class="pay-amt">−${rub(x.amount)}</span></div>`)}</div>` : ''}
     </section>` : '';
-  box.innerHTML = String(html`<div class="bizhub">
+  box.innerHTML = String(html`<div class="bizhub bz">
     ${invites}
     ${official ? html`<div class="plan-now pro">
       <div class="pn-txt"><span class="pn-k">Аккаунт</span><b>«Официальный аккаунт Торганы»</b><span>Витрина, статистика и закреплённые — без тарифа и без срока.</span></div>
-    </div>` : html`<div class="plan-now ${d.plan ? d.plan.id : 'none'}">
-      <div class="pn-txt"><span class="pn-k">${d.plan && d.plan.trial ? 'Бесплатный тариф' : 'Тариф'}</span><b>${d.plan ? `«${d.plan.name}»` : 'Не подключён'}</b>
-        <span>${d.plan ? `до ${dateLong(d.plan.until)} · осталось ${daysLeft(d.plan.until)} ${plural(daysLeft(d.plan.until), 'день', 'дня', 'дней')}` : `Витрина и статистика магазина — от ${rub(d.prices.shop[1])} в месяц. Размещение объявлений бесплатно всегда.`}</span>${auto}</div>
-      <a class="btn ${d.plan ? 'btn-light' : 'btn-dark'}" href="/business">${d.plan ? 'Продлить или сменить' : 'Выбрать тариф'}</a>
-    </div>`}
+    </div>` : d.plan ? html`<div class="plan-now ${d.plan.id}">
+      <div class="pn-txt"><span class="pn-k">${d.plan.trial ? 'Бесплатный тариф' : 'Ваш тариф'}</span><b>«${d.plan.name}»</b>
+        <span>до ${dateLong(d.plan.until)} · осталось ${daysLeft(d.plan.until)} ${plural(daysLeft(d.plan.until), 'день', 'дня', 'дней')}</span>${auto}</div>
+        </div>` : html`<div class="biz-intro"><span class="bi-ic">${ic('store', 26, 1.8)}</span><b>Магазин на Торгане</b>
+      <span>Объявления бесплатны для всех. Тариф добавляет витрину, статистику и значок «Магазин».</span></div>`}
+    ${official ? '' : plansSection({ pr: d.prices, free, st })}
     ${checklist}
     <div class="biz-tools">
       ${tool('/profile/business/shop', 'store', 'Витрина', d.shop.about || d.shop.cover ? 'заполнена' : 'обложка, описание, адрес, сайт', 'shop')}
@@ -349,12 +286,13 @@ export async function renderBusinessHub(sub, days, reload) {
       ${tool('/profile/business/replies', 'bolt', 'Быстрые ответы', d.tools && d.tools.autoReply ? 'автоответ включён · шаблоны' : 'шаблоны и автоответ', '')}
     </div>
     ${budget}
-    <section class="st-card"><h2>Доверие покупателей</h2>
-      <div class="trust-rows">
-        ${trustRow(ic('shield', 20, 2), d.biz && d.biz.status === 'verified' && d.biz.kind !== 'ip' ? 'Компания проверена' : 'ИП или компания', 'Значок у имени — бесплатно', bizState(d.biz), '/profile/settings#s-biz')}
-        ${trustRow(verifiedSeal(20), 'Галочка бренда', 'Для владельцев товарного знака', tmState(d.biz, tm), '/profile/settings#s-biz')}
-      </div>
-    </section>
+    <section class="trust-tiles"><h2>Доверие покупателей</h2><div class="tt-grid">
+      ${trustTile({ icon: ic('shield', 24, 2), tone: 'green', title: d.biz && d.biz.status === 'verified' && d.biz.kind !== 'ip' ? 'Компания проверена' : 'ИП или компания',
+    text: 'Значок «ИП проверен» у имени и в объявлениях. Бесплатно, обычно за день.', state: bizState(d.biz), done: !!(d.biz && d.biz.status === 'verified'),
+    button: { pending: 'Открыть', rejected: 'Исправить' }[d.biz && d.biz.status] || 'Подтвердить' })}
+      ${trustTile({ icon: verifiedSeal(24), tone: 'teal', title: 'Галочка бренда', text: 'Для владельцев товарного знака. Объёмная галочка рядом с именем.',
+    done: !!(tm && tm.live), locked: !bizSent, button: bizSent ? 'Подать заявку' : 'После ИП' })}
+    </div></section>
     <section class="st-card"><div class="st-card-head"><h2>Продвижение</h2><a class="btn btn-soft btn-sm" href="/profile?status=active">${ic('trend', 16, 2)}Выбрать объявление</a></div>
       ${d.promotions.length ? html`<div class="promo-list">${d.promotions.map((p) => html`<a class="promo-row" href="${p.listingId ? `/l/${p.listingId}` : '#'}">
           <span class="ml-tag ${PROMO_STATUS[p.status][0]}"><i></i>${PROMO_STATUS[p.status][1]}</span>
@@ -368,6 +306,7 @@ export async function renderBusinessHub(sub, days, reload) {
   : html`<p class="muted" style="margin:0">Платежей пока не было.</p>`}
     </section>
   </div>`);
+  if (!official) bindPlans(box, { pr: d.prices, plan: d.plan, ready: d.ready, st, free, payModal });
   bindHub(box, reload);
 }
 
