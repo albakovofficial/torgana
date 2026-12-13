@@ -1,10 +1,9 @@
 // Модерация: реклама, жалобы на сделки, журнал, проверка объявления «от и до», поддержка.
 import { pageCover } from './cover.js';
-import { $, $$, CONDITION_LABEL, NF, S, api, app, ava, catName, esc, html, price, raw, shortWhen, subName, when } from './core.js';
+import { $, $$, CONDITION_LABEL, NF, S, api, app, ava, catName, esc, html, price, raw, subName, when } from './core.js';
 import { ic } from './icons.js';
 import { reasonModal, toast } from './ui.js';
-import { mountChat, supportAva } from './chat-view.js';
-import { go, render, requireAuth, setCleanup, setTitle, viewNotFound } from './router.js';
+import { go, render, requireAuth, setTitle, viewNotFound } from './router.js';
 import { CHECK_ICON, STATUS_LABEL, bindModActions, modButtons } from './admin.js';
 import { bindPhotoTools, photoTools } from './admin-photos.js';
 import { stemHits } from './admin-settings.js';
@@ -213,31 +212,6 @@ export async function renderModPane(el, id, after) {
 }
 
 // Модерация → Поддержка: диалоги слева, чат и карточка пользователя справа.
-export async function renderSupportAdmin(box, threadId) {
-  const { items } = await api('GET', '/api/admin/support');
-  const id = Number(threadId) || (items[0] && items[0].id);
-  box.innerHTML = String(html`<div class="inbox ${threadId ? 'has-chat' : ''}" style="margin-top:0">
-    <div class="inbox-list">${items.length ? items.map((t) => html`<a href="/admin?status=support&t=${t.id}" class="conv ${t.id === id ? 'on' : ''}">
-        ${ava(t.user)}
-        <span class="conv-body"><span class="conv-top"><span>${t.user.name}</span><span>${shortWhen(t.updatedAt)}</span></span>
-          <span class="conv-title" style="display:block">${t.waiting ? 'Ждёт ответа' : 'Отвечено'}${t.pro ? html` · <span class="pro-mark">Магазин Про</span>` : ''}</span>
-          <span class="conv-last" style="display:block">${t.lastBody}</span></span>
-        ${t.unread ? html`<span class="badge">${t.unread}</span>` : ''}</a>`) : html`<div style="padding:22px" class="muted">Обращений пока нет. Пользователи пишут в закреплённый диалог «Поддержка Торганы».</div>`}</div>
-    <section class="chat" id="support-chat">${id ? html`<div class="loader" style="flex:1"></div>` : html`<div class="chat-empty"><div>${supportAva(56)}<p>Выберите обращение слева.</p></div></div>`}</section>
-  </div>`);
-  if (!id) return;
-  const first = await api('GET', `/api/admin/support/${id}`);
-  const u = first.user;
-  setCleanup(mountChat($('#support-chat'), {
-    back: '/admin?status=support',
-    head: html`${ava(u)}<div style="flex:1;min-width:0"><a href="/admin/u/${u.id}" style="font-weight:700">${u.name}</a>
-      <span class="muted" style="font-size:13px;word-break:break-all">${u.email}${u.emailVerified ? '' : ' · не подтверждён'} · объявлений ${u.listings}${u.rejected ? ` · отклонено ${u.rejected}` : ''}${u.blocked ? ' · заблокирован' : ''}</span></div>`,
-    load: (after) => api('GET', `/api/admin/support/${id}?after=${after}`),
-    send: async (msg) => (await api('POST', `/api/admin/support/${id}/messages`, msg)).message,
-    placeholder: 'Ответ от имени поддержки…'
-  }));
-}
-
 // Модерация → Версия сайта: что работает сейчас и как прошло последнее автообновление из ветки release.
 export function renderSiteAdmin(box, u) {
   const at = (iso) => (iso ? when(Date.parse(iso)) : '—');
