@@ -3579,6 +3579,22 @@ html.dw-open { overflow: hidden; }
 }
 
 .modal .btn[data-ok] { margin-top: 18px; }
+/* 1.79.0: в ряду «Отмена · Действие» кнопки на одной высоте (правило выше — для одиночной кнопки). */
+.modal-actions .btn[data-ok] { margin-top: 0; }
+/* 1.79.0: пока открыто окно, страница под ним не прокручивается; кнопки окна всегда видны. */
+html.modal-open, html.modal-open body { overflow: hidden; }
+.modal-back, .modal { overscroll-behavior: contain; }
+@media (max-width: 600px) {
+  .modal { padding: 24px 20px 0; border-radius: 28px; }
+  .modal h2 { font-size: 22px; }
+  .modal-actions { position: sticky; bottom: 0; margin: 16px -20px 0; padding: 12px 20px calc(16px + env(safe-area-inset-bottom, 0px)); background: var(--card); }
+  .modal-actions > .btn { flex: 1 1 0; min-width: max-content; }
+  .modal.sheet .modal-actions { margin-bottom: calc(-16px - env(safe-area-inset-bottom, 0px)); }
+}
+/* Приложение: снизу — родная панель вкладок, окно не заходит под неё. */
+.in-app-native .modal-back:not(.sheet-back):not(.drawer-back) { padding-bottom: 108px; }
+.in-app-native .modal:not(.sheet):not(.drawer) { max-height: 100%; }
+.in-app-native .modal-actions { padding-bottom: 16px; }
 
 /* 1.51.1: поле с ошибкой в формах входа и регистрации */
 .input[aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 3px rgba(220, 53, 69, .12); }
