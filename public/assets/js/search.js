@@ -12,6 +12,10 @@ import { refreshMe } from './main.js';
 let filtersOpen = false;
 
 // ================= поиск =================
+// 1.80.0: сортировки (холст «Торгана — сортировка и продвижение»); порядок «Рекомендуемых» — lib/rank.js.
+const SORTS = [['', 'Рекомендуемые', 'Свежие и подходящие объявления надёжных продавцов. Продвигаемые — на отмеченных местах'],
+  ['new', 'Сначала новые', 'По времени публикации, без продвижения'], ['cheap', 'Дешевле', 'Сначала низкая цена, без продвижения'],
+  ['expensive', 'Дороже', 'Сначала высокая цена, без продвижения']];
 // Страницы разделов (как в lib/seo.js): /c/:категория, /c/:категория/:раздел, /c/:категория/:город,
 // /c/:категория/:раздел/:город. Внутри — обычный поиск и внизу блок «О разделе».
 export function viewCategory(part) {
@@ -103,9 +107,7 @@ export async function viewSearch(_, q, sec = null) {
           <button type="button" class="rh-filters" id="filters-open" aria-controls="filter-form" aria-expanded="false">${ic('sliders', 17, 2)}<span>Фильтры</span>${nFilters ? html`<span class="f-count">${nFilters}</span>` : ''}</button>
           <label class="sr" for="sort">Сортировка</label>
           <select id="sort" ${onMap ? raw('hidden') : ''} class="select">
-            <option value="">Сначала новые</option>
-            <option value="cheap" ${params.sort === 'cheap' ? raw('selected') : ''}>Сначала дешевле</option>
-            <option value="expensive" ${params.sort === 'expensive' ? raw('selected') : ''}>Сначала дороже</option>
+            ${SORTS.map(([v, t, sub]) => html`<option value="${v}" data-line="${sub}" ${(params.sort || '') === v ? raw('selected') : ''}>${t}</option>`)}
           </select>
           ${S.config.maps ? html`<nav class="seg view-sw" aria-label="Вид">${[['', 'Список', 'list'], ['map', 'Карта', 'pin']].map(([v, t, i]) => html`<a href="/search?${new URLSearchParams(Object.entries({ ...params, view: v }).filter(([, x]) => x))}" class="${(params.view === 'map') === (v === 'map') ? 'on' : ''}" ${(params.view === 'map') === (v === 'map') ? raw('aria-current="page"') : ''} aria-label="${t}">${ic(i, 17, 2)}<span>${t}</span></a>`)}</nav>` : ''}
         </div>
