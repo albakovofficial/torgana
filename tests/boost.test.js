@@ -80,11 +80,14 @@ test('опубликованное: рамка и XL сразу в ленте, �
   const p1 = await photo(); const p2 = await photo(); const p3 = await photo(); const p4 = await photo();
   const id = await publish(anna, admin, { title: 'Toyota Camry 2.5', category: 'transport', city: 'Москва', price: 2350000, description: 'Один владелец, обслуживание у дилера, два комплекта резины.', photos: [p1, p2, p3, p4] });
   const later = await publish(anna, admin, { title: 'Стол письменный', category: 'home', city: 'Москва', price: 3000 });
-  const before = (await client(srv.base).get('/api/listings?limit=60')).data.items.map((i) => i.id);
+  const before = (await client(srv.base).get('/api/listings?limit=60&sort=new')).data.items.map((i) => i.id);
   await pay(await anna.post(`/api/listings/${id}/boost`, { xl: true, frame: true }));
-  const after = (await client(srv.base).get('/api/listings?limit=60')).data.items.map((i) => i.id);
-  assert.deepEqual(after, before, 'порядок выдачи прежний');
+  const after = (await client(srv.base).get('/api/listings?limit=60&sort=new')).data.items.map((i) => i.id);
+  assert.deepEqual(after, before, '«Сначала новые»: порядок прежний — продвижение его не меняет');
   assert.ok(after.indexOf(later) < after.indexOf(id), 'более новое объявление выше продвинутого');
+  // 1.80.0: «Рекомендуемые» (по умолчанию) — продвигаемое на 3-м месте.
+  const rec = (await client(srv.base).get('/api/listings?limit=60')).data.items.map((i) => i.id);
+  if (rec.length >= 3) assert.equal(rec[2], id, 'продвижение — на 3-м месте');
   const c = await feedCard(id);
   assert.equal(c.boost.xl, true);
   assert.equal(c.boost.frame, true);
