@@ -58,7 +58,7 @@ export function repCard(r, compact = false) {
 }
 // 1.77.0: «Из чего уровень» — задания текущего уровня с цифрами (r.why, одни для всех продавцов; lib/reputation.js TASKS).
 const WHY = {
-  phone: ['Телефон подтверждён', ''], photo: ['Фото профиля', ''],
+  photo: ['Фото профиля', ''],
   deals: ['Сделки', 'Обе стороны подтвердили, товар продан'], praise: ['Комплименты', 'Оставили покупатели после сделок'],
   age: ['На Торгане от 2 месяцев', ''], clean: ['Подтверждённых жалоб нет', 'Последние 3 месяца']
 };
@@ -80,7 +80,7 @@ export const repHowLink = () => html`<a class="rep-how-link" href="/page/deals">
 // 1.59.0: условия — задания уровня (как в lib/reputation.js TASKS).
 const REP_STEPS = [
   ['Новичок', 'с первого дня'],
-  ['Надёжный', 'телефон и фото профиля · 5 сделок · 3 комплимента · ответ в течение дня'],
+  ['Надёжный', 'фото профиля · 5 сделок · 3 комплимента · ответ в течение дня'],
   ['Опытный', '30 сделок · 15 комплиментов · ответ за 1–3 ч · 2 месяца на Торгане'],
   ['Мастер Торганы', '100 сделок · 50 комплиментов · ответ за час · 3 месяца без жалоб']
 ];
@@ -90,7 +90,7 @@ export const repTasks = (next) => (next ? html`<section class="rep-tasks">
     <ul>${next.tasks.map((t) => {
       const body = html`<span class="rt-check">${t.done ? ic('check', 14, 3) : ''}</span><span class="rt-text">${t.text}</span>${t.need && !t.done ? html`<span class="rt-prog"><i style="width:${Math.round((t.have / t.need) * 100)}%"></i></span><small>${t.have}/${t.need}</small>` : ''}`;
       // Телефон и фото — в настройках профиля: невыполненное задание ведёт туда.
-      return !t.done && (t.key === 'phone' || t.key === 'photo') ? html`<li><a href="/profile/settings">${body}${ic('right', 16, 2)}</a></li>` : html`<li class="${t.done ? 'done' : ''}">${body}</li>`;
+      return !t.done && t.key === 'photo' ? html`<li><a href="/profile/settings">${body}${ic('right', 16, 2)}</a></li>` : html`<li class="${t.done ? 'done' : ''}">${body}</li>`;
     })}</ul>
   </section>` : html`<section class="rep-tasks top"><div class="rt-head">${levelMedal(3, 36)}<span><small>Все задания выполнены</small><b>Высший уровень</b></span></div></section>`);
 // Лестница уровней — на странице «Как считается репутация» (/page/deals).

@@ -25,7 +25,7 @@ const PUBLIC = new Set([
   'GET /api/config', 'GET /api/metro', 'GET /api/me', 'GET /api/sections/info', 'GET /api/pages/:slug',
   'POST /api/auth/register', 'POST /api/auth/login', 'POST /api/auth/logout', 'POST /api/auth/forgot', 'GET /api/auth/reset',
   'POST /api/auth/reset', 'POST /api/auth/verify', 'POST /api/auth/code', 'POST /api/auth/code/resend', 'POST /api/unsubscribe',
-  'POST /api/auth/oauth/:provider/start', 'GET /api/auth/oauth/:provider/callback', 'POST /api/auth/apple/nonce', 'POST /api/auth/apple',
+  'POST /api/auth/apple/nonce', 'POST /api/auth/apple',
   'GET /api/listings', 'GET /api/listings/map', 'GET /api/listings/:id', 'POST /api/listings/title', 'GET /api/price-hint',
   'GET /api/users/:id', 'GET /api/ads', 'POST /api/stats/ads', 'POST /api/visit', 'POST /api/stats/view', 'POST /api/stats/impressions',
   'POST /api/pay/yookassa', 'GET /api/payments/:id'

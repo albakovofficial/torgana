@@ -97,21 +97,21 @@ test('уровень «Надёжный» — задания: телефон, ф
   }
   const shelf = await publish(seller, admin, { title: 'Ролики', category: 'hobby', city: 'Казань', price: '2000' }); // проданные снялись сами — нужна одна активная
   assert.ok(shelf && await publish(buyers[5], admin, { title: 'Коньки', category: 'hobby', city: 'Казань', price: '1500' }), 'и чужое — у продавца без уровня');
-  // 1.59.0: сделок хватает, но телефона, фото и третьего комплимента нет — уровня ещё нет, задания видны на своей странице.
+  // 1.59.0: сделок хватает, но фото и третьего комплимента нет (1.79.0: без задания «телефон») — уровня ещё нет, задания видны на своей странице.
   assert.equal((await rep(seller)).level, 0);
   const my = (await seller.get('/api/my/reputation')).data;
   assert.equal(my.next.name, 'Надёжный');
-  assert.deepEqual(my.next.tasks.map((t) => [t.key, t.done]), [['phone', false], ['photo', false], ['deals', true], ['praise', false], ['reply', true]]);
-  assert.equal(my.next.tasks[2].have, 5); assert.equal(my.next.tasks[2].need, 5);
-  assert.equal(my.next.tasks[3].have, 2); assert.equal(my.next.tasks[3].need, 3);
+  assert.deepEqual(my.next.tasks.map((t) => [t.key, t.done]), [['photo', false], ['deals', true], ['praise', false], ['reply', true]]);
+  assert.equal(my.next.tasks[1].have, 5); assert.equal(my.next.tasks[1].need, 5);
+  assert.equal(my.next.tasks[2].have, 2); assert.equal(my.next.tasks[2].need, 3);
   assert.equal((await last.b.post(`/api/conversations/${last.cid}/praise`, { tags: ['Быстро отвечает'] })).status, 200);
   const { DatabaseSync } = require('node:sqlite');
   const xdb = new DatabaseSync(require('node:path').join(srv.tmp, 'data', 'torgana.db'));
-  xdb.prepare('UPDATE users SET phone_verified = 1, avatar = ? WHERE id = ?').run('ava.jpg', seller.user.id);
+  xdb.prepare('UPDATE users SET avatar = ? WHERE id = ?').run('ava.jpg', seller.user.id);
   xdb.close();
   let r = await rep(seller);
   assert.equal(r.deals, 6); assert.equal(r.level, 1); assert.equal(r.levelName, 'Надёжный'); assert.equal(r.newbie, false);
-  assert.deepEqual(r.why.map((t) => [t.key, t.done]), [['phone', true], ['photo', true], ['deals', true], ['praise', true], ['reply', true]], '1.77.0: «Из чего уровень» — всем');
+  assert.deepEqual(r.why.map((t) => [t.key, t.done]), [['photo', true], ['deals', true], ['praise', true], ['reply', true]], '1.77.0: «Из чего уровень» — всем');
   assert.ok((await seller.get('/api/notices')).data.items.some((n) => n.title === 'Новый уровень: Надёжный'), '1.47.2: уведомление о новом уровне');
   const all = (await client(srv.base).get('/api/listings?city=Казань')).data.total;
   const trusted = (await client(srv.base).get('/api/listings?city=Казань&trusted=1')).data;

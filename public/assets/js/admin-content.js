@@ -6,6 +6,7 @@ import { reasonModal, toast } from './ui.js';
 import { mountChat, supportAva } from './chat-view.js';
 import { go, render, requireAuth, setCleanup, setTitle, viewNotFound } from './router.js';
 import { CHECK_ICON, STATUS_LABEL, bindModActions, modButtons } from './admin.js';
+import { bindPhotoTools, photoTools } from './admin-photos.js';
 import { stemHits } from './admin-settings.js';
 import { listingVariantsText, priceFrom } from './variants.js';
 
@@ -38,7 +39,7 @@ export async function renderRepAdmin(box) {
 
 // ---------- журнал действий ----------
 const LOG_TEXT = {
-  approved: 'Опубликовал объявление', restored: 'Восстановил объявление', 'appeal-approved': 'Одобрил апелляцию', 'appeal-denied': 'Отказал по апелляции',
+  approved: 'Опубликовал объявление', restored: 'Восстановил объявление', 'appeal-approved': 'Одобрил апелляцию', 'appeal-denied': 'Отказал по апелляции', 'photos-edited': 'Поправил фото объявления',
   'reports-dismissed': 'Закрыл жалобы на объявление', 'plan-gift': 'Подарил тариф', 'push-text': 'Изменил текст уведомления', 'promo-gift': 'Подарил рекламу над поиском', 'boost-gift': 'Подарил продвижение в ленте', 'avatar-removed': 'Убрал фото профиля', 'user-blocked': 'Заблокировал пользователя', 'user-unblocked': 'Разблокировал пользователя',
   'biz-verified': 'Подтвердил бизнес', 'biz-rejected': 'Отказал в подтверждении бизнеса', 'support-reply': 'Ответил в поддержке',
   'billing-settings': 'Изменил настройки оплаты', 'billing-prices': 'Изменил цены', 'payment-refund': 'Оформил возврат', 'promo-erid': 'Указал erid и запустил рекламу',
@@ -47,7 +48,7 @@ const LOG_TEXT = {
 };
 const LOG_TONE = { 'promo-erid': 'ok', 'promo-stopped': 'bad', 'plan-stopped': 'bad', 'boost-stopped': 'bad', 'user-deactivated': 'bad', 'user-erased': 'bad', 'user-restored': 'ok', 'shop-cleared': 'bad', 'biz-verified': 'ok', 'biz-rejected': 'bad', 'tm-verified': 'ok', 'tm-rejected': 'bad', rejected: 'bad', 'appeal-denied': 'bad', 'user-blocked': 'bad', approved: 'ok', restored: 'ok', 'appeal-approved': 'ok', 'user-unblocked': 'ok' };
 export function logRow(e) {
-  const act = e.action === 'rejected' ? (e.data.from === 'pending' ? 'Отклонил объявление' : 'Снял с публикации') : LOG_TEXT[e.action] || e.action;
+  const act = e.action === 'rejected' ? (e.data.from === 'pending' ? 'Отправил на исправление' : 'Снял с публикации на исправление') : LOG_TEXT[e.action] || e.action;
   const target = e.listing ? html`<a href="/admin/l/${e.listing.id}">«${e.listing.title}»</a>`
     : '';
   const who = e.user && !e.listing ? html`<a href="/admin/u/${e.user.id}">${e.user.name}</a>` : '';
@@ -85,32 +86,6 @@ export async function renderLogAdmin(box, q) {
   };
 }
 
-// ---------- вход через Яндекс ID и VK ID ----------
-export async function renderOauthAdmin(box) {
-  const { providers: p } = await api('GET', '/api/admin/oauth');
-  const INFO = {
-    yandex: ['Яндекс ID', 'https://oauth.yandex.ru/client/new', 'Создайте приложение «Для авторизации пользователей» (веб-сервисы), права: почта, имя, телефон. В «Redirect URI» вставьте адрес ниже.', true],
-    vk: ['VK ID', 'https://id.vk.ru/business/go', 'Создайте веб-приложение в кабинете VK ID, доступы: почта и телефон. Доверенный Redirect URL — адрес ниже, базовый домен — ваш сайт.', false]
-  };
-  box.innerHTML = String(html`<div class="adm-head"><h1>Вход через сервисы</h1></div>
-    <p class="muted" style="margin:0;max-width:720px">Кнопки «Войти с Яндекс ID» и «Войти через VK ID» появятся на страницах входа и регистрации, когда вы вставите ключи. Телефон, который передал сервис, отмечается как подтверждённый — у продавца появляется значок.</p>
-    <form id="oa" class="oa-grid">${Object.entries(INFO).map(([k, [name, url, hint, secret]]) => html`<section class="panel oa-card">
-        <div class="oa-head"><h2 class="h2">${name}</h2><span class="pf-badge ${p[k].ready ? 'ok' : ''}">${p[k].ready ? 'подключён' : 'не подключён'}</span></div>
-        <p class="muted" style="margin:0;font-size:14px">${hint} <a href="${url}" target="_blank" rel="noopener" style="text-decoration:underline">Открыть кабинет</a></p>
-        <div class="field"><span class="label">Redirect URI</span><div class="oa-copy"><code>${p[k].callback}</code><button type="button" class="btn btn-soft btn-sm" data-copy="${p[k].callback}">Скопировать</button></div></div>
-        <div class="field"><label for="oa-${k}-id">${k === 'vk' ? 'ID приложения' : 'ClientID'}</label><input id="oa-${k}-id" name="${k}.id" class="input" value="${p[k].id}" autocomplete="off"></div>
-        ${secret ? html`<div class="field"><label for="oa-${k}-s">Client secret</label><input id="oa-${k}-s" name="${k}.secret" class="input" type="password" autocomplete="new-password" placeholder="${p[k].hasSecret ? 'сохранён — оставьте пустым, чтобы не менять' : ''}"></div>` : ''}
-      </section>`)}
-      <div><button class="btn btn-dark" type="submit">Сохранить</button></div>
-    </form>`);
-  $$('[data-copy]', box).forEach((b) => { b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Скопировано'); } catch { toast(b.dataset.copy); } }; });
-  $('#oa').onsubmit = async (e) => {
-    e.preventDefault();
-    const body = {};
-    for (const [k, v] of new FormData(e.target).entries()) { const [pr, f] = k.split('.'); (body[pr] = body[pr] || {})[f] = v.trim(); }
-    try { const r = await api('PUT', '/api/admin/oauth', body); S.config.oauth = r.enabled; toast('Сохранено'); renderOauthAdmin(box); } catch (ex) { toast(ex.message, true); }
-  };
-}
 function highlight(text, stems) {
   let out = ''; let pos = 0;
   for (const [a, b] of stemHits(text, stems)) { out += `${esc(text.slice(pos, a))}<mark>${esc(text.slice(a, b))}</mark>`; pos = b; }
@@ -129,7 +104,8 @@ function eventText(e) {
     case 'approved': return 'Опубликовано после проверки';
     case 'published': return 'Опубликовано в выбранное автором время';
     case 'expired': return 'Снято: прошло 30 дней';
-    case 'rejected': return html`<span class="danger-t">Отклонено:</span> ${d.reason}`;
+    case 'rejected': return html`<span class="danger-t">На исправление:</span> ${d.reason}`;
+    case 'photos-edited': return `Модератор поправил фото: ${d.what}`;
     case 'appeal': return html`Апелляция: «${d.text}»`;
     case 'appeal-denied': return html`Отказ по апелляции: ${d.reason}`;
     case 'appeal-approved': return 'Апелляция одобрена, объявление опубликовано';
@@ -166,10 +142,10 @@ function modParts(d) {
           <ul class="chk-ul">${l.checks.map((c) => html`<li>${ic(CHECK_ICON[c.kind] || 'warn', 16, 2)}<span>${c.text}${c.ref ? html` · <a href="/admin/l/${c.ref}" target="_blank">открыть</a>` : ''}</span></li>`)}</ul></div>` : ''}
         <h1 class="mod-title">${highlight(l.title, words)}</h1>
         ${l.video ? html`<div class="mod-video"><video src="${l.video}#t=0.1" controls playsinline preload="metadata"></video><span class="muted">${ic('video', 16)}Видео — проверьте так же, как фото: только этот товар, без контактов и ссылок</span></div>` : ''}
-        <div class="mod-photos">${l.photos.length ? l.photos.map((p, i) => html`<a href="${p}" target="_blank" class="mod-photo" data-pv-src="${p}" data-pv-group="mod"><img src="${p}" alt="Фото ${i + 1}" loading="lazy"><span>${i + 1}${colorOf.get(p) ? ` · ${colorOf.get(p)}` : ''}</span></a>`) : html`<div class="empty" style="padding:28px"><p style="margin:0">Без фото</p></div>`}</div>
+        ${photoTools(l, colorOf)}
         <section><h2 class="h2">Описание</h2><p class="desc">${l.description ? highlight(l.description, words) : html`<span class="muted">Описания нет</span>`}</p></section>
         <section><h2 class="h2">Все поля</h2><div class="specs">${specs.map(([k, v]) => html`<div class="spec"><div class="k">${k}</div><div class="v">${v}</div></div>`)}</div></section>
-        ${l.rejectReason && l.status === 'rejected' ? html`<div class="banner danger"><strong>Причина отклонения:</strong> ${l.rejectReason}</div>` : ''}
+        ${l.rejectReason && l.status === 'rejected' ? html`<div class="banner danger"><strong>Что исправить:</strong> ${l.rejectReason}</div>` : ''}
         ${l.appealAt ? html`<div class="banner warn"><strong>Апелляция автора:</strong> ${l.appealText}</div>` : ''}`;
   const side = html`
         <div class="panel"><h2 class="h2" style="margin:0 0 12px">Продавец</h2>
@@ -179,7 +155,7 @@ function modParts(d) {
           <div class="kv">
             <span>Телефон</span><b>${u.phone || '—'}</b>
             <span>Объявлений</span><b>${u.counts.total} · опубл. ${u.counts.active} · на проверке ${u.counts.pending}</b>
-            <span>Отклонено ранее</span><b class="${u.counts.rejected ? 'danger-t' : ''}">${u.counts.rejected}</b>
+            <span>На исправление ранее</span><b class="${u.counts.rejected ? 'danger-t' : ''}">${u.counts.rejected}</b>
             <span>Жалоб на него</span><b class="${u.reportsAgainst ? 'warn-t' : ''}">${u.reportsAgainst}</b>
             <span>Статус</span><b class="${u.blocked ? 'danger-t' : ''}">${u.blocked ? 'заблокирован' : 'активен'}</b>
           </div>
@@ -218,8 +194,9 @@ export async function viewAdminListing(id) {
       </aside>
     </div>
   </div>`);
-  // После решения — сразу следующее объявление из очереди.
+  // После решения — сразу следующее объявление из очереди; после правки фото — это же объявление заново.
   bindModActions(app, () => go(nextUrl, true));
+  bindPhotoTools(app, () => render());
 }
 
 // Правая колонка очереди на компьютере: объявление целиком, решение — в панели снизу. after — что открыть после решения.
@@ -232,6 +209,7 @@ export async function renderModPane(el, id, after) {
       ${main}${side}</div>
     <div class="adm-pane-bar">${buttons}</div>`);
   bindModActions(el, after);
+  bindPhotoTools(el, () => renderModPane(el, id, after));
 }
 
 // Модерация → Поддержка: диалоги слева, чат и карточка пользователя справа.

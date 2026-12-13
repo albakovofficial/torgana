@@ -7,7 +7,7 @@ import { ic } from './icons.js';
 import { reasonModal, toast } from './ui.js';
 import { render } from './router.js';
 import { tileIc } from './cover.js';
-import { REASONS } from './admin.js';
+import { fixModal } from './admin.js';
 
 // Вид задачи: [подпись, цвет плашки, значок, цвет значка, группа фильтра]
 const KIND = {
@@ -57,7 +57,7 @@ function tasks(d) {
   }
   for (const i of d.reports.items) {
     add('report', i.updatedAt, i.title, lmeta(i, `${i.reports} ${plural(i.reports, 'жалоба', 'жалобы', 'жалоб')}`), [
-      { t: 'Снять с публикации', k: 'danger', modal: { title: 'Снять с публикации', hint: 'Причину увидит автор.', url: `/api/admin/listings/${i.id}/reject`, okLabel: 'Снять', reasons: REASONS, minText: 0, placeholder: 'Причина для автора — необязательно' } },
+      { t: 'На исправление', k: 'danger', modal: fixModal(i.id) },
       { t: 'Нарушений нет', k: 'soft', modal: { title: 'Закрыть жалобы', hint: 'Объявление останется опубликованным. Комментарий видят только модераторы.', url: `/api/admin/listings/${i.id}/reports/dismiss`, okLabel: 'Закрыть жалобы', minText: 0, danger: false, placeholder: 'Например: проверили — нарушений нет' } },
       { t: 'Открыть', href: `/admin/l/${i.id}` }
     ]);
@@ -72,12 +72,12 @@ function tasks(d) {
   for (const i of d.pending.items) {
     add('pending', i.updatedAt, i.title, lmeta(i), [
       { t: 'Опубликовать', k: 'accent', post: `/api/admin/listings/${i.id}/restore`, ok: 'Опубликовано' },
-      { t: 'Отклонить', k: 'danger', modal: { title: 'Отклонить объявление', hint: 'Причину увидит автор. Её можно не писать — тогда автор увидит «Причина не указана».', url: `/api/admin/listings/${i.id}/reject`, okLabel: 'Отклонить', reasons: REASONS, minText: 0, placeholder: 'Причина для автора — необязательно' } },
+      { t: 'На исправление', k: 'soft', modal: fixModal(i.id) },
       { t: 'Открыть', href: `/admin/l/${i.id}` }
     ], { flag: i.flags ? `Похоже на запрещённое: ${i.flags}` : (i.checks || []).map((c) => c.text).join(' · '), warn: !i.flags });
   }
   for (const i of d.appeals.items) {
-    add('appeal', i.appealAt, i.title, `Отклонено: ${i.rejectReason ? `«${i.rejectReason}»` : 'причина не указана'}`, [
+    add('appeal', i.appealAt, i.title, `На исправлении: ${i.rejectReason ? `«${i.rejectReason}»` : 'причина не указана'}`, [
       { t: 'Одобрить', k: 'accent', post: `/api/admin/listings/${i.id}/restore`, ok: 'Опубликовано' },
       { t: 'Отказать', k: 'soft', modal: { title: 'Отказать по апелляции', hint: 'Ответ увидит автор.', url: `/api/admin/listings/${i.id}/appeal-deny`, okLabel: 'Отказать' } },
       { t: 'Открыть', href: `/admin/l/${i.id}` }
