@@ -91,7 +91,7 @@ Object.assign(h, { photoUrl: uploads.photoUrl, setAvatar: uploads.setAvatar });
 const cards = mod('cards');
 Object.assign(h, { cardFromRow: cards.cardFromRow, attrsOf: cards.attrsOf });
 const listings = mod('listings', { cards, uploads, ttl: LISTING_TTL });
-Object.assign(h, { loadListing: listings.loadListing, publishListing: listings.publishListing, marketEstimate: listings.marketEstimate });
+Object.assign(h, { loadListing: listings.loadListing, publishListing: listings.publishListing, marketEstimate: listings.marketEstimate, attachPhotos: listings.attachPhotos });
 const chat = mod('chat');
 Object.assign(h, { replyStats: chat.replyStats, unreadCount: chat.unreadCount, chatPhoto: chat.chatPhoto, loadConversation: chat.loadConversation });
 

@@ -643,6 +643,40 @@ mark { background: var(--c-ffe6a3); color: var(--text); border-radius: 4px; padd
 .mod-photo { position: relative; display: block; aspect-ratio: 1 / 1; border-radius: var(--r-md); overflow: hidden; background: var(--surface); }
 .mod-photo img { width: 100%; height: 100%; object-fit: contain; }
 .mod-photo span { position: absolute; left: 10px; top: 10px; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 999px; background: rgba(16,16,16,.72); color: #fff; font-size: 12px; font-weight: 700; display: flex; align-items: center; justify-content: center; }
+/* 1.79.0: фото у модератора — выбрать, сделать главным, обрезать, удалить (admin-photos.js) */
+.mph-head { display: flex; justify-content: space-between; align-items: baseline; gap: 4px 12px; margin-bottom: 12px; flex-wrap: wrap; }
+.mph-head .muted { font-size: 13px; }
+button.mod-photo { width: 100%; padding: 0; border: 0; font: inherit; cursor: pointer; }
+.mod-photo[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--accent); }
+.mph-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin-top: 12px; }
+.mph-bar[hidden] { display: none; }
+.mph-bar .btn { height: auto; min-height: 64px; padding: 8px; flex-direction: column; gap: 4px; font-size: 13px; line-height: 1.2; white-space: normal; border-radius: 16px; }
+.mph-bar .btn:disabled { opacity: .45; cursor: default; }
+.mph-note { margin: 10px 0 0; font-size: 13px; }
+@media (max-width: 600px) { .mod-photos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .mod-photo span { left: 6px; top: 6px; height: 22px; padding: 0 7px; font-size: 11px; } }
+.crop-back { padding: 0; background: #0B0D13; align-items: stretch; }
+.crop { display: flex; flex-direction: column; width: 100%; max-width: 720px; margin: 0 auto; padding: calc(12px + env(safe-area-inset-top, 0px)) 20px calc(20px + env(safe-area-inset-bottom, 0px)); color: #F3F5FA; box-sizing: border-box; }
+.in-app-native .crop { padding-bottom: 112px; }
+.crop-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; min-height: 48px; }
+.crop-top b { font-size: 17px; }
+.crop-link { height: 44px; padding: 0; border: 0; background: none; color: inherit; font: inherit; font-size: 16px; cursor: pointer; }
+.crop-round { width: 44px; height: 44px; border: 0; border-radius: 22px; background: #1E2431; color: inherit; display: flex; align-items: center; justify-content: center; cursor: pointer; }
+.crop-stage { position: relative; flex: 1; min-height: 200px; margin-top: 16px; overflow: hidden; touch-action: none; }
+.crop-img { position: absolute; }
+.crop-box { position: absolute; border: 2px solid #fff; box-sizing: border-box; box-shadow: 0 0 0 9999px rgba(11,13,19,.62); cursor: move; touch-action: none; }
+.crop-box i { position: absolute; pointer-events: none; border: 0 solid rgba(255,255,255,.45); }
+.crop-box .g1, .crop-box .g2 { top: 0; bottom: 0; border-left-width: 1px; } .crop-box .g1 { left: 33.3%; } .crop-box .g2 { left: 66.6%; }
+.crop-box .g3, .crop-box .g4 { left: 0; right: 0; border-top-width: 1px; } .crop-box .g3 { top: 33.3%; } .crop-box .g4 { top: 66.6%; }
+.crop-box b { position: absolute; width: 28px; height: 28px; border: 0 solid #fff; }
+.crop-box [data-h="nw"] { left: -5px; top: -5px; border-left-width: 5px; border-top-width: 5px; cursor: nwse-resize; }
+.crop-box [data-h="ne"] { right: -5px; top: -5px; border-right-width: 5px; border-top-width: 5px; cursor: nesw-resize; }
+.crop-box [data-h="sw"] { left: -5px; bottom: -5px; border-left-width: 5px; border-bottom-width: 5px; cursor: nesw-resize; }
+.crop-box [data-h="se"] { right: -5px; bottom: -5px; border-right-width: 5px; border-bottom-width: 5px; cursor: nwse-resize; }
+.crop-ratios { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; margin-top: 20px; }
+.crop-chip { height: 38px; padding: 0 16px; border: 0; border-radius: 19px; background: #1E2431; color: #F3F5FA; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.crop-chip.on { background: #F3F5FA; color: #12131A; }
+.crop-note { margin: 14px 0 0; font-size: 13px; line-height: 1.45; color: #A3ACBF; text-align: center; }
+.crop-save { width: 100%; margin-top: 16px; }
 .mod-side { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 88px; }
 .mod-actions { display: flex; flex-direction: column; gap: 12px; }
 .mod-btns { display: flex; flex-wrap: wrap; gap: 8px; }
@@ -3592,7 +3626,7 @@ html.modal-open, html.modal-open body { overflow: hidden; }
   .modal.sheet .modal-actions { margin-bottom: calc(-16px - env(safe-area-inset-bottom, 0px)); }
 }
 /* Приложение: снизу — родная панель вкладок, окно не заходит под неё. */
-.in-app-native .modal-back:not(.sheet-back):not(.drawer-back) { padding-bottom: 108px; }
+.in-app-native .modal-back:not(.sheet-back):not(.drawer-back):not(.crop-back) { padding-bottom: 108px; }
 .in-app-native .modal:not(.sheet):not(.drawer) { max-height: 100%; }
 .in-app-native .modal-actions { padding-bottom: 16px; }
 
