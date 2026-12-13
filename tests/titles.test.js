@@ -61,7 +61,7 @@ const CASES = [
   ['tickets', { ticketType: 'Концерт', event: 'Земфира', date: '14 марта' }, 'Концерт «Земфира» · 14 марта'],
   ['tickets', { ticketType: 'Путешествие', event: 'Тур в Турцию', date: '1–8 июня' }, 'Тур в Турцию · 1–8 июня'],
   ['books', { bookTitle: 'Мастер и Маргарита', author: 'Михаил Булгаков' }, '«Мастер и Маргарита» · Михаил Булгаков'],
-  ['collect', { collectType: 'Монеты', what: 'Монета 10 рублей 2010, Чеченская Республика' }, 'Монета 10 рублей 2010, Чеченская Республика'],
+  ['coins', { what: 'Монета 10 рублей 2010, Чеченская Республика' }, 'Монета 10 рублей 2010, Чеченская Республика'],
   ['music', { instrument: 'Гитара', model: 'Yamaha F310' }, 'Гитара Yamaha F310'],
   ['hunting', { huntType: 'Удочки и спиннинги', what: 'Спиннинг Shimano Catana 2,4 м' }, 'Спиннинг Shimano Catana 2,4 м'],
   ['dogs', { breed: 'Шпиц', petAge: '3–12 месяцев', petSex: 'Девочка', petDocs: 'С родословной' }, 'Щенок шпица · девочка · с родословной'],
@@ -82,8 +82,8 @@ test('формулы всех разделов: примеры из докуме
   for (const [sub, a, want] of CASES) assert.equal(sp(autoTitle(sub, a)), want, `${sub} ${JSON.stringify(a)}`);
 });
 
-test('формула есть у каждого из 62 разделов, без главного — пусто, длинное — без последних частей', () => {
-  assert.equal(Object.keys(SUB).length, 62);
+test('формула есть у каждого из 85 разделов, без главного — пусто, длинное — без последних частей', () => {
+  assert.equal(Object.keys(SUB).length, 85);
   for (const id of Object.keys(SUB)) assert.ok(TITLE_SUBS.has(id), id);
   assert.equal(autoTitle('women', { size: 'M', brand: 'Zara' }), '', 'без «Что именно» не собрать');
   assert.equal(autoTitle('furniture', { furnType: 'Другое' }), '');

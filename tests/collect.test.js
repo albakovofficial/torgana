@@ -1,46 +1,50 @@
 'use strict';
-// 1.79.0: виды коллекционирования как у Авито; прежние «Значки», «Фигурки», «Модели» переименованы при запуске.
+// 1.81.0: «Коллекционирование» — отдельная категория из 24 разделов (как виды у Авито); прежние объявления раздела
+// «Хобби и отдых → Коллекционирование» переезжают по своему виду при запуске.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
-const { SUB, cleanAttrs } = require('../lib/taxonomy');
+const { SUB, SUBCATS } = require('../lib/taxonomy');
+const { CATEGORIES } = require('../lib/constants');
+const { autoTitle } = require('../lib/titles');
 const { startServer, registerUser, publish, client } = require('./helpers');
 
-test('виды: полный список, частые — из него, старые названия больше не принимаются', () => {
-  const f = SUB.collect.fields.find((x) => x.key === 'collectType');
-  assert.equal(f.options.length, 24);
-  for (const p of f.popular) assert.ok(f.options.includes(p), p);
-  assert.equal(f.options.at(-1), 'Другое');
-  assert.deepEqual(cleanAttrs('collect', { collectType: 'Жетоны, медали, значки', what: 'Значок ГТО' }), { collectType: 'Жетоны, медали, значки', what: 'Значок ГТО' });
-  assert.throws(() => cleanAttrs('collect', { collectType: 'Значки' }));
+test('категория и 24 раздела; в «Хобби и отдых» коллекционирования больше нет', () => {
+  assert.ok(CATEGORIES.some((c) => c.id === 'collectibles'));
+  assert.equal(SUBCATS.collectibles.length, 24);
+  assert.ok(!SUBCATS.hobby.some((x) => x.id === 'collect'));
+  assert.equal(SUB.collect.category, 'collectibles', '«Другое» сохранило прежний id');
+  assert.equal(autoTitle('coins', { what: 'Рубль 1924' }), 'Рубль 1924');
 });
 
 let srv; let admin; let seller;
 before(async () => {
   srv = await startServer();
   admin = await registerUser(srv.base, { name: 'Модератор', email: 'admin@test.local' });
-  seller = await registerUser(srv.base, { name: 'Олег', email: 'oleg@test.ru' });
+  seller = await registerUser(srv.base, { name: 'Олег', email: 'oleg@test.local' });
 });
 after(() => srv.stop());
 
-test('перенос: старые виды в базе получают новые названия и находятся фильтром', async () => {
-  const item = (collectType, what) => ({ title: '', category: 'hobby', subcategory: 'collect', city: 'Москва', price: 500, attrs: { collectType, what } });
-  const a = await publish(seller, admin, item('Монеты', 'Рубль 1924'));
-  const b = await publish(seller, admin, item('Монеты', 'Значок БАМ'));
-  const c2 = await publish(seller, admin, item('Монеты', 'Фигурка Чебурашки'));
-  // Как будто объявления поданы до 1.79.0 — со старыми видами.
+test('перенос: объявления прежнего раздела — в раздел по виду, без вида — в «Другое»', async () => {
+  const item = (sub, what) => ({ title: '', category: 'collectibles', subcategory: sub, city: 'Москва', price: 500, attrs: { what } });
+  const a = await publish(seller, admin, item('coins', 'Рубль 1924'));
+  const b = await publish(seller, admin, item('coins', 'Значок БАМ'));
+  const c = await publish(seller, admin, item('coins', 'Что-то редкое'));
+  // Как будто поданы до 1.81.0 — в «Хобби и отдых», с видом в характеристиках.
   const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
-  const set = db.prepare("UPDATE listings SET attrs = json_set(attrs, '$.collectType', ?) WHERE id = ?");
-  set.run('Значки', b); set.run('Фигурки', c2);
-  db.prepare("DELETE FROM settings WHERE key = 'collect_v179'").run();
+  const set = db.prepare("UPDATE listings SET category = 'hobby', subcategory = 'collect', attrs = json_set(attrs, '$.collectType', ?) WHERE id = ?");
+  set.run('Монеты', a); set.run('Значки', b);
+  db.prepare("UPDATE listings SET category = 'hobby', subcategory = 'collect' WHERE id = ?").run(c);
+  db.prepare("DELETE FROM settings WHERE key = 'collect_v181'").run();
   db.close();
   srv = await srv.restart();
-  const c = client(srv.base);
-  const kind = async (id) => (await c.get(`/api/listings/${id}`)).data.listing.attrs.collectType;
-  assert.equal(await kind(a), 'Монеты');
-  assert.equal(await kind(b), 'Жетоны, медали, значки');
-  assert.equal(await kind(c2), 'Модели и фигурки');
-  const r = await c.get(`/api/listings?sub=collect&a_collectType=${encodeURIComponent('Жетоны, медали, значки')}`);
+  const g = client(srv.base);
+  const l = async (id) => (await g.get(`/api/listings/${id}`)).data.listing;
+  assert.deepEqual([(await l(a)).category, (await l(a)).subcategory], ['collectibles', 'coins']);
+  assert.equal((await l(b)).subcategory, 'badges');
+  assert.equal((await l(c)).subcategory, 'collect');
+  assert.equal((await l(b)).attrs.collectType, undefined);
+  const r = await g.get('/api/listings?category=collectibles&sub=badges');
   assert.deepEqual(r.data.items.map((x) => x.id), [b]);
 });
