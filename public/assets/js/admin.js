@@ -10,7 +10,8 @@ import { pageCover } from './cover.js';
 import { renderAdsAdmin, renderUsersAdmin } from './admin-users.js';
 import { renderChatsAdmin } from './admin-chats.js';
 import { renderInbox } from './admin-inbox.js';
-import { renderLogAdmin, renderModPane, renderRepAdmin, renderSiteAdmin, renderSupportAdmin } from './admin-content.js';
+import { renderLogAdmin, renderModPane, renderRepAdmin, renderSiteAdmin } from './admin-content.js';
+import { renderSupportAdmin } from './admin-support.js';
 import { renderApnsAdmin, renderBackupAdmin, renderBillingAdmin, renderDemoAdmin, renderMailAdmin, renderNotifyAdmin, renderPaymentsAdmin, renderSeoAdmin, renderSourcesAdmin } from './admin-settings.js';
 
 // ================= модерация =================
@@ -161,7 +162,7 @@ export async function viewAdmin(_, q) {
     notify: () => renderNotifyAdmin(box),
     mail: () => { box.innerHTML = String(head('Почта')); box.insertAdjacentHTML('beforeend', '<div id="special-box"></div>'); renderMailAdmin($('#special-box'), extra); },
     site: () => { box.innerHTML = String(head('Версия сайта')); box.insertAdjacentHTML('beforeend', '<div id="special-box"></div>'); renderSiteAdmin($('#special-box'), extra.update); },
-    support: async () => { box.innerHTML = String(head('Поддержка')); box.insertAdjacentHTML('beforeend', '<div id="special-box"></div>'); await renderSupportAdmin($('#special-box'), q.get('t')); },
+    support: async () => { box.innerHTML = String(head('Поддержка')); box.insertAdjacentHTML('beforeend', '<div id="special-box"></div>'); await renderSupportAdmin($('#special-box'), q); },
     rep: () => renderRepAdmin(box),
     chats: () => renderChatsAdmin(box, q),
     settings: () => renderSettingsHub(box),
