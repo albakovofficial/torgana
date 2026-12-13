@@ -10,7 +10,7 @@ import { pageCover } from './cover.js';
 import { renderAdsAdmin, renderUsersAdmin } from './admin-users.js';
 import { renderChatsAdmin } from './admin-chats.js';
 import { renderInbox } from './admin-inbox.js';
-import { renderLogAdmin, renderModPane, renderOauthAdmin, renderRepAdmin, renderSiteAdmin, renderSupportAdmin } from './admin-content.js';
+import { renderLogAdmin, renderModPane, renderRepAdmin, renderSiteAdmin, renderSupportAdmin } from './admin-content.js';
 import { renderAiAdmin, renderApnsAdmin, renderBackupAdmin, renderBillingAdmin, renderDemoAdmin, renderMailAdmin, renderNotifyAdmin, renderPaymentsAdmin, renderSeoAdmin, renderSourcesAdmin } from './admin-settings.js';
 
 // ================= модерация =================
@@ -73,7 +73,7 @@ const TABS = {
   money: [['payments', 'Платежи'], ['ads', 'Реклама'], ['billing', 'Настройки оплаты']]
 };
 const ADMIN_SETTINGS = [['payments', 'card', 'Деньги', 'Платежи, реклама, настройки оплаты'], ['log', 'list', 'Журнал действий', 'Кто и что сделал в модерации'],
-  ['notify', 'bell', 'Уведомления', 'Push модератору, тексты, пробные'], ['mail', 'mail', 'Почта', 'Отправка писем, коды, очередь'], ['oauth', 'lock', 'Вход через сервисы', 'Яндекс ID и VK ID'], ['apns', 'phone', 'Приложение iPhone', 'Push через Apple, ссылки в приложение'],
+  ['notify', 'bell', 'Уведомления', 'Push модератору, тексты, пробные'], ['mail', 'mail', 'Почта', 'Отправка писем, коды, очередь'], ['apns', 'phone', 'Приложение iPhone', 'Push через Apple, ссылки в приложение'],
   ['ai', 'sparkle', 'ИИ по фото', 'Заполнение объявления по фото'], ['seo', 'search', 'Поиск и статистика', 'Вебмастер, Метрика, карта сайта'], ['backup', 'shield', 'Копии и безопасность', 'Резервные копии базы, защита входа'], ['demo', 'image', 'Примеры объявлений', 'Добавить или удалить 50 примеров'],
   ['site', 'refresh', 'Версия сайта', 'Обновления и откат']];
 // Раздел → пункт меню, который подсвечивается.
@@ -149,7 +149,6 @@ export async function viewAdmin(_, q) {
     dash: () => renderDashboard(box),
     users: () => renderUsersAdmin(box, q),
     biz: () => renderUsersAdmin(box, new URLSearchParams({ f: 'biz' }), 'Проверка бизнеса'),
-    oauth: () => renderOauthAdmin(box),
     ai: () => renderAiAdmin(box),
     apns: () => renderApnsAdmin(box),
     sources: () => renderSourcesAdmin(box, q),

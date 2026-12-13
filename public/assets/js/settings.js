@@ -8,7 +8,7 @@ import { THEMES, renderHeader, themeGet, themeSet } from './layout.js';
 import { blockFlow, followBtn } from './messages.js';
 import { go, setCleanup, setTitle } from './router.js';
 import { listingFeed } from './home.js';
-import { OAUTH, appleGo, oauthGo, verifyModal } from './auth.js';
+import { appleGo, verifyModal } from './auth.js';
 import { levelMedal, repCard, repHowLink, repLine, repWhy } from './reputation.js';
 import { NOTIFY_ROWS, bindBizForm, bindIdCard, bizBlock, idCard, notifyCell, pickAvatar, removeAvatar, shareLink } from './profile.js';
 import { firstMedal, firstName, nameSeal, planBadge, trustBadges } from './badges.js';
@@ -64,8 +64,6 @@ export function viewDeactivated() {
 export const SET_SECTIONS = [['sf', 'user', 'Профиль'], ['sn', 'bell', 'Уведомления'], ['sp', 'lock', 'Пароль и вход'], ['s-look', 'moon', 'Оформление'], ['s-block', 'ban', 'Чёрный список'], ['s-biz', 'shield', 'Для бизнеса'], ['s-acc', 'mail', 'Аккаунт']];
 const SET_ALIAS = { 's-photo': 'sf' };
 const SET_TONE = { sf: 'blue', sn: 'red', sp: 'gray', 's-look': 'purple', 's-block': 'gray', 's-biz': 'green', 's-acc': 'blue' };
-// Яндекс ID и VK ID: включённые на сайте и уже привязанные (отвязать можно, даже если вход выключили).
-const myOauth = (u) => OAUTH.filter(([k]) => (S.config.oauth && S.config.oauth[k]) || u.oauth.includes(k));
 export function viewSettings() {
   setTitle('Настройки');
   const u = S.user;
@@ -78,7 +76,7 @@ export function viewSettings() {
   const hint = {
     sf: 'Фото, имя, город, телефон',
     sn: `Включено ${nOn} из ${nAll}`,
-    sp: ['Пароль', ...myOauth(u).map(([, name]) => name)].join(', '),
+    sp: u.oauth.includes('apple') ? 'Пароль, Apple' : 'Пароль',
     's-biz': b ? { verified: b.kind === 'ip' ? 'ИП проверен' : 'Компания проверена', pending: 'Заявка на проверке', rejected: 'Проверка не пройдена' }[b.status] : 'Значок «ИП проверен»',
     's-look': { auto: 'Как на устройстве', light: 'Светлое', dark: 'Тёмное' }[themeGet()],
     's-block': 'Кому нельзя вам писать',
@@ -118,12 +116,10 @@ function renderSettings(sec, reload) {
   const [, sIcon] = SET_SECTIONS.find(([id]) => id === sec) || [];
   const head = (t, sub) => html`<div class="set-h"><h2>${t}</h2><p>${sub}</p></div>${pageCover({ title: t, sub, back: '/profile/settings', icon: sIcon || 'gear', tone: SET_TONE[sec] || 'blue', cls: 'set-mcover' })}`;
   const row = (icon, label, value, action = '') => html`<div class="set-row"><span class="set-ic">${ic(icon, 20)}</span><div><span class="set-k">${label}</span><span class="set-v">${value}</span></div>${action}</div>`;
-  const oauth = myOauth(u);
-  const names = oauth.map(([, name]) => name).join(' или ');
+  // 1.79.0: подтвердить телефон было можно только входом через Яндекс ID или VK ID — их убрали; подтверждённые остаются.
   const phoneNote = u.phoneVia
     ? html`<div class="set-note ok">${ic('shield', 18, 2)}<span>Подтверждён через ${u.phoneVia === 'vk' ? 'VK ID' : 'Яндекс ID'} — у объявлений значок «Телефон подтверждён». Другим пользователям номер не показывается.</span></div>`
-    : oauth.length ? html`<div class="set-note">${ic('shield', 18, 2)}<span>Подтвердите номер через ${names} — у объявлений появится значок «Телефон подтверждён». Другим пользователям номер не показывается.</span><a href="/profile/settings#sp">Подтвердить</a></div>`
-      : html`<span class="help">Другим пользователям не показывается</span>`;
+    : html`<span class="help">Другим пользователям не показывается</span>`;
   const body = {
     sf: () => html`${head('Профиль', 'Покупатели видят это в объявлениях и в чате')}
       <div class="set-ava" id="s-photo">${u.avatar ? ava(u, 'xl') : html`<span class="set-ava-empty">${ic('camera', 28, 1.8)}</span>`}
@@ -144,14 +140,9 @@ function renderSettings(sec, reload) {
       <div class="ntf" id="sn">${NOTIFY_ROWS.filter(([, , p]) => p || S.config.mail).map(([t, sub, p, m]) => html`<div class="ntf-row"><b>${t}</b><small>${sub}</small>
         <div class="ntf-sw">${p ? notifyCell(u, p, t, 'Push') : ''}${S.config.mail && m ? notifyCell(u, m, t, 'Почта') : ''}</div></div>`)}</div>
       <p class="set-small">Push приходят в приложение Торгана на iPhone — включите уведомления в нём.${S.config.mail ? ` Письма — на ${u.email}.` : ''}</p>`,
-    sp: () => html`${head('Пароль и вход', oauth.length ? `Входите по паролю или в одно касание через ${names}` : 'Пароль для входа на Торгану')}
+    sp: () => html`${head('Пароль и вход', NATIVE ? 'Входите по паролю или с Apple' : 'Пароль для входа на Торгану')}
       ${NATIVE || u.oauth.includes('apple') ? html`<div class="set-block"><h3>Apple ID</h3><div class="set-list"><div class="set-row oauth-apple"><span class="oauth-mark" aria-hidden="true"><span class="apple-glyph">\uF8FF</span></span><div><span class="set-v">Войти с Apple</span><span class="set-k">${u.oauth.includes('apple') ? 'Привязан' : 'Не привязан'}</span></div>
         ${u.oauth.includes('apple') ? html`<button type="button" class="btn btn-line btn-sm" data-unlink="apple">Отвязать</button>` : NATIVE ? html`<button type="button" class="btn btn-soft btn-sm" data-link-apple>Привязать</button>` : ''}</div></div></div>` : ''}
-      ${oauth.length ? html`<div class="set-block"><h3>Быстрый вход</h3><div class="set-list">${oauth.map(([k, name]) => {
-  const on = u.oauth.includes(k);
-  return html`<div class="set-row oauth-${k}"><span class="oauth-mark" aria-hidden="true">${k === 'vk' ? 'VK' : 'Я'}</span><div><span class="set-v">${name}</span><span class="set-k">${on ? `Привязан${u.phoneVia === k ? ' · телефон подтверждён' : ''}` : 'Не привязан'}</span></div>
-    ${on ? html`<button type="button" class="btn btn-line btn-sm" data-unlink="${k}">Отвязать</button>` : html`<button type="button" class="btn btn-soft btn-sm" data-link="${k}">Привязать</button>`}</div>`;
-})}</div></div>` : ''}
       <form class="set-block set-form" id="sp" autocomplete="on">
         <h3>Сменить пароль</h3>
         <input type="email" name="username" value="${u.email}" autocomplete="username" hidden>
@@ -181,8 +172,6 @@ function renderSettings(sec, reload) {
   // Пришли по ссылке на фото (#s-photo) — покажем его.
   const to = location.hash.length > 1 && location.hash.slice(1) !== sec && document.getElementById(location.hash.slice(1));
   if (to) { const field = to.matches('input'); to.scrollIntoView({ block: 'center' }); if (field) to.focus(); }
-  const q = new URLSearchParams(location.search).get('oauth');
-  if (q) { toast(q === 'linked' ? 'Готово — сервис привязан' : 'Этот аккаунт сервиса уже привязан к другому пользователю', q !== 'linked'); history.replaceState({}, '', location.pathname + location.hash); }
   if (sec === 's-acc') bindAccountDelete();
   if (sec === 's-look') $$('[data-theme-set]').forEach((b) => { b.onclick = () => { themeSet(b.dataset.themeSet); renderSettings(sec, reload); const h = $('[data-sec="s-look"] small'); if (h) h.textContent = { auto: 'Как на устройстве', light: 'Светлое', dark: 'Тёмное' }[themeGet()]; }; });
   if (sec === 's-block') {
@@ -221,7 +210,6 @@ function renderSettings(sec, reload) {
     });
   }
   if (sec === 'sp') {
-    $$('[data-link]').forEach((b) => { b.onclick = () => oauthGo(b.dataset.link, { link: true }); });
     $$('[data-link-apple]').forEach((b) => { b.onclick = () => appleGo({ link: true }); });
     $$('[data-unlink]').forEach((b) => {
       b.onclick = async () => { try { await api('POST', `/api/auth/oauth/${b.dataset.unlink}/unlink`); toast('Отвязано'); await refreshMe(); reload(); } catch (e) { toast(e.message, true); } };

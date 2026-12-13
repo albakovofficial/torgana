@@ -1215,8 +1215,6 @@ a.rep-line:hover { color: var(--text); text-decoration: underline; }
 .oauth { display: flex; flex-direction: column; gap: 10px; margin-bottom: 18px; }
 .oauth-btn { gap: 12px; justify-content: center; }
 .oauth-mark { width: 26px; height: 26px; border-radius: 8px; display: inline-grid; place-items: center; font-size: 13px; font-weight: 800; letter-spacing: -0.02em; background: var(--ink); color: var(--on-ink); }
-.oauth-yandex .oauth-mark { background: #101010; }
-.oauth-vk .oauth-mark { background: #2D6AE0; font-size: 11px; }
 .oauth-note { margin: 2px 0 0; font-size: 12.5px; line-height: 1.45; color: var(--muted); text-align: center; }
 .oauth-note a { text-decoration: underline; }
 .or { display: flex; align-items: center; gap: 12px; margin-top: 8px; font-size: 13px; color: var(--muted); }
@@ -4179,9 +4177,6 @@ a.trust-row:hover { background: var(--surface); }
   .auth > .alt { order: 3; }
   .auth .oauth .or { order: -1; width: 100%; margin: 0 0 4px; }
   .auth .oauth .oauth-btn { flex: 1; min-width: 0; height: 48px; padding: 0; border: 0; }
-  .auth .oauth .ob-t { display: none; }
-  .auth .oauth .oauth-yandex { background: #FC3F1D; color: #fff; }
-  .auth .oauth .oauth-vk { background: #0077FF; color: #fff; }
   .auth .oauth .oauth-apple { background: #000; color: #fff; }
   .auth .oauth .oauth-mark { background: none; color: #fff; font-size: 17px; }
   .auth .oauth .oauth-note { order: 2; width: 100%; text-align: center; }

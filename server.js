@@ -109,7 +109,7 @@ h.stats = mod('stats');
 h.trust = mod('trust', { mailer, dataDir: DATA_DIR }); // «Телефон подтверждён», проверенный бизнес
 h.adminApi = mod('admin', { trust: h.trust }); // сводка, пользователи, журнал, письма модератору
 h.sources = mod('sources'); // откуда пришли люди (1.38)
-h.oauth = mod('oauth', { auth, baseUrl: BASE_URL, secureCookies: SECURE_COOKIES, adminEmails: ADMIN_EMAILS, testBase: process.env.OAUTH_TEST_BASE || '' });
+h.oauth = mod('oauth', { auth, secureCookies: SECURE_COOKIES, adminEmails: ADMIN_EMAILS, testBase: process.env.OAUTH_TEST_BASE || '' }); // вход с Apple (приложение)
 h.categoryIds = CATEGORY_IDS;
 // Платные услуги: оплата через ЮKassa, тарифы «Магазин» и «Магазин Про», реклама в ленте, продвижение.
 h.billing = mod('billing', { mailer, baseUrl: BASE_URL, testBase: process.env.YOOKASSA_TEST_BASE || '' });
