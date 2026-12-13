@@ -3,7 +3,7 @@
 // служебные имена, «Позвать поддержку» и поддержка в чате.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, registerUser, publish, phoneVerified } = require('./helpers');
+const { startServer, registerUser, publish, weekOld } = require('./helpers');
 
 let srv; let admin; let seller; let buyer;
 const BOOK = (i) => ({ title: `Книга ${i}`, category: 'hobby', city: 'Казань', price: 100 + i });
@@ -12,7 +12,7 @@ before(async () => {
   admin = await registerUser(srv.base, { name: 'Модератор', email: 'admin@test.local' });
   seller = await registerUser(srv.base, { name: 'Олег', email: 'seller@test.local' });
   buyer = await registerUser(srv.base, { name: 'Мария', email: 'buyer@test.local' });
-  phoneVerified(srv, seller);
+  weekOld(srv, seller);
 });
 after(() => srv.stop());
 
@@ -62,7 +62,7 @@ test('ссылки видны сразу: у собеседника — пред
 
 test('рассылка: просьба о предоплате трём людям за сутки — новые диалоги закрыты, модератор снимает запрет', async () => {
   const spammer = await registerUser(srv.base, { name: 'Пётр', email: 'spam@test.local' });
-  phoneVerified(srv, spammer);
+  weekOld(srv, spammer);
   const id = await publish(spammer, admin, BOOK(3));
   for (let i = 0; i < 3; i++) {
     const b = await registerUser(srv.base, { name: `Покупатель ${i}`, email: `b${i}@test.local` });
@@ -80,15 +80,22 @@ test('рассылка: просьба о предоплате трём людя
   assert.equal((await spammer.post('/api/conversations', { listingId: other })).status, 200);
 });
 
-test('без подтверждённого телефона — не больше 10 новых диалогов в сутки', async () => {
+test('первую неделю — не больше 10 новых диалогов в сутки, потом без ограничения (1.79.0)', async () => {
   const fresh = await registerUser(srv.base, { name: 'Ника', email: 'fresh@test.local' });
   const ids = [];
   for (let i = 0; i < 11; i++) ids.push(await publish(seller, admin, BOOK(10 + i)));
   for (let i = 0; i < 10; i++) assert.equal((await fresh.post('/api/conversations', { listingId: ids[i] })).status, 200);
   const r = await fresh.post('/api/conversations', { listingId: ids[10] });
   assert.equal(r.status, 429);
-  assert.match(r.data.error, /Подтвердите телефон/);
+  assert.match(r.data.error, /Первую неделю/);
   assert.equal((await fresh.post('/api/conversations', { listingId: ids[0] })).status, 200, 'начатый диалог открывается');
+  // Аккаунту больше недели — ограничения нет, даже без подтверждённого телефона.
+  const { DatabaseSync } = require('node:sqlite');
+  const xdb = new DatabaseSync(require('node:path').join(srv.tmp, 'data', 'torgana.db'));
+  xdb.prepare('UPDATE users SET created_at = ? WHERE id = ?').run(Date.now() - 8 * 24 * 3600 * 1000, fresh.user.id);
+  xdb.close();
+  const old = await publish(seller, admin, BOOK(40));
+  assert.equal((await fresh.post('/api/conversations', { listingId: old })).status, 200);
 });
 
 test('«Позвать поддержку»: модератор подключается, пишет обоим, блокирует нарушителя — чат закрыт', async () => {
