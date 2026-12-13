@@ -1520,9 +1520,6 @@ a.rep-line:hover { color: var(--text); text-decoration: underline; }
 .ed-add { aspect-ratio: 1 / 1; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; border: 1.5px dashed var(--line-2); border-radius: 18px; background: var(--card); color: var(--text-2); font-size: 13px; font-weight: 600; }
 .ed-add small { font-size: 12px; font-weight: 500; }
 .ed-add:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
-.ed-ai { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 14px 14px 14px 16px; border-radius: 20px; background: var(--accent-soft); }
-.ed-ai-ic { color: var(--accent); }
-.ed-ai p { flex: 1 1 220px; margin: 0; font-size: 14.5px; color: var(--c-1e2a6b); }
 
 /* категория, состояние, цена */
 .ed-cats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
@@ -2680,7 +2677,6 @@ body.pv-open { overflow: hidden; }
 .ed-more[open] summary > svg { transform: rotate(180deg); }
 .ed-more .eb-ic { background: var(--surface); color: var(--text-2); }
 .ed-more-in { display: flex; flex-direction: column; gap: 16px; animation: fade .2s; }
-.ed-ai.busy .ed-ai-ic { animation: spin 1.2s linear infinite; }
 @media (max-width: 760px) {
   .ed-deal { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .ed-steps span { display: inline-flex; font-size: 12px; justify-content: center; }
@@ -2761,16 +2757,13 @@ body.pv-open { overflow: hidden; }
 .ed-draft button { flex: none; height: 32px; padding: 0 14px; border: 0; border-radius: 999px; background: var(--card); color: var(--text); font: inherit; font-size: 13px; font-weight: 650; cursor: pointer; }
 .ed-draft button:hover { background: var(--surface); }
 
-/* 1.37.0: модерация — ИИ по фото (Яндекс AI Studio) */
+/* модерация: шаги настройки и «ещё» (приложение iPhone) */
 .ai-steps { margin: 0; padding-left: 20px; display: flex; flex-direction: column; gap: 6px; font-size: 14px; color: var(--text-2); }
 .ai-steps a { text-decoration: underline; }
 .ai-steps code { font-size: 13px; padding: 1px 6px; border-radius: 6px; background: var(--surface); }
 .ai-more summary { cursor: pointer; font-size: 14px; font-weight: 650; color: var(--text-2); margin-bottom: 10px; }
 .ai-more .field + .field { margin-top: 12px; }
 .ai-act { display: flex; gap: 10px; flex-wrap: wrap; }
-.ai-res { margin: 0; padding: 12px 14px; border-radius: 14px; font-size: 14px; }
-.ai-res.ok { background: var(--accent-soft); color: var(--accent); }
-.ai-res.bad { background: var(--c-fdecec); color: var(--c-a32d2d); }
 
 /* 1.38.0: пробный тариф первым магазинам */
 

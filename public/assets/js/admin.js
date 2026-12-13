@@ -11,7 +11,7 @@ import { renderAdsAdmin, renderUsersAdmin } from './admin-users.js';
 import { renderChatsAdmin } from './admin-chats.js';
 import { renderInbox } from './admin-inbox.js';
 import { renderLogAdmin, renderModPane, renderRepAdmin, renderSiteAdmin, renderSupportAdmin } from './admin-content.js';
-import { renderAiAdmin, renderApnsAdmin, renderBackupAdmin, renderBillingAdmin, renderDemoAdmin, renderMailAdmin, renderNotifyAdmin, renderPaymentsAdmin, renderSeoAdmin, renderSourcesAdmin } from './admin-settings.js';
+import { renderApnsAdmin, renderBackupAdmin, renderBillingAdmin, renderDemoAdmin, renderMailAdmin, renderNotifyAdmin, renderPaymentsAdmin, renderSeoAdmin, renderSourcesAdmin } from './admin-settings.js';
 
 // ================= модерация =================
 // 1.79.0: «Отклонить» → «На исправление» (макет «Торгана — фото и исправление в модерации»): причина обязательна.
@@ -74,7 +74,7 @@ const TABS = {
 };
 const ADMIN_SETTINGS = [['payments', 'card', 'Деньги', 'Платежи, реклама, настройки оплаты'], ['log', 'list', 'Журнал действий', 'Кто и что сделал в модерации'],
   ['notify', 'bell', 'Уведомления', 'Push модератору, тексты, пробные'], ['mail', 'mail', 'Почта', 'Отправка писем, коды, очередь'], ['apns', 'phone', 'Приложение iPhone', 'Push через Apple, ссылки в приложение'],
-  ['ai', 'sparkle', 'ИИ по фото', 'Заполнение объявления по фото'], ['seo', 'search', 'Поиск и статистика', 'Вебмастер, Метрика, карта сайта'], ['backup', 'shield', 'Копии и безопасность', 'Резервные копии базы, защита входа'], ['demo', 'image', 'Примеры объявлений', 'Добавить или удалить 50 примеров'],
+  ['seo', 'search', 'Поиск и статистика', 'Вебмастер, Метрика, карта сайта'], ['backup', 'shield', 'Копии и безопасность', 'Резервные копии базы, защита входа'], ['demo', 'image', 'Примеры объявлений', 'Добавить или удалить 50 примеров'],
   ['site', 'refresh', 'Версия сайта', 'Обновления и откат']];
 // Раздел → пункт меню, который подсвечивается.
 const ADMIN_PARENT = Object.fromEntries([...TABS.pending.map(([k]) => [k, 'pending']), ...TABS.users.map(([k]) => [k, 'users']), ...TABS.dash.map(([k]) => [k, 'dash']),
@@ -149,7 +149,6 @@ export async function viewAdmin(_, q) {
     dash: () => renderDashboard(box),
     users: () => renderUsersAdmin(box, q),
     biz: () => renderUsersAdmin(box, new URLSearchParams({ f: 'biz' }), 'Проверка бизнеса'),
-    ai: () => renderAiAdmin(box),
     apns: () => renderApnsAdmin(box),
     sources: () => renderSourcesAdmin(box, q),
     seo: () => renderSeoAdmin(box),

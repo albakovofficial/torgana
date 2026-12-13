@@ -39,7 +39,6 @@ async function startServer(extraEnv = {}, keepTmp = null) {
     DATA_DIR: path.join(tmp, 'data'),
     UPLOAD_DIR: path.join(tmp, 'uploads'),
     TRUST_PROXY: '0',
-    ANTHROPIC_API_KEY: '',
     METRO_SOURCE: path.join(ROOT, 'tests', 'fixtures', 'metro.json'), // справочник метро без сети
     INDEXNOW_URL: '', // IndexNow — только в tests/seo.test.js, на поддельный адрес
     ADMIN_DEVICE_CHECK: '0', // код для входа в модерацию проверяется в tests/ops.test.js

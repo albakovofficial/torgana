@@ -25,7 +25,6 @@ export function mediaPart(ed) {
     $$('[data-rm]', box).forEach((b) => { b.onclick = () => { st.photos.splice(Number(b.dataset.rm), 1); ed.changed(); renderPhotos(); }; });
     $$('[data-mv]', box).forEach((b) => { b.onclick = () => { const i = Number(b.dataset.mv); const j = i + Number(b.dataset.d); [st.photos[i], st.photos[j]] = [st.photos[j], st.photos[i]]; ed.changed(); renderPhotos(); }; });
     $$('[data-cover]', box).forEach((b) => { b.onclick = () => { const [p] = st.photos.splice(Number(b.dataset.cover), 1); st.photos.unshift(p); ed.changed(); renderPhotos(); }; });
-    renderAi();
     ed.renderVariants(); // 1.70.0: у каждого цвета — свои фото из этих
   };
   const zone = $('#s-photos');
@@ -55,46 +54,8 @@ export function mediaPart(ed) {
         renderPhotos(); ed.changed();
       }
     }));
-    if (!l && !st.aiDone) aiFill();
   };
   fileInput.onchange = () => { addFiles([...fileInput.files]); fileInput.value = ''; };
-
-  const renderAi = () => {
-    const slot = $('#ai-slot');
-    if (!S.config.ai) { slot.innerHTML = ''; return; }
-    const ready = st.photos.some((p) => p.file && !p.loading);
-    slot.innerHTML = String(html`<div class="ed-ai ${st.aiBusy ? 'busy' : ''}"><span class="ed-ai-ic">${ic('sparkle', 20)}</span><p>${st.aiBusy ? (S.config.aiBy === 'yandex' ? 'Алиса AI смотрит на фото и заполняет объявление…' : 'Смотрим на фото и заполняем объявление…') : st.aiDone ? 'Заполнили по фото — проверьте на следующем шаге.' : ready ? 'Заполним название, категорию, характеристики и описание по первому фото.' : 'Добавьте фото — и мы заполним объявление за вас.'}</p>
-      ${st.aiBusy ? '' : html`<button type="button" class="btn ${st.aiDone ? 'btn-soft' : 'btn-accent'} btn-sm" id="ai-btn" ${ready ? '' : raw('disabled')}>${st.aiDone ? 'Ещё раз' : 'Заполнить по фото'}</button>`}</div>`);
-    const b = $('#ai-btn');
-    if (b) b.onclick = () => aiFill(true);
-  };
-  // Заполнить по фото: название, категорию, раздел, главные характеристики, состояние, описание.
-  // Сам — один раз, когда загрузилось первое фото; кнопкой — когда угодно.
-  const aiFill = async (manual = false) => {
-    const first = st.photos.find((p) => p.file && !p.loading);
-    if (!S.config.ai || !first || st.aiBusy) return;
-    st.aiBusy = true; renderAi();
-    try {
-      const r = await api('POST', '/api/ai/suggest', { file: first.file });
-      if (r.description && !form.description.value.trim()) form.description.value = r.description;
-      if (r.category && (manual || !st.category)) ed.setCat(r.category);
-      if (r.subcategory && (manual || !st.sub)) ed.setSub(r.subcategory);
-      if (r.attrs && Object.keys(r.attrs).length) { for (const [k, v] of Object.entries(r.attrs)) if (manual || st.attrs[k] === undefined) st.attrs[k] = v; }
-      // 1.71.0: своего названия нет — то, что ИИ назвал, кладём в поле, из которого название собирается («Что именно», «Модель»).
-      const tf = r.title && (subOf(st.sub) || { fields: [] }).fields.find((f) => f.type === 'text' && f.title);
-      if (tf && (manual || st.attrs[tf.key] === undefined)) {
-        const max = tf.max || 30; const v = String(r.title).trim();
-        st.attrs[tf.key] = v.length > max ? v.slice(0, max).replace(/\s+\S*$/, '') || v.slice(0, max) : v;
-      }
-      ed.renderAttrs();
-      if (r.condition && (manual || !st.condition)) ed.setCond(r.condition);
-      if (r.priceHint) ed.showHint(r.priceHint, r.priceHintCount); else ed.fetchHint();
-      st.aiDone = true;
-      ed.changed();
-      if (manual) toast('Готово — проверьте и поправьте при необходимости');
-    } catch (e) { if (manual) toast(e.message, true); }
-    st.aiBusy = false; renderAi();
-  };
 
   // ---------- видео: одно, до минуты, загрузка частями с продолжением после обрыва ----------
   const MB = 1024 * 1024;

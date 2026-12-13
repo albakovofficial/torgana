@@ -28,7 +28,7 @@ describe('конфигурация и главная', () => {
     assert.ok(r.data.categories.length >= 10);
     assert.ok(r.data.cities.includes('Казань'));
     assert.equal(r.data.payments, false);
-    assert.equal(r.data.ai, false);
+    assert.equal(r.data.ai, undefined, '1.79.0: ИИ по фото убран');
   });
 
   test('главная страница отдаёт HTML с заголовками безопасности', async () => {
