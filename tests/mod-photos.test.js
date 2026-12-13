@@ -61,3 +61,21 @@ test('на исправление — только с причиной', async (
   assert.equal(l.status, 'rejected');
   assert.equal(l.rejectReason, 'Контакты или QR-код на фото');
 });
+
+test('1.79.1: впервые одобренное — первым в ленте, даже если ждало проверки дольше других', async () => {
+  const { DatabaseSync } = require('node:sqlite');
+  const path = require('node:path');
+  const waited = (await seller.post('/api/listings', await shoes([await up(seller)]))).data.id;
+  const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
+  db.prepare('UPDATE listings SET created_at = ? WHERE id = ?').run(Date.now() - 5 * 24 * 3600 * 1000, waited); // подано 5 дней назад
+  db.close();
+  await publish(seller, admin, await shoes([await up(seller)])); // другое, свежее — уже в ленте
+  assert.equal((await admin.post(`/api/admin/listings/${waited}/restore`)).status, 200);
+  const feed = (await other.get('/api/listings?limit=5')).data.items.map((x) => x.id);
+  assert.equal(feed[0], waited, 'одобренное — первое на главной сайта и приложения');
+  // Правка уже опубликованного и повторная проверка наверх не поднимают.
+  const before = (await other.get(`/api/listings/${waited}`)).data.listing.createdAt;
+  assert.equal((await admin.post(`/api/admin/listings/${waited}/reject`, { reason: 'Неверная цена' })).status, 200);
+  assert.equal((await admin.post(`/api/admin/listings/${waited}/restore`)).status, 200);
+  assert.equal((await other.get(`/api/listings/${waited}`)).data.listing.createdAt, before);
+});
