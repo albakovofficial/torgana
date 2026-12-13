@@ -73,7 +73,6 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
       <form id="ed" class="ed-form" novalidate>
         ${step(1, 's-photos', 'Фото и видео', 'До 10 фото (с несколькими цветами — до 20) и одно видео до минуты. Первое фото — обложка в поиске.', html`<div id="photos"></div>
           <input type="file" id="file" accept="image/jpeg,image/png,image/webp" multiple class="sr" tabindex="-1">
-          <div id="ai-slot"></div>
           <input type="file" id="vfile" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" class="sr" tabindex="-1">`)}
         ${step(2, 's-what', 'Что и сколько', '', html`
           <div class="field"><span class="label">Категория</span><div class="ed-cats" role="radiogroup" aria-label="Категория">

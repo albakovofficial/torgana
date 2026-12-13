@@ -17,8 +17,13 @@ export function openModal(content, onMount) {
   back.className = 'modal-back';
   back.innerHTML = `<div class="modal" role="dialog" aria-modal="true">${content}</div>`;
   document.body.appendChild(back);
+  document.documentElement.classList.add('modal-open');
   const prevFocus = document.activeElement;
-  const close = () => { back.remove(); document.removeEventListener('keydown', onKey); if (prevFocus) prevFocus.focus(); };
+  const close = () => {
+    back.remove(); document.removeEventListener('keydown', onKey);
+    if (!document.querySelector('.modal-back')) document.documentElement.classList.remove('modal-open');
+    if (prevFocus) prevFocus.focus();
+  };
   const onKey = (e) => { if (e.key === 'Escape') close(); };
   document.addEventListener('keydown', onKey);
   back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });

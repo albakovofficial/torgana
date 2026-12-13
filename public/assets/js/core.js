@@ -78,7 +78,7 @@ export const ava = (u, cls = '') => html`<span class="avatar ${cls}">${u && u.av
 
 // ================= состояние =================
 export const S = {
-  config: { categories: [], cities: [], ai: false, payments: false, mail: false, supportEmail: '', priceUnits: [''] },
+  config: { categories: [], cities: [], payments: false, mail: false, supportEmail: '', priceUnits: [''] },
   user: null,
   unread: 0,
   city: localStorage.getItem('tg_city') || ''

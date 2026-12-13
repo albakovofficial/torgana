@@ -469,9 +469,8 @@ export const NOTIFY_ROWS = [
   ['Снижение цены', 'Подешевело то, что у вас в избранном', 'pushPrices', null],
   ['Подборка за день', 'Новое у продавцов и снижение цен — одним письмом', null, 'notifyDigest']
 ];
-export const notifyCell = (u, k, title, kind) => (k
-  ? html`<label class="mini-switch"><input type="checkbox" name="${k}" aria-label="${kind} — ${title}" ${u[k] ? raw('checked') : ''}><span class="track"></span></label>`
-  : html`<span class="ntf-none" title="Для этого события нет">—</span>`);
+// 1.79.0: как в приложении — у каждого события подписанные переключатели «Push» и «Почта» (раньше — таблица с колонками).
+export const notifyCell = (u, k, title, kind) => html`<label class="mini-switch ntf-t"><span>${kind}</span><input type="checkbox" name="${k}" aria-label="${kind} — ${title}" ${u[k] ? raw('checked') : ''}><span class="track"></span></label>`;
 
 // Для бизнеса (1.45.0; 1.61.0 — без переключателя «Бизнес-аккаунт»): проверка ИП и получение галочки —
 // объёмного значка «Проверенный бренд». Галочка — только правообладателю товарного знака из реестра Роспатента:

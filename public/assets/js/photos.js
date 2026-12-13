@@ -163,6 +163,20 @@ document.addEventListener('click', (e) => {
   const group = a.dataset.pvGroup ? $$(`a[data-pv-group="${a.dataset.pvGroup}"]`) : [a];
   photoViewer(group.map((x) => x.dataset.pvSrc), group.indexOf(a));
 });
+// Холст → то, что принимает /api/uploads: { data: JPEG, hash: отпечаток, thumb? }. Нужен и обрезке модератора (1.79.0).
+export function encodeCanvas(c, thumb = 0) {
+  const out = { data: c.toDataURL('image/jpeg', 0.85), hash: photoHash(c) };
+  if (thumb && Math.max(c.width, c.height) > thumb) {
+    const k = thumb / Math.max(c.width, c.height);
+    const t = document.createElement('canvas');
+    t.width = Math.round(c.width * k); t.height = Math.round(c.height * k);
+    t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
+    const webp = t.toDataURL('image/webp', 0.8);
+    out.thumb = webp.startsWith('data:image/webp') ? webp : t.toDataURL('image/jpeg', 0.8);
+  }
+  return out;
+}
+
 // Уменьшает фото в браузере → { data: JPEG data-URL, hash: отпечаток }.
 // thumb — ширина лёгкой копии для ленты (1.43.0): WebP, где браузер умеет, иначе JPEG.
 export function resizeImage(file, max = 1600, square = false, thumb = 0) {
@@ -182,16 +196,7 @@ export function resizeImage(file, max = 1600, square = false, thumb = 0) {
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
       ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, w, h);
       URL.revokeObjectURL(url);
-      const out = { data: c.toDataURL('image/jpeg', 0.85), hash: photoHash(c) };
-      if (thumb && Math.max(w, h) > thumb) {
-        const k = thumb / Math.max(w, h);
-        const t = document.createElement('canvas');
-        t.width = Math.round(w * k); t.height = Math.round(h * k);
-        t.getContext('2d').drawImage(c, 0, 0, t.width, t.height);
-        const webp = t.toDataURL('image/webp', 0.8);
-        out.thumb = webp.startsWith('data:image/webp') ? webp : t.toDataURL('image/jpeg', 0.8);
-      }
-      resolve(out);
+      resolve(encodeCanvas(c, thumb));
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Не удалось открыть фото. Попробуйте JPG или PNG.')); };
     img.src = url;

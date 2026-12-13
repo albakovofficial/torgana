@@ -72,8 +72,6 @@ SUPPORT_EMAIL=
 TRUST_PROXY=1
 DATA_DIR=$DATA_DIR/data
 UPLOAD_DIR=$DATA_DIR/uploads
-ANTHROPIC_API_KEY=
-AI_MODEL=claude-sonnet-5-5
 EOF
   chown "$APP_USER:$APP_USER" "$APP_DIR/.env"
   chmod 600 "$APP_DIR/.env"

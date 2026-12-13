@@ -39,7 +39,6 @@ async function startServer(extraEnv = {}, keepTmp = null) {
     DATA_DIR: path.join(tmp, 'data'),
     UPLOAD_DIR: path.join(tmp, 'uploads'),
     TRUST_PROXY: '0',
-    ANTHROPIC_API_KEY: '',
     METRO_SOURCE: path.join(ROOT, 'tests', 'fixtures', 'metro.json'), // справочник метро без сети
     INDEXNOW_URL: '', // IndexNow — только в tests/seo.test.js, на поддельный адрес
     ADMIN_DEVICE_CHECK: '0', // код для входа в модерацию проверяется в tests/ops.test.js
@@ -287,4 +286,12 @@ function phoneVerified(srv, user) {
   db.close();
 }
 
-module.exports = { phoneVerified, fakeApns, ROOT, PNG_1PX, JPEG_HEAD, startServer, startSmtp, client, registerUser, publish, codeOf, fakeS3 };
+// 1.79.0: аккаунту больше недели — без предела «10 новых диалогов в сутки» для новичков (lib/safety.js).
+function weekOld(srv, user) {
+  const { DatabaseSync } = require('node:sqlite');
+  const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
+  db.prepare('UPDATE users SET created_at = ? WHERE id = ?').run(Date.now() - 8 * 24 * 3600 * 1000, user.user.id);
+  db.close();
+}
+
+module.exports = { phoneVerified, weekOld, fakeApns, ROOT, PNG_1PX, JPEG_HEAD, startServer, startSmtp, client, registerUser, publish, codeOf, fakeS3 };

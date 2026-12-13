@@ -28,7 +28,7 @@ describe('конфигурация и главная', () => {
     assert.ok(r.data.categories.length >= 10);
     assert.ok(r.data.cities.includes('Казань'));
     assert.equal(r.data.payments, false);
-    assert.equal(r.data.ai, false);
+    assert.equal(r.data.ai, undefined, '1.79.0: ИИ по фото убран');
   });
 
   test('главная страница отдаёт HTML с заголовками безопасности', async () => {
@@ -336,9 +336,10 @@ describe('модерация', () => {
     assert.equal((await guest.get('/api/admin/listings')).status, 401);
   });
 
-  test('отклонение (причина необязательна), исправление и апелляция', async () => {
-    assert.equal((await admin.post(`/api/admin/listings/${ids.l2}/reject`, {})).status, 200, 'без причины тоже можно');
-    assert.equal((await seller.get(`/api/listings/${ids.l2}`)).data.listing.rejectReason, '');
+  test('на исправление (причина обязательна), исправление и апелляция', async () => {
+    const none = await admin.post(`/api/admin/listings/${ids.l2}/reject`, {});
+    assert.equal(none.status, 400, '1.79.0: без причины нельзя');
+    assert.match(none.data.error, /что исправить/);
     assert.equal((await admin.post(`/api/admin/listings/${ids.l2}/reject`, { reason: 'Контакты в тексте объявления' })).status, 200);
     assert.equal((await guest.get(`/api/listings/${ids.l2}`)).status, 404);
     const own = await seller.get(`/api/listings/${ids.l2}`);

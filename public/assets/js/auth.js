@@ -1,4 +1,4 @@
-// Вход и регистрация: пароль, код из письма, Яндекс ID и VK ID, «Войти с Apple» в приложении.
+// Вход и регистрация: пароль, код из письма, «Войти с Apple» в приложении (1.79.0: Яндекс ID и VK ID убраны).
 import { $, $$, NATIVE, S, api, app, html, nativePost, raw } from './core.js';
 import { MARK, MARK_VB, ic } from './icons.js';
 import { openModal, toast } from './ui.js';
@@ -116,7 +116,6 @@ export async function viewLogin(_, q) {
   setTitle('Вход');
   app.innerHTML = String(html`<div class="wrap">${authHero('С возвращением!', 'Войдите, чтобы писать продавцам')}<div class="auth">
     <h1>Вход</h1><p class="sub">Рады видеть вас снова.</p>
-    ${q.get('oauth_error') ? html`<div class="banner danger" style="margin-bottom:16px">${q.get('oauth_error')}</div>` : ''}
     ${oauthButtons()}
     <form id="f" novalidate>
       <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="Почта" required></div>
@@ -158,16 +157,12 @@ export async function viewRegister(_, q) {
 // Отправка формы #f. По умолчанию — вход: запоминаем пользователя и уходим на next.
 // extra — поля сверх формы (объект или функция, вызываемая при отправке);
 // check(body) может вернуть текст ошибки до отправки; done(r) — свой обработчик ответа.
-// Вход через Яндекс ID и VK ID — кнопки для страниц входа и регистрации (если модератор подключил сервис).
-export const OAUTH = [['yandex', 'Яндекс ID', 'Войти с Яндекс ID'], ['vk', 'VK ID', 'Войти через VK ID']];
-const oauthOn = () => OAUTH.filter(([k]) => S.config.oauth && S.config.oauth[k]);
 // 1.56.0: в приложении для iPhone — первой кнопкой «Войти с Apple» (правило App Store 4.8). Значок Apple — символ
 // системного шрифта iPhone (U+F8FF), кнопка чёрная, как требует Apple.
 const appleButton = (label = 'Войти с Apple') => (NATIVE ? html`<button type="button" class="btn btn-lg btn-block oauth-btn oauth-apple" data-apple><span class="apple-glyph" aria-hidden="true">\uF8FF</span>${label}</button>` : '');
-const oauthButtons = () => (oauthOn().length || NATIVE ? html`<div class="oauth">
+const oauthButtons = () => (NATIVE ? html`<div class="oauth">
     ${appleButton()}
-    ${oauthOn().map(([k, , label]) => html`<button type="button" class="btn btn-line btn-lg btn-block oauth-btn oauth-${k}" data-oauth="${k}" aria-label="${label}"><span class="oauth-mark" aria-hidden="true">${k === 'vk' ? 'VK' : 'Я'}</span><span class="ob-t">${label}</span></button>`)}
-    <p class="oauth-note">Продолжая, вы принимаете <a href="/page/terms" target="_blank">соглашение</a> и даёте <a href="/page/consent" target="_blank">согласие на обработку данных</a>. Телефон из сервиса отметим как подтверждённый.</p>
+    <p class="oauth-note">Продолжая, вы принимаете <a href="/page/terms" target="_blank">соглашение</a> и даёте <a href="/page/consent" target="_blank">согласие на обработку данных</a>.</p>
     <div class="or"><span>или<span class="or-mail"> по email</span></span></div></div>` : '');
 // 9.12: на телефоне — шапка входа как в приложении (вариант «A+C 2»): синий градиент, разделы «стеклом», крупный заголовок;
 // форма — белой карточкой поверх. На компьютере шапки нет (app.css).
@@ -177,12 +172,7 @@ const authHero = (title, sub) => html`<section class="auth-hero" aria-label="${t
   <div class="ah-cats" aria-hidden="true">${HERO_CATS.map((t) => html`<span>${t}</span>`)}</div>
   <h2>${title}</h2><p>${sub}</p></section>`;
 
-// Начать вход или привязку: сервер даёт адрес страницы сервиса, туда и уходим.
-export async function oauthGo(provider, { next = '/', link = false } = {}) {
-  try { const { url } = await api('POST', `/api/auth/oauth/${provider}/start`, { next, link, consent: !link, src: srcOf() }); location.href = url; } catch (e) { toast(e.message, true); }
-}
 function bindOauth(root, next) {
-  $$('[data-oauth]', root).forEach((b) => { b.onclick = () => oauthGo(b.dataset.oauth, { next: next || '/profile' }); });
   $$('[data-apple]', root).forEach((b) => { b.onclick = () => appleGo({ next: next || '/profile' }); });
 }
 // «Войти с Apple»: одноразовый nonce с сервера → системное окно Apple в приложении → токен на сервер.

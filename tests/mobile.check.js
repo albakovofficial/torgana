@@ -138,8 +138,7 @@ async function seed(base, browser, srv) {
   await seller.patch(`/api/listings/${ids[1]}`, { title: phone.title, description: phone.description, category: phone.category, city: phone.city, price: 79900, delivery: true, photos: [photos[1]] });
   await admin.post(`/api/admin/listings/${ids[1]}/restore`);
   await buyer.post(`/api/conversations/${conv.data.id}/messages`, { photo: (await buyer.post('/api/uploads', { data: photoData })).data.file, body: 'Вот такую ищу' });
-  // 1.11: вход через сервисы включён, заявка бизнеса на проверке
-  await admin.put('/api/admin/oauth', { yandex: { id: 'ya-app', secret: 'ya-secret' }, vk: { id: '5551' } });
+  // заявка бизнеса на проверке
   await seller.post('/api/me/business', { name: 'ИП Смирнова А. А.', inn: '500100732259', ogrn: '304500116000157' });
   // модерация: объявление с контактами в тексте (автопроверка) и заблокированный пользователь
   await buyer.post('/api/listings', { title: 'Велосипед детский', description: 'Звоните +7 900 123-45-67 или пишите в WhatsApp', category: 'hobby', city: 'Москва', price: '4000' });
@@ -328,7 +327,6 @@ function pages(d) {
     ['admin-site', '/admin?status=site', d.admin],
     ['admin-users', '/admin?status=users', d.admin],
     ['admin-biz', '/admin?status=biz', d.admin],
-    ['admin-oauth', '/admin?status=oauth', d.admin],
     ['admin-ai', '/admin?status=ai', d.admin],
     ['admin-sources', '/admin?status=sources', d.admin],
     ['admin-user', `/admin/u/${d.seller.user.id}`, d.admin],

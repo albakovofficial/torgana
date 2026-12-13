@@ -101,6 +101,7 @@ const ROUTES = [
 
 export async function render() {
   if (cleanup) { cleanup(); cleanup = null; }
+  if (!document.querySelector('.modal-back')) document.documentElement.classList.remove('modal-open'); // окно закрыто не через close()
   S.from = S.here || null; // предыдущая страница — источник перехода в объявление
   S.here = location.pathname + location.search;
   const path = location.pathname.replace(/\/+$/, '') || '/';
