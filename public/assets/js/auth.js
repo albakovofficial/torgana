@@ -5,7 +5,8 @@ import { openModal, toast } from './ui.js';
 import { go, render, setCleanup, setTitle } from './router.js';
 import { refreshMe, srcOf } from './main.js';
 import { metrikaGoal } from './layout.js';
-import { envelope, morph, passwordMiss, pwField, pwRules, veil } from './authfx.js';
+import { envelope, morph, pwRules, veil } from './authfx.js';
+import { passwordMiss, pwField, swapLabel } from './pwfield.js';
 import { codeForm, codeHead, verifiedPage } from './code.js';
 
 const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
@@ -48,7 +49,7 @@ export async function viewConfirm() {
   if (st && st.email) { showCode(st.email, 60); return; }
   // Открыли страницу заново без адреса — спросим его и пришлём код.
   authPage('Подтверждение почты', 'Укажите почту, на которую регистрировались, — пришлём код.', html`<form id="f" novalidate>
-    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="Почта" required></div>
+    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="name@mail.ru" required></div>
     <button class="btn btn-dark btn-lg btn-block" type="submit">Прислать код</button></form>`);
   $('#f').onsubmit = async (e) => {
     e.preventDefault();
@@ -77,12 +78,12 @@ export async function verifyModal(done) {
 export async function viewLogin(_, q) {
   if (S.user) { go(q.get('next') || '/', true); return; }
   setTitle('Вход');
-  app.innerHTML = String(html`<div class="wrap">${authHero('С возвращением!', 'Войдите, чтобы писать продавцам')}<div class="auth">
-    <h1>Вход</h1><p class="sub">Рады видеть вас снова.</p>
+  app.innerHTML = String(html`<div class="wrap"><div class="auth">
+    ${authHead('Вход', 'Рады видеть вас снова — войдите, чтобы писать продавцам.')}
     ${oauthButtons()}
     <form id="f" novalidate>
-      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="Почта" required></div>
-      <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" class="input" autocomplete="current-password" placeholder="Пароль" required>
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="name@mail.ru" required></div>
+      <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" class="input" autocomplete="current-password" placeholder="Ваш пароль" required>
         ${S.config.mail ? html`<a class="help" href="/forgot" style="text-decoration:underline;justify-self:start">Забыли пароль?</a>` : ''}</div>
       <div class="form-error hidden" id="err" role="alert"></div>
       <button class="btn btn-dark btn-lg btn-block" type="submit">Войти</button>
@@ -96,13 +97,13 @@ export async function viewLogin(_, q) {
 export async function viewRegister(_, q) {
   if (S.user) { go(q.get('next') || '/', true); return; }
   setTitle('Регистрация');
-  app.innerHTML = String(html`<div class="wrap">${authHero('Создайте аккаунт', 'Объявления бесплатно и без лимитов')}<div class="auth">
-    <h1>Регистрация</h1><p class="sub">Размещайте объявления бесплатно и пишите продавцам.</p>
+  app.innerHTML = String(html`<div class="wrap"><div class="auth">
+    ${authHead('Регистрация', 'Объявления бесплатно и без лимитов.')}
     ${oauthButtons()}
     <form id="f" novalidate>
-      <div class="field"><label for="name">Имя</label><input id="name" name="name" class="input" autocomplete="given-name" maxlength="60" placeholder="Имя" required></div>
-      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="Почта" required></div>
-      <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" placeholder="Пароль" required><span class="help">Минимум 8 символов, заглавная буква и цифра</span></div>
+      <div class="field"><label for="name">Имя</label><input id="name" name="name" class="input" autocomplete="given-name" maxlength="60" placeholder="Как к вам обращаться" required></div>
+      <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="name@mail.ru" required></div>
+      <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" placeholder="Придумайте пароль" required><span class="help">Минимум 8 символов, заглавная буква и цифра</span></div>
       <label class="check"><input type="checkbox" name="consent" required><span>Даю <a href="/page/consent" target="_blank" style="text-decoration:underline">согласие на обработку персональных данных</a></span></label>
       <div class="form-error hidden" id="err" role="alert"></div>
       <button class="btn btn-dark btn-lg btn-block" type="submit">Создать аккаунт</button>
@@ -128,13 +129,9 @@ const oauthButtons = () => (NATIVE ? html`<div class="oauth">
     ${appleButton()}
     <p class="oauth-note">Продолжая, вы принимаете <a href="/page/terms" target="_blank">соглашение</a> и даёте <a href="/page/consent" target="_blank">согласие на обработку данных</a>.</p>
     <div class="or"><span>или<span class="or-mail"> по email</span></span></div></div>` : '');
-// 9.12: на телефоне — шапка входа как в приложении (вариант «A+C 2»): синий градиент, разделы «стеклом», крупный заголовок;
-// форма — белой карточкой поверх. На компьютере шапки нет (app.css).
-const HERO_CATS = ['Авто', 'Квартиры', 'Электроника', 'Одежда', 'Для дома', 'Услуги', 'Животные'];
-const authHero = (title, sub) => html`<section class="auth-hero" aria-label="${title}">
-  <div class="ah-top"><a href="/" class="ah-x" aria-label="Закрыть">${ic('close', 18, 2.4)}</a><span class="ah-mark"><svg viewBox="${MARK_VB}" width="22" height="26" aria-hidden="true">${raw(MARK)}</svg></span></div>
-  <div class="ah-cats" aria-hidden="true">${HERO_CATS.map((t) => html`<span>${t}</span>`)}</div>
-  <h2>${title}</h2><p>${sub}</p></section>`;
+// 1.89.0 (по видео владельца, в нашей палитре): шапка карточки — знак Торганы на белой плитке, справа заголовок и пояснение.
+export const authHead = (title, sub) => html`<div class="auth-head"><span class="auth-ic"><svg viewBox="${MARK_VB}" width="24" height="28" aria-hidden="true">${raw(MARK)}</svg></span>
+  <div><h1>${title}</h1><p class="sub">${sub}</p></div></div>`;
 
 function bindOauth(root, next) {
   $$('[data-apple]', root).forEach((b) => { b.onclick = () => appleGo({ next: next || '/profile' }); });
@@ -186,15 +183,22 @@ function bindAuthForm(url, next, { extra = {}, check, done, pw = null, morphing 
     const strict = pw && url !== '/api/auth/login' && body.password ? passwordMiss(body.password) : '';
     const problem = fieldProblem(f) || (check && check(body)) || strict;
     if (problem) {
-      if (strict && problem === strict && pw) await pw.fail();
+      // При регистрации причина видна под полем пароля — отдельной плашки не нужно (раскладка не прыгает).
+      if (strict && problem === strict && pw && await pw.fail(problem)) return;
       err.textContent = problem; err.classList.remove('hidden'); return;
     }
     const btn = $('button[type=submit]', f);
     btn.disabled = true;
     const m = morphing ? morph(btn) : null; // 1.85.0: кнопка сжимается в круг со спиннером
+    // 1.89.0 (по видео владельца): при регистрации подпись кнопки сменяется — «Создаём аккаунт» со спиннером,
+    // затем «Аккаунт создан», точки пароля слетаются в зелёную галочку, и только потом — код из письма.
+    const signup = url === '/api/auth/register' && pw;
+    const label = btn.textContent;
+    if (signup) swapLabel(btn, 'Создаём аккаунт', true);
     try {
-      const r = await api('POST', url, body);
+      const [r] = await Promise.all([api('POST', url, body), pause(signup ? 800 : 0)]);
       if (m) await m.ok();
+      if (signup) { swapLabel(btn, 'Аккаунт создан'); await pw.win(); }
       if (url === '/api/auth/register') metrikaGoal('signup');
       if (r.needCode) { confirmStart(r.email, next); return; } // почта не подтверждена — сначала код из письма
       if (done) { done(r); return; }
@@ -206,6 +210,7 @@ function bindAuthForm(url, next, { extra = {}, check, done, pw = null, morphing 
       if (hide) setTimeout(hide, 250);
     } catch (ex) {
       if (m) m.back();
+      if (signup) swapLabel(btn, label);
       if (pw && (url === '/api/auth/login' || /пароль|пароле/i.test(ex.message))) await pw.fail();
       err.textContent = ex.message; err.classList.remove('hidden');
       btn.disabled = false;
@@ -214,13 +219,13 @@ function bindAuthForm(url, next, { extra = {}, check, done, pw = null, morphing 
 }
 
 export const authPage = (title, sub, form, alt = '') => {
-  app.innerHTML = String(html`<div class="wrap"><div class="auth"><h1>${title}</h1><p class="sub">${sub}</p>${form}${alt}</div></div>`);
+  app.innerHTML = String(html`<div class="wrap"><div class="auth">${authHead(title, sub)}${form}${alt}</div></div>`);
 };
 
 export async function viewForgot() {
   setTitle('Восстановление пароля');
   authPage('Забыли пароль?', 'Пришлём на почту ссылку, по которой можно задать новый пароль.', html`<form id="f" novalidate>
-      <div class="field"><label for="email">Email аккаунта</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="Почта" required></div>
+      <div class="field"><label for="email">Email аккаунта</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="name@mail.ru" required></div>
       <div class="form-error hidden" id="err" role="alert"></div>
       <button class="btn btn-dark btn-lg btn-block" type="submit">Отправить ссылку</button>
     </form>`, html`<p class="alt">Вспомнили? <a href="/login">Войти</a></p>`);
@@ -246,7 +251,7 @@ export async function viewReset(_, q) {
     return;
   }
   authPage('Новый пароль', 'Придумайте пароль — после смены мы выйдем из аккаунта на других устройствах.', html`<form id="f" novalidate>
-      <div class="field"><label for="password">Новый пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" placeholder="Пароль" required><div id="pwr"></div></div>
+      <div class="field"><label for="password">Новый пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" placeholder="Придумайте пароль" required><div id="pwr"></div></div>
       <div class="field"><label for="password2">Ещё раз</label><input id="password2" name="password2" type="password" class="input" autocomplete="new-password" required><span class="help" id="pwm"></span></div>
       <div class="form-error hidden" id="err" role="alert"></div>
       <button class="btn btn-dark btn-lg btn-block" type="submit">Сохранить и войти</button>
