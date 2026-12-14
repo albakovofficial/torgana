@@ -4500,14 +4500,19 @@ a.trust-row:hover { background: var(--surface); }
 /* поле пароля (1.89.0 — по видео владельца; pwfield.js) */
 .pwfx { position: relative; }
 .pwfx .pwfx-in { padding-right: 52px; }
-.pwfx:not(.shown) .pwfx-in { color: transparent; caret-color: var(--hot); }
+.pwfx:not(.shown) .pwfx-in { color: transparent; caret-color: transparent; }
+.pwfx-caret { position: absolute; top: 50%; width: 2px; height: 20px; margin-top: -10px; border-radius: 1px; background: var(--hot); opacity: 0; pointer-events: none; }
+.pwfx:not(.shown):not(.falling):not(.won):focus-within .pwfx-caret { opacity: 1; animation: pwfx-blink 1s steps(1) infinite; }
+@keyframes pwfx-blink { 50% { opacity: 0; } }
 .pwfx:not(.shown) .pwfx-in::placeholder { color: var(--muted); }
 .pwfx-dots { position: absolute; left: 16px; top: 50%; height: 8px; margin-top: -4px; display: flex; align-items: center; gap: 5px; pointer-events: none; }
 .pwfx.shown .pwfx-dots { display: none; }
 .pwfx-dots i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--text); font-style: normal; }
-.pwfx-dots i.ch { width: auto; height: auto; padding: 0 1px; background: none; color: var(--muted); font-size: 16px; line-height: 8px; animation: pwfx-ch .12s ease-out; }
+.pwfx-dots i.ch { width: auto; height: auto; padding: 0 1px; background: none; color: var(--text); font-size: 17px; font-weight: 600; line-height: 8px; animation: pwfx-ch .12s ease-out; }
 @keyframes pwfx-ch { from { opacity: 0; transform: translateY(3px); } }
 .pwfx-dots i.g { background: var(--good); box-shadow: 0 0 10px var(--good); }
+.pwfx.falling .pwfx-dots i { background: var(--danger); }
+.pwfx.falling.flash .pwfx-dots i { background: var(--text); }
 @keyframes pwfx-wave { 50% { transform: translateY(-6px); } }
 .pwfx-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .pwfx-line { position: absolute; left: 0; top: calc(100% - 21px); width: 100%; height: 60px; overflow: visible; pointer-events: none; }
