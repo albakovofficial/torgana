@@ -224,12 +224,18 @@ describe('разделы, 301/410, фид, IndexNow', () => {
     assert.match(xml, /<vendor>Apple<\/vendor>/);
     assert.match(xml, /<delivery>true<\/delivery>/);
     assert.ok(!xml.includes(`<offer id="${ids.free}"`), 'без цены — не в фиде');
-    // ключ IndexNow — файлом, значок — для тех, кто спрашивает /favicon.ico
+    // ключ IndexNow — файлом; /favicon.ico — настоящий ICO со знаком (1.93.2)
     const st = (await admin.get('/api/admin/seo')).data;
     assert.equal(st.feed, 'https://torgana.test/feeds/yandex.yml');
     const key = /\/([a-f0-9]{32})\.txt$/.exec(st.indexnow.keyUrl)[1];
     assert.equal(await (await fetch(`${srv.base}/${key}.txt`)).text(), key);
-    assert.equal((await page('/favicon.ico', 'manual')).status, 301);
+    const ico = await fetch(`${srv.base}/favicon.ico`);
+    assert.equal(ico.status, 200);
+    assert.equal(ico.headers.get('content-type'), 'image/x-icon');
+    const head = Buffer.from(await ico.arrayBuffer());
+    assert.deepEqual([...head.subarray(0, 4)], [0, 0, 1, 0], 'заголовок ICO');
+    assert.ok(head.readUInt16LE(4) >= 3, 'несколько размеров');
+    assert.match(await (await fetch(`${srv.base}/`)).text(), /<link rel="icon" href="\/favicon\.ico\?v=2"/);
   });
 
   test('IndexNow: изменённые объявления уходят в Яндекс сами, одним запросом', async () => {
