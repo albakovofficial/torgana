@@ -139,7 +139,7 @@ export async function viewRegister(_, q) {
     <form id="f" novalidate>
       <div class="field"><label for="name">Имя</label><input id="name" name="name" class="input" autocomplete="given-name" maxlength="60" placeholder="Имя" required></div>
       <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="Почта" required></div>
-      <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" minlength="8" placeholder="Пароль" required><span class="help">Минимум 8 символов</span></div>
+      <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" minlength="8" placeholder="Пароль" required><span class="help">Минимум 8 символов, заглавная буква и цифра</span></div>
       <label class="check"><input type="checkbox" name="consent" required><span>Даю <a href="/page/consent" target="_blank" style="text-decoration:underline">согласие на обработку персональных данных</a></span></label>
       <div class="form-error hidden" id="err" role="alert"></div>
       <button class="btn btn-dark btn-lg btn-block" type="submit">Создать аккаунт</button>
@@ -264,7 +264,7 @@ export async function viewReset(_, q) {
     return;
   }
   authPage('Новый пароль', 'Придумайте пароль — после смены мы выйдем из аккаунта на других устройствах.', html`<form id="f" novalidate>
-      <div class="field"><label for="password">Новый пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" minlength="8" placeholder="Пароль" required><span class="help">Минимум 8 символов</span></div>
+      <div class="field"><label for="password">Новый пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" minlength="8" placeholder="Пароль" required><span class="help">Минимум 8 символов, заглавная буква и цифра</span></div>
       <div class="field"><label for="password2">Ещё раз</label><input id="password2" name="password2" type="password" class="input" autocomplete="new-password" required></div>
       <div class="form-error hidden" id="err" role="alert"></div>
       <button class="btn btn-dark btn-lg btn-block" type="submit">Сохранить и войти</button>

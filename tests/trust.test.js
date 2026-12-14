@@ -80,7 +80,7 @@ describe('вход через Яндекс ID и VK ID убран (1.79.0)', () 
     db.prepare("UPDATE users SET phone = '+79005554433', phone_verified = 1, phone_verified_via = 'vk' WHERE id = ?").run(user.user.id);
     db.close();
     srv2 = await srv2.restart();
-    assert.equal((await client(srv2.base).post('/api/auth/login', { email: 'anna@test.local', password: 'password123' })).status, 200);
+    assert.equal((await client(srv2.base).post('/api/auth/login', { email: 'anna@test.local', password: 'Password123' })).status, 200);
     assert.equal((await client(srv2.base).get(`/api/users/${user.user.id}`)).data.user.badges.phone, true);
     const db2 = new DatabaseSync(file);
     assert.equal(db2.prepare('SELECT COUNT(*) AS n FROM oauth_accounts').get().n, 0);

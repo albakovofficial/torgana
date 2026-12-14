@@ -90,7 +90,7 @@ test('неверный пароль почты — понятная ошибка
 
 test('регистрация: без кода из письма войти нельзя; код — 6 цифр, логотип внутри письма, только кнопки', async () => {
   const c = client(srv.base);
-  const r = await c.post('/api/auth/register', { name: 'Анна', email: 'anna@test.local', password: 'password123', consent: true });
+  const r = await c.post('/api/auth/register', { name: 'Анна', email: 'anna@test.local', password: 'Password123', consent: true });
   assert.deepEqual(r.data, { needCode: true, email: 'anna@test.local' });
   assert.equal(c.cookie, '', 'сессии нет до кода');
   assert.equal((await c.get('/api/me')).data.user, null);
@@ -100,7 +100,7 @@ test('регистрация: без кода из письма войти не�
   assert.match(m.html, /src="cid:tg-logo"/);
   assert.match(m.headers, /multipart\/related/);
   assert.ok(!/Если кнопка не нажимается/.test(m.html));
-  assert.equal((await c.post('/api/auth/login', { email: 'anna@test.local', password: 'password123' })).data.needCode, true, 'вход тоже просит код');
+  assert.equal((await c.post('/api/auth/login', { email: 'anna@test.local', password: 'Password123' })).data.needCode, true, 'вход тоже просит код');
   const wrong = code === '000000' ? '111111' : '000000';
   assert.equal((await c.post('/api/auth/code', { email: 'anna@test.local', code: wrong })).status, 400);
   const ok = await c.post('/api/auth/code', { email: 'anna@test.local', code });
@@ -109,12 +109,12 @@ test('регистрация: без кода из письма войти не�
   assert.equal((await client(srv.base).post('/api/auth/code', { email: 'anna@test.local', code })).status, 400, 'код одноразовый: почта уже подтверждена');
   anna = c;
   const again = client(srv.base);
-  assert.ok((await again.post('/api/auth/login', { email: 'anna@test.local', password: 'password123' })).data.user, 'подтверждённая почта — вход сразу');
+  assert.ok((await again.post('/api/auth/login', { email: 'anna@test.local', password: 'Password123' })).data.user, 'подтверждённая почта — вход сразу');
 });
 
 test('код: 5 неверных попыток, повторная отправка не чаще раза в минуту', async () => {
   const c = client(srv.base);
-  await c.post('/api/auth/register', { name: 'Борис', email: 'boris@test.local', password: 'password123', consent: true });
+  await c.post('/api/auth/register', { name: 'Борис', email: 'boris@test.local', password: 'Password123', consent: true });
   const m = await smtp.waitFor((x) => x.to === 'boris@test.local' && /код/.test(x.subject));
   const wait = await c.post('/api/auth/code/resend', { email: 'boris@test.local' });
   assert.ok(wait.data.wait > 0 && wait.data.wait <= 60);
@@ -131,14 +131,14 @@ test('код: 5 неверных попыток, повторная отправ
   await client(srv.base).post('/api/auth/forgot', { email: 'boris@test.local' });
   const rm = await smtp.waitFor((x) => smtp.inbox.indexOf(x) >= before && x.to === 'boris@test.local' && /пароля/.test(x.subject));
   boris = client(srv.base);
-  const rr = await boris.post('/api/auth/reset', { token: link(rm, '/reset').searchParams.get('token'), password: 'password123' });
+  const rr = await boris.post('/api/auth/reset', { token: link(rm, '/reset').searchParams.get('token'), password: 'Password123' });
   assert.equal(rr.data.user.emailVerified, true);
 });
 
 test('восстановление пароля', async () => {
   const g = client(srv.base);
   const other = client(srv.base);
-  await other.post('/api/auth/login', { email: 'anna@test.local', password: 'password123' });
+  await other.post('/api/auth/login', { email: 'anna@test.local', password: 'Password123' });
 
   const n = smtp.inbox.length;
   const yes = await g.post('/api/auth/forgot', { email: 'ANNA@test.local' });
@@ -151,13 +151,13 @@ test('восстановление пароля', async () => {
   assert.equal((await g.get(`/api/auth/reset?token=${token}`)).data.valid, true);
   assert.equal((await g.get(`/api/auth/reset?token=${'0'.repeat(64)}`)).data.valid, false);
   assert.equal((await g.post('/api/auth/reset', { token, password: '123' })).status, 400);
-  const ok = await g.post('/api/auth/reset', { token, password: 'new-password-1' });
+  const ok = await g.post('/api/auth/reset', { token, password: 'New-password-1' });
   assert.equal(ok.status, 200);
   assert.equal(ok.data.user.email, 'anna@test.local');
-  assert.equal((await g.post('/api/auth/reset', { token, password: 'another-pass' })).status, 400, 'ссылка одноразовая');
+  assert.equal((await g.post('/api/auth/reset', { token, password: 'Another-pass1' })).status, 400, 'ссылка одноразовая');
   assert.equal((await other.get('/api/me')).data.user, null, 'другие сессии завершены');
-  assert.equal((await client(srv.base).post('/api/auth/login', { email: 'anna@test.local', password: 'password123' })).status, 401);
-  assert.equal((await anna.post('/api/auth/login', { email: 'anna@test.local', password: 'new-password-1' })).status, 200);
+  assert.equal((await client(srv.base).post('/api/auth/login', { email: 'anna@test.local', password: 'Password123' })).status, 401);
+  assert.equal((await anna.post('/api/auth/login', { email: 'anna@test.local', password: 'New-password-1' })).status, 200);
 });
 
 test('новое сообщение → одно письмо получателю, не чаще раза в 15 минут', async () => {

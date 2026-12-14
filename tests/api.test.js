@@ -103,27 +103,35 @@ describe('регистрация и вход', () => {
 
   test('cookie входа — httpOnly', async () => {
     const c = client(srv.base);
-    const r = await c.post('/api/auth/register', { name: 'Вера', email: 'vera@test.local', password: 'password123', consent: true });
+    const r = await c.post('/api/auth/register', { name: 'Вера', email: 'vera@test.local', password: 'Password123', consent: true });
     assert.equal(r.status, 200);
     assert.match(r.headers.get('set-cookie'), /HttpOnly/);
     assert.match(r.headers.get('set-cookie'), /SameSite=Lax/);
   });
 
   test('повторная регистрация с тем же email — 409', async () => {
-    const r = await client(srv.base).post('/api/auth/register', { name: 'Анна2', email: 'ANNA@test.local', password: 'password123', consent: true });
+    const r = await client(srv.base).post('/api/auth/register', { name: 'Анна2', email: 'ANNA@test.local', password: 'Password123', consent: true });
     assert.equal(r.status, 409);
   });
 
   test('короткий пароль и неверный email отклоняются', async () => {
     const c = client(srv.base);
     assert.equal((await c.post('/api/auth/register', { name: 'Тест', email: 'x@test.local', password: '123', consent: true })).status, 400);
-    assert.equal((await c.post('/api/auth/register', { name: 'Тест', email: 'не-почта', password: 'password123', consent: true })).status, 400);
+    // 1.82.0: заглавная буква и цифра обязательны.
+    const noUpper = await c.post('/api/auth/register', { name: 'Тест', email: 'x@test.local', password: 'password123', consent: true });
+    assert.equal(noUpper.status, 400);
+    assert.match(noUpper.data.error, /заглавная буква/);
+    const noDigit = await c.post('/api/auth/register', { name: 'Тест', email: 'x@test.local', password: 'Пароль-без-цифр', consent: true });
+    assert.equal(noDigit.status, 400);
+    assert.match(noDigit.data.error, /цифра/);
+    assert.equal((await c.post('/api/auth/register', { name: 'Тест', email: 'x@test.local', password: 'Ключ2026', consent: true })).status, 200, 'кириллица считается');
+    assert.equal((await c.post('/api/auth/register', { name: 'Тест', email: 'не-почта', password: 'Password123', consent: true })).status, 400);
   });
 
   test('вход с верным и неверным паролем', async () => {
     const c = client(srv.base);
     assert.equal((await c.post('/api/auth/login', { email: 'anna@test.local', password: 'wrong-password' })).status, 401);
-    const ok = await c.post('/api/auth/login', { email: 'anna@test.local', password: 'password123' });
+    const ok = await c.post('/api/auth/login', { email: 'anna@test.local', password: 'Password123' });
     assert.equal(ok.status, 200);
     assert.equal(ok.data.user.name, 'Анна');
     assert.equal((await c.get('/api/me')).data.user.email, 'anna@test.local');
@@ -131,7 +139,7 @@ describe('регистрация и вход', () => {
 
   test('выход завершает сессию', async () => {
     const c = client(srv.base);
-    await c.post('/api/auth/login', { email: 'boris@test.local', password: 'password123' });
+    await c.post('/api/auth/login', { email: 'boris@test.local', password: 'Password123' });
     const old = c.cookie;
     await c.post('/api/auth/logout');
     c.cookie = old;
@@ -402,7 +410,7 @@ describe('модерация', () => {
     assert.equal((await buyer.get('/api/me')).data.user, null);
     assert.equal((await guest.get(`/api/users/${buyer.user.id}`)).status, 404);
     await admin.post(`/api/admin/users/${buyer.user.id}/block`, { blocked: false });
-    await buyer.post('/api/auth/login', { email: 'boris@test.local', password: 'password123' });
+    await buyer.post('/api/auth/login', { email: 'boris@test.local', password: 'Password123' });
     assert.equal((await guest.get(`/api/listings/${ids.buyerListing}`)).status, 200);
   });
 });

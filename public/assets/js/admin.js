@@ -18,6 +18,9 @@ import { renderApnsAdmin, renderBackupAdmin, renderBillingAdmin, renderDemoAdmin
 // 1.79.0: «Отклонить» → «На исправление» (макет «Торгана — фото и исправление в модерации»): причина обязательна.
 export const REASONS = ['Контакты или QR-код на фото', 'Контакты или ссылки в тексте', 'Фото не соответствует описанию', 'Неверный раздел', 'Неполное описание', 'Неверная цена', 'Повторное объявление', 'Запрещённый товар или услуга'];
 export const fixModal = (id) => ({ title: 'Отправить на исправление', hint: 'Объявление скроется с показа. Автор получит уведомление с причиной и кнопку «Исправить», после правки оно снова придёт на проверку.', url: `/api/admin/listings/${id}/reject`, okLabel: 'Отправить', reasons: REASONS, minText: 3, placeholder: 'Что исправить — увидит автор', danger: false });
+// 1.82.0: «Отклонить» (решение владельца 14 декабря) — насовсем: автор не сможет исправить или обжаловать, только удалить.
+export const DECLINE_REASONS = ['Запрещённый товар или услуга', 'Мошенничество', 'Чужие фото или подделка', 'Повторное объявление', 'Не товар и не услуга'];
+export const declineModal = (id) => ({ title: 'Отклонить объявление', hint: 'Объявление снимется насовсем: автор не сможет его исправить или снова опубликовать — только удалить. Причину он увидит в уведомлении.', url: `/api/admin/listings/${id}/reject`, extra: { final: true }, okLabel: 'Отклонить', reasons: DECLINE_REASONS, minText: 3, placeholder: 'Причина — увидит автор' });
 export const BLOCK_REASONS = ['Мошенничество', 'Продажа запрещённого', 'Спам и повторные объявления', 'Чужие фото и подделки', 'Оскорбления'];
 
 // Кнопки модератора — одни обработчики для очереди и страницы проверки. after — что делать после решения.
@@ -30,6 +33,7 @@ export function bindModActions(root, after = () => render()) {
     };
   });
   $$('[data-reject]', root).forEach((b) => { b.onclick = () => reasonModal({ ...fixModal(b.dataset.reject), done: after }); });
+  $$('[data-decline]', root).forEach((b) => { b.onclick = () => reasonModal({ ...declineModal(b.dataset.decline), done: after }); });
   $$('[data-deny]', root).forEach((b) => { b.onclick = () => reasonModal({ title: 'Отказать по апелляции', hint: `Ответ увидит автор${mailNote}.`, url: `/api/admin/listings/${b.dataset.deny}/appeal-deny`, okLabel: 'Отказать', done: after }); });
   $$('[data-dismiss]', root).forEach((b) => { b.onclick = () => reasonModal({ title: 'Закрыть жалобы', hint: 'Объявление останется опубликованным. Комментарий видят только модераторы.', url: `/api/admin/listings/${b.dataset.dismiss}/reports/dismiss`, okLabel: 'Закрыть жалобы', minText: 0, placeholder: 'Например: проверили — нарушений нет', danger: false, done: after }); });
   $$('[data-restore]', root).forEach((b) => {
@@ -51,12 +55,14 @@ export function bindModActions(root, after = () => render()) {
 
 // Кнопки решения для объявления в зависимости от состояния.
 export const modButtons = (i) => html`
-  ${i.status === 'pending' ? html`<button class="btn btn-accent btn-sm" data-restore="${i.id}">Опубликовать</button><button class="btn btn-soft btn-sm" data-reject="${i.id}">На исправление</button>` : ''}
+  ${i.status === 'pending' ? html`<button class="btn btn-accent btn-sm" data-restore="${i.id}">Опубликовать</button><button class="btn btn-soft btn-sm" data-reject="${i.id}">На исправление</button><button class="btn btn-line btn-sm danger-t" data-decline="${i.id}">Отклонить</button>` : ''}
+  ${i.status === 'rejected' && !i.rejectFinal ? html`<button class="btn btn-line btn-sm danger-t" data-decline="${i.id}">Отклонить насовсем</button>` : ''}
   ${i.status === 'rejected' ? html`<button class="btn btn-accent btn-sm" data-restore="${i.id}">${i.appealAt ? 'Одобрить апелляцию' : 'Восстановить'}</button>` : ''}
   ${i.appealAt ? html`<button class="btn btn-line btn-sm" data-deny="${i.id}">Отказать по апелляции</button>` : ''}
-  ${['active', 'sold', 'archived'].includes(i.status) ? html`<button class="btn btn-danger btn-sm" data-reject="${i.id}">На исправление</button>` : ''}
+  ${['active', 'sold', 'archived'].includes(i.status) ? html`<button class="btn btn-danger btn-sm" data-reject="${i.id}">На исправление</button><button class="btn btn-line btn-sm danger-t" data-decline="${i.id}">Отклонить</button>` : ''}
   ${i.reports ? html`<button class="btn btn-soft btn-sm" data-dismiss="${i.id}">Нарушений нет</button>` : ''}`;
 export const STATUS_LABEL = { pending: 'На проверке', scheduled: 'Запланировано', active: 'Опубликовано', rejected: 'На исправлении', sold: 'Продано', archived: 'Снято', deleted: 'Удалено автором' };
+export const statusLabel = (l) => (l.status === 'rejected' && l.rejectFinal ? 'Отклонено' : STATUS_LABEL[l.status] || l.status);
 
 // ---------- оболочка модерации (1.78.0 — холст «Торгана — модерация», решение владельца 12 декабря) ----------
 // Меню из пяти пунктов: «Ждут решения» (лента всех задач по срочности, admin-inbox.js), «Объявления», «Люди»,

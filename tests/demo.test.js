@@ -75,7 +75,7 @@ test('на боевом сайте (https) примеры добавляются
   assert.equal((await a.post('/api/admin/demo', { action: 'remove' })).status, 200);
   const again = await s.restart();
   const a2 = client(again.base);
-  await a2.post('/api/auth/login', { email: 'admin@test.local', password: 'password123' });
+  await a2.post('/api/auth/login', { email: 'admin@test.local', password: 'Password123' });
   assert.equal((await a2.get('/api/admin/demo')).data.listings, 0, 'после удаления сами не вернулись');
   await again.stop();
 });

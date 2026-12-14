@@ -1,5 +1,5 @@
 'use strict';
-// 1.81.0: «Коллекционирование» — отдельная категория из 24 разделов (как виды у Авито); прежние объявления раздела
+// 1.81.0: «Коллекционирование» — отдельная категория (22 раздела с 1.82.0) (как виды у Авито); прежние объявления раздела
 // «Хобби и отдых → Коллекционирование» переезжают по своему виду при запуске.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
@@ -10,9 +10,10 @@ const { CATEGORIES } = require('../lib/constants');
 const { autoTitle } = require('../lib/titles');
 const { startServer, registerUser, publish, client } = require('./helpers');
 
-test('категория и 24 раздела; в «Хобби и отдых» коллекционирования больше нет', () => {
+test('категория и 22 раздела (без военных вещей и макетов оружия); в «Хобби и отдых» коллекционирования больше нет', () => {
   assert.ok(CATEGORIES.some((c) => c.id === 'collectibles'));
-  assert.equal(SUBCATS.collectibles.length, 24);
+  assert.equal(SUBCATS.collectibles.length, 22);
+  assert.ok(!SUB.militaria && !SUB.replicas);
   assert.ok(!SUBCATS.hobby.some((x) => x.id === 'collect'));
   assert.equal(SUB.collect.category, 'collectibles', '«Другое» сохранило прежний id');
   assert.equal(autoTitle('coins', { what: 'Рубль 1924' }), 'Рубль 1924');

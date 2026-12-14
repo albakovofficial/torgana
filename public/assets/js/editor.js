@@ -152,6 +152,7 @@ export async function viewEditor(id) {
   if (id) {
     const data = await api('GET', `/api/listings/${id}`);
     if (!data.listing.isOwner) { viewNotFound(); return; }
+    if (data.listing.rejectFinal) { go(`/l/${id}`, true); return; } // 1.82.0: отклонено насовсем — править нельзя
     l = data.listing;
   }
   setTitle(l ? 'Редактирование' : 'Новое объявление');

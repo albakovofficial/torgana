@@ -20,7 +20,7 @@ test('заходы, регистрации, продавцы и объявлен
   await guest.post('/api/visit', { src: '<script>' });
 
   const c = client(srv.base);
-  const r = await c.post('/api/auth/register', { name: 'Ольга', email: 'olga@test.local', password: 'password123', consent: true, src: 'vk|post-1' });
+  const r = await c.post('/api/auth/register', { name: 'Ольга', email: 'olga@test.local', password: 'Password123', consent: true, src: 'vk|post-1' });
   assert.equal(r.status, 200, JSON.stringify(r.data));
   await registerUser(srv.base, { name: 'Пётр', email: 'petr@test.local' }); // без источника
   assert.equal((await c.post('/api/listings', { title: 'Велосипед городской', category: 'hobby', city: 'Москва', price: 18500 })).status, 200);
