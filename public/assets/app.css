@@ -4657,3 +4657,19 @@ a.trust-row:hover { background: var(--surface); }
 .tf-cmp td.yes { color: var(--good); } .tf-cmp td.no { color: var(--faint); font-weight: 400; }
 @media (max-width: 760px) { .tf { max-width: none; } .tf-cmp { max-width: none; } }
 @media (max-width: 360px) { .tf-card { padding: 10px; } .tf-row, .tf-chip { gap: 8px; padding-left: 6px; } .tf-chip { padding-right: 6px; } .tf-chip em { padding: 0 5px; } }
+
+/* ---------- 1.95.0 (прототип): тарифы свайпом — в центре карточка, соседняя рассыпана в пыль (dust.js) ---------- */
+.tc-wrap { position: relative; margin: 12px -20px 0; }
+.tc-track { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 4px 9% 26px; scroll-padding: 0 9%; overscroll-behavior-x: contain; }
+.tc-track::-webkit-scrollbar { display: none; }
+.tc-card { flex: 0 0 82%; box-sizing: border-box; scroll-snap-align: center; align-self: flex-start; }
+.tc-dust { position: absolute; left: 0; top: -20px; width: 100%; height: calc(100% + 40px); pointer-events: none; z-index: 2; }
+.tc-name { display: flex; align-items: center; gap: 8px; margin: 2px 6px 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
+.tc-name svg { color: var(--tf-or); }
+.tc-name em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--good); }
+.tc-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tc-row { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; background: var(--tf-chip); font-size: 14.5px; font-weight: 600; box-shadow: 0 1px 2px rgba(16, 19, 24, .06), 0 4px 12px rgba(16, 19, 24, .07); }
+.tc-row > span:not(.tile-ic) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tc-row em { flex: none; height: 20px; padding: 0 7px; border-radius: 7px; background: var(--tf-or-soft); color: var(--tf-or); font-style: normal; font-size: 11px; font-weight: 700; line-height: 20px; }
+.tc-foot { margin: -4px 6px 2px; font-size: 13px; color: var(--muted); text-align: center; }
+@media (min-width: 761px) { .tc-wrap { margin: 12px 0 0; } }
