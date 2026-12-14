@@ -1188,7 +1188,13 @@ a.rep-line:hover { color: var(--text); text-decoration: underline; }
 /* ---------- уведомления, фото в чате (1.10) ---------- */
 .icon-btn.sm { width: 38px; height: 38px; }
 .drop-badge { gap: 4px; background: var(--accent-fill); color: #fff; } /* стоит в .b-low внизу фото */
-.price-was { margin-left: 8px; font-size: 0.55em; font-weight: 600; color: var(--muted); }
+/* 1.94.0: старая цена заметнее и зачёркнута «от руки» цветом улыбки логотипа */
+.price-was { position: relative; display: inline-block; margin-left: 10px; font-size: 0.6em; font-weight: 650; color: var(--text-2); text-decoration: none; white-space: nowrap; }
+.hs { position: absolute; left: -7%; top: 14%; width: 114%; height: 74%; overflow: visible; pointer-events: none; }
+.hs path { fill: none; stroke: #FF5A4E; stroke-width: 3; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: hs-draw .45s .25s cubic-bezier(.6, .1, .3, 1) forwards; }
+.hs path + path { stroke-width: 2; opacity: .8; animation-delay: .6s; animation-duration: .35s; }
+@keyframes hs-draw { to { stroke-dashoffset: 0; } }
+@media (prefers-reduced-motion: reduce) { .hs path { animation: none; stroke-dashoffset: 0; } }
 
 .ss-new { flex: none; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--accent-fill); color: #fff; font-size: 12.5px; font-weight: 700; display: inline-flex; align-items: center; }
 .mini-switch { position: relative; display: inline-flex; cursor: pointer; }
@@ -2338,7 +2344,8 @@ body.pv-open { overflow: hidden; }
 @media (max-width: 900px) {
   .bottom-nav { left: 12px; right: 12px; height: 64px; padding: 0 14px; background: none; border: 0; box-shadow: none; overflow: visible; justify-content: space-between; }
   .bn-glass { position: absolute; left: 0; top: 0; width: 100%; height: 64px; pointer-events: none; }
-  .bn-glass > i { position: absolute; inset: 0; -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); }
+  /* 1.94.0 (выбор владельца 14.12): матовая, совсем чуть-чуть прозрачная */
+  .bn-glass > i { position: absolute; inset: 0; -webkit-backdrop-filter: blur(34px) saturate(1.15); backdrop-filter: blur(34px) saturate(1.15); }
   .bn-shape { position: absolute; left: 0; top: 0; width: 100%; height: 64px; overflow: visible; pointer-events: none; filter: drop-shadow(0 10px 24px var(--bn-shadow)); }
   .bn-bg { fill: var(--bn-fill); stroke: var(--bn-line); }
   .bn-rim { fill: none; stroke: var(--bn-rim); stroke-width: 1.5; }
@@ -2355,9 +2362,9 @@ body.pv-open { overflow: hidden; }
   .bn-bubble .bn-ava { width: 28px; height: 28px; font-size: 12px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
   .bottom-nav .bn-ava { width: 25px; height: 25px; font-size: 12px; }
 }
-:root { --bn-fill: rgba(255, 255, 255, .52); --bn-line: rgba(16, 19, 24, .10); --bn-rim: rgba(255, 255, 255, .85); --bn-icon: #2A2F3A; --bn-shadow: rgba(16, 19, 24, .16); }
-:root[data-theme="dark"] { --bn-fill: rgba(150, 160, 185, .22); --bn-line: rgba(0, 0, 0, .3); --bn-rim: rgba(255, 255, 255, .34); --bn-icon: #E6E9F2; --bn-shadow: rgba(0, 0, 0, .55); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bn-fill: rgba(150, 160, 185, .22); --bn-line: rgba(0, 0, 0, .3); --bn-rim: rgba(255, 255, 255, .34); --bn-icon: #E6E9F2; --bn-shadow: rgba(0, 0, 0, .55); } }
+:root { --bn-fill: rgba(246, 247, 251, .8); --bn-line: rgba(16, 19, 24, .10); --bn-rim: rgba(255, 255, 255, .85); --bn-icon: #2A2F3A; --bn-shadow: rgba(16, 19, 24, .16); }
+:root[data-theme="dark"] { --bn-fill: rgba(34, 39, 53, .8); --bn-line: rgba(0, 0, 0, .3); --bn-rim: rgba(255, 255, 255, .34); --bn-icon: #E6E9F2; --bn-shadow: rgba(0, 0, 0, .55); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bn-fill: rgba(34, 39, 53, .8); --bn-line: rgba(0, 0, 0, .3); --bn-rim: rgba(255, 255, 255, .34); --bn-icon: #E6E9F2; --bn-shadow: rgba(0, 0, 0, .55); } }
 
 /* ---------- шапка (1.29, вариант 7): иконки без фона, меню ≡ вместе с аватаркой в одной капсуле ---------- */
 .hd-ic .badge, .bell-btn .badge { box-shadow: 0 0 0 2px var(--card); }
@@ -4447,7 +4454,9 @@ a.trust-row:hover { background: var(--surface); }
 @keyframes pwfx-wave { 50% { transform: translateY(-6px); } }
 .pwfx-eye { position: absolute; right: 4px; top: 50%; transform: translateY(-50%); width: 44px; height: 44px; border: 0; border-radius: 50%; background: none; color: var(--muted); display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .pwfx-line { position: absolute; left: 0; top: calc(100% - 21px); width: 100%; height: 60px; overflow: visible; pointer-events: none; }
-.pwfx-line path { fill: none; stroke: var(--line-2); stroke-width: 2; stroke-linecap: round; transition: stroke .3s, filter .3s; }
+.pwfx-line path { fill: none; stroke: var(--line-2); stroke-width: 2; stroke-linecap: round; opacity: 0; transition: stroke .3s, filter .3s, opacity .3s; }
+/* 1.94.0: серой линии в покое нет — видна, когда что-то говорит (надёжность, неверный пароль, успех) */
+.pwfx[data-lv="1"] .pwfx-line path, .pwfx[data-lv="2"] .pwfx-line path, .pwfx[data-lv="3"] .pwfx-line path, .pwfx.bad .pwfx-line path, .pwfx.won .pwfx-line path { opacity: 1; }
 .pwfx[data-lv="1"] .pwfx-line path, .pwfx.bad .pwfx-line path { stroke: var(--danger); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--danger) 55%, transparent)); }
 .pwfx[data-lv="2"] .pwfx-line path { stroke: #D97706; }
 .pwfx[data-lv="3"] .pwfx-line path, .pwfx.won .pwfx-line path { stroke: var(--good); filter: drop-shadow(0 0 4px color-mix(in srgb, var(--good) 60%, transparent)); }
