@@ -29,10 +29,10 @@ export async function viewConfirm() {
     await verifiedPage(app, {
       email, name: r.user && r.user.name,
       onNext: async () => {
-        const hide = veil('Входим…', 'Готовим вашу ленту');
+        const hide = veil('Входим', 'Готовим вашу ленту');
         await Promise.all([refreshMe(), pause(1100)]);
         go(st && st.next && st.next.startsWith('/') && !st.next.startsWith('//') ? st.next : '/', true);
-        setTimeout(hide, 250);
+        setTimeout(hide, 120);
       }
     });
   };
@@ -193,12 +193,15 @@ function bindAuthForm(url, next, { extra = {}, check, done, pw = null, morphing 
     // 1.89.0 (по видео владельца): при регистрации подпись кнопки сменяется — «Создаём аккаунт» со спиннером,
     // затем «Аккаунт создан», точки пароля слетаются в зелёную галочку, и только потом — код из письма.
     const signup = url === '/api/auth/register' && pw;
+    const login = url === '/api/auth/login' && pw;
     const label = btn.textContent;
     if (signup) swapLabel(btn, 'Создаём аккаунт', true);
+    if (login) swapLabel(btn, 'Проверяем', true);
     try {
       const [r] = await Promise.all([api('POST', url, body), pause(signup ? 800 : 0)]);
       if (m) await m.ok();
       if (signup) { swapLabel(btn, 'Аккаунт создан'); await pw.win(); }
+      if (login && !r.needCode) swapLabel(btn, 'Готово');
       if (url === '/api/auth/register') metrikaGoal('signup');
       if (r.needCode) { confirmStart(r.email, next); return; } // почта не подтверждена — сначала код из письма
       if (done) { done(r); return; }
@@ -207,10 +210,10 @@ function bindAuthForm(url, next, { extra = {}, check, done, pw = null, morphing 
       if (pw) { await pw.win(); hide = veil(); }
       await Promise.all([refreshMe(), pause(hide ? 1300 : 0)]);
       go(next && next.startsWith('/') && !next.startsWith('//') ? next : '/', true);
-      if (hide) setTimeout(hide, 250);
+      if (hide) setTimeout(hide, 120);
     } catch (ex) {
       if (m) m.back();
-      if (signup) swapLabel(btn, label);
+      if (signup || login) swapLabel(btn, label);
       if (pw && (url === '/api/auth/login' || /пароль|пароле/i.test(ex.message))) await pw.fail();
       err.textContent = ex.message; err.classList.remove('hidden');
       btn.disabled = false;
