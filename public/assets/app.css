@@ -1285,27 +1285,6 @@ a.rep-line:hover { color: var(--text); text-decoration: underline; }
 .biz-sec-head h2 { margin: 10px 0 0; font-size: clamp(26px, 3.2vw, 38px); font-weight: 800; letter-spacing: -0.04em; line-height: 1.1; }
 .biz-sec-head > h2 { margin: 0; }
 .biz-small { margin: 18px 0 0; font-size: 13.5px; }
-.plans { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; align-items: stretch; }
-.plan { display: flex; flex-direction: column; gap: 22px; padding: 28px; border: 1px solid var(--line); border-radius: 32px; background: var(--card); }
-.plan h3 { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; font-size: 20px; font-weight: 700; letter-spacing: -0.02em; }
-.plan-price { display: flex; align-items: baseline; gap: 8px; margin-top: 16px; }
-.plan-price b { font-size: 44px; font-weight: 800; letter-spacing: -0.05em; line-height: 1; }
-.plan-price span { font-size: 15px; color: var(--muted); }
-.plan-top p { margin: 10px 0 0; min-height: 22px; font-size: 14.5px; color: var(--text-2); }
-.plan-save { color: var(--accent); font-weight: 700; }
-.plan ul { list-style: none; margin: 0; padding: 18px 0 0; border-top: 1px solid var(--line); display: grid; gap: 12px; flex: 1; align-content: start; font-size: 15px; }
-.plan li { display: flex; gap: 10px; align-items: flex-start; }
-.plan li svg { flex: none; margin-top: 2px; color: var(--accent); }
-.plan.pro { color: rgba(255, 255, 255, .8); border-color: transparent; background: radial-gradient(70% 60% at 100% 0%, rgba(91, 95, 214, .35), transparent 70%), linear-gradient(180deg, #161B3D, #0E1230); box-shadow: var(--shadow-lg); }
-.plan.pro h3, .plan.pro .plan-price b { color: #fff; }
-.plan.pro .plan-price span, .plan.pro .plan-top p { color: rgba(255, 255, 255, .62); }
-.plan.pro .plan-save { color: #B9C8FF; }
-.plan.pro ul { border-color: rgba(255, 255, 255, .1); }
-.plan.pro li svg { color: #B9C8FF; }
-.plan.pro .btn-accent { background: #2457EB; }
-.plan.pro .btn-accent:hover { background: #7A74E6; filter: none; }
-.plan.pro .btn-soft { background: rgba(255, 255, 255, .1); color: #fff; }
-.plan.current { outline: 2px solid var(--accent); outline-offset: -2px; }
 .plan-cur { display: inline-flex; height: 24px; align-items: center; padding: 0 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12px; font-weight: 700; }
 .faq { display: grid; gap: 10px; max-width: 880px; }
 .faq details { border-radius: 22px; background: var(--surface); }
@@ -1314,10 +1293,7 @@ a.rep-line:hover { color: var(--text); text-decoration: underline; }
 .faq summary svg { flex: none; transition: transform .2s; color: var(--muted); }
 .faq details[open] summary svg { transform: rotate(180deg); }
 .faq p { margin: 0; padding: 0 22px 20px; font-size: 15px; line-height: 1.6; color: var(--text-2); }
-@media (max-width: 1024px) { .plans { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 760px) {
-  .plans { grid-template-columns: 1fr; }
-  .plan { padding: 24px; border-radius: 28px; }
   .biz-sec-head { align-items: flex-start; }
   .biz-sec-head .seg { width: 100%; }
   .biz-sec-head .seg button { flex: 1; padding: 0 10px; }
@@ -2503,17 +2479,6 @@ body.pv-open { overflow: hidden; }
 .bzm-card i.s { width: 60%; }
 .bzm-tag { position: absolute; top: 12px; right: 12px; height: 24px; padding: 0 10px; border-radius: 999px; background: rgba(255, 255, 255, .9); font-size: 11px; font-weight: 700; color: var(--text-2); display: inline-flex; align-items: center; }
 /* бесплатно для всех */
-/* тарифы: светлые карточки, «Про» с изумрудной рамкой */
-.bz .plan { border-radius: 30px; }
-.bz .plan.pro { color: var(--text-2); background: var(--card); border: 2px solid var(--accent); box-shadow: 0 18px 50px rgba(61, 103, 208, .14); }
-.bz .plan.pro h3, .bz .plan.pro .plan-price b { color: var(--text); }
-.bz .plan.pro .plan-price span, .bz .plan.pro .plan-top p { color: var(--text-2); }
-.bz .plan.pro .plan-save { color: var(--accent); }
-.bz .plan.pro ul { border-color: var(--line); }
-.bz .plan.pro li svg { color: var(--accent); }
-.bz .plan.pro .btn-accent { background: var(--accent-fill); }
-.bz .plan.pro .btn-accent:hover { background: var(--c-2f53b5); }
-.bz .plan.pro .btn-soft { background: var(--surface); color: var(--text); }
 /* продвижение */
 .bz-promo { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
 .bz-pcard { display: flex; align-items: center; gap: 14px; padding: 20px 22px; border-radius: 24px; border: 1px solid var(--line); background: var(--card); }
@@ -2527,29 +2492,11 @@ body.pv-open { overflow: hidden; }
 .bz-flow li > span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); font-size: 13px; font-weight: 800; }
 .bz-flow li.done > span { color: #fff; }
 .bz-free { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; min-height: 30px; padding: 4px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 700; }
-.plans.two { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-.plan-price.is-free { align-items: center; gap: 14px; }
-/* «0 ₽» на пробном периоде — акцентом и в карточке «Магазин Про» (там цена другого цвета) */
-.plan .plan-price.is-free b, .bz .plan .plan-price.is-free b { color: var(--accent); }
-.plan-top .plan-then { font-size: 15px; }
-.plan-top .plan-then b { color: var(--text); font-weight: 800; }
-/* Цена, зачёркнутая «от руки»: две неровные линии рисуются по очереди. */
-.plan-price .hand-strike, .hand-strike { position: relative; display: inline-block; padding: 0 2px; font-size: 26px; font-weight: 750; letter-spacing: -0.03em; color: var(--c-8a8f8c); white-space: nowrap; }
-.hand-strike svg { position: absolute; left: -8%; top: 18%; width: 116%; height: 70%; overflow: visible; pointer-events: none; }
-.hand-strike path { fill: none; stroke: #E5402F; stroke-width: 4; stroke-linecap: round; stroke-dasharray: 100; stroke-dashoffset: 100; animation: hand-strike .45s .2s cubic-bezier(.6, .1, .3, 1) forwards; }
-.hand-strike path.hs2 { stroke-width: 2.6; opacity: .8; animation-delay: .55s; animation-duration: .35s; }
-@keyframes hand-strike { to { stroke-dashoffset: 0; } }
-@media (prefers-reduced-motion: reduce) { .hand-strike path { animation: none; stroke-dashoffset: 0; } }
 @media (max-width: 760px) {
   .bz-hero { grid-template-columns: minmax(0, 1fr); border-radius: 28px; }
   .bz-mini { display: none; }
   .bz-cta .btn { flex: 1; }
   .bz-promo { grid-template-columns: minmax(0, 1fr); }
-  /* 1.72.0: тарифы листаются свайпом — от дешёвого к дорогому; соседняя карточка выглядывает справа */
-  .bz .plans.two { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; margin: 0 -20px; padding: 16px 20px 4px; scroll-padding: 0 20px; scrollbar-width: none; }
-  .bz .plans.two::-webkit-scrollbar { display: none; }
-  .bz .plans.two .plan { flex: 0 0 86%; scroll-snap-align: center; }
-  .plan-dots { display: flex; }
 }
 @media (max-width: 520px) {
   .bz-pcard { padding: 18px; }
@@ -4054,22 +4001,6 @@ a.trust-row:hover { background: var(--surface); }
 .bz-auto { display: flex; align-items: center; gap: 8px; margin: -6px 0 14px; font-size: 14px; color: var(--muted); }
 .bz-auto svg { color: var(--good); }
 .bz-auto b { color: var(--good); }
-.plan { position: relative; }
-.plan-ribbon { position: absolute; top: -13px; left: 22px; display: inline-flex; align-items: center; gap: 6px; height: 26px; padding: 0 11px; border-radius: 13px; background: linear-gradient(135deg, #FF7A6E, #FF5A4E); color: #fff; font-size: 12.5px; font-weight: 700; box-shadow: 0 4px 10px rgba(255, 90, 78, .3); }
-.plan-ic { width: 40px; height: 40px; border-radius: 13px; display: grid; place-items: center; color: #fff; background: linear-gradient(135deg, #4A85FF, #2F6BFF); flex: none; }
-.plan.pro .plan-ic { background: linear-gradient(135deg, #FF7A6E, #FF5A4E); }
-.plan-gift { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 16px; background: var(--warn-soft, #FFF6E5); font-size: 14px; line-height: 1.35; color: var(--text); }
-.plan-gift svg { flex: none; color: #E08A1E; }
-.plan li .pl-ic { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); margin-top: -3px; }
-.plan li .pl-ic svg { margin: 0; }
-.pl-new { display: inline-flex; align-items: center; height: 20px; padding: 0 7px; border-radius: 10px; background: var(--danger-soft, #FFECEA); color: var(--danger, #E5463A); font-size: 11px; font-weight: 700; font-style: normal; vertical-align: 1px; }
-.plan-more { display: grid; gap: 9px; padding: 14px; border-radius: 16px; background: var(--surface); font-size: 13.5px; color: var(--muted); }
-.plan-more b { font-size: 12px; font-weight: 650; letter-spacing: .05em; text-transform: uppercase; }
-.plan-more span { display: flex; align-items: center; gap: 9px; }
-.plan-dots { display: none; align-items: center; justify-content: center; gap: 6px; margin: 4px 0 6px; font-size: 13px; color: var(--muted); }
-.plan-dots i { width: 8px; height: 8px; border-radius: 4px; background: var(--line-2); transition: width .2s, background .2s; }
-.plan-dots i.on { width: 22px; background: var(--accent-fill); }
-.plan-dots span { margin-left: 8px; }
 .pay-auto { margin: 14px 0 0; padding: 14px; gap: 12px; background: var(--good-soft, #E6F5EC); align-items: flex-start; }
 .pay-auto .pa-ic { color: var(--good); padding-top: 2px; }
 .pay-auto .pa-t { flex: 1; display: flex; flex-direction: column; gap: 3px; }
@@ -4581,16 +4512,7 @@ a.trust-row:hover { background: var(--surface); }
 .pw-rules li.on .pw-tick { background: var(--good); color: #fff; transform: scale(1); }
 .help[data-lv="3"]#pwm { color: var(--good); }
 .help[data-lv="1"]#pwm { color: var(--danger); }
-/* ---------- 1.86.0: тарифы — плитки с объёмными значками, «Про» падают на полку при свайпе (холст, версия 3) ---------- */
-#plans { position: relative; }
-.pts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
-.pt { position: relative; min-height: 104px; padding: 12px 10px 12px 12px; box-sizing: border-box; border-radius: 20px; background: var(--card); box-shadow: 0 1px 2px var(--line), 0 6px 14px rgba(16, 19, 24, .07); display: flex; flex-direction: column; gap: 2px; }
-.plan.shop .pt { background: var(--surface); box-shadow: none; }
-.pt b { margin-top: 8px; font-size: 13.5px; line-height: 1.2; }
-.pt > span:last-child { font-size: 12px; line-height: 1.25; color: var(--muted); }
-.pt.locked b { color: var(--muted); }
-.pt.gone { visibility: hidden; }
-.plan.pro .pts { position: relative; }
+/* ---------- 1.86.0: объёмные значки (холст, версия 3) ---------- */
 .ic3d { position: relative; width: 36px; height: 36px; flex: none; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: #fff;
   background: linear-gradient(170deg, var(--c1), var(--c2)); box-shadow: 0 3px 0 color-mix(in srgb, var(--c2) 60%, black 10%), 0 6px 10px rgba(16, 19, 24, .14); }
 .ic3d::before { content: ""; position: absolute; left: 4px; right: 4px; top: 2px; height: 12px; border-radius: 10px 10px 8px 8px; background: linear-gradient(rgba(255, 255, 255, .45), rgba(255, 255, 255, 0)); }
@@ -4598,20 +4520,6 @@ a.trust-row:hover { background: var(--surface); }
 .ic3d.blue { --c1: #6AA8FF; --c2: #2F5BFF; } .ic3d.violet { --c1: #B79CFF; --c2: #7C3AED; } .ic3d.orange { --c1: #FFC45C; --c2: #FF7A1A; }
 .ic3d.green { --c1: #5FE39A; --c2: #14A34A; } .ic3d.indigo { --c1: #8F9BFF; --c2: #4338CA; } .ic3d.coral { --c1: #FF9C8F; --c2: #F0453A; }
 .ic3d.grey { --c1: #C4CAD4; --c2: #A3ABB8; box-shadow: 0 3px 0 #9AA2AF; }
-.pt-lock { position: absolute; right: -5px; bottom: -5px; width: 18px; height: 18px; border-radius: 50%; background: var(--text); color: var(--card); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px var(--surface); }
-.plan-also { margin: 0; font-size: 13px; color: var(--muted); }
-.pl-fall { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
-.pt-fly { position: absolute; margin: 0; pointer-events: auto; cursor: pointer; background: var(--card) !important; box-shadow: 0 1px 2px var(--line), 0 6px 14px rgba(16, 19, 24, .1);
-  transition: top 1s cubic-bezier(.22, .85, .3, 1), left 1s cubic-bezier(.22, .85, .3, 1), transform 1s cubic-bezier(.34, 1.3, .64, 1), box-shadow .8s ease; }
-.pt-fly.down { box-shadow: 0 14px 28px rgba(16, 19, 24, .18); transition: top 1.2s cubic-bezier(.5, .02, .6, 1.12), left 1.2s cubic-bezier(.25, .8, .35, 1), transform 1.2s cubic-bezier(.3, .7, .4, 1), box-shadow .9s ease; }
-.pt-fly::after { content: "Про"; position: absolute; right: 10px; top: 12px; height: 20px; padding: 0 7px; border-radius: 10px; background: #FFE7E4; color: #C8352B; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; }
-.pl-shelf { display: none; }
-@media (max-width: 760px) {
-  .pl-shelf { display: block; position: relative; height: 120px; margin: 6px 0 0; border-top: 2px solid var(--line); opacity: 0; transition: opacity .6s ease; }
-  .pl-shelf.on { opacity: 1; transition-delay: .5s; }
-  .pl-shelf p { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
-  .pl-shelf p b { color: var(--text); }
-}
 
 /* ---------- 1.86.1: объёмные значки разделов при подаче объявления (холст, «После — 3D») ---------- */
 .ed-cat-ic.ic3d { width: 44px; height: 44px; border-radius: 14px; color: #fff; }
@@ -4672,3 +4580,48 @@ a.trust-row:hover { background: var(--surface); }
 @keyframes fg-ring { from { transform: scale(.85); opacity: 1; } to { transform: scale(1.3); opacity: 0; } }
 @keyframes fg-draw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .fg-dots i, .fg-big, .fg-big::after { animation: none; } .fg-big path { animation: none; stroke-dashoffset: 0; } }
+
+/* ---------- 1.93.0: тарифы — одна карточка «Магазин | Магазин Про»; плашки «Про» падают в стопку под ней (видео владельца) ---------- */
+.tf { position: relative; max-width: 440px; --tf-pill: var(--card); }
+:root[data-theme="dark"] .tf { --tf-pill: var(--surface-2); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tf { --tf-pill: var(--surface-2); } }
+.tf-card { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 28px; background: var(--card); box-shadow: 0 10px 30px rgba(16, 19, 24, .06); }
+.tf-seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 18px; background: var(--surface); }
+.tf-pill { position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc(50% - 4px); border-radius: 14px; background: var(--tf-pill); box-shadow: 0 1px 2px rgba(16, 19, 24, .08), 0 2px 8px rgba(16, 19, 24, .06); transition: transform .34s cubic-bezier(.3, .8, .3, 1); }
+.tf[data-k="pro"] .tf-pill { transform: translateX(100%); }
+.tf-seg button { position: relative; height: 42px; border: 0; background: none; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--muted); cursor: pointer; transition: color .25s; }
+.tf-seg button.on { color: var(--text); }
+.tf-seg em { margin-left: 6px; font-style: normal; font-size: 11px; font-weight: 700; color: var(--good); }
+.tf-price { position: relative; height: 52px; margin: 2px 6px 0; overflow: hidden; }
+.tf-num { position: absolute; left: 0; top: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
+.tf-num b { font-size: 44px; font-weight: 800; letter-spacing: -0.05em; line-height: 52px; color: var(--text); }
+.tf-num span { font-size: 16px; color: var(--muted); }
+.tf-num.in { transform: translateY(70%); opacity: 0; transition: none; }
+.tf-num.gone { transform: translateY(-70%); opacity: 0; }
+.tf-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
+.tf-row { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; box-sizing: border-box; border-radius: 12px; font-size: var(--tf-fs, 14.5px); color: var(--text); }
+.tf-row .tf-ic { flex: none; color: var(--good); }
+.tf-row.lose { color: var(--muted); background: var(--surface); opacity: 0; transition: opacity .18s; }
+.tf-row.lose .tf-ic { color: var(--faint); }
+.tf-row.lose.on { opacity: 1; }
+.tf-row span, .tf-chip span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-act .tf-cta { width: 100%; height: 50px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--text); font-size: 15px; font-weight: 650; }
+.tf-act .tf-cta:hover { background: var(--surface-2); }
+.tf-act.in .tf-cta { animation: tf-in .26s cubic-bezier(.2, .8, .2, 1); }
+@keyframes tf-in { from { opacity: 0; transform: translateY(6px); } }
+.tf-foot { position: relative; margin-top: 10px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; border-radius: 20px; background: var(--surface); transition: height .5s cubic-bezier(.3, .7, .3, 1); }
+.tf-foot p { margin: 0; padding: 14px 16px; font-size: 13.5px; line-height: 1.35; color: var(--muted); text-align: center; transition: opacity .16s, transform .16s; }
+.tf-foot p.swap { opacity: 0; transform: translateY(-4px); }
+.tf-chip { position: absolute; left: 0; top: 0; height: 40px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 12px; border: 0; border-radius: 12px; background: var(--ink); color: var(--on-ink); font: inherit; font-size: var(--tf-fs, 14.5px); font-weight: 600; text-align: left;
+  box-shadow: 0 1px 0 rgba(0, 0, 0, .18), 0 6px 14px rgba(16, 19, 24, .12); will-change: transform; pointer-events: none; }
+.tf[data-k="shop"] .tf-chip { pointer-events: auto; cursor: pointer; }
+.tf-chip em { flex: none; height: 20px; padding: 0 7px; border: 1px solid color-mix(in srgb, var(--on-ink) 28%, transparent); border-radius: 7px; font-style: normal; font-size: 11px; font-weight: 600; line-height: 18px; opacity: .8; }
+.tf-chip .tf-ic { flex: none; }
+.tf-chip .tf-dot { fill: var(--on-ink); }
+.tf-chip .tf-tick, .tf-chip .tf-plus { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: opacity .15s; }
+.tf-chip .tf-plus, .tf-chip.out .tf-tick { opacity: 0; }
+.tf-chip.out .tf-plus { opacity: 1; }
+.tf-chip.pop .tf-ic { animation: tf-pop .32s cubic-bezier(.3, 1.6, .5, 1); }
+@keyframes tf-pop { from { transform: scale(.6); } }
+@media (max-width: 760px) { .tf { max-width: none; } }
+@media (max-width: 360px) { .tf-card { padding: 10px; } .tf-row, .tf-chip { gap: 8px; padding-left: 10px; } }
