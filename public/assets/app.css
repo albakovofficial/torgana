@@ -4516,3 +4516,34 @@ a.trust-row:hover { background: var(--surface); }
 .big-ok { width: 112px; height: 112px; margin: 18px auto 8px; border-radius: 50%; background: var(--good); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 12px color-mix(in srgb, var(--good) 16%, transparent), 0 18px 36px color-mix(in srgb, var(--good) 30%, transparent); animation: big-ok .65s cubic-bezier(.34, 1.56, .64, 1) both; }
 @keyframes big-ok { from { transform: scale(.2); opacity: 0; } }
 @media (prefers-reduced-motion: reduce) { .env-letter { animation: none; transform: translateY(-26px); } .big-ok { animation: none; } }
+/* ---------- 1.86.0: тарифы — плитки с объёмными значками, «Про» падают на полку при свайпе (холст, версия 3) ---------- */
+#plans { position: relative; }
+.pts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pt { position: relative; min-height: 104px; padding: 12px 10px 12px 12px; box-sizing: border-box; border-radius: 20px; background: var(--card); box-shadow: 0 1px 2px var(--line), 0 6px 14px rgba(16, 19, 24, .07); display: flex; flex-direction: column; gap: 2px; }
+.plan.shop .pt { background: var(--surface); box-shadow: none; }
+.pt b { margin-top: 8px; font-size: 13.5px; line-height: 1.2; }
+.pt > span:last-child { font-size: 12px; line-height: 1.25; color: var(--muted); }
+.pt.locked b { color: var(--muted); }
+.pt.gone { visibility: hidden; }
+.plan.pro .pts { position: relative; }
+.ic3d { position: relative; width: 36px; height: 36px; flex: none; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: #fff;
+  background: linear-gradient(170deg, var(--c1), var(--c2)); box-shadow: 0 3px 0 color-mix(in srgb, var(--c2) 60%, black 10%), 0 8px 12px color-mix(in srgb, var(--c2) 35%, transparent); }
+.ic3d::before { content: ""; position: absolute; left: 4px; right: 4px; top: 2px; height: 12px; border-radius: 10px 10px 8px 8px; background: linear-gradient(rgba(255, 255, 255, .45), rgba(255, 255, 255, 0)); }
+.ic3d svg { position: relative; }
+.ic3d.blue { --c1: #6AA8FF; --c2: #2F5BFF; } .ic3d.violet { --c1: #B79CFF; --c2: #7C3AED; } .ic3d.orange { --c1: #FFC45C; --c2: #FF7A1A; }
+.ic3d.green { --c1: #5FE39A; --c2: #14A34A; } .ic3d.indigo { --c1: #8F9BFF; --c2: #4338CA; } .ic3d.coral { --c1: #FF9C8F; --c2: #F0453A; }
+.ic3d.grey { --c1: #C4CAD4; --c2: #A3ABB8; box-shadow: 0 3px 0 #9AA2AF; }
+.pt-lock { position: absolute; right: -5px; bottom: -5px; width: 18px; height: 18px; border-radius: 50%; background: var(--text); color: var(--card); display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 2px var(--surface); }
+.plan-also { margin: 0; font-size: 13px; color: var(--muted); }
+.pl-fall { position: absolute; inset: 0; pointer-events: none; z-index: 5; }
+.pt-fly { position: absolute; margin: 0; pointer-events: auto; cursor: pointer; background: var(--card) !important; box-shadow: 0 1px 2px var(--line), 0 6px 14px rgba(16, 19, 24, .1);
+  transition: top 1s cubic-bezier(.22, .85, .3, 1), left 1s cubic-bezier(.22, .85, .3, 1), transform 1s cubic-bezier(.34, 1.3, .64, 1), box-shadow .8s ease; }
+.pt-fly.down { box-shadow: 0 14px 28px rgba(16, 19, 24, .18); transition: top 1.2s cubic-bezier(.5, .02, .6, 1.12), left 1.2s cubic-bezier(.25, .8, .35, 1), transform 1.2s cubic-bezier(.3, .7, .4, 1), box-shadow .9s ease; }
+.pt-fly::after { content: "Про"; position: absolute; right: 10px; top: 12px; height: 20px; padding: 0 7px; border-radius: 10px; background: #FFE7E4; color: #C8352B; font-size: 10.5px; font-weight: 800; display: flex; align-items: center; }
+.pl-shelf { display: none; }
+@media (max-width: 760px) {
+  .pl-shelf { display: block; position: relative; height: 120px; margin: 6px 0 0; border-top: 2px solid var(--line); opacity: 0; transition: opacity .6s ease; }
+  .pl-shelf.on { opacity: 1; transition-delay: .5s; }
+  .pl-shelf p { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
+  .pl-shelf p b { color: var(--text); }
+}
