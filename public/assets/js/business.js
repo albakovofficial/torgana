@@ -9,6 +9,7 @@ import { bizState, ctrOf, dayLabel, kpi, pct1, srcRows, trend } from './profile.
 import { verifiedSeal } from './badges.js';
 import { refreshMe } from './main.js';
 import { PLAN_NAME, bindPlans, plansSection } from './plans.js';
+import { tileIc } from './cover.js';
 
 // ================= для бизнеса: тарифы, оплата, продвижение =================
 export const daysLeft = (ts) => Math.max(0, Math.ceil((ts - Date.now()) / 86400000));
@@ -275,8 +276,7 @@ export async function renderBusinessHub(sub, days, reload) {
     </div>` : d.plan ? html`<div class="plan-now ${d.plan.id}">
       <div class="pn-txt"><span class="pn-k">${d.plan.trial ? 'Бесплатный тариф' : 'Ваш тариф'}</span><b>«${d.plan.name}»</b>
         <span>до ${dateLong(d.plan.until)} · осталось ${daysLeft(d.plan.until)} ${plural(daysLeft(d.plan.until), 'день', 'дня', 'дней')}</span>${auto}</div>
-        </div>` : html`<div class="biz-intro"><span class="bi-ic">${ic('store', 26, 1.8)}</span><b>Магазин на Торгане</b>
-      <span>Объявления бесплатны для всех. Тариф добавляет витрину, статистику и значок «Магазин».</span></div>`}
+        </div>` : html`<p class="biz-intro">${tileIc('gift', 'yellow', 15)}<span><b>Объявления бесплатны для всех.</b> Тариф — витрина магазина и инструменты продаж.</span></p>`}
     ${official ? '' : plansSection({ pr: d.prices, free, st })}
     ${checklist}
     <div class="biz-tools">

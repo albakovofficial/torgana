@@ -117,6 +117,7 @@ h.business = mod('business', { billing: h.billing, mailer, stats: h.stats });
 h.shoptools = mod('shoptools', { business: h.business }); // 1.72.0: сотрудники и автоответ «Магазина Про»
 h.promo = mod('promo', { billing: h.billing, business: h.business, stats: h.stats, mailer, searchSpec, specSql, categoryIds: CATEGORY_IDS });
 h.boost = mod('boost', { billing: h.billing }); // XL-карточка, рамка, метки на фото (1.21.0)
+h.sale = mod('sale'); // 1.95.0: скидки магазинов
 h.blocks = mod('blocks'); // 1.48.0: чёрный список
 h.first = require('./lib/first')({ db, h, alerts: h.alerts, business: h.business }); // 1.52.0: медаль «Один из первых»
 h.deals = mod('deals', { alerts: h.alerts }); // предложение цены, быстрые ответы, подписки
