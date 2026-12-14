@@ -5,7 +5,7 @@ import { ic } from './icons.js';
 import { openModal, toast } from './ui.js';
 import { mountChat, supportAva } from './chat-view.js';
 import { go, setCleanup } from './router.js';
-import { STATUS_LABEL, bindModActions } from './admin.js';
+import { bindModActions, statusLabel } from './admin.js';
 
 const FILTERS = [['waiting', 'Ждут ответа'], ['all', 'Все'], ['closed', 'Закрытые']];
 // Быстрые ответы: подставляются в поле, модератор может поправить перед отправкой.
@@ -111,7 +111,7 @@ export async function renderSupportAdmin(box, q) {
         <div><dt>Обращений в поддержку</dt><dd>${u.asks || 1}</dd></div>
       </dl>
       ${u.last.length ? html`<div class="sp-h">Объявления</div><div class="sp-ads">${u.last.map((l) => html`<a href="/admin/l/${l.id}" class="sp-ad"><b>${l.title || 'Без названия'}</b>
-        <span class="st-${esc(l.status)}">${STATUS_LABEL[l.status] || l.status}${l.status === 'rejected' && l.reason ? `: ${l.reason}` : l.status === 'active' ? ` · ${NF.format(l.views)} ${plural(l.views, 'просмотр', 'просмотра', 'просмотров')}` : ''}</span></a>`)}</div>` : ''}
+        <span class="st-${esc(l.status)}">${statusLabel(l)}${l.status === 'rejected' && l.reason ? `: ${l.reason}` : l.status === 'active' ? ` · ${NF.format(l.views)} ${plural(l.views, 'просмотр', 'просмотра', 'просмотров')}` : ''}</span></a>`)}</div>` : ''}
       <div class="sp-acts">
         <a class="btn btn-soft" href="/admin/u/${u.id}">Профиль в модерации</a>
         ${u.blocked ? '' : html`<button type="button" class="btn btn-danger" data-block="${u.id}">Заблокировать</button>`}

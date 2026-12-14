@@ -51,7 +51,10 @@ export async function viewListing(id) {
   ].filter(Boolean);
 
   let ownerBanner = '';
-  if (l.isOwner && l.status === 'rejected') {
+  if (l.isOwner && l.rejectFinal) {
+    // 1.82.0: отклонено насовсем — исправить и обжаловать нельзя, только удалить.
+    ownerBanner = html`<div class="banner danger"><strong>Объявление отклонено модерацией.</strong> Причина: ${l.rejectReason || 'не указана'}. Исправить или опубликовать его снова нельзя — только удалить. Если не согласны — напишите в <a href="/messages/support">поддержку</a>.</div>`;
+  } else if (l.isOwner && l.status === 'rejected') {
     ownerBanner = html`<div class="banner danger"><strong>Объявление отклонено модерацией.</strong> Причина: ${l.rejectReason || 'не указана'}.
       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-dark btn-sm" href="/edit/${l.id}">Исправить</a>
       ${l.appealReply ? '' : l.appealText ? html`<span class="tag">Апелляция отправлена</span>` : html`<button class="btn btn-line btn-sm" data-appeal>Не согласен — подать апелляцию</button>`}</div>
@@ -85,7 +88,7 @@ export async function viewListing(id) {
       ${boostCard(data.boost)}
       ${isExpired(l) ? html`<button class="btn btn-accent btn-lg btn-block" data-status="active">${ic('refresh', 20, 2)}Опубликовать снова</button>` : ''}
       ${l.status === 'scheduled' ? html`<button class="btn btn-accent btn-lg btn-block" data-status="active">Опубликовать сейчас</button>` : ''}
-      <a class="btn btn-dark btn-lg btn-block" href="/edit/${l.id}">${ic('edit', 19, 2)}${l.status === 'rejected' ? 'Исправить' : 'Редактировать'}</a>
+      ${l.rejectFinal ? '' : html`<a class="btn btn-dark btn-lg btn-block" href="/edit/${l.id}">${ic('edit', 19, 2)}${l.status === 'rejected' ? 'Исправить' : 'Редактировать'}</a>`}
       ${canPromote ? html`<button type="button" class="own-promo" data-promote><span class="own-promo-ic">${ic('bolt', 20, 2)}</span><span><b>${freeKinds.length < 3 ? 'Добавить продвижение' : 'Продвинуть'}</b><small>${freeKinds.length ? `${freeKinds.map(([k]) => ({ xl: 'XL', frame: 'рамка', tags: 'метки' })[k]).join(', ')} · от ${rub(Math.min(...freeKinds.map(([k]) => boostPrices()[k])))}` : 'реклама над поиском'}</small></span>${ic('right', 18, 2)}</button>` : ''}
       ${tiles.length ? html`<div class="own-acts n${tiles.length}">${tiles}</div>` : ''}
       <button type="button" class="own-del" data-delete>${ic('trash', 16, 2)}Удалить объявление</button>

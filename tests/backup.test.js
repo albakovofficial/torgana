@@ -70,7 +70,7 @@ test('копия и восстановление базы, фото и наст�
   assert.equal(l.status, 200);
   assert.equal(l.data.listing.title, 'Велосипед Merida');
   assert.equal((await g.get(l.data.listing.photos[0])).status, 200);
-  const login = await client(srv.base).post('/api/auth/login', { email: 'anna@test.local', password: 'password123' });
+  const login = await client(srv.base).post('/api/auth/login', { email: 'anna@test.local', password: 'Password123' });
   assert.equal(login.status, 200);
   await srv.stop();
 });

@@ -78,21 +78,21 @@ test('фото продавца видно на объявлении, в пуб�
 
 test('смена пароля: нужен текущий, минимум 8 символов, другие устройства выходят', async () => {
   const other = client(srv.base);
-  assert.equal((await other.post('/api/auth/login', { email: 'boris@test.local', password: 'password123' })).status, 200);
+  assert.equal((await other.post('/api/auth/login', { email: 'boris@test.local', password: 'Password123' })).status, 200);
 
-  assert.equal((await boris.post('/api/me/password', { current: 'не тот', password: 'newpassword1' })).status, 400);
-  const short = await boris.post('/api/me/password', { current: 'password123', password: '123' });
+  assert.equal((await boris.post('/api/me/password', { current: 'не тот', password: 'Newpassword1' })).status, 400);
+  const short = await boris.post('/api/me/password', { current: 'Password123', password: '123' });
   assert.equal(short.status, 400);
   assert.match(short.data.error, /минимум 8/);
 
-  const r = await boris.post('/api/me/password', { current: 'password123', password: 'newpassword1' });
+  const r = await boris.post('/api/me/password', { current: 'Password123', password: 'Newpassword1' });
   assert.equal(r.status, 200);
   assert.equal(r.data.signedOut, 1);
   assert.equal((await boris.get('/api/me')).data.user.name, 'Борис', 'это устройство остаётся в аккаунте');
   assert.equal((await other.get('/api/me')).data.user, null, 'другое устройство вышло');
 
-  assert.equal((await client(srv.base).post('/api/auth/login', { email: 'boris@test.local', password: 'password123' })).status, 401);
-  assert.equal((await client(srv.base).post('/api/auth/login', { email: 'boris@test.local', password: 'newpassword1' })).status, 200);
+  assert.equal((await client(srv.base).post('/api/auth/login', { email: 'boris@test.local', password: 'Password123' })).status, 401);
+  assert.equal((await client(srv.base).post('/api/auth/login', { email: 'boris@test.local', password: 'Newpassword1' })).status, 200);
 });
 
 test('модераторы — только из ADMIN_EMAIL: убранный адрес теряет доступ при перезапуске, первый — владелец', async () => {
@@ -107,8 +107,8 @@ test('модераторы — только из ADMIN_EMAIL: убранный �
   await s.stop();
 
   s = await startServer(env('owner@test.local'));
-  const a = client(s.base); await a.post('/api/auth/login', { email: 'owner@test.local', password: 'password123' });
-  const b = client(s.base); await b.post('/api/auth/login', { email: 'old@test.local', password: 'password123' });
+  const a = client(s.base); await a.post('/api/auth/login', { email: 'owner@test.local', password: 'Password123' });
+  const b = client(s.base); await b.post('/api/auth/login', { email: 'old@test.local', password: 'Password123' });
   const me = (await a.get('/api/me')).data.user;
   assert.equal(me.isAdmin, true);
   assert.equal(me.isOwner, true);

@@ -4,7 +4,7 @@ import { $, $$, CONDITION_LABEL, NF, S, api, app, ava, catName, esc, html, price
 import { ic } from './icons.js';
 import { reasonModal, toast } from './ui.js';
 import { go, render, requireAuth, setTitle, viewNotFound } from './router.js';
-import { CHECK_ICON, STATUS_LABEL, bindModActions, modButtons } from './admin.js';
+import { CHECK_ICON, bindModActions, modButtons, statusLabel } from './admin.js';
 import { bindPhotoTools, photoTools } from './admin-photos.js';
 import { stemHits } from './admin-settings.js';
 import { listingVariantsText, priceFrom } from './variants.js';
@@ -104,6 +104,7 @@ function eventText(e) {
     case 'published': return 'Опубликовано в выбранное автором время';
     case 'expired': return 'Снято: прошло 30 дней';
     case 'rejected': return html`<span class="danger-t">На исправление:</span> ${d.reason}`;
+    case 'declined': return html`<span class="danger-t">Отклонено:</span> ${d.reason}`;
     case 'photos-edited': return `Модератор поправил фото: ${d.what}`;
     case 'appeal': return html`Апелляция: «${d.text}»`;
     case 'appeal-denied': return html`Отказ по апелляции: ${d.reason}`;
@@ -144,7 +145,7 @@ function modParts(d) {
         ${photoTools(l, colorOf)}
         <section><h2 class="h2">Описание</h2><p class="desc">${l.description ? highlight(l.description, words) : html`<span class="muted">Описания нет</span>`}</p></section>
         <section><h2 class="h2">Все поля</h2><div class="specs">${specs.map(([k, v]) => html`<div class="spec"><div class="k">${k}</div><div class="v">${v}</div></div>`)}</div></section>
-        ${l.rejectReason && l.status === 'rejected' ? html`<div class="banner danger"><strong>Что исправить:</strong> ${l.rejectReason}</div>` : ''}
+        ${l.rejectReason && l.status === 'rejected' ? html`<div class="banner danger"><strong>${l.rejectFinal ? 'Отклонено насовсем' : 'Что исправить'}:</strong> ${l.rejectReason}</div>` : ''}
         ${l.appealAt ? html`<div class="banner warn"><strong>Апелляция автора:</strong> ${l.appealText}</div>` : ''}`;
   const side = html`
         <div class="panel"><h2 class="h2" style="margin:0 0 12px">Продавец</h2>
@@ -177,7 +178,7 @@ export async function viewAdminListing(id) {
   app.innerHTML = String(html`<div class="wrap mod-page">
     ${pageCover({ title: 'Проверка объявления', back: `/admin?status=${back}`, icon: 'inbox', tone: 'blue' })}
     <div class="mod-top">
-      <span class="tag ${l.status === 'active' ? 'accent' : l.status === 'rejected' ? 'danger' : ''}">${STATUS_LABEL[l.status]}</span>
+      <span class="tag ${l.status === 'active' ? 'accent' : l.status === 'rejected' ? 'danger' : ''}">${statusLabel(l)}</span>
       <span class="muted" style="font-size:14px">№ ${l.id}</span>
       <span style="flex:1"></span>
       ${l.status === 'active' ? html`<a class="btn btn-line btn-sm" href="/l/${l.id}" target="_blank">Открыть на сайте</a>` : ''}
@@ -204,7 +205,7 @@ export async function renderModPane(el, id, after) {
   try { d = await api('GET', `/api/admin/listings/${id}`); } catch (e) { el.innerHTML = String(html`<div class="empty"><p>${e.message}</p></div>`); return; }
   const { l, main, side, buttons } = modParts(d);
   el.innerHTML = String(html`<div class="adm-pane-body">
-      <div class="adm-pane-top"><span class="tag ${l.status === 'active' ? 'accent' : l.status === 'rejected' ? 'danger' : ''}">${STATUS_LABEL[l.status]}</span><span class="muted">№ ${l.id}</span><span style="flex:1"></span><a class="btn btn-line btn-sm" href="/admin/l/${l.id}">Открыть целиком</a></div>
+      <div class="adm-pane-top"><span class="tag ${l.status === 'active' ? 'accent' : l.status === 'rejected' ? 'danger' : ''}">${statusLabel(l)}</span><span class="muted">№ ${l.id}</span><span style="flex:1"></span><a class="btn btn-line btn-sm" href="/admin/l/${l.id}">Открыть целиком</a></div>
       ${main}${side}</div>
     <div class="adm-pane-bar">${buttons}</div>`);
   bindModActions(el, after);
