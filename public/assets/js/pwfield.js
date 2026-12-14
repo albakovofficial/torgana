@@ -169,7 +169,7 @@ export function pwField(input, mode = 'login') {
       ds.forEach((d) => { d.style.opacity = '0'; });
       await wait(260);
       wrap.classList.add('ok');
-      await wait(750);
+      await wait(520);
     },
     reset() { busy = false; wrap.classList.remove('won', 'ok', 'gather', 'bad'); draw(); }
   };
