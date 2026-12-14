@@ -1,11 +1,11 @@
 // Вход и регистрация: пароль, код из письма, «Войти с Apple» в приложении (1.79.0: Яндекс ID и VK ID убраны).
 import { $, $$, NATIVE, S, api, app, html, nativePost, raw } from './core.js';
-import { MARK, MARK_VB, ic } from './icons.js';
+import { MARK, MARK_VB } from './icons.js';
 import { openModal, toast } from './ui.js';
 import { go, render, setCleanup, setTitle } from './router.js';
 import { refreshMe, srcOf } from './main.js';
 import { metrikaGoal } from './layout.js';
-import { envelope, morph, pwRules, veil } from './authfx.js';
+import { veil } from './authfx.js';
 import { passwordMiss, pwField, swapLabel } from './pwfield.js';
 import { codeForm, codeHead, verifiedPage } from './code.js';
 
@@ -173,7 +173,7 @@ function fieldProblem(f) {
   return empty.length ? `Заполните ${empty.length > 1 ? 'поля' : 'поле'} ${empty.join(' и ')}` : bad[0][1];
 }
 // pw — поле пароля с анимацией (authfx.js): неверный — точки скатываются; верный — галочка, затем «Входим…».
-function bindAuthForm(url, next, { extra = {}, check, done, pw = null, morphing = false } = {}) {
+function bindAuthForm(url, next, { extra = {}, check, done, pw = null } = {}) {
   const f = $('#f');
   f.onsubmit = async (e) => {
     e.preventDefault();
@@ -189,7 +189,6 @@ function bindAuthForm(url, next, { extra = {}, check, done, pw = null, morphing 
     }
     const btn = $('button[type=submit]', f);
     btn.disabled = true;
-    const m = morphing ? morph(btn) : null; // 1.85.0: кнопка сжимается в круг со спиннером
     // 1.89.0 (по видео владельца): при регистрации подпись кнопки сменяется — «Создаём аккаунт» со спиннером,
     // затем «Аккаунт создан», точки пароля слетаются в зелёную галочку, и только потом — код из письма.
     const signup = url === '/api/auth/register' && pw;
@@ -199,7 +198,6 @@ function bindAuthForm(url, next, { extra = {}, check, done, pw = null, morphing 
     if (login) swapLabel(btn, 'Проверяем', true);
     try {
       const [r] = await Promise.all([api('POST', url, body), pause(signup ? 800 : 0)]);
-      if (m) await m.ok();
       if (signup) { swapLabel(btn, 'Аккаунт создан'); await pw.win(); }
       if (login && !r.needCode) swapLabel(btn, 'Готово');
       if (url === '/api/auth/register') metrikaGoal('signup');
@@ -212,7 +210,6 @@ function bindAuthForm(url, next, { extra = {}, check, done, pw = null, morphing 
       go(next && next.startsWith('/') && !next.startsWith('//') ? next : '/', true);
       if (hide) setTimeout(hide, 120);
     } catch (ex) {
-      if (m) m.back();
       if (signup || login) swapLabel(btn, label);
       if (pw && (url === '/api/auth/login' || /пароль|пароле/i.test(ex.message))) await pw.fail();
       err.textContent = ex.message; err.classList.remove('hidden');
@@ -225,62 +222,7 @@ export const authPage = (title, sub, form, alt = '') => {
   app.innerHTML = String(html`<div class="wrap"><div class="auth">${authHead(title, sub)}${form}${alt}</div></div>`);
 };
 
-export async function viewForgot() {
-  setTitle('Восстановление пароля');
-  authPage('Забыли пароль?', 'Пришлём на почту ссылку, по которой можно задать новый пароль.', html`<form id="f" novalidate>
-      <div class="field"><label for="email">Email аккаунта</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="name@mail.ru" required></div>
-      <div class="form-error hidden" id="err" role="alert"></div>
-      <button class="btn btn-dark btn-lg btn-block" type="submit">Отправить ссылку</button>
-    </form>`, html`<p class="alt">Вспомнили? <a href="/login">Войти</a></p>`);
-  bindAuthForm('/api/auth/forgot', null, {
-    morphing: true,
-    // 1.85.0 (холст, «Забыли пароль»): конверт, из которого выезжает письмо.
-    done: () => {
-      authPage('Проверьте почту', 'Если такой аккаунт есть, мы отправили письмо со ссылкой для нового пароля.', html`<div class="env-wrap">${raw(envelope())}</div>
-        <div class="mail-info"><span>${ic('clock', 18, 2)}Ссылка действует 1 час</span><span>${ic('folder', 18, 2)}Не видно письма? Загляните в «Спам»</span></div>
-        <a class="btn btn-soft btn-lg btn-block" href="/login">Вернуться ко входу</a>`);
-      $('.auth').classList.add('auth-mail');
-    }
-  });
-}
-
-export async function viewReset(_, q) {
-  setTitle('Новый пароль');
-  const token = q.get('token') || '';
-  const { valid } = await api('GET', `/api/auth/reset?token=${encodeURIComponent(token)}`);
-  if (!valid) {
-    authPage('Ссылка устарела', 'Она действует 1 час и срабатывает один раз. Запросите новую — это займёт минуту.',
-      html`<a class="btn btn-dark btn-lg btn-block" href="/forgot">Получить новую ссылку</a>`);
-    return;
-  }
-  authPage('Новый пароль', 'Придумайте пароль — после смены мы выйдем из аккаунта на других устройствах.', html`<form id="f" novalidate>
-      <div class="field"><label for="password">Новый пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" placeholder="Придумайте пароль" required><div id="pwr"></div></div>
-      <div class="field"><label for="password2">Ещё раз</label><input id="password2" name="password2" type="password" class="input" autocomplete="new-password" required><span class="help" id="pwm"></span></div>
-      <div class="form-error hidden" id="err" role="alert"></div>
-      <button class="btn btn-dark btn-lg btn-block" type="submit">Сохранить и войти</button>
-    </form>`);
-  const pw = pwField($('#password'), 'login');
-  pwRules($('#password'), $('#pwr'));
-  const p2 = $('#password2'); const hint = $('#pwm');
-  const match = () => { const a = $('#password').value; const b = p2.value; hint.textContent = !b ? '' : a === b ? 'Пароли совпадают' : b.length >= a.length ? 'Пароли не совпадают' : ''; hint.dataset.lv = a === b ? '3' : '1'; };
-  p2.addEventListener('input', match); $('#password').addEventListener('input', match);
-  bindAuthForm('/api/auth/reset', '/profile', {
-    pw, morphing: true,
-    extra: { token },
-    check: (b) => (b.password !== b.password2 ? 'Пароли не совпадают' : ''),
-    // 1.85.0: большая зелёная галочка «Пароль изменён», затем «Входим…» и лента.
-    done: async (r) => {
-      authPage('Пароль изменён', 'Вы уже вошли. На других устройствах мы вышли из аккаунта — там войдите с новым паролем.', html`<div class="big-ok" aria-hidden="true">${ic('check', 54, 2.8)}</div>`);
-      $('.auth').classList.add('auth-done');
-      S.user = r.user;
-      await pause(1500);
-      const hide = veil();
-      await Promise.all([refreshMe(), pause(1300)]);
-      go('/', true);
-      setTimeout(hide, 250);
-    }
-  });
-}
+// «Забыли пароль?» и новый пароль — forgot.js.
 
 // Ссылки из писем: подтверждение email (срабатывает сразу) и отписка (по кнопке — почтовики иногда сами открывают ссылки).
 export async function viewMailLink(kind, q) {
