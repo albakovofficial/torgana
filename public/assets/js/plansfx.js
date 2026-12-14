@@ -94,8 +94,9 @@ export function tariffFx(box, { onPick, footText }) {
     const b = base();
     anims.forEach((a) => {
       const i = a.i; const u = clamp((t - a.t0) / a.dur);
-      if (t < a.t0) { busy = true; return; }
-      if (!a.started) { a.started = true; a.start(); }
+      // ждёт своей очереди взлететь — едет вместе со стопкой (подложка опускается, пока раскрывается раздел «Про»)
+      if (t < a.t0) { busy = true; if (a.kind === 'rise' && a.follow) { const sl = slot(i, b); st[i] = { x: sl.x, y: sl.y, r: sl.r }; draw(i); } return; }
+      if (!a.started) { a.started = true; if (a.kind === 'rise' && a.follow) a.from = { ...st[i] }; a.start(); }
       const { from } = a;
       const to = a.kind === 'fall' ? slot(i, b) : home(i, b);
       if (a.kind === 'fall') {
@@ -123,6 +124,7 @@ export function tariffFx(box, { onPick, footText }) {
     cancelAnimationFrame(raf);
     const t = now(); const b = base();
     const fall = k !== 'pro';
+    const wasShut = sect.classList.contains('shut'); // плашки лежали в стопке — до взлёта едут вместе с ней
     // Раздел «Про»: на «Магазине» сворачивается, когда упали первые плашки; на «Про» сразу раскрывается.
     sect.style.height = `${sect.scrollHeight}px`;
     if (fall) {
@@ -138,7 +140,7 @@ export function tariffFx(box, { onPick, footText }) {
       return fall
         ? { i, kind: 'fall', from, tilt: i % 2 ? -5 : 5, t0: t + (360 + i * 120), dur: (0.42 + dist / 1600) * 1000,
           start: () => { rows[i].classList.add('on'); c.style.zIndex = String(10 + i); } }
-        : { i, kind: 'rise', from, tilt: i % 2 ? -4 : 4, t0: t + (50 + (n - 1 - i) * 180), dur: 850, // 1.94.1: неспешно, по очереди
+        : { i, kind: 'rise', from, follow: wasShut, tilt: i % 2 ? -4 : 4, t0: t + (50 + (n - 1 - i) * 180), dur: 850, // 1.94.1: неспешно, по очереди
           start: () => { c.style.zIndex = String(30 + n - i); c.classList.remove('ghost'); } };
     });
     // Подложка под стопкой растёт, пока падают первые плашки, и сжимается сразу, как только они взлетают.
