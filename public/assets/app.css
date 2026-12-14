@@ -4487,3 +4487,32 @@ a.trust-row:hover { background: var(--surface); }
 .code-win { position: absolute; width: 68px; height: 68px; border-radius: 22px; background: var(--good); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 14px 30px color-mix(in srgb, var(--good) 35%, transparent), inset 0 -5px 10px rgba(0, 40, 10, .22), inset 0 2px 1px rgba(255, 255, 255, .45); transform: perspective(500px) scale(.15) rotateY(180deg); opacity: 0; transition: transform .6s cubic-bezier(.34, 1.56, .64, 1), opacity .25s; }
 .code-boxes.win .code-win { transform: perspective(500px) scale(1) rotateY(0); opacity: 1; }
 @media (prefers-reduced-motion: reduce) { .coin, .coin-sh { animation: none; } }
+
+/* ---------- 1.85.0: «Забыли пароль» и новый пароль (холст, версия 3) ---------- */
+.btn.morphing { margin-inline: auto; display: flex; transition: width .5s cubic-bezier(.2, .9, .25, 1), background-color .35s ease, box-shadow .35s ease; position: relative; overflow: hidden; }
+.btn.morph { color: transparent !important; padding: 0; }
+.btn.morph::after { content: ""; position: absolute; left: 50%; top: 50%; width: 22px; height: 22px; margin: -11px 0 0 -11px; border-radius: 50%; border: 2.5px solid rgba(255, 255, 255, .35); border-top-color: #fff; animation: spin .8s linear infinite; }
+.btn.morph-ok { background: var(--good) !important; box-shadow: 0 10px 24px color-mix(in srgb, var(--good) 35%, transparent); }
+.btn.morph-ok::after { animation: none; border: 0; width: 22px; height: 12px; margin: -9px 0 0 -11px; border-radius: 0; border-left: 3px solid #fff; border-bottom: 3px solid #fff; transform: rotate(-45deg) scale(.9); }
+.pw-segs { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 6px; margin-top: 8px; }
+.pw-segs i { height: 5px; border-radius: 3px; background: var(--line); transition: background-color .3s; }
+#pwr[data-n="1"] .pw-segs i.on { background: var(--danger); }
+#pwr[data-n="2"] .pw-segs i.on { background: #D97706; }
+#pwr[data-n="3"] .pw-segs i.on, #pwr[data-n="4"] .pw-segs i.on { background: var(--good); }
+.pw-rules { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 4px; }
+.pw-rules li { display: flex; align-items: center; gap: 8px; font-size: 13.5px; color: var(--muted); transition: color .3s; }
+.pw-rules li.on { color: var(--text); }
+.pw-tick { width: 18px; height: 18px; border-radius: 50%; display: inline-flex; align-items: center; justify-content: center; background: var(--line); color: transparent; transition: background-color .3s, color .3s, transform .35s cubic-bezier(.34, 1.56, .64, 1); transform: scale(.7); }
+.pw-rules li.on .pw-tick { background: var(--good); color: #fff; transform: scale(1); }
+.help[data-lv="3"]#pwm { color: var(--good); }
+.help[data-lv="1"]#pwm { color: var(--danger); }
+.env-wrap { display: flex; justify-content: center; margin: 4px 0 10px; }
+.env-letter { transform: translateY(22px); animation: env-out .9s cubic-bezier(.2, .9, .25, 1) .35s forwards; }
+@keyframes env-out { to { transform: translateY(-26px); } }
+.mail-info { display: grid; gap: 0; margin: 6px 0 16px; padding: 4px 16px; border-radius: 18px; background: var(--surface); }
+.mail-info span { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--text); }
+.mail-info span + span { border-top: 1px solid var(--line); }
+.auth-mail h1, .auth-mail .sub, .auth-done h1, .auth-done .sub { text-align: center; }
+.big-ok { width: 112px; height: 112px; margin: 18px auto 8px; border-radius: 50%; background: var(--good); color: #fff; display: flex; align-items: center; justify-content: center; box-shadow: 0 0 0 12px color-mix(in srgb, var(--good) 16%, transparent), 0 18px 36px color-mix(in srgb, var(--good) 30%, transparent); animation: big-ok .65s cubic-bezier(.34, 1.56, .64, 1) both; }
+@keyframes big-ok { from { transform: scale(.2); opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .env-letter { animation: none; transform: translateY(-26px); } .big-ok { animation: none; } }
