@@ -4658,18 +4658,28 @@ a.trust-row:hover { background: var(--surface); }
 @media (max-width: 760px) { .tf { max-width: none; } .tf-cmp { max-width: none; } }
 @media (max-width: 360px) { .tf-card { padding: 10px; } .tf-row, .tf-chip { gap: 8px; padding-left: 6px; } .tf-chip { padding-right: 6px; } .tf-chip em { padding: 0 5px; } }
 
-/* ---------- 1.95.0 (прототип): тарифы свайпом — в центре карточка, соседняя рассыпана в пыль (dust.js) ---------- */
-.tc-wrap { position: relative; margin: 12px -20px 0; }
-.tc-track { display: flex; gap: 14px; overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 4px 9% 26px; scroll-padding: 0 9%; overscroll-behavior-x: contain; }
-.tc-track::-webkit-scrollbar { display: none; }
-.tc-card { flex: 0 0 82%; box-sizing: border-box; scroll-snap-align: center; align-self: flex-start; }
-.tc-dust { position: absolute; left: 0; top: -20px; width: 100%; height: calc(100% + 40px); pointer-events: none; z-index: 2; }
-.tc-name { display: flex; align-items: center; gap: 8px; margin: 2px 6px 0; font-size: 20px; font-weight: 800; letter-spacing: -0.02em; }
-.tc-name svg { color: var(--tf-or); }
-.tc-name em { font-style: normal; font-size: 12px; font-weight: 700; color: var(--good); }
+/* ---------- 1.95.0: тарифы — карусель по видео «Carousel Animation V20» (cards3d.js) ---------- */
+.cz-stage { position: relative; height: 330px; margin: 8px -20px 0; perspective: 900px; perspective-origin: 50% 50%; overflow: hidden; touch-action: pan-y; user-select: none; -webkit-user-select: none; cursor: grab; }
+.cz-stage:active { cursor: grabbing; }
+.cz-slot { position: absolute; left: 50%; top: 50%; width: 190px; height: 254px; margin: -127px 0 0 -95px; will-change: transform; transform-style: preserve-3d; }
+.cz-dust { position: absolute; inset: 0; width: 100%; height: 100%; z-index: 20; pointer-events: none; }
+.cz-card { position: relative; box-sizing: border-box; width: 100%; height: 100%; display: flex; flex-direction: column; padding: 16px; border-radius: 22px; color: #fff; overflow: hidden;
+  box-shadow: 0 12px 28px rgba(16, 19, 40, .16); }
+.cz-card.shop { background: linear-gradient(162deg, #5B8CFF, #3A63E6 55%, #2747C4); }
+.cz-card.pro { background: linear-gradient(162deg, #8A63F2, #C85FB0 55%, #FF6B57); }
+.cz-top b { display: block; font-size: 15px; font-weight: 700; letter-spacing: -0.01em; }
+.cz-top small { display: block; margin-top: 2px; font-size: 12px; opacity: .75; }
+.cz-num { display: flex; align-items: flex-start; gap: 3px; margin-top: 22px; }
+.cz-num b { font-size: 44px; font-weight: 800; line-height: 1; letter-spacing: -0.04em; }
+.cz-num sup { margin-top: 6px; font-size: 13px; font-weight: 700; opacity: .9; }
+.cz-chart { margin-top: auto; height: 46px; }
+.cz-chart svg { display: block; width: 100%; height: 100%; }
+.cz-foot { margin-top: 12px; font-size: 11.5px; opacity: .8; }
+.cz-info { display: flex; flex-direction: column; gap: 14px; margin-top: 4px; transition: opacity .16s ease, transform .16s ease; }
+.cz-info.out { opacity: 0; transform: translateY(6px); }
 .tc-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .tc-row { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px; box-sizing: border-box; border: 1px solid var(--line); border-radius: 12px; background: var(--tf-chip); font-size: 14.5px; font-weight: 600; box-shadow: 0 1px 2px rgba(16, 19, 24, .06), 0 4px 12px rgba(16, 19, 24, .07); }
 .tc-row > span:not(.tile-ic) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tc-row em { flex: none; height: 20px; padding: 0 7px; border-radius: 7px; background: var(--tf-or-soft); color: var(--tf-or); font-style: normal; font-size: 11px; font-weight: 700; line-height: 20px; }
 .tc-foot { margin: -4px 6px 2px; font-size: 13px; color: var(--muted); text-align: center; }
-@media (min-width: 761px) { .tc-wrap { margin: 12px 0 0; } }
+@media (min-width: 761px) { .cz-stage { margin: 8px 0 0; } }

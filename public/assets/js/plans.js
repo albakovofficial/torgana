@@ -1,11 +1,11 @@
 // Тарифы «Магазин» и «Магазин Про»: срок, цена, что даёт, кнопка. Страница /business и «Для бизнеса» в профиле —
 // 1.79.0: как в приложении, тарифы прямо в разделе (раньше только кнопка «Выбрать тариф»).
-import { $, $$, S, api, dateShort, html, plural, rub } from './core.js';
+import { $, $$, NF, S, api, dateShort, html, plural, raw, rub } from './core.js';
 import { ic } from './icons.js';
 import { tileIc } from './cover.js';
 import { confirmModal, toast } from './ui.js';
 import { go } from './router.js';
-import { dust } from './dust.js';
+import { carousel } from './cards3d.js';
 import { refreshMe } from './main.js';
 
 export const PLAN_NAME = { shop: 'Магазин', pro: 'Магазин Про' };
@@ -68,36 +68,40 @@ export function bindPlans(root, { pr, plan, ready, st, free, months: start = 1, 
   const footText = (k) => (plan && plan.id === k ? `Ваш тариф${plan.trial ? ', бесплатный период' : ''} — до ${dateShort(plan.until)}`
     : free ? `${st.days} ${plural(st.days, 'день', 'дня', 'дней')} бесплатно, без карты · далее ${rub(perMonth(k))} в месяц`
       : months > 1 ? `${rub(pr[k][months])} за ${months} мес.${save(k) ? ` · выгода ${save(k)}%` : ''}` : 'Оплата за месяц · продлеваете, когда удобно');
-  const priceHtml = (k) => (free && !plan ? html`<b>0 ₽</b><span>${st.days} ${plural(st.days, 'день', 'дня', 'дней')}</span>` : html`<b>${rub(perMonth(k))}</b><span>/ мес</span>`);
-  // 1.95.0 (прототип по видео владельца «Carousel Animation V20»): две карточки свайпом влево-вправо; в центре —
-  // целая, соседняя — облако пыли (dust.js). Переключатель сверху листает к карточке и показывает, какая в центре.
-  const card = (k) => html`<article class="tf-card tc-card" data-k="${k}" aria-label="${PLAN_NAME[k]}">
-      <h3 class="tc-name">${k === 'pro' ? ic('crown', 17, 2.2) : ''}${PLAN_NAME[k]}${plan && plan.id === k ? html`<em>ваш</em>` : ''}</h3>
-      <div class="tf-price"><span class="tf-num">${priceHtml(k)}</span></div>
-      <p class="tf-who">${WHO[k]}</p>
+  // 1.95.0 (видео владельца «Carousel Animation V20», один в один): карточки тарифов каруселью (cards3d.js) —
+  // в центре целая, по бокам облако пыли. Под каруселью — что входит в тариф в центре и кнопка; меняется, когда
+  // карточка встала на место.
+  const ORDER = ['shop', 'pro'];
+  const COLORS = { shop: ['#5B8CFF', '#3A63E6', '#2747C4'], pro: ['#8A63F2', '#C85FB0', '#FF6B57'] };
+  const chart = (k) => (k === 'shop'
+    ? raw('<svg viewBox="0 0 160 40" preserveAspectRatio="none"><path d="M0 26 C20 10 40 10 60 22 S100 36 120 20 150 12 160 16" fill="none" stroke="rgba(255,255,255,.85)" stroke-width="2"/><path d="M0 32 C24 22 44 24 64 30 S104 34 124 26 150 22 160 24" fill="none" stroke="rgba(255,255,255,.45)" stroke-width="1.5"/></svg>')
+    : raw(`<svg viewBox="0 0 160 40" preserveAspectRatio="none">${[4, 7, 10, 15, 21, 28, 34, 38, 33, 26, 19, 13, 9, 6, 4, 3].map((hh, n) => `<rect x="${n * 10 + 2}" y="${40 - hh}" width="5" height="${hh}" rx="1.5" fill="rgba(255,255,255,${n === 7 ? 1 : 0.75})"/>`).join('')}</svg>`));
+  const SUB = { shop: 'для тех, кто продаёт постоянно', pro: 'с командой и рекламой' };
+  const FOOT = { shop: 'Витрина · значок · статистика', pro: 'Сотрудники · автоответ · реклама' };
+  const look = (k) => ({ colors: COLORS[k], html: String(html`<div class="cz-card ${k}">
+      <div class="cz-top"><b>${PLAN_NAME[k]}${plan && plan.id === k ? ' · ваш' : ''}</b><small>${SUB[k]}</small></div>
+      <div class="cz-num"><b>${free && !plan ? '0' : NF.format(perMonth(k))}</b><sup>₽/мес</sup></div>
+      <div class="cz-chart">${chart(k)}</div>
+      <div class="cz-foot">${FOOT[k]}</div></div>`) });
+  const info = (k) => html`<p class="tf-who">${WHO[k]}</p>
       <div class="tf-lab base">${BASE_LAB[k]}</div>
       <div class="tf-base">${BASE.map(([i, t, b, sub]) => html`<div class="tf-bt">${tileIc(i, t, 15)}<span><b>${b}</b><small>${sub}</small></span></div>`)}</div>
       ${k === 'pro' ? html`<div class="tf-lab">${ic('crown', 14, 2.2)}Только в «Магазин Про»</div>
         <ul class="tc-rows">${rows.map((r) => html`<li class="tc-row">${tileIc(r.ic, r.tone, 15)}<span>${r.t}</span><em>Про</em></li>`)}</ul>` : ''}
       <div class="tf-act">${cta(k)}</div>
-      <p class="tc-foot">${footText(k)}</p></article>`;
+      <p class="tc-foot">${footText(k)}</p>`;
+  let car = null;
   const render = () => {
-    box.innerHTML = String(html`<div class="tf-seg" role="tablist" aria-label="Тариф"><i class="tf-pill" aria-hidden="true"></i>${['shop', 'pro'].map((k) => html`<button type="button" role="tab" data-k="${k}">${k === 'pro' ? ic('crown', 15, 2.2) : ''}${PLAN_NAME[k]}</button>`)}</div>
-      <div class="tc-wrap"><div class="tc-track">${['shop', 'pro'].map((k) => card(k))}</div><canvas class="tc-dust" aria-hidden="true"></canvas></div>`);
-    const track = $('.tc-track', box);
-    const fx = dust($('.tc-wrap', box), track, $('.tc-dust', box));
-    const step = () => track.children[1].offsetLeft - track.children[0].offsetLeft;
-    const go2 = (k, smooth) => track.scrollTo({ left: k === 'pro' ? step() : 0, behavior: smooth ? 'smooth' : 'auto' });
-    const sync = () => {
-      const k = track.scrollLeft > step() / 2 ? 'pro' : 'shop';
-      if (k !== key) { key = k; const cmp = $('.tf-cmp', root); if (cmp) cmp.dataset.k = k; }
-      box.dataset.k = key; paintSeg();
+    if (car) car.stop();
+    box.innerHTML = String(html`<div class="cz-stage" aria-roledescription="карусель" aria-label="Тарифы — листайте влево и вправо"></div><div class="cz-info" aria-live="polite">${info(key)}</div>`);
+    const showInfo = (k) => {
+      const el = $('.cz-info', box);
+      el.classList.add('out');
+      setTimeout(() => { el.innerHTML = String(info(k)); bindButtons(); el.classList.remove('out'); }, 160);
     };
-    track.addEventListener('scroll', sync, { passive: true });
-    $$('.tf-seg [data-k]', box).forEach((b) => { b.onclick = () => go2(b.dataset.k, true); });
-    go2(key, false); fx.frame(); sync(); bindButtons();
+    car = carousel($('.cz-stage', box), ORDER.map(look), { start: ORDER.indexOf(key), onSettle: (i) => { key = ORDER[i]; box.dataset.k = key; const cmp = $('.tf-cmp', root); if (cmp) cmp.dataset.k = key; showInfo(key); } });
+    box.dataset.k = key; bindButtons();
   };
-  const paintSeg = () => $$('.tf-seg [data-k]', box).forEach((b) => { const on = b.dataset.k === key; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
   const bindButtons = () => {
     $$('[data-trial]', box).forEach((b) => {
       b.onclick = async () => {
