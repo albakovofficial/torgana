@@ -12,6 +12,7 @@ import { appealModal } from './listing.js';
 import { deleteListing } from './editor.js';
 import { BOOST, boostBusy, boostModal, boostOn, boostPrices, mlBoostRow } from './boost.js';
 import { priceFrom } from './variants.js';
+import { openSale, saleBadge, saleUntil, wasPrice } from './sale.js';
 import { verifyModal } from './auth.js';
 import { levelMedal, paintMyDeals, repCard, repHowLink, repLine, repTasks, repWhy } from './reputation.js';
 import { nameSeal, planBadge, trustBadges, verifiedSeal } from './badges.js';
@@ -282,6 +283,8 @@ export async function viewProfile(section, q) {
 
 const pinnedIds = () => (S.user && S.user.shop ? S.user.shop.pins || [] : []);
 const canPin = () => !!(S.user && S.user.shop && (S.user.shop.official || S.user.shop.plan === 'pro'));
+// 1.95.0: скидки на товары — в тарифах «Магазин» и «Магазин Про».
+const canSale = () => !!(S.user && S.user.plan);
 function renderMyListings(items, status, reload) {
   const groups = { active: [], scheduled: [], pending: [], rejected: [], sold: [], archived: [] };
   items.forEach((i) => (groups[i.status] || groups.archived).push(i));
@@ -300,7 +303,7 @@ function renderMyListings(items, status, reload) {
           <span class="ml-tag ${tone}"><i></i>${label}</span>
           <a href="/l/${i.id}" class="ml-title">${i.title}</a>
           ${i.status === 'active' && pinnedIds().includes(i.id) ? html`<span class="ml-promo pinned">${ic('pushpin', 13, 2)}Закреплено на витрине</span>` : ''}
-          <div class="ml-price">${priceFrom(i.price, i.priceUnit, i.variants && i.variants.priceFrom)}</div>
+          ${i.sale ? html`<div class="ml-price is-sale">${price(i.sale.price, i.priceUnit)}${wasPrice(i.price, i.priceUnit, 'sm')}</div><span class="ml-promo sale">${saleBadge(i.sale)} до ${saleUntil(i.sale.until)}</span>` : html`<div class="ml-price">${priceFrom(i.price, i.priceUnit, i.variants && i.variants.priceFrom)}</div>`}
           ${i.promo ? html`<span class="ml-promo ${i.promo.status}">${ic('megaphone', 13, 2)}${i.promo.status === 'active' ? `Реклама · ещё ${dayWord(Math.max(1, daysLeft(i.promo.endsAt)))}` : 'Реклама'}</span>` : ''}
           <div class="ml-meta"><span title="Просмотры">${svg(P.eye, 15, 1.8)} ${NF.format(i.views)}</span><span title="В избранном">${svg(P.heart, 15, 1.8)} ${i.favCount}</span><span>${i.city} · ${shortWhen(i.createdAt)}</span>${i.status === 'active' && i.expiresAt ? html`<span title="Объявление висит 30 дней, потом его можно бесплатно опубликовать снова">${ic('clock', 15, 1.8)} до ${dateShort(i.expiresAt)}</span>` : ''}</div>
         </div>
@@ -340,6 +343,7 @@ function renderMyListings(items, status, reload) {
       if (i.status === 'scheduled') acts.push({ icon: 'refresh', label: 'Опубликовать сейчас', run: () => setStatus(i, 'active', 'Опубликовано') }, { icon: 'pause', label: 'Не публиковать', run: () => setStatus(i, 'archived', 'Публикация отменена') });
       if (i.status === 'rejected' && !i.appealAt && !i.appealReply) acts.push({ icon: 'chat', label: 'Подать апелляцию', run: () => appealModal(i.id, reload) });
       if (PAY && ['active', 'pending', 'scheduled'].includes(i.status) && (boostOn() || i.promo || (i.boost || []).length)) acts.splice(1, 0, { icon: 'trend', label: 'Продвинуть', run: () => boostModal(i.id, i.title, i.promo) });
+      if (canSale() && i.price !== null && ['active', 'pending', 'scheduled', 'archived'].includes(i.status)) acts.splice(1, 0, { icon: 'sale', label: i.sale ? `Скидка −${i.sale.pct}%` : 'Поставить скидку', run: () => openSale(i, () => reload()) });
       if (i.status === 'active') acts.push({ icon: 'share', label: 'Поделиться', run: () => shareLink(`${location.origin}${lpath(i)}`, i.title) });
       // 1.49.0: «Магазин Про» — до 3 объявлений в начале витрины.
       if (i.status === 'active' && canPin()) {

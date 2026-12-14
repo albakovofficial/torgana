@@ -1,10 +1,11 @@
 // Карточки объявлений, «избранное» в карточке, учёт показов.
-import { $, $$, NF, PAY, S, api, app, ava, esc, html, lpath, price, raw, shortWhen } from './core.js';
+import { $, $$, NF, PAY, S, api, app, ava, esc, html, lpath, raw, shortWhen } from './core.js';
 import { P, ic, svg } from './icons.js';
 import { openModal, toast } from './ui.js';
 import { go } from './router.js';
 import { levelMedal } from './reputation.js';
 import { cardVariants, priceFrom } from './variants.js';
+import { saleBadge, wasPrice } from './sale.js';
 
 // Красный градиент для сердечка «В избранное» (1.35.2) — один на страницу, на него ссылаются стили .fav-btn.
 document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="tg-heart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7A6E"/><stop offset="1" stop-color="#FF5A4E"/></linearGradient></defs></svg>');
@@ -17,17 +18,18 @@ const boostImg = (src, cls = '', extra = '') => html`<span class="xl-ph ${cls}${
 // 1.26 (вариант 7 «С продавцом»): под описанием карточки — фото и имя продавца, значок уровня (1.46.0), если он есть.
 const cardSeller = (s) => html`<span class="card-seller">${ava(s, 'xs')}<span class="cs-name">${s.name}</span>${s.shop ? html`<span class="cs-shop" title="Магазин на Торгане">${ic('store', 12, 2.2)}<span class="sr">Магазин</span></span>` : ''}${s.level ? html`<span class="cs-rate" title="${['', 'Надёжный', 'Опытный', 'Мастер Торганы'][s.level]} продавец">${levelMedal(s.level, 14)}</span>` : ''}</span>`;
 export function card(it) {
-  const cost = priceFrom(it.price, it.priceUnit, it.variants && it.variants.priceFrom); // 1.70.0: «от …» у объявления с вариантами
+  const sale = it.status === 'sold' ? null : it.sale; // 1.95.0: скидка магазина — коралловая цена, старая зачёркнута, «−N%» на фото
+  const cut = (p) => (sale && p !== null && p !== undefined ? Math.round(p * (100 - sale.pct) / 100) : p);
+  const cost = priceFrom(cut(it.price), it.priceUnit, it.variants && cut(it.variants.priceFrom)); // 1.70.0: «от …» у объявления с вариантами
   const meta = [it.metro ? `м. ${it.metro}` : it.city, shortWhen(it.createdAt)].filter(Boolean).join(' · ');
   const ad = it.ad;
   const bo = !ad && it.boost && it.status !== 'sold' ? it.boost : null;
   const xl = !!(bo && bo.xl);
   const tags = bo && bo.tags && bo.tags.length ? bo.tags : null;
   const side = xl ? [...(bo.photos || [])] : [];
-  // «Новое» / «Цена упала» — внизу слева на фото, где им не мешает сердечко.
-  // 1.48.0: «Хорошая цена» — дешевле похожих (lib/goodprice.js); важнее «Новое» и «Цена упала».
-  const low = tags || ad || it.status === 'sold' ? '' : it.goodPrice ? html`<span class="tag drop-badge is-good" title="Цена ниже, чем у похожих объявлений на Торгане">${ic('check', 12, 3)}Хорошая цена</span>` : it.fresh ? html`<span class="tag drop-badge">Новое</span>`
-    : it.priceWas ? html`<span class="tag drop-badge is-drop" title="Цена упала, было ${price(it.priceWas, it.priceUnit)}">Цена упала</span>` : '';
+  // «Скидка» / «Хорошая цена» / «Новое» — внизу слева на фото, где им не мешает сердечко.
+  // 1.48.0: «Хорошая цена» — дешевле похожих (lib/goodprice.js). 1.95.0: «Цена упала» убрана, вместо неё — скидка магазина.
+  const low = ad || it.status === 'sold' ? '' : sale ? saleBadge(sale) : tags ? '' : it.goodPrice ? html`<span class="tag drop-badge is-good" title="Цена ниже, чем у похожих объявлений на Торгане">${ic('check', 12, 3)}Хорошая цена</span>` : it.fresh ? html`<span class="tag drop-badge">Новое</span>` : '';
   return html`<div class="card${ad ? ' is-ad' : ''}${xl ? ' is-xl' : ''}${bo && bo.frame ? ' is-frame' : ''}">
     <a href="${lpath(it)}" class="card-link"${ad ? raw(` data-adid="${Number(ad.id)}"`) : ''}>
       <div class="card-img${xl ? ' xl-img' : it.photo ? ' ph' : ''}"${!xl && it.photo ? raw(` style="--ph:url('${esc(it.photo)}')"`) : ''}>
@@ -40,7 +42,7 @@ export function card(it) {
         ${it.hasVideo ? html`<span class="vid-badge" title="Есть видео">${ic('play', 14, 0)}<span class="sr">Есть видео</span></span>` : ''}
       </div>
       <div class="card-body">
-        ${xl ? '' : html`<span class="card-price">${cost}</span>`}
+        ${xl ? '' : html`<span class="card-price${sale ? ' is-sale' : ''}">${cost}${sale ? wasPrice(it.price, it.priceUnit, 'sm') : ''}</span>`}
         <span class="card-title">${it.title}</span>
         ${cardVariants(it.variants)}
         ${xl && (bo.desc || it.summary) ? html`<span class="card-desc">${[it.summary, bo.desc].filter(Boolean).join('. ')}</span>` : it.summary ? html`<span class="card-sum">${it.summary}</span>` : ''}

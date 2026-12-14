@@ -52,7 +52,8 @@ export function mountVariantPicker(box, l, { onColor, onPrice }) {
       <div class="vp-row"><span class="vp-l">${v.axis.label}${s ? html`: <b>${s.label}${unitOf(v)}</b>${left(s)}` : ''}</span><div class="vp-ss" role="radiogroup" aria-label="${v.axis.label}">${it.sizes.map(sizeBtn)}</div></div>
       ${l.isOwner && s ? html`<button type="button" class="btn btn-soft btn-block vp-stock" data-vp-stock>${ic(s.out ? 'refresh' : 'pause', 17, 2)}${s.out ? 'Снова в наличии' : 'Нет в наличии'}</button>
         <small class="vp-note">Сразу, без проверки модератором. Покупатели увидят ${v.axis.label.toLowerCase()} зачёркнутым.</small>` : ''}`);
-    onPrice(priceText());
+    const s0 = size();
+    onPrice(priceText(), s0 && s0.was !== undefined && s0.was !== null ? price(s0.was, l.priceUnit) : null); // 1.95.0: со скидкой — и старая цена размера
   }
 
   box.addEventListener('click', async (e) => {
