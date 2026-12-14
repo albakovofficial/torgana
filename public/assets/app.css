@@ -4547,3 +4547,13 @@ a.trust-row:hover { background: var(--surface); }
   .pl-shelf p { margin: 8px 0 0; font-size: 12.5px; color: var(--muted); }
   .pl-shelf p b { color: var(--text); }
 }
+
+/* ---------- 1.86.1: объёмные значки разделов при подаче объявления (холст, «После — 3D») ---------- */
+.ed-cat-ic.ic3d { width: 44px; height: 44px; border-radius: 14px; color: #fff; }
+.ed-cat-ic.ic3d svg { stroke-width: 2; }
+.ed-cats button.on .ed-cat-ic.ic3d { background: linear-gradient(170deg, var(--c1), var(--c2)); color: #fff; outline: 3px solid color-mix(in srgb, var(--c2) 35%, transparent); outline-offset: 2px; }
+.c-transport { --c1: #6AA8FF; --c2: #2F5BFF; } .c-realty { --c1: #5FE39A; --c2: #14A34A; } .c-jobs { --c1: #FFC45C; --c2: #FF7A1A; }
+.c-services { --c1: #B79CFF; --c2: #7C3AED; } .c-electronics { --c1: #8F9BFF; --c2: #4338CA; } .c-personal { --c1: #FF9C8F; --c2: #F0453A; }
+.c-home { --c1: #5EE0CF; --c2: #0E9F8E; } .c-hobby { --c1: #FFB36B; --c2: #F2711C; } .c-collectibles { --c1: #FFD96B; --c2: #D99A0B; }
+.c-animals { --c1: #FF9CC0; --c2: #E5487F; } .c-business { --c1: #9FB1CC; --c2: #4B5B78; }
+@media (max-width: 600px) { .ed-cat-ic.ic3d { width: 38px; height: 38px; border-radius: 12px; } }
