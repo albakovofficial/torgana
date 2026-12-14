@@ -76,7 +76,7 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
           <input type="file" id="vfile" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" class="sr" tabindex="-1">`)}
         ${step(2, 's-what', 'Что и сколько', '', html`
           <div class="field"><span class="label">Категория</span><div class="ed-cats" role="radiogroup" aria-label="Категория">
-            ${S.config.categories.map((c) => html`<button type="button" role="radio" aria-checked="false" data-cat="${c.id}"><span class="ed-cat-ic">${catIc(c.id, 24)}</span><span>${c.name}</span></button>`)}</div></div>
+            ${S.config.categories.map((c) => html`<button type="button" role="radio" aria-checked="false" data-cat="${c.id}"><span class="ed-cat-ic ic3d c-${c.id}">${catIc(c.id, 22)}</span><span>${c.name}</span></button>`)}</div></div>
           <div class="field hidden" id="sub-field"><span class="label">Раздел</span><div class="ed-subs" id="subs" role="radiogroup" aria-label="Раздел"></div></div>
           <div class="ed-attrs hidden" id="attrs"></div>
           <div class="vr hidden" id="variants"></div>
