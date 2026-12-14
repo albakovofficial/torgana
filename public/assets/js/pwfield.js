@@ -21,6 +21,9 @@ export function passwordMiss(pw) {
 const SAG = [0, 7, 3, 0]; // провисание линии по уровню: пусто, слабый, средний, надёжный
 
 // mode: 'signup' — линия и подсказка о надёжности; 'login' — линия нейтральная.
+// Отступ точек слева берём из стилей (1.96.0: у поля входа слева значок — точки сдвинуты).
+const dx = (dots) => parseFloat(getComputedStyle(dots).left) || 16;
+
 export function pwField(input, mode = 'login') {
   const wrap = document.createElement('div');
   wrap.className = 'pwfx';
@@ -80,7 +83,7 @@ export function pwField(input, mode = 'login') {
     wrap.classList.toggle('shown', input.type === 'text');
     // Свой курсор — сразу после точек (системный стоял бы под невидимыми буквами, не там, где точки).
     const lastEl = dots.lastElementChild;
-    caret.style.left = `${lastEl ? 16 + lastEl.offsetLeft + lastEl.offsetWidth + 3 : 16}px`;
+    caret.style.left = `${lastEl ? dx(dots) + lastEl.offsetLeft + lastEl.offsetWidth + 3 : dx(dots)}px`;
     if (mode === 'signup') {
       const lv = level(pw);
       wrap.dataset.lv = String(lv);
@@ -122,7 +125,7 @@ export function pwField(input, mode = 'login') {
       const ds = $$('i', dots);
       ds.forEach((d) => { d.classList.remove('ch'); d.textContent = ''; });
       const half = input.offsetHeight / 2;
-      const x0 = ds.map((d) => 16 + d.offsetLeft + 4);
+      const x0 = ds.map((d) => dx(dots) + d.offsetLeft + 4);
       const n = ds.length;
       const G = 1600, A = 700, DROP = 0.25, SLOPE = Math.tan(4 * Math.PI / 180);
       const e3 = (x) => { x = Math.min(1, Math.max(0, x)); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
