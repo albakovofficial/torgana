@@ -160,6 +160,31 @@ test('восстановление пароля', async () => {
   assert.equal((await anna.post('/api/auth/login', { email: 'anna@test.local', password: 'New-password-1' })).status, 200);
 });
 
+test('восстановление пароля по коду из письма (1.92.0)', async () => {
+  await registerUser(srv.base, { name: 'Вера', email: 'vera@test.local', smtp });
+  const g = client(srv.base);
+  const n = smtp.inbox.length;
+  const sent = await g.post('/api/auth/forgot', { email: 'vera@test.local' });
+  assert.equal(sent.data.wait, 30);
+  const m = await smtp.waitFor((x) => smtp.inbox.indexOf(x) >= n && x.to === 'vera@test.local' && /нового пароля/.test(x.subject));
+  const code = codeOf(m);
+  assert.match(code, /^\d{6}$/);
+  assert.ok(link(m, '/reset'), 'в письме есть и запасная ссылка');
+  const again = await g.post('/api/auth/forgot', { email: 'vera@test.local' });
+  assert.ok(again.data.wait > 0 && again.data.wait <= 30, 'раньше 30 секунд новый код не шлём');
+  // Нет такого аккаунта — тот же ответ, что на неверный код.
+  assert.match((await g.post('/api/auth/forgot/code', { email: 'nobody@test.local', code })).data.error, /Неверный код/);
+  const wrong = code === '000000' ? '111111' : '000000';
+  assert.match((await g.post('/api/auth/forgot/code', { email: 'vera@test.local', code: wrong })).data.error, /Неверный код/);
+  const ok = await g.post('/api/auth/forgot/code', { email: 'vera@test.local', code });
+  assert.match(ok.data.token, /^[a-f0-9]{64}$/);
+  assert.equal((await g.post('/api/auth/forgot/code', { email: 'vera@test.local', code })).status, 400, 'код одноразовый');
+  const r = await g.post('/api/auth/reset', { token: ok.data.token, password: 'Code-reset-26' });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.user.email, 'vera@test.local');
+  assert.equal((await client(srv.base).post('/api/auth/login', { email: 'vera@test.local', password: 'Code-reset-26' })).status, 200);
+});
+
 test('новое сообщение → одно письмо получателю, не чаще раза в 15 минут', async () => {
   const lid = await publish(anna, admin, { title: 'Детская коляска Cybex', category: 'personal', city: 'Казань', price: '12000' });
   const c = await boris.post('/api/conversations', { listingId: lid });
@@ -224,12 +249,14 @@ test('решения модерации приходят письмом; отп�
 });
 
 test('письмо не ушло — повтор, затем «не доставлено» в журнале', async () => {
+  // Новый человек: у Бориса код для нового пароля уже был меньше 30 секунд назад — второй не уйдёт (1.92.0).
+  await registerUser(srv.base, { name: 'Глеб', email: 'gleb@test.local', smtp });
   await admin.put('/api/admin/mail', mailCfg({ port: 1 }));
   await boris.post('/api/me/verify').catch(() => {});
-  await client(srv.base).post('/api/auth/forgot', { email: 'boris@test.local' });
+  await client(srv.base).post('/api/auth/forgot', { email: 'gleb@test.local' });
   await new Promise((r) => setTimeout(r, 500));
   const st = (await admin.get('/api/admin/mail')).data.stats;
-  const r = st.recent.find((x) => x.kind === 'reset' && x.to_email === 'boris@test.local');
+  const r = st.recent.find((x) => x.kind === 'reset' && x.to_email === 'gleb@test.local');
   assert.ok(r && r.status === 'pending' && r.attempts >= 1 && /Нет связи/.test(r.last_error), JSON.stringify(r));
   await admin.put('/api/admin/mail', mailCfg());
 });

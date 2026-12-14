@@ -4581,13 +4581,6 @@ a.trust-row:hover { background: var(--surface); }
 .pw-rules li.on .pw-tick { background: var(--good); color: #fff; transform: scale(1); }
 .help[data-lv="3"]#pwm { color: var(--good); }
 .help[data-lv="1"]#pwm { color: var(--danger); }
-.env-wrap { display: flex; justify-content: center; margin: 4px 0 10px; }
-.env-letter { transform: translateY(22px); animation: env-out .9s cubic-bezier(.2, .9, .25, 1) .35s forwards; }
-@keyframes env-out { to { transform: translateY(-26px); } }
-.mail-info { display: grid; gap: 0; margin: 6px 0 16px; padding: 4px 16px; border-radius: 18px; background: var(--surface); }
-.mail-info span { display: flex; align-items: center; gap: 10px; min-height: 44px; font-size: 14px; color: var(--text); }
-.mail-info span + span { border-top: 1px solid var(--line); }
-@media (prefers-reduced-motion: reduce) { .env-letter { animation: none; transform: translateY(-26px); } }
 /* ---------- 1.86.0: тарифы — плитки с объёмными значками, «Про» падают на полку при свайпе (холст, версия 3) ---------- */
 #plans { position: relative; }
 .pts { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -4661,10 +4654,8 @@ a.trust-row:hover { background: var(--surface); }
 .auth.fg { transition: opacity .22s ease, transform .22s ease, filter .22s ease; }
 .auth.fg.fg-out { opacity: 0; transform: translateY(-8px); filter: blur(4px); }
 .auth.fg.fg-in { opacity: 0; transform: translateY(10px); transition: none; }
-.auth.fg-mail, .auth.fg-done { text-align: center; }
-.auth.fg-mail .sub b { color: var(--text); }
-.auth.fg-mail .mail-info { text-align: left; }
-.auth.fg-mail .code-again { margin-top: 14px; }
+.auth.fg-done { text-align: center; }
+.auth.fg-code .code-form { margin-top: -4px; }
 .fg-meter { display: flex; align-items: center; gap: 10px; }
 .fg-meter .pw-segs { flex: 1; margin-top: 0; }
 .fg-word { min-width: 74px; text-align: right; font-size: 12.5px; font-weight: 700; color: var(--muted); }
