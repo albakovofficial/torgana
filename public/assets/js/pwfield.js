@@ -1,8 +1,8 @@
 // Поле пароля (1.89.0 — по видео владельца, сверено кадр в кадр).
 // Вместо букв — точки; только что набранный символ виден мгновение и становится точкой. Под полем — линия:
 // при регистрации она показывает надёжность — слабый пароль: красная, провисает дугой; надёжный: зелёная, ровная.
-// Неверный (слабый) пароль: линия вспыхивает, распрямляется и наклоняется, точки падают на неё и скатываются
-// вправо, собираются у края и тают, поле очищается. Верный: точки пробегают волной, зеленеют и слетаются в одну
+// Неверный (слабый) пароль: линия вспыхивает, распрямляется и наклоняется, точки краснеют, падают на неё и плавно
+// скатываются вправо, собираются у края и тают, поле очищается. Верный: точки пробегают волной, зеленеют и слетаются в одну
 // светящуюся точку, она раскрывается в зелёный круг с галочкой и кольцом.
 import { $, $$, html } from './core.js';
 import { ic } from './icons.js';
@@ -26,12 +26,13 @@ export function pwField(input, mode = 'login') {
   wrap.className = 'pwfx';
   input.parentNode.insertBefore(wrap, input);
   wrap.appendChild(input);
-  wrap.insertAdjacentHTML('beforeend', String(html`<span class="pwfx-dots" aria-hidden="true"></span>
+  wrap.insertAdjacentHTML('beforeend', String(html`<span class="pwfx-dots" aria-hidden="true"></span><span class="pwfx-caret" aria-hidden="true"></span>
     <svg class="pwfx-line" aria-hidden="true"><path/></svg>
     <span class="pwfx-ok" aria-hidden="true"><svg viewBox="0 0 24 24"><path pathLength="1" d="M6 12.5l4 4 8-8.5"/></svg></span>
     <button type="button" class="pwfx-eye" aria-label="Показать пароль">${ic('eye', 20, 2)}</button>`));
   input.classList.add('pwfx-in');
   const dots = $('.pwfx-dots', wrap);
+  const caret = $('.pwfx-caret', wrap);
   const svg = $('.pwfx-line', wrap);
   const path = $('path', svg);
   const eye = $('.pwfx-eye', wrap);
@@ -74,9 +75,12 @@ export function pwField(input, mode = 'login') {
       const last = dots.lastElementChild;
       last.classList.add('ch'); last.textContent = pw[pw.length - 1];
       clearTimeout(reveal);
-      reveal = setTimeout(() => { last.classList.remove('ch'); last.textContent = ''; }, 420);
+      reveal = setTimeout(() => { last.classList.remove('ch'); last.textContent = ''; draw(); }, 450);
     }
     wrap.classList.toggle('shown', input.type === 'text');
+    // Свой курсор — сразу после точек (системный стоял бы под невидимыми буквами, не там, где точки).
+    const lastEl = dots.lastElementChild;
+    caret.style.left = `${lastEl ? 16 + lastEl.offsetLeft + lastEl.offsetWidth + 3 : 16}px`;
     if (mode === 'signup') {
       const lv = level(pw);
       wrap.dataset.lv = String(lv);
@@ -100,8 +104,10 @@ export function pwField(input, mode = 'login') {
   draw();
 
   return {
-    // Слабый или неверный пароль: точки падают на наклонённую линию и скатываются вправо, поле очищается.
-    // reason — причина для подсказки под полем (при регистрации); вернёт true, если показала её там.
+    // Слабый или неверный пароль: линия вспыхивает и наклоняется, точки краснеют, падают с ускорением на линию
+    // и скатываются по ней вправо, у края встают кучкой и тают. Каждый кадр считается по времени (как PasswordFall
+    // в приложении) — без рывков между фазами. reason — причина для подсказки (при регистрации); вернёт true,
+    // если показала её там.
     async fail(reason = '') {
       const said = () => {
         if (!help || !reason) return false;
@@ -111,35 +117,42 @@ export function pwField(input, mode = 'login') {
       if (reduce()) { input.value = ''; draw(); wrap.classList.add('bad'); return said(); }
       busy = true;
       input.type = 'password'; draw();
+      cancelAnimationFrame(L.raf);
       const w = wrap.clientWidth;
       const ds = $$('i', dots);
-      const dy0 = input.offsetHeight / 2 - 1; // от центра точек до линии
-      wrap.classList.add('bad', 'flash');
-      lineTo(0, 0, 70);
-      await wait(70);
-      lineTo(0, Math.tan(11 * Math.PI / 180) * w, 150);
-      await wait(150);
-      wrap.classList.remove('flash');
-      lineTo(0, Math.tan(4 * Math.PI / 180) * w, 520);
+      ds.forEach((d) => { d.classList.remove('ch'); d.textContent = ''; });
+      const half = input.offsetHeight / 2;
+      const x0 = ds.map((d) => 16 + d.offsetLeft + 4);
+      const n = ds.length;
+      const G = 1600, A = 700, DROP = 0.25, SLOPE = Math.tan(4 * Math.PI / 180);
+      const e3 = (x) => { x = Math.min(1, Math.max(0, x)); return x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2; };
+      const tiltDeg = (t) => (t < 0.07 ? 0 : t < 0.2 ? 11 * e3((t - 0.07) / 0.13) : 11 - 7 * e3((t - 0.2) / 0.22));
+      const land = x0.map((x, i) => DROP + i * 0.008 + Math.sqrt(2 * (x * SLOPE - 4 + half) / G));
+      const end = x0.map((x, i) => w - 14 - Math.min(n - 1 - i, 5) * 6);
+      const last = Math.max(0, ...x0.map((x, i) => land[i] + Math.sqrt(2 * Math.max(0, end[i] - x) / A))) + 0.1;
       if (help) help.classList.add('pwfx-hide');
-      // Падают на линию…
-      const slope = Math.tan(4 * Math.PI / 180);
-      ds.forEach((d, i) => {
-        const x = d.offsetLeft + 20;
-        d.style.transition = `transform .2s cubic-bezier(.5, 0, .9, .5) ${i * 8}ms`;
-        d.style.transform = `translate(0, ${(dy0 + x * slope).toFixed(1)}px)`;
+      wrap.classList.add('bad', 'flash', 'falling');
+      ds.forEach((d) => { d.style.transition = 'none'; });
+      await new Promise((done) => {
+        const t0 = performance.now();
+        const frame = (now) => {
+          const t = (now - t0) / 1000;
+          wrap.classList.toggle('flash', t < 0.07);
+          L.sag = 0; L.tilt = Math.tan(tiltDeg(t) * Math.PI / 180) * w; shape();
+          const fade = Math.max(0, Math.min(1, (t - last) / 0.25));
+          ds.forEach((d, i) => {
+            const start = DROP + i * 0.008;
+            let x = x0[i], y = -half;
+            if (t >= start && t < land[i]) { const dt = t - start; y = -half + G * dt * dt / 2; }
+            else if (t >= land[i]) { const dt = t - land[i]; x = Math.min(end[i], x0[i] + A * dt * dt / 2); y = x * SLOPE - 4; }
+            d.style.transform = `translate(${(x - x0[i]).toFixed(2)}px, ${(y + half).toFixed(2)}px)`;
+            d.style.opacity = String(1 - fade);
+          });
+          if (t < last + 0.25) requestAnimationFrame(frame); else done();
+        };
+        requestAnimationFrame(frame);
       });
-      await wait(240);
-      // …и скатываются к правому краю, с разгоном; у края собираются кучкой и тают.
-      ds.forEach((d, i) => {
-        const k = ds.length - 1 - i;
-        const x0 = d.offsetLeft + 20, x1 = w - 14 - Math.min(k, 3) * 7;
-        const yEnd = dy0 + x1 * slope - (k > 3 ? 6 : 0);
-        d.style.transition = `transform ${0.86 + k * 0.03}s cubic-bezier(.55, 0, .7, .3) ${k * 14}ms, opacity .25s ease ${1080 + k * 10}ms`;
-        d.style.transform = `translate(${(x1 - x0).toFixed(1)}px, ${yEnd.toFixed(1)}px)`;
-        d.style.opacity = '0';
-      });
-      await wait(1330);
+      wrap.classList.remove('falling', 'flash');
       input.value = ''; dots.innerHTML = '';
       lineTo(0, 0, 420);
       busy = false; draw();
@@ -169,7 +182,7 @@ export function pwField(input, mode = 'login') {
       ds.forEach((d) => { d.style.opacity = '0'; });
       await wait(260);
       wrap.classList.add('ok');
-      await wait(750);
+      await wait(520);
     },
     reset() { busy = false; wrap.classList.remove('won', 'ok', 'gather', 'bad'); draw(); }
   };

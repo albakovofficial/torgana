@@ -6,19 +6,22 @@ import { ic } from './icons.js';
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const reduce = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-// Знак-монета: толщина из слоёв, две стороны, прыгает и вращается (тень сжимается в такт).
-const LOGO = '<svg width="40" height="44" viewBox="250 210 524 620" fill="none" aria-hidden="true"><path d="M357 303H667M512 303V524" stroke="#316BFF" stroke-width="124" stroke-linecap="round"/><path d="M320 663C420 782 604 782 704 663" stroke="#FF5A4E" stroke-width="86" stroke-linecap="round"/></svg>';
-export const coin = () => `<span class="coin-w"><span class="coin-sh"></span><span class="coin">${[-4, -3, -2, -1, 0, 1, 2, 3, 4].map((z) => `<i style="transform:translateZ(${z}px)"></i>`).join('')}<b>${LOGO}</b><b class="back">${LOGO}</b></span></span>`;
+// «Входим…» поверх размытого экрана (1.90.0 — по видео владельца, знак на белом шаре): экран за 0,18 с размывается
+// и светлеет, появляется белый шар со знаком Торганы — шар вращается на месте (знак проплывает по шару и остаётся
+// прямым, свет и тень стоят),
+// у «Входим» бегут точки. Возвращает функцию, которая плавно убирает вуаль — лента проступает сквозь неё.
+const LOGO = '<svg width="34" height="38" viewBox="250 210 524 620" fill="none" aria-hidden="true"><path d="M357 303H667M512 303V524" stroke="#316BFF" stroke-width="124" stroke-linecap="round"/><path d="M320 663C420 782 604 782 704 663" stroke="#FF5A4E" stroke-width="86" stroke-linecap="round"/></svg>';
+export const ball = () => `<span class="ball-w"><span class="ball"><span class="ball-m">${LOGO}</span><span class="ball-m">${LOGO}</span></span><span class="ball-sh"></span></span>`;
 
-// «Входим…» поверх размытого экрана; возвращает функцию, которая плавно убирает вуаль.
-export function veil(title = 'Входим…', sub = 'Готовим вашу ленту') {
+export function veil(title = 'Входим', sub = 'Готовим вашу ленту') {
   const el = document.createElement('div');
   el.className = 'veil';
   el.setAttribute('role', 'status');
-  el.innerHTML = String(html`${raw(coin())}<b class="veil-t">${title}</b><span class="veil-s">${sub}</span>`);
+  const word = title.replace(/[.…]+$/, '');
+  el.innerHTML = String(html`${raw(ball())}<b class="veil-t">${word}<span class="veil-dots" aria-hidden="true"><i>.</i><i>.</i><i>.</i></span></b><span class="veil-s">${sub}</span>`);
   document.body.appendChild(el);
-  requestAnimationFrame(() => el.classList.add('on'));
-  return async () => { el.classList.remove('on'); el.classList.add('off'); await wait(600); el.remove(); };
+  requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
+  return async () => { el.classList.remove('on'); el.classList.add('off'); await wait(260); el.remove(); };
 }
 
 // Кнопка сжимается в круг со спиннером; ok() — круг зеленеет с галочкой; back() — возвращается как была.
