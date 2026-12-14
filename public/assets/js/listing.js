@@ -13,13 +13,14 @@ import { repCard, repLine } from './reputation.js';
 import { MY_TAG, atTime, isExpired, shareLink } from './profile.js';
 import { nameSeal, trustBadges } from './badges.js';
 import { mountVariantPicker } from './listing-variants.js';
+import { saleChip, wasPrice } from './sale.js';
 // Старая цена зачёркнута «от руки» (1.94.0): две неровные линии цвета улыбки рисуются по очереди.
-const HAND_STRIKE = raw('<svg class="hs" viewBox="0 0 120 24" preserveAspectRatio="none" aria-hidden="true"><path pathLength="100" d="M3 15.5c13-2.6 27-5.4 43-6.4 17-1.1 33 .3 47-1.6 9.6-1.3 16-3.1 24-5.2"/><path pathLength="100" d="M8 19.5c18-3.3 39-6.1 61-6.3 15-.2 29 .4 46-3.9"/></svg>');
 
 // ================= объявление =================
 export async function viewListing(id) {
   const data = await api('GET', `/api/listings/${id}`);
   const { listing: l, seller, similar, market } = data;
+  const sale = l.status === 'sold' ? null : l.sale; // 1.95.0: скидка магазина
   setTitle(l.title);
   if (location.pathname !== lpath(l)) history.replaceState(history.state, '', lpath(l) + location.search); // адрес с названием
   let idx = 0;
@@ -150,8 +151,8 @@ export async function viewListing(id) {
             ${l.isOwner ? '' : html`<button class="icon-btn ${l.isFav ? 'on' : ''}" data-fav="${l.id}" aria-label="${l.isFav ? 'Убрать из избранного' : 'В избранное'}" aria-pressed="${l.isFav ? 'true' : 'false'}">${ic('heart', 20)}</button>`}
             <button class="icon-btn" data-share aria-label="Поделиться">${ic('share', 20)}</button>
           </div>
-          <div><div class="item-price"><span data-price>${price(l.price, l.priceUnit)}</span>${l.priceWas ? html` <span class="price-was" aria-label="Было ${price(l.priceWas, l.priceUnit)}">${price(l.priceWas, l.priceUnit)}${HAND_STRIKE}</span>` : ''}</div>
-            ${l.price && l.bargain || l.delivery || l.exchange ? html`<div class="m-chips">${l.price && l.bargain ? html`<span class="acc">Торг уместен</span>` : ''}${l.delivery ? html`<span>Доставка по России</span>` : ''}${l.exchange ? html`<span>Возможен обмен</span>` : ''}</div>` : ''}
+          <div>${sale ? html`<div class="ip-sale"><div class="ip-col"><div class="item-price is-sale"><span data-price>${price(sale.price, l.priceUnit)}</span></div><div class="ip-was">${wasPrice(l.price, l.priceUnit)}</div></div>${saleChip(sale)}</div>` : html`<div class="item-price"><span data-price>${price(l.price, l.priceUnit)}</span></div>`}
+            ${l.price && l.bargain || l.delivery || l.exchange ? html`<div class="m-chips">${l.price && l.bargain ? html`<span>${ic('handshake', 15, 2.2)}Торг уместен</span>` : ''}${l.delivery ? html`<span>${ic('truck', 15, 2.2)}Доставка по России</span>` : ''}${l.exchange ? html`<span>${ic('refresh', 15, 2.2)}Возможен обмен</span>` : ''}</div>` : ''}
             ${market && market.level === 'good' ? html`<div class="gp-box"><span class="gp-ic">${ic('check', 16, 2.8)}</span><div><b>Хорошая цена</b>
               <span>${market.perM2 ? 'Цена за м² на' : 'На'} ${market.pct}% ниже, чем в среднем у ${market.count} ${plural(market.count, 'похожего объявления', 'похожих объявлений', 'похожих объявлений')} на Торгане${market.basis ? ` — ${market.basis}` : ''}</span></div></div>`
   : marketChip ? html`<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${marketChip}<span class="muted" style="font-size:13px">по ${market.count} ${plural(market.count, 'похожему объявлению', 'похожим объявлениям', 'похожим объявлениям')}${market.basis ? ` · ${market.basis}` : ''}</span></div>` : ''}
@@ -252,7 +253,7 @@ export async function viewListing(id) {
   // 1.70.0: цвет и размер — цвет листает галерею к своим фото, размер меняет цену.
   const picker = l.variants ? mountVariantPicker($('#vp'), l, {
     onColor: (src) => { const i = media.findIndex((m) => m.src === src); if (i >= 0) show(i); },
-    onPrice: (t) => { $('[data-price]').textContent = t; }
+    onPrice: (t, was) => { $('[data-price]').textContent = t; const w = $('[data-was]'); if (w && was) w.textContent = was; }
   }) : null;
 
   // 1.48.0: VIN целиком — по кнопке, только вошедшим.

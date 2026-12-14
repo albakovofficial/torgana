@@ -4248,8 +4248,9 @@ a.trust-row:hover { background: var(--surface); }
 @media (max-width: 760px) {
   /* как в приложении: метки сделки сразу под ценой */
   .m-chips { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 10px; }
-  .m-chips span { display: inline-flex; align-items: center; height: 28px; padding: 0 11px; border-radius: 14px; background: var(--surface); color: var(--text-2); font-size: 13px; font-weight: 600; }
-  .m-chips span.acc { background: var(--accent-soft); color: var(--accent); }
+  /* 1.95.0 (выбор владельца 14.12, вариант «Д»): спокойные серые плашки со значками */
+  .m-chips span { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 11px; border-radius: 11px; background: var(--surface); color: var(--text-2); font-size: 13.5px; font-weight: 650; white-space: nowrap; }
+  .m-chips span svg { flex: none; color: var(--muted); }
 }
 @media (max-width: 760px) {
   .ed-step .ed-subs { margin: 0; padding: 0 0 2px; } /* шаг без рамки — разделы не вылезают за край */
@@ -4643,6 +4644,7 @@ a.trust-row:hover { background: var(--surface); }
 .tf-bt span { display: flex; flex-direction: column; min-width: 0; }
 .tf-bt b { font-size: 13.5px; font-weight: 700; line-height: 1.2; color: var(--text); }
 .tf-bt small { font-size: 12px; line-height: 1.25; color: var(--muted); }
+.tf-bt.wide { grid-column: 1 / -1; } /* 1.95.0: «Скидки на товары» */
 .tf-lab.base { color: var(--muted); }
 .tf-pro { display: flex; flex-direction: column; gap: 14px; overflow: hidden; transition: height .7s cubic-bezier(.4, 0, .2, 1), opacity .4s; }
 .tf-pro.shut { opacity: 0; }
@@ -4666,3 +4668,38 @@ a.trust-row:hover { background: var(--surface); }
 .tf-cmp td.yes { color: var(--good); } .tf-cmp td.no { color: var(--faint); font-weight: 400; }
 @media (max-width: 760px) { .tf { max-width: none; } .tf-cmp { max-width: none; } }
 @media (max-width: 360px) { .tf-card { padding: 10px; } .tf-row, .tf-chip { gap: 8px; padding-left: 6px; } .tf-chip { padding-right: 6px; } .tf-chip em { padding: 0 5px; } }
+
+/* ================= 1.95.0: скидки магазинов (lib/sale.js, assets/js/sale.js) ================= */
+:root { --sale: #E8473B; --sale-soft: #FFF1EF; --sale-ink: #C2392F; }
+:root[data-theme="dark"] { --sale: #FF7B70; --sale-soft: rgba(255, 90, 78, .13); --sale-ink: #FF8E85; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --sale: #FF7B70; --sale-soft: rgba(255, 90, 78, .13); --sale-ink: #FF8E85; } }
+.price-was [data-was] { color: inherit; }
+.price-was.sm { margin-left: 6px; font-size: 13px; vertical-align: 1px; }
+/* Страница объявления (выбор владельца 14.12): цена коралловая, старая — под ней, «−N%» справа в прозрачной обводке-переливе. */
+.ip-sale { display: flex; align-items: flex-start; gap: 12px; }
+.ip-col { flex: 1; min-width: 0; }
+.item-price.is-sale { color: var(--sale); }
+.ip-was { margin-top: 6px; }
+.ip-was .price-was { margin-left: 0; font-size: 17px; }
+.sale-chip { position: relative; isolation: isolate; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 34px; margin-top: 4px; padding: 0 12px 0 10px; border-radius: 12px; font-size: 15px; font-weight: 800; color: var(--text); white-space: nowrap; }
+.sale-chip svg { color: var(--sale); }
+.sale-chip::after { content: ''; position: absolute; inset: 0; z-index: -1; border-radius: inherit; padding: 1.5px; opacity: .35; background: linear-gradient(120deg, #3B6CFF, #8A63F2 50%, #FF5A4E);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0); }
+/* Карточка в ленте: цена коралловая, старая рядом; «−N%» внизу фото. */
+.card-price.is-sale { color: var(--sale); }
+.card .sale-badge { gap: 4px; height: 26px; padding: 0 9px; font-size: 12.5px; font-weight: 800; background: linear-gradient(135deg, #FF7A6E, #FF5A4E); color: #fff; white-space: nowrap; }
+.card .sale-badge svg { flex: none; }
+@media (max-width: 600px) { .feed .card .sale-badge { height: 22px; padding: 0 7px; font-size: 11px; } .feed .card .sale-badge svg { width: 11px; height: 11px; } }
+/* «Мои объявления» */
+.ml-price.is-sale { color: var(--sale); }
+.ml-promo.sale { display: inline-flex; align-items: center; gap: 6px; color: var(--text-2); }
+.ml-promo.sale .sale-badge { display: inline-flex; align-items: center; gap: 3px; height: 22px; padding: 0 7px; border-radius: 8px; background: linear-gradient(135deg, #FF7A6E, #FF5A4E); color: #fff; font-size: 11.5px; font-weight: 800; }
+/* Окно «Скидка на товар» */
+.sl-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.sl-chip { display: inline-flex; align-items: center; gap: 6px; height: 40px; padding: 0 15px; border: 0; border-radius: 13px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
+.sl-chip.on { background: linear-gradient(135deg, #FF7A6E, #FF5A4E); color: #fff; }
+.sl-own input { width: 44px; height: 28px; padding: 0 6px; border: 0; border-radius: 8px; background: var(--card); color: var(--text); font: inherit; font-size: 14px; text-align: center; }
+.sl-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 12px; padding: 12px 14px; border-radius: 16px; background: var(--surface); font-size: 14px; }
+.sl-row input[type="date"] { border: 0; background: transparent; color: var(--text); font: inherit; font-weight: 700; text-align: right; }
+.sl-prev .sl-new { font-size: 18px; font-weight: 800; color: var(--sale); }
+.sl-prev .price-was { font-size: 13px; }

@@ -15,7 +15,8 @@ export const PLAN_NAME = { shop: 'Магазин', pro: 'Магазин Про' 
 // lib/business.js (витрина, закреплённые, статистика, бюджет), lib/deals.js (шаблоны 12/30), lib/shoptools.js
 // (сотрудники, автоответ), lib/promo.js (скидка), lib/support.js (очередь «Про» первой). Так же — в приложении.
 const BASE = [['store', 'blue', 'Витрина', 'обложка, часы, адрес'], ['badge', 'teal', 'Значок «Магазин»', 'у вашего имени'],
-  ['chart', 'green', 'Статистика', 'и выгрузка в Excel'], ['reply', 'purple', '30 шаблонов', 'ответов в чате']];
+  ['chart', 'green', 'Статистика', 'и выгрузка в Excel'], ['reply', 'purple', '30 шаблонов', 'ответов в чате'],
+  ['sale', 'red', 'Скидки на товары', 'ставите сами — на любой товар и срок']]; // 1.95.0 (lib/sale.js)
 const BASE_LAB = { shop: 'Что входит', pro: 'Всё, что в «Магазине»' };
 const WHO = { shop: 'Для тех, кто продаёт постоянно', pro: 'Для магазина с командой и рекламой' };
 const promoText = (pr) => [pr.proBudget ? `${rub(pr.proBudget)}/мес` : '', pr.proDiscount ? `−${pr.proDiscount}%` : ''].filter(Boolean).join(' и ');
@@ -29,7 +30,7 @@ const PRO = (pr) => [
 // Полное сравнение — под ссылкой «Сравнить все тарифы»: что есть без тарифа, в «Магазине» и в «Про».
 const CMP = (pr) => [
   ['Без тарифа тоже есть'], ['Объявления, чат и торг', 1, 1, 1], ['Статистика объявления', 1, 1, 1], ['Шаблоны ответов', '12', '30', '30'],
-  ['Магазин'], ['Витрина с обложкой', 0, 1, 1], ['Значок «Магазин» у имени', 0, 1, 1], ['Статистика магазина и Excel', 0, 1, 1],
+  ['Магазин'], ['Витрина с обложкой', 0, 1, 1], ['Значок «Магазин» у имени', 0, 1, 1], ['Статистика магазина и Excel', 0, 1, 1], ['Скидки на товары', 0, 1, 1],
   ['Только «Про»'], ['Путь покупателя', 0, 0, 1], ['Сотрудники в чатах', 0, 0, 'до 3'], ['Автоответ', 0, 0, 1], ['Закреплённые на витрине', 0, 0, '3'],
   ...(pr.proBudget ? [['На продвижение', 0, 0, `${rub(pr.proBudget)}/мес`]] : []), ...(pr.proDiscount ? [['Реклама над поиском', 0, 0, `−${pr.proDiscount}%`]] : []),
   ['Поддержка', 'обычная', 'обычная', 'первыми']
@@ -74,7 +75,7 @@ export function bindPlans(root, { pr, plan, ready, st, free, months: start = 1, 
       <div class="tf-price" aria-live="polite"><span class="tf-num">${priceHtml(key)}</span></div>
       <p class="tf-who">${WHO[key]}</p>
       <div class="tf-lab base">${BASE_LAB[key]}</div>
-      <div class="tf-base">${BASE.map(([i, t, b, sub]) => html`<div class="tf-bt">${tileIc(i, t, 15)}<span><b>${b}</b><small>${sub}</small></span></div>`)}</div>
+      <div class="tf-base">${BASE.map(([i, t, b, sub]) => html`<div class="tf-bt${i === 'sale' ? ' wide' : ''}">${tileIc(i, t, 15)}<span><b>${b}</b><small>${sub}</small></span></div>`)}</div>
       <div class="tf-pro"><div class="tf-lab">${ic('crown', 14, 2.2)}Только в «Магазин Про»</div>
         <ul class="tf-rows">${rows.map((r, i) => html`<li class="tf-row lose" data-n="${i}" aria-hidden="true"></li>`)}</ul></div>
       <div class="tf-act">${cta(key)}</div></div>

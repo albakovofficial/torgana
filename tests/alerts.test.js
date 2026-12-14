@@ -60,7 +60,7 @@ test('подписка на продавца: новое объявление �
   assert.ok(!apple.to('boris').some((x) => /^Новое у продавца Борис/.test(x.title)), 'по своему объявлению — нет');
 });
 
-test('снижение цены в избранном: push, зачёркнутая цена; повышение — без уведомлений', async () => {
+test('снижение цены в избранном: push; зачёркнутой цены нет (1.95.0 — только у скидок магазина)', async () => {
   await boris.post(`/api/favorites/${bike}`, {}, { origin: srv.base });
   const cur = (await anna.get(`/api/listings/${bike}`)).data.listing;
   await anna.patch(`/api/listings/${bike}`, { title: cur.title, description: cur.description, category: cur.category, city: cur.city, price: 7000 });
@@ -68,8 +68,11 @@ test('снижение цены в избранном: push, зачёркнут�
   const m = await waitPush((x) => x.title === 'Цена снижена');
   assert.match(m.body, /7\s000 ₽ вместо 9\s000 ₽/);
   const fav = (await boris.get('/api/favorites')).data.items.find((i) => i.id === bike);
-  assert.equal(fav.priceWas, 9000);
-  assert.equal((await boris.get(`/api/listings/${bike}`)).data.listing.priceWas, 9000);
+  assert.equal(fav.priceWas, undefined);
+  assert.equal(fav.sale, null);
+  const one = (await boris.get(`/api/listings/${bike}`)).data.listing;
+  assert.equal(one.priceWas, undefined);
+  assert.equal(one.price, 7000);
   // Повторная публикация не рассылает объявление подписчикам заново.
   assert.equal(apple.to('boris').filter((x) => x.body.includes('Велосипед детский —')).length, 1);
 });
