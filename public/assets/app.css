@@ -249,6 +249,9 @@ button { cursor: pointer; }
 .auth-head .sub { margin: 3px 0 0; font-size: 14.5px; line-height: 1.4; }
 .auth form .field > label { font-size: 14px; font-weight: 600; color: var(--text-2); }
 .auth form .input { height: 50px; border-color: transparent; border-radius: 13px; background: var(--surface); }
+/* 1.95.1: автозаполнение браузера (Chrome, Safari) не красит поля в голубой и не делает текст серым. */
+.input:-webkit-autofill, .input:-webkit-autofill:hover, .input:-webkit-autofill:focus { -webkit-text-fill-color: var(--text); caret-color: var(--text); -webkit-box-shadow: 0 0 0 1000px var(--card) inset; transition: background-color 9999s ease 0s; }
+.auth form .input:-webkit-autofill, .auth form .input:-webkit-autofill:hover, .auth form .input:-webkit-autofill:focus { -webkit-box-shadow: 0 0 0 1000px var(--surface) inset; }
 .auth form .input:focus { border-color: color-mix(in srgb, var(--accent) 55%, transparent); box-shadow: none; }
 .auth .btn-dark, .auth .btn.code-go.ready, .auth .btn.code-go.busy { background: linear-gradient(180deg, #4A77FF, #2A55F0); color: #fff; box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2); }
 .auth .btn-lg, .auth .btn.code-go { height: 52px; border-radius: 13px; }
@@ -503,7 +506,8 @@ button { cursor: pointer; }
 .menu-mod:hover { color: #fff; filter: brightness(1.05); }
 .menu-mod .menu-me-txt small { color: rgba(255, 255, 255, .85); }
 .menu-mod-ic { width: 40px; height: 40px; flex: none; border-radius: 12px; display: grid; place-items: center; background: rgba(255, 255, 255, .2); }
-.menu-mod em { font-style: normal; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 13px; display: grid; place-items: center; background: #fff; color: var(--accent-fill); font-size: 13px; font-weight: 800; }
+.menu-mod em[hidden] { display: none; } /* 1.95.1: пустой белый кружок, когда ждать нечего */
+.menu-mod em { font-style: normal; margin-left: auto; min-width: 26px; height: 26px; padding: 0 8px; border-radius: 13px; display: grid; place-items: center; background: #fff; color: var(--accent-fill); font-size: 13px; font-weight: 800; }
 .menu-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
 .menu-tile { display: flex; flex-direction: column; gap: 2px; padding: 14px; border-radius: 20px; border: 1px solid var(--line); background: var(--card); color: var(--text); }
 .menu-tile:hover { color: var(--text); border-color: var(--line-2); background: var(--surface); }
@@ -4703,3 +4707,26 @@ a.trust-row:hover { background: var(--surface); }
 .sl-row input[type="date"] { border: 0; background: transparent; color: var(--text); font: inherit; font-weight: 700; text-align: right; }
 .sl-prev .sl-new { font-size: 18px; font-weight: 800; color: var(--sale); }
 .sl-prev .price-was { font-size: 13px; }
+
+/* ================= 1.96.0: вход и регистрация — вариант 1 владельца (14.12) =================
+   Карточка без рамки, знак и «Вход» по центру; подпись внутри поля, слева значок; «Забыли пароль?» справа. */
+.auth { border-color: transparent; box-shadow: 0 1px 2px rgba(16, 19, 24, .04), 0 12px 40px rgba(16, 19, 24, .05); }
+.auth-head { flex-direction: column; gap: 14px; text-align: center; margin-bottom: 26px; }
+.auth-ic { width: 64px; height: 64px; border-radius: 20px; }
+.auth-ic svg { width: 28px; height: 32px; }
+.auth-head h1 { font-size: 28px; letter-spacing: -0.03em; }
+.auth-head .sub { margin-top: 4px; font-size: 15px; }
+.auth form { gap: 10px; }
+.auth form .field.lf { position: relative; gap: 6px; }
+.auth form .field.lf > label { position: absolute; z-index: 2; left: 47px; top: 10px; font-size: 11.5px; font-weight: 650; line-height: 1.2; color: var(--muted); pointer-events: none; }
+.auth form .field.lf .input { height: 58px; padding: 19px 16px 0 47px; border-radius: 16px; border: 1.5px solid transparent; }
+.auth form .field.lf .input:focus { background: var(--card); border-color: var(--accent); }
+.auth form .field.lf .input::placeholder { color: var(--muted); opacity: .7; }
+.lf-ic { position: absolute; z-index: 2; left: 16px; top: 19px; display: flex; color: var(--muted); pointer-events: none; }
+.field.lf:focus-within .lf-ic { color: var(--accent); }
+.auth form .field.lf .pwfx-dots { left: 47px; top: 38px; }
+.auth form .field.lf .pwfx-caret { top: 37px; }
+.lf-forgot { align-self: flex-end; margin-top: 2px; font-size: 13.5px; font-weight: 650; color: var(--accent); }
+.auth form .field.lf .help { padding-left: 4px; }
+.auth form .btn-lg { margin-top: 8px; height: 54px; border-radius: 16px; }
+.auth form .check { margin-top: 4px; }
