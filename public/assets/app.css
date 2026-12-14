@@ -4599,12 +4599,12 @@ a.trust-row:hover { background: var(--surface); }
 .tf-num.in { transform: translateY(70%); opacity: 0; transition: none; }
 .tf-num.gone { transform: translateY(-70%); opacity: 0; }
 .tf-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
-.tf-row { display: flex; align-items: center; gap: 10px; height: 40px; padding: 0 12px; box-sizing: border-box; border-radius: 12px; font-size: var(--tf-fs, 14.5px); color: var(--text); }
-.tf-row .tf-ic { flex: none; color: var(--good); }
+.tf-row { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px; box-sizing: border-box; border-radius: 12px; font-size: var(--tf-fs, 14.5px); color: var(--text); }
+.tf .tile-ic { width: 28px; height: 28px; border-radius: 9px; }
 .tf-row.lose { color: var(--muted); background: var(--surface); opacity: 0; transition: opacity .18s; }
-.tf-row.lose .tf-ic { color: var(--faint); }
+.tf-row.lose .tile-ic { opacity: .5; }
 .tf-row.lose.on { opacity: 1; }
-.tf-row span, .tf-chip span { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tf-row > span:not(.tile-ic), .tf-chip > span:not(.tile-ic) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .tf-act .tf-cta { width: 100%; height: 50px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--text); font-size: 15px; font-weight: 650; }
 .tf-act .tf-cta:hover { background: var(--surface-2); }
 .tf-act.in .tf-cta { animation: tf-in .26s cubic-bezier(.2, .8, .2, 1); }
@@ -4612,16 +4612,11 @@ a.trust-row:hover { background: var(--surface); }
 .tf-foot { position: relative; margin-top: 10px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; border-radius: 20px; background: var(--surface); transition: height .5s cubic-bezier(.3, .7, .3, 1); }
 .tf-foot p { margin: 0; padding: 14px 16px; font-size: 13.5px; line-height: 1.35; color: var(--muted); text-align: center; transition: opacity .16s, transform .16s; }
 .tf-foot p.swap { opacity: 0; transform: translateY(-4px); }
-.tf-chip { position: absolute; left: 0; top: 0; height: 40px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 8px 0 12px; border: 0; border-radius: 12px; background: var(--ink); color: var(--on-ink); font: inherit; font-size: var(--tf-fs, 14.5px); font-weight: 600; text-align: left;
+.tf-chip { position: absolute; left: 0; top: 0; height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 8px; border: 0; border-radius: 12px; background: var(--ink); color: var(--on-ink); font: inherit; font-size: var(--tf-fs, 14.5px); font-weight: 600; text-align: left;
   box-shadow: 0 1px 0 rgba(0, 0, 0, .18), 0 6px 14px rgba(16, 19, 24, .12); will-change: transform; pointer-events: none; }
 .tf[data-k="shop"] .tf-chip { pointer-events: auto; cursor: pointer; }
 .tf-chip em { flex: none; height: 20px; padding: 0 7px; border: 1px solid color-mix(in srgb, var(--on-ink) 28%, transparent); border-radius: 7px; font-style: normal; font-size: 11px; font-weight: 600; line-height: 18px; opacity: .8; }
-.tf-chip .tf-ic { flex: none; }
-.tf-chip .tf-dot { fill: var(--on-ink); }
-.tf-chip .tf-tick, .tf-chip .tf-plus { fill: none; stroke: var(--ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; transition: opacity .15s; }
-.tf-chip .tf-plus, .tf-chip.out .tf-tick { opacity: 0; }
-.tf-chip.out .tf-plus { opacity: 1; }
-.tf-chip.pop .tf-ic { animation: tf-pop .32s cubic-bezier(.3, 1.6, .5, 1); }
+.tf-chip.pop .tile-ic { animation: tf-pop .32s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes tf-pop { from { transform: scale(.6); } }
 @media (max-width: 760px) { .tf { max-width: none; } }
-@media (max-width: 360px) { .tf-card { padding: 10px; } .tf-row, .tf-chip { gap: 8px; padding-left: 10px; } }
+@media (max-width: 360px) { .tf-card { padding: 10px; } .tf-row, .tf-chip { gap: 8px; padding-left: 6px; } .tf-chip { padding-right: 6px; } .tf-chip em { padding: 0 5px; } }
