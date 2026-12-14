@@ -4,6 +4,7 @@
 // стопка едет вверх вместе с подложкой. Вернули «Магазин Про» (или нажали плашку в стопке) — раздел раскрывается,
 // плашки взлетают на места, верхняя первой. Движение считается по времени в requestAnimationFrame (как PasswordFall);
 // цели (места и стопка) пересчитываются каждый кадр, поэтому плашки едут вместе со сворачивающимся разделом.
+// В стопке плашки «призрачные» (.ghost: пунктир, серые значки) — этого нет в «Магазине»; взлетая, снова цветные.
 const PITCH = 36; // шаг стопки: плашки 44 px лежат внахлёст, у каждой видна строка
 const CHIP = 44;
 const SLOT = [[2, 0.6], [-5, -0.8], [6, 1], [-4, -0.6], [4, 0.7], [-3, -0.5]]; // сдвиг по x и наклон; 0 — нижняя
@@ -59,6 +60,7 @@ export function tariffFx(box, { onPick, footText }) {
       const to = key === 'pro' ? home(i, b) : slot(i, b);
       st[i] = { x: to.x, y: to.y, r: to.r }; draw(i);
       c.style.zIndex = String(10 + i);
+      c.classList.toggle('ghost', key !== 'pro');
       rows[i].classList.toggle('on', key !== 'pro');
     });
     sect.style.height = key === 'pro' ? '' : '0px'; sect.classList.toggle('shut', key !== 'pro');
@@ -101,6 +103,7 @@ export function tariffFx(box, { onPick, footText }) {
         const bounce = u >= 0.8 ? -5 * Math.sin((Math.PI * (u - 0.8)) / 0.2) : 0;
         const lift = u < 0.25 ? 4 * Math.sin(Math.PI * (u / 0.25)) : 0;
         st[i] = { x: from.x + (to.x - from.x) * io(u), y: from.y + (to.y - from.y) * py + bounce - lift, r: from.r + (to.r - from.r) * io(u) + a.tilt * Math.sin(Math.PI * Math.min(1, u / 0.85)) };
+        if (u >= 0.8 && !a.landed) { a.landed = true; chips[i].classList.add('ghost'); }
       } else {
         st[i] = { x: from.x + (to.x - from.x) * out(u), y: from.y + (to.y - from.y) * back(u), r: from.r * (1 - out(u)) - a.tilt * Math.sin(Math.PI * u) };
         if (u >= 0.9 && !a.landed) { a.landed = true; rows[i].classList.remove('on'); chips[i].classList.add('pop'); setTimeout(() => chips[i].classList.remove('pop'), 320); }
@@ -136,7 +139,7 @@ export function tariffFx(box, { onPick, footText }) {
         ? { i, kind: 'fall', from, tilt: i % 2 ? -5 : 5, t0: t + (360 + i * 120), dur: (0.42 + dist / 1600) * 1000,
           start: () => { rows[i].classList.add('on'); c.style.zIndex = String(10 + i); } }
         : { i, kind: 'rise', from, tilt: i % 2 ? -4 : 4, t0: t + (30 + (n - 1 - i) * 70), dur: 520,
-          start: () => { c.style.zIndex = String(30 + n - i); } };
+          start: () => { c.style.zIndex = String(30 + n - i); c.classList.remove('ghost'); } };
     });
     // Подложка под стопкой растёт, пока падают первые плашки, и сжимается сразу, как только они взлетают.
     if (k !== 'pro') setTimeout(() => { if (key === k) { setNote(k, true); foot.style.height = `${footH(k)}px`; } }, 640);

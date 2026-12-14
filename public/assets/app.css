@@ -4615,6 +4615,13 @@ a.trust-row:hover { background: var(--surface); }
 .tf-chip { position: absolute; left: 0; top: 0; height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--tf-chip); color: var(--text); font: inherit; font-size: var(--tf-fs, 14.5px); font-weight: 600; text-align: left;
   box-shadow: 0 1px 2px rgba(16, 19, 24, .06), 0 6px 16px rgba(16, 19, 24, .09); will-change: transform; pointer-events: none; }
 .tf[data-k="shop"] .tf-chip { pointer-events: auto; cursor: pointer; }
+/* В стопке на «Магазине» — «призрачные»: этого в тарифе нет (выбор владельца 14.12). Фон — как у подложки, чтобы
+   плашки внахлёст не просвечивали друг через друга. */
+.tf-chip { transition: background-color .3s, border-color .3s, box-shadow .3s; }
+.tf-chip .tile-ic, .tf-chip > span:not(.tile-ic) { transition: filter .3s, opacity .3s, color .3s; }
+.tf-chip.ghost { background: var(--surface); border: 1.5px dashed var(--line-2); box-shadow: none; }
+.tf-chip.ghost .tile-ic { filter: grayscale(1); opacity: .4; }
+.tf-chip.ghost > span:not(.tile-ic) { color: var(--faint); font-weight: 500; }
 .tf-chip em { flex: none; height: 20px; padding: 0 7px; border-radius: 7px; background: var(--tf-or-soft); color: var(--tf-or); font-style: normal; font-size: 11px; font-weight: 700; line-height: 20px; }
 .tf-chip.pop .tile-ic { animation: tf-pop .32s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes tf-pop { from { transform: scale(.6); } }
