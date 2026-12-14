@@ -82,8 +82,8 @@ test('формулы всех разделов: примеры из докуме
   for (const [sub, a, want] of CASES) assert.equal(sp(autoTitle(sub, a)), want, `${sub} ${JSON.stringify(a)}`);
 });
 
-test('формула есть у каждого из 85 разделов, без главного — пусто, длинное — без последних частей', () => {
-  assert.equal(Object.keys(SUB).length, 85);
+test('формула есть у каждого из 83 разделов, без главного — пусто, длинное — без последних частей', () => {
+  assert.equal(Object.keys(SUB).length, 83);
   for (const id of Object.keys(SUB)) assert.ok(TITLE_SUBS.has(id), id);
   assert.equal(autoTitle('women', { size: 'M', brand: 'Zara' }), '', 'без «Что именно» не собрать');
   assert.equal(autoTitle('furniture', { furnType: 'Другое' }), '');
