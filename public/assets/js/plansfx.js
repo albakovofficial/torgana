@@ -1,8 +1,11 @@
 // 1.93.0: смена тарифа по видео владельца («Switch to Basic, Pro features fall off»). Переключили на «Магазин» —
-// плашки «Про» по очереди, сверху вниз, отрываются от строк и падают в стопку под карточкой; под ними видны строки
-// «Магазина». Вернули «Магазин Про» (или нажали плашку в стопке) — взлетают на свои строки, верхняя первой.
-// Движение считается по времени в requestAnimationFrame (как PasswordFall), а не цепочкой переходов CSS.
-const PITCH = 48; // шаг стопки: плашка 44 + 4
+// плашки «Про» по очереди, сверху вниз, отрываются от своих мест и падают в стопку под карточкой. 1.94.0: потом раздел
+// «Только в «Магазин Про»» (.tf-pro) сворачивается — в карточке «Магазина» остаётся только то, что в него входит, а
+// стопка едет вверх вместе с подложкой. Вернули «Магазин Про» (или нажали плашку в стопке) — раздел раскрывается,
+// плашки взлетают на места, верхняя первой. Движение считается по времени в requestAnimationFrame (как PasswordFall);
+// цели (места и стопка) пересчитываются каждый кадр, поэтому плашки едут вместе со сворачивающимся разделом.
+const PITCH = 36; // шаг стопки: плашки 44 px лежат внахлёст, у каждой видна строка
+const CHIP = 44;
 const SLOT = [[2, 0.6], [-5, -0.8], [6, 1], [-4, -0.6], [4, 0.7], [-3, -0.5]]; // сдвиг по x и наклон; 0 — нижняя
 const io = (u) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
 const out = (u) => 1 - (1 - u) ** 3;
@@ -15,6 +18,9 @@ export function tariffFx(box, { onPick, footText }) {
   const chips = [...box.querySelectorAll('.tf-chip')];
   const rows = chips.map((c) => box.querySelector(`.tf-row.lose[data-n="${c.dataset.n}"]`));
   const foot = box.querySelector('.tf-foot');
+  const sect = box.querySelector('.tf-pro');
+  const SHUT_AT = 420; const SHUT = 700; // раздел «Про» сворачивается: начало и длительность, мс
+  let holdUntil = 0;
   const note = foot.querySelector('p');
   const n = chips.length;
   const st = chips.map(() => ({ x: 0, y: 0, r: 0 }));
@@ -25,11 +31,11 @@ export function tariffFx(box, { onPick, footText }) {
   const home = (i, b = base()) => ({ ...rel(rows[i], b), r: 0 });
   const slot = (i, b = base()) => { const h = home(i, b); const f = rel(foot, b); return { x: h.x + SLOT[i % 6][0], y: f.y + 10 + (n - 1 - i) * PITCH, r: SLOT[i % 6][1], w: h.w }; };
   const draw = (i) => { const s = st[i]; chips[i].style.transform = `translate(${s.x.toFixed(2)}px, ${s.y.toFixed(2)}px) rotate(${s.r.toFixed(2)}deg)`; };
-  const footH = (k) => { const t = note.scrollHeight; return k === 'pro' || !n ? t : 10 + n * PITCH - 4 + t; }; // у подписи свои поля 14 + 14
+  const footH = (k) => { const t = note.scrollHeight; return k === 'pro' || !n ? t : 10 + (n - 1) * PITCH + CHIP + 4 + t; }; // у подписи свои поля 14 + 14
 
   // Подпись под карточкой: сменилась — старая уходит вверх, новая встаёт снизу.
   const setNote = (k, fade) => {
-    const text = k === 'pro' || !n ? footText(k) : `${n} ${n % 10 === 1 && n % 100 !== 11 ? 'возможность «Про» осталась' : 'возможности «Про» остались'} внизу. Нажмите любую — вернём «Про».`;
+    const text = k === 'pro' || !n ? footText(k) : `Это есть только в «Магазин Про». Нажмите любую — переключим.`;
     if (note.textContent === text) return;
     if (!fade) { note.textContent = text; return; }
     note.classList.add('swap'); setTimeout(() => { note.textContent = text; note.classList.remove('swap'); foot.style.height = `${footH(key)}px`; }, 160);
@@ -55,16 +61,41 @@ export function tariffFx(box, { onPick, footText }) {
       c.style.zIndex = String(10 + i);
       rows[i].classList.toggle('on', key !== 'pro');
     });
+    sect.style.height = key === 'pro' ? '' : '0px'; sect.classList.toggle('shut', key !== 'pro');
     foot.style.height = `${footH(key)}px`;
+    if (key !== 'pro') chips.forEach((c, i) => { const to = slot(i); st[i] = { x: to.x, y: to.y, r: to.r }; draw(i); });
+  };
+
+  // Камера за плашками: стопка ниже экрана — страница плавно едет вниз, пока они падают; карточка ушла вверх —
+  // при возврате «Про» страница поднимается к ней. Так полёт всегда виден.
+  let scrollRaf = 0;
+  const follow = (fall) => {
+    cancelAnimationFrame(scrollRaf);
+    const vh = window.innerHeight;
+    const nav = document.getElementById('bottom-nav');
+    const nr = nav ? nav.getBoundingClientRect() : null;
+    const low = (nr && nr.height && nr.top < vh ? nr.top : vh) - 12;
+    const head = document.querySelector('.header');
+    const high = (head ? head.offsetHeight : 0) + 12;
+    let dy;
+    if (fall) dy = Math.max(0, foot.getBoundingClientRect().top - sect.scrollHeight + footH('shop') - low);
+    else dy = Math.min(0, box.getBoundingClientRect().top - high);
+    if (Math.abs(dy) < 4) return;
+    if (reduce()) { window.scrollBy(0, dy); return; }
+    const y0 = window.scrollY; const t0 = now() + (fall ? 300 : 0); const dur = fall ? 900 : 450;
+    const step = () => { const u = clamp((now() - t0) / dur); window.scrollTo(0, y0 + dy * io(u)); if (u < 1) scrollRaf = requestAnimationFrame(step); };
+    scrollRaf = requestAnimationFrame(step);
   };
 
   const tick = () => {
-    const t = now(); let busy = false;
+    const t = now(); let busy = t < holdUntil;
+    const b = base();
     anims.forEach((a) => {
       const i = a.i; const u = clamp((t - a.t0) / a.dur);
       if (t < a.t0) { busy = true; return; }
       if (!a.started) { a.started = true; a.start(); }
-      const { from, to } = a;
+      const { from } = a;
+      const to = a.kind === 'fall' ? slot(i, b) : home(i, b);
       if (a.kind === 'fall') {
         const py = u < 0.8 ? (u / 0.8) ** 2 : 1;
         const bounce = u >= 0.8 ? -5 * Math.sin((Math.PI * (u - 0.8)) / 0.2) : 0;
@@ -88,20 +119,30 @@ export function tariffFx(box, { onPick, footText }) {
     if (!was || !animate || reduce() || !n) { setNote(k, false); snap(); return; }
     cancelAnimationFrame(raf);
     const t = now(); const b = base();
+    const fall = k !== 'pro';
+    // Раздел «Про»: на «Магазине» сворачивается, когда упали первые плашки; на «Про» сразу раскрывается.
+    sect.style.height = `${sect.scrollHeight}px`;
+    if (fall) {
+      holdUntil = t + SHUT_AT + SHUT + 60;
+      setTimeout(() => { if (key === k) { sect.style.height = '0px'; sect.classList.add('shut'); } }, SHUT_AT);
+    } else {
+      sect.classList.remove('shut'); holdUntil = t + 420;
+      setTimeout(() => { if (key === k) sect.style.height = ''; }, 420);
+    }
     anims = chips.map((c, i) => {
-      const fall = k !== 'pro';
       const from = { ...st[i] }; const to = fall ? slot(i, b) : home(i, b);
       const dist = Math.hypot(to.x - from.x, to.y - from.y);
       return fall
-        ? { i, kind: 'fall', from, to, tilt: i % 2 ? -5 : 5, t0: t + (360 + i * 120), dur: (0.42 + dist / 1600) * 1000,
+        ? { i, kind: 'fall', from, tilt: i % 2 ? -5 : 5, t0: t + (360 + i * 120), dur: (0.42 + dist / 1600) * 1000,
           start: () => { rows[i].classList.add('on'); c.style.zIndex = String(10 + i); } }
-        : { i, kind: 'rise', from, to, tilt: i % 2 ? -4 : 4, t0: t + (30 + (n - 1 - i) * 70), dur: 480,
+        : { i, kind: 'rise', from, tilt: i % 2 ? -4 : 4, t0: t + (30 + (n - 1 - i) * 70), dur: 520,
           start: () => { c.style.zIndex = String(30 + n - i); } };
     });
     // Подложка под стопкой растёт, пока падают первые плашки, и сжимается сразу, как только они взлетают.
     if (k !== 'pro') setTimeout(() => { if (key === k) { setNote(k, true); foot.style.height = `${footH(k)}px`; } }, 640);
     else { setNote(k, true); foot.style.height = `${footH(k)}px`; }
     raf = requestAnimationFrame(tick);
+    follow(k !== 'pro');
   };
 
   chips.forEach((c) => {
