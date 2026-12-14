@@ -2285,28 +2285,31 @@ body.pv-open { overflow: hidden; }
 .chat-form textarea:focus { border-color: rgba(61, 103, 208, .55); box-shadow: 0 0 0 3px rgba(61, 103, 208, .1); }
 .inbox-list .conv-img.support-ava { border-radius: 50%; }
 
-/* ---------- нижнее меню на телефоне (1.83.0, холст «Торгана — меню и код из письма», версия 3) ----------
-   Синий шарик над полупрозрачной панелью, под ним плавный вырез (рисует navbar.js). */
+/* ---------- нижнее меню на телефоне (1.83.0, холст «Торгана — меню и код из письма», версия 3; 1.87.0 — по видео) ----------
+   Синий шарик с тонким светлым кольцом над стеклянной панелью со светлой кромкой, под шариком плавный вырез (navbar.js). */
 @media (max-width: 900px) {
   .bottom-nav { left: 12px; right: 12px; height: 64px; padding: 0 14px; background: none; border: 0; box-shadow: none; overflow: visible; justify-content: space-between; }
-  .bn-glass { position: absolute; left: 0; top: 0; width: 100%; height: 64px; -webkit-backdrop-filter: blur(18px) saturate(1.4); backdrop-filter: blur(18px) saturate(1.4); pointer-events: none; }
-  .bn-shape { position: absolute; left: 0; top: 0; width: 100%; height: 64px; overflow: visible; pointer-events: none; filter: drop-shadow(0 12px 22px var(--bn-shadow)); }
+  .bn-glass { position: absolute; left: 0; top: 0; width: 100%; height: 64px; pointer-events: none; }
+  .bn-glass > i { position: absolute; inset: 0; -webkit-backdrop-filter: blur(20px) saturate(1.6); backdrop-filter: blur(20px) saturate(1.6); }
+  .bn-shape { position: absolute; left: 0; top: 0; width: 100%; height: 64px; overflow: visible; pointer-events: none; filter: drop-shadow(0 10px 24px var(--bn-shadow)); }
   .bn-bg { fill: var(--bn-fill); stroke: var(--bn-line); }
-  .bn-edge { stroke: var(--bn-line); }
-  .bottom-nav .bn-item { position: relative; width: 48px; height: 48px; flex: none; color: var(--text); border-radius: 50%; }
+  .bn-rim { fill: none; stroke: var(--bn-rim); stroke-width: 1.5; }
+  .bn-edge { stroke: var(--bn-rim); stroke-width: 1.5; }
+  .bottom-nav .bn-item { position: relative; width: 48px; height: 48px; flex: none; color: var(--bn-icon); border-radius: 50%; -webkit-tap-highlight-color: transparent; }
   .bottom-nav .bn-item::after { content: none; }
-  .bn-i { position: relative; display: inline-flex; will-change: opacity, transform; }
+  .bn-i { position: relative; display: inline-flex; will-change: opacity, transform; transition: color .15s; }
+  @media (hover: hover) { .bottom-nav .bn-item:hover .bn-i { color: var(--accent); } }
+  .bottom-nav .bn-item:active .bn-i { color: var(--accent); }
   .bottom-nav .badge { top: -7px; right: -9px; box-shadow: 0 0 0 2px var(--card); }
-  .bn-bubble { position: absolute; left: 0; top: -26px; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; pointer-events: none;
-    background: linear-gradient(140deg, #5B95FF, #2F5BFF); box-shadow: 0 10px 22px rgba(47, 91, 255, .38), inset 0 -5px 10px rgba(10, 20, 80, .28), inset 0 2px 1px rgba(255, 255, 255, .45); will-change: transform; }
-  .bn-bubble::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 22%, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 46%); }
-  .bn-bub-i { position: relative; display: inline-flex; }
-  .bn-bubble .bn-ava { width: 30px; height: 30px; font-size: 13px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
-  .bottom-nav .bn-ava { width: 26px; height: 26px; font-size: 12px; }
+  .bn-bubble { position: absolute; left: 0; top: -24px; width: 52px; height: 52px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; pointer-events: none;
+    background: linear-gradient(180deg, #3E6BFF, #2A55F0); box-shadow: 0 6px 16px rgba(20, 40, 140, .32), 0 0 0 1.5px rgba(255, 255, 255, .5) inset, 0 1px 0 rgba(255, 255, 255, .35) inset; will-change: transform; }
+  .bn-bub-i { position: relative; display: inline-flex; will-change: opacity, transform; }
+  .bn-bubble .bn-ava { width: 28px; height: 28px; font-size: 12px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
+  .bottom-nav .bn-ava { width: 25px; height: 25px; font-size: 12px; }
 }
-:root { --bn-fill: rgba(255, 255, 255, .74); --bn-line: rgba(16, 19, 24, .08); --bn-shadow: rgba(16, 19, 24, .14); }
-:root[data-theme="dark"] { --bn-fill: rgba(30, 34, 45, .78); --bn-line: rgba(255, 255, 255, .10); --bn-shadow: rgba(0, 0, 0, .55); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bn-fill: rgba(30, 34, 45, .78); --bn-line: rgba(255, 255, 255, .10); --bn-shadow: rgba(0, 0, 0, .55); } }
+:root { --bn-fill: rgba(255, 255, 255, .52); --bn-line: rgba(16, 19, 24, .10); --bn-rim: rgba(255, 255, 255, .85); --bn-icon: #2A2F3A; --bn-shadow: rgba(16, 19, 24, .16); }
+:root[data-theme="dark"] { --bn-fill: rgba(150, 160, 185, .22); --bn-line: rgba(0, 0, 0, .3); --bn-rim: rgba(255, 255, 255, .34); --bn-icon: #E6E9F2; --bn-shadow: rgba(0, 0, 0, .55); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bn-fill: rgba(150, 160, 185, .22); --bn-line: rgba(0, 0, 0, .3); --bn-rim: rgba(255, 255, 255, .34); --bn-icon: #E6E9F2; --bn-shadow: rgba(0, 0, 0, .55); } }
 
 /* ---------- шапка (1.29, вариант 7): иконки без фона, меню ≡ вместе с аватаркой в одной капсуле ---------- */
 .hd-ic .badge, .bell-btn .badge { box-shadow: 0 0 0 2px var(--card); }
