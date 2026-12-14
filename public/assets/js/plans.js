@@ -3,7 +3,8 @@
 import { $, $$, S, api, dateShort, html, plural, rub } from './core.js';
 import { ic } from './icons.js';
 import { confirmModal, toast } from './ui.js';
-import { playCheckout } from './checkout.js';
+import { morphCard } from './checkout.js';
+import { go } from './router.js';
 import { refreshMe } from './main.js';
 
 export const PLAN_NAME = { shop: 'Магазин', pro: 'Магазин Про' };
@@ -32,8 +33,8 @@ export const plansSection = ({ pr, free, st }) => html`<section class="biz-sec" 
     </section>`;
 
 // Карточка тарифов в root (1.95.0, по видео «Payment checkout V5»): переключатель «Магазин | Магазин Про», в карточке —
-// все возможности тарифа, способ оплаты и кнопка. Бесплатный старт подключается прямо здесь — с анимацией
-// подключения (checkout.js); оплата — через окно ЮKassa (payModal из business.js).
+// все возможности тарифа, способ оплаты и кнопка. Смена тарифа — с анимацией по видео (checkout.js).
+// Оплата — через окно ЮKassa (payModal из business.js).
 export function bindPlans(root, { pr, plan, ready, st, free, months: start = 1, payModal, onMonths = null }) {
   let months = start;
   let key = plan ? plan.id : 'pro';
@@ -64,34 +65,14 @@ export function bindPlans(root, { pr, plan, ready, st, free, months: start = 1, 
       <div class="ck-pay">${pay()}</div>
       ${goBtn(k)}
       <p class="ck-note">${plan && plan.id === k ? `Действует до ${dateShort(plan.until)}` : 'Продлеваете, когда удобно · без скрытых платежей'}</p>`;
-  const okBody = (k, until) => html`<span class="ck-ic ok">${ic('check', 26, 3)}</span>
-      <h3>Тариф подключён</h3>
-      <p class="ck-sub">«${PLAN_NAME[k]}» уже работает — оформите витрину</p>
-      <ul class="ck-rows">
-        <li><span>Тариф</span><b>${PLAN_NAME[k]}</b></li>
-        <li><span>Действует до</span><b>${dateShort(until)}</b></li>
-        <li><span>Оплата</span><b>0 ₽ · бесплатно</b></li>
-        <li><span>Дальше</span><b>${rub(pr[k][1])} в месяц, если продлите</b></li></ul>
-      <a class="ck-go" href="/profile/business/shop">Оформить витрину</a>
-      <p class="ck-note">Без карты и автосписаний</p>`;
-
   box.innerHTML = String(html`<div class="tf-seg" role="tablist" aria-label="Тариф"><i class="tf-pill" aria-hidden="true"></i>${['shop', 'pro'].map((k) => html`<button type="button" role="tab" data-k="${k}">${k === 'pro' ? ic('crown', 15, 2.2) : ''}${PLAN_NAME[k]}</button>`)}</div>
     <div class="ck-card"><div class="ck-fx" aria-hidden="true"><i class="ck-tint"></i><i class="ck-aurora"></i><i class="ck-ring"></i><i class="ck-glow"></i></div><div class="ck-body">${body(key)}</div></div>`);
   const card = $('.ck-card', box);
   const paintSeg = () => $$('.tf-seg [data-k]', box).forEach((b) => { const on = b.dataset.k === key; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
-  // Смена тарифа: содержимое уходит и приходит, высота карточки меняется плавно.
+  // Смена тарифа: дуга, размытие, кольцо от значка (checkout.js); без анимации — сразу.
   const paint = (animate) => {
-    const el = $('.ck-body', card);
-    if (!animate) { el.innerHTML = String(body(key)); bindButtons(); return; }
-    const h0 = card.offsetHeight;
-    el.classList.add('swap');
-    setTimeout(() => {
-      el.innerHTML = String(body(key)); bindButtons();
-      card.style.height = 'auto'; const h1 = card.offsetHeight;
-      card.style.height = `${h0}px`; void card.offsetHeight; card.style.height = `${h1}px`;
-      el.classList.remove('swap');
-      setTimeout(() => { card.style.height = ''; }, 380);
-    }, 170);
+    const put = () => { $('.ck-body', card).innerHTML = String(body(key)); bindButtons(); };
+    if (animate) morphCard(card, put, key); else put();
   };
   const select = (k, animate = true) => { if (k === key && animate) return; key = k; box.dataset.k = k; paintSeg(); const cmp = $('.tf-cmp', root); if (cmp) cmp.dataset.k = k; paint(animate); };
   const bindButtons = () => {
@@ -99,10 +80,8 @@ export function bindPlans(root, { pr, plan, ready, st, free, months: start = 1, 
       b.onclick = async () => {
         const k = b.dataset.trial;
         if (!(await confirmModal(`«${PLAN_NAME[k]}» бесплатно на ${st.days} ${plural(st.days, 'день', 'дня', 'дней')}?`, `Без оплаты и без карты. Дальше — ${rub(pr[k][1])} в месяц, только если продлите сами. Бесплатный период — один раз.`, 'Начать бесплатно'))) return;
-        b.disabled = true; b.innerHTML = '<i class="ck-spin"></i>Подключаем…';
-        let until = Date.now() + st.days * 86400000;
-        const work = api('POST', '/api/my/plan/trial', { plan: k }).then((r) => { if (r && r.plan && r.plan.until) until = r.plan.until; });
-        try { await playCheckout(card, work, () => String(okBody(k, until))); refreshMe(); } catch (ex) { toast(ex.message, true); paint(false); }
+        b.disabled = true;
+        try { await api('POST', '/api/my/plan/trial', { plan: k }); await refreshMe(); toast(`«${PLAN_NAME[k]}» подключён — оформите витрину`); go('/profile/business/shop'); } catch (ex) { toast(ex.message, true); b.disabled = false; }
       };
     });
     $$('[data-buy]', box).forEach((b) => {
