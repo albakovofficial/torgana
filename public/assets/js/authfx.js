@@ -1,10 +1,8 @@
-// Анимации входа (1.84.0, холст «Торгана — меню и код из письма», версия 3): «Входим…» со знаком-монетой,
-// кнопка-кружок, конверт, условия нового пароля. Поле пароля — в pwfield.js, код из письма — в code.js.
-import { $, $$, html, raw } from './core.js';
-import { ic } from './icons.js';
+// Анимации входа (1.84.0, холст «Торгана — меню и код из письма», версия 3): «Входим…» с белым шаром,
+// конверт («Проверьте почту»). Поле пароля — в pwfield.js, код из письма — в code.js.
+import { html, raw } from './core.js';
 
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
-const reduce = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
 // «Входим…» поверх размытого экрана (1.90.0 — по видео владельца, знак на белом шаре): экран за 0,18 с размывается
 // и светлеет, появляется белый шар со знаком Торганы — шар вращается на месте (знак проплывает по шару и остаётся
@@ -22,38 +20,6 @@ export function veil(title = 'Входим', sub = 'Готовим вашу ле
   document.body.appendChild(el);
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
   return async () => { el.classList.remove('on'); el.classList.add('off'); await wait(260); el.remove(); };
-}
-
-// Кнопка сжимается в круг со спиннером; ok() — круг зеленеет с галочкой; back() — возвращается как была.
-export function morph(btn) {
-  if (reduce()) return { ok: async () => {}, back: () => {} };
-  const w = btn.offsetWidth;
-  btn.style.width = `${w}px`;
-  btn.classList.add('morphing');
-  void btn.offsetWidth;
-  btn.dataset.label = btn.textContent;
-  btn.classList.add('morph');
-  btn.style.width = '56px';
-  return {
-    async ok() { btn.classList.add('morph-ok'); await wait(700); },
-    back() { btn.classList.remove('morph', 'morph-ok'); btn.style.width = `${w}px`; setTimeout(() => { btn.classList.remove('morphing'); btn.style.width = ''; }, 500); }
-  };
-}
-
-// Новый пароль: список условий с галочками и полоска из четырёх частей (спецсимвол — желательно).
-export function pwRules(input, box) {
-  const RULES = [['Не меньше 8 символов', (p) => p.length >= 8], ['Заглавная буква', (p) => /[A-ZА-ЯЁ]/.test(p)], ['Цифра', (p) => /\d/.test(p)], ['Спецсимвол — желательно: ! ? # -', (p) => /[^A-Za-zА-Яа-яЁё0-9]/.test(p)]];
-  box.innerHTML = String(html`<div class="pw-segs" aria-hidden="true"><i></i><i></i><i></i><i></i></div><ul class="pw-rules">${RULES.map(([t]) => html`<li><span class="pw-tick" aria-hidden="true">${ic('check', 14, 3)}</span>${t}</li>`)}</ul>`);
-  const paint = () => {
-    const p = input.value;
-    const met = RULES.map(([, f]) => f(p));
-    const n = met.filter(Boolean).length;
-    box.dataset.n = String(n);
-    $$('.pw-rules li', box).forEach((li, i) => li.classList.toggle('on', met[i]));
-    $$('.pw-segs i', box).forEach((s, i) => s.classList.toggle('on', i < n));
-  };
-  input.addEventListener('input', paint);
-  paint();
 }
 
 // Конверт с письмом, которое выезжает (экран «Проверьте почту»).
