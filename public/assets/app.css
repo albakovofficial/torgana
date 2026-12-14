@@ -4331,10 +4331,9 @@ a.trust-row:hover { background: var(--surface); }
 }
 
 /* 1.79.0: «Для бизнеса» в профиле как в приложении — вступление, тарифы прямо в разделе, «Доверие покупателей» плитками */
-.biz-intro { display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 22px 20px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); text-align: center; }
-.biz-intro .bi-ic { width: 56px; height: 56px; margin-bottom: 8px; border-radius: 17px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
-.biz-intro b { font-size: 19px; font-weight: 800; }
-.biz-intro > span:last-child { font-size: 14px; color: var(--muted); max-width: 420px; }
+.biz-intro { display: flex; align-items: center; gap: 12px; margin: 0; padding: 12px 14px; border-radius: 18px; background: var(--surface); font-size: 13.5px; line-height: 1.35; color: var(--text-2); }
+.biz-intro .tile-ic { width: 32px; height: 32px; border-radius: 10px; }
+.biz-intro b { color: var(--text); font-weight: 700; }
 .bizhub .biz-sec { margin: 0; }
 .trust-tiles h2 { margin: 0 4px 8px; font-size: 12px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--muted); }
 .tt-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
@@ -4590,16 +4589,18 @@ a.trust-row:hover { background: var(--surface); }
 @keyframes fg-draw { to { stroke-dashoffset: 0; } }
 @media (prefers-reduced-motion: reduce) { .fg-dots i, .fg-big, .fg-big::after { animation: none; } .fg-big path { animation: none; stroke-dashoffset: 0; } }
 
+/* Цвета логотипа: «Про» — коралловый (--tf-or), кнопка — синий. */
 /* ---------- 1.93.0: тарифы — одна карточка «Магазин | Магазин Про»; плашки «Про» падают в стопку под ней (видео владельца) ---------- */
-.tf { position: relative; max-width: 440px; --tf-pill: var(--card); }
-:root[data-theme="dark"] .tf { --tf-pill: var(--surface-2); }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tf { --tf-pill: var(--surface-2); } }
+.tf { position: relative; max-width: 440px; --tf-pill: var(--card); --tf-chip: var(--card); --tf-or: #E8473B; --tf-or-soft: #FFECEA; }
+:root[data-theme="dark"] .tf { --tf-pill: var(--surface-2); --tf-chip: var(--surface-2); --tf-or: #FF7B70; --tf-or-soft: rgba(255, 90, 78, .16); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .tf { --tf-pill: var(--surface-2); --tf-chip: var(--surface-2); --tf-or: #FF7B70; --tf-or-soft: rgba(255, 90, 78, .16); } }
 .tf-card { position: relative; z-index: 1; display: flex; flex-direction: column; gap: 14px; padding: 14px; border: 1px solid var(--line); border-radius: 28px; background: var(--card); box-shadow: 0 10px 30px rgba(16, 19, 24, .06); }
 .tf-seg { position: relative; display: grid; grid-template-columns: 1fr 1fr; padding: 4px; border-radius: 18px; background: var(--surface); }
 .tf-pill { position: absolute; left: 4px; top: 4px; bottom: 4px; width: calc(50% - 4px); border-radius: 14px; background: var(--tf-pill); box-shadow: 0 1px 2px rgba(16, 19, 24, .08), 0 2px 8px rgba(16, 19, 24, .06); transition: transform .34s cubic-bezier(.3, .8, .3, 1); }
 .tf[data-k="pro"] .tf-pill { transform: translateX(100%); }
-.tf-seg button { position: relative; height: 42px; border: 0; background: none; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--muted); cursor: pointer; transition: color .25s; }
+.tf-seg button { position: relative; display: inline-flex; align-items: center; justify-content: center; gap: 6px; height: 42px; border: 0; background: none; font: inherit; font-size: 14.5px; font-weight: 600; color: var(--muted); cursor: pointer; transition: color .25s; }
 .tf-seg button.on { color: var(--text); }
+.tf-seg button svg { color: var(--tf-or); }
 .tf-seg em { margin-left: 6px; font-style: normal; font-size: 11px; font-weight: 700; color: var(--good); }
 .tf-price { position: relative; height: 52px; margin: 2px 6px 0; overflow: hidden; }
 .tf-num { position: absolute; left: 0; top: 0; display: flex; align-items: baseline; gap: 8px; white-space: nowrap; transition: transform .26s cubic-bezier(.2, .8, .2, 1), opacity .2s; }
@@ -4610,22 +4611,58 @@ a.trust-row:hover { background: var(--surface); }
 .tf-rows { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 6px; }
 .tf-row { display: flex; align-items: center; gap: 10px; height: 44px; padding: 0 8px; box-sizing: border-box; border-radius: 12px; font-size: var(--tf-fs, 14.5px); color: var(--text); }
 .tf .tile-ic { width: 28px; height: 28px; border-radius: 9px; }
-.tf-row.lose { color: var(--muted); background: var(--surface); opacity: 0; transition: opacity .18s; }
-.tf-row.lose .tile-ic { opacity: .5; }
+.tf-row.lose { border: 1.5px dashed var(--line-2); opacity: 0; transition: opacity .18s; }
 .tf-row.lose.on { opacity: 1; }
 .tf-row > span:not(.tile-ic), .tf-chip > span:not(.tile-ic) { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.tf-act .tf-cta { width: 100%; height: 50px; border: 1px solid var(--line); border-radius: 16px; background: var(--surface); color: var(--text); font-size: 15px; font-weight: 650; }
-.tf-act .tf-cta:hover { background: var(--surface-2); }
+.tf-act .tf-cta { width: 100%; height: 50px; border: 0; border-radius: 16px; background: var(--accent-fill); color: #fff; font-size: 15px; font-weight: 650; }
+.tf-act .tf-cta:hover { background: var(--c-2f53b5); }
 .tf-act.in .tf-cta { animation: tf-in .26s cubic-bezier(.2, .8, .2, 1); }
 @keyframes tf-in { from { opacity: 0; transform: translateY(6px); } }
 .tf-foot { position: relative; margin-top: 10px; display: flex; flex-direction: column; justify-content: flex-end; overflow: hidden; border-radius: 20px; background: var(--surface); transition: height .5s cubic-bezier(.3, .7, .3, 1); }
 .tf-foot p { margin: 0; padding: 14px 16px; font-size: 13.5px; line-height: 1.35; color: var(--muted); text-align: center; transition: opacity .16s, transform .16s; }
 .tf-foot p.swap { opacity: 0; transform: translateY(-4px); }
-.tf-chip { position: absolute; left: 0; top: 0; height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 8px; border: 0; border-radius: 12px; background: var(--ink); color: var(--on-ink); font: inherit; font-size: var(--tf-fs, 14.5px); font-weight: 600; text-align: left;
-  box-shadow: 0 1px 0 rgba(0, 0, 0, .18), 0 6px 14px rgba(16, 19, 24, .12); will-change: transform; pointer-events: none; }
+.tf-chip { position: absolute; left: 0; top: 0; height: 44px; box-sizing: border-box; display: flex; align-items: center; gap: 10px; padding: 0 8px; border: 1px solid var(--line); border-radius: 12px; background: var(--tf-chip); color: var(--text); font: inherit; font-size: var(--tf-fs, 14.5px); font-weight: 600; text-align: left;
+  box-shadow: 0 1px 2px rgba(16, 19, 24, .06), 0 6px 16px rgba(16, 19, 24, .09); will-change: transform; pointer-events: none; }
 .tf[data-k="shop"] .tf-chip { pointer-events: auto; cursor: pointer; }
-.tf-chip em { flex: none; height: 20px; padding: 0 7px; border: 1px solid color-mix(in srgb, var(--on-ink) 28%, transparent); border-radius: 7px; font-style: normal; font-size: 11px; font-weight: 600; line-height: 18px; opacity: .8; }
+/* В стопке на «Магазине» — «призрачные»: этого в тарифе нет (выбор владельца 14.12). Фон — как у подложки, чтобы
+   плашки внахлёст не просвечивали друг через друга. */
+.tf-chip { transition: background-color .3s, border-color .3s, box-shadow .3s; }
+.tf-chip .tile-ic, .tf-chip > span:not(.tile-ic) { transition: filter .3s, opacity .3s, color .3s; }
+.tf-chip.ghost { background: var(--surface); border: 1.5px dashed var(--line-2); box-shadow: none; }
+.tf-chip.ghost .tile-ic { filter: grayscale(1); opacity: .4; }
+.tf-chip.ghost > span:not(.tile-ic) { color: var(--faint); font-weight: 500; }
+.tf-chip em { flex: none; height: 20px; padding: 0 7px; border-radius: 7px; background: var(--tf-or-soft); color: var(--tf-or); font-style: normal; font-size: 11px; font-weight: 700; line-height: 20px; }
 .tf-chip.pop .tile-ic { animation: tf-pop .32s cubic-bezier(.3, 1.6, .5, 1); }
 @keyframes tf-pop { from { transform: scale(.6); } }
-@media (max-width: 760px) { .tf { max-width: none; } }
+/* 1.94.0: что в каком тарифе — «для кого», «В обоих тарифах», «Только в «Магазин Про»» */
+.tf-who { margin: -8px 6px 0; font-size: 14px; color: var(--text-2); }
+.tf-lab { display: flex; align-items: center; gap: 6px; margin: 2px 6px -6px; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--tf-or); }
+.tf-lab::after { content: ""; flex: 1; height: 1px; margin-left: 2px; background: var(--line); }
+.tf-base { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+.tf-bt { display: flex; align-items: center; gap: 10px; min-width: 0; padding: 9px 10px; border-radius: 14px; background: var(--surface); }
+.tf-bt span { display: flex; flex-direction: column; min-width: 0; }
+.tf-bt b { font-size: 13.5px; font-weight: 700; line-height: 1.2; color: var(--text); }
+.tf-bt small { font-size: 12px; line-height: 1.25; color: var(--muted); }
+.tf-lab.base { color: var(--muted); }
+.tf-pro { display: flex; flex-direction: column; gap: 14px; overflow: hidden; transition: height .7s cubic-bezier(.4, 0, .2, 1), opacity .4s; }
+.tf-pro.shut { opacity: 0; }
+/* «Сравнить все тарифы»: колонка выбранного тарифа подсвечена вместе с переключателем */
+.tf-cmp { max-width: 440px; margin-top: 12px; border: 1px solid var(--line); border-radius: 22px; background: var(--card); overflow: hidden; }
+.tf-cmp summary { display: flex; align-items: center; justify-content: center; gap: 6px; height: 50px; list-style: none; cursor: pointer; font-size: 15px; font-weight: 650; color: var(--text); }
+.tf-cmp summary::-webkit-details-marker { display: none; }
+.tf-cmp summary svg { transition: transform .2s; color: var(--muted); }
+.tf-cmp[open] summary svg { transform: rotate(180deg); }
+.tf-cmp table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; font-size: 13.5px; }
+.tf-cmp col.c0 { width: 43%; }
+.tf-cmp th { padding: 10px 4px; font-size: 12px; font-weight: 700; color: var(--muted); text-align: center; }
+.tf-cmp td { padding: 11px 4px; border-top: 1px solid var(--line); text-align: center; color: var(--text); }
+.tf-cmp td:first-child { padding-left: 16px; text-align: left; color: var(--text-2); }
+.tf-cmp tr.g td { padding: 16px 16px 8px; border-top: 0; font-size: 11.5px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
+.tf-cmp .no { color: var(--faint); }
+.tf-cmp .yes { color: var(--good); }
+.tf-cmp .yes svg { vertical-align: -3px; }
+.tf-cmp .c2, .tf-cmp .c3 { transition: background-color .3s, color .3s; }
+.tf-cmp[data-k="shop"] .c2, .tf-cmp[data-k="pro"] .c3 { background: color-mix(in srgb, var(--ink) 6%, transparent); color: var(--text); font-weight: 700; }
+.tf-cmp td.yes { color: var(--good); } .tf-cmp td.no { color: var(--faint); font-weight: 400; }
+@media (max-width: 760px) { .tf { max-width: none; } .tf-cmp { max-width: none; } }
 @media (max-width: 360px) { .tf-card { padding: 10px; } .tf-row, .tf-chip { gap: 8px; padding-left: 6px; } .tf-chip { padding-right: 6px; } .tf-chip em { padding: 0 5px; } }

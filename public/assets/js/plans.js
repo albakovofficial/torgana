@@ -10,16 +10,35 @@ import { refreshMe } from './main.js';
 
 export const PLAN_NAME = { shop: 'Магазин', pro: 'Магазин Про' };
 // 1.93.0 (видео владельца «Pro features fall off»): одна карточка с переключателем «Магазин | Магазин Про».
-// Строки — то, что работает в коде (lib/business.js, lib/deals.js, lib/shoptools.js, lib/promo.js); у строк «Про»
-// есть пара — как это на «Магазине» (b). Такой же список — в приложении (TariffCards.swift).
-const ROWS = (pr) => [
-  { t: 'Витрина: обложка, часы, адрес', ic: 'store', tone: 'blue' },
-  { t: '3 сотрудника в чатах', b: 'В чатах — только вы', ic: 'users', tone: 'purple' },
-  ...(pr.proBudget ? [{ t: `Продвижение на ${rub(pr.proBudget)}/мес`, b: 'Продвижение — отдельно', ic: 'wallet', tone: 'yellow' }] : []),
-  { t: 'Статистика и выгрузка в Excel', ic: 'chart', tone: 'green' },
-  { t: 'Автоответ, когда закрыто', b: 'Без автоответа', ic: 'moon', tone: 'teal' },
-  { t: 'Путь покупателя до сделки', b: 'Без пути покупателя', ic: 'trend', tone: 'red' }
+// 1.94.0: понятно, что в каком тарифе — под ценой «для кого», плитки «Что входит» (BASE, есть в обоих) и раздел
+// «Только в «Магазин Про»» (PRO; пять — чтобы карточка и стопка помещались на экране). Всё — то, что работает в коде:
+// lib/business.js (витрина, закреплённые, статистика, бюджет), lib/deals.js (шаблоны 12/30), lib/shoptools.js
+// (сотрудники, автоответ), lib/promo.js (скидка), lib/support.js (очередь «Про» первой). Так же — в приложении.
+const BASE = [['store', 'blue', 'Витрина', 'обложка, часы, адрес'], ['badge', 'teal', 'Значок «Магазин»', 'у вашего имени'],
+  ['chart', 'green', 'Статистика', 'и выгрузка в Excel'], ['reply', 'purple', '30 шаблонов', 'ответов в чате']];
+const BASE_LAB = { shop: 'Что входит', pro: 'Всё, что в «Магазине»' };
+const WHO = { shop: 'Для тех, кто продаёт постоянно', pro: 'Для магазина с командой и рекламой' };
+const promoText = (pr) => [pr.proBudget ? `${rub(pr.proBudget)}/мес` : '', pr.proDiscount ? `−${pr.proDiscount}%` : ''].filter(Boolean).join(' и ');
+const PRO = (pr) => [
+  { t: '3 сотрудника в чатах', ic: 'users', tone: 'purple' },
+  ...(pr.proBudget || pr.proDiscount ? [{ t: `${promoText(pr)} на рекламу`, ic: 'wallet', tone: 'yellow' }] : []),
+  { t: 'Путь покупателя до сделки', ic: 'trend', tone: 'blue' },
+  { t: 'Автоответ, когда закрыто', ic: 'moon', tone: 'teal' },
+  { t: '3 закреплённых на витрине', ic: 'pushpin', tone: 'green' }
 ];
+// Полное сравнение — под ссылкой «Сравнить все тарифы»: что есть без тарифа, в «Магазине» и в «Про».
+const CMP = (pr) => [
+  ['Без тарифа тоже есть'], ['Объявления, чат и торг', 1, 1, 1], ['Статистика объявления', 1, 1, 1], ['Шаблоны ответов', '12', '30', '30'],
+  ['Магазин'], ['Витрина с обложкой', 0, 1, 1], ['Значок «Магазин» у имени', 0, 1, 1], ['Статистика магазина и Excel', 0, 1, 1],
+  ['Только «Про»'], ['Путь покупателя', 0, 0, 1], ['Сотрудники в чатах', 0, 0, 'до 3'], ['Автоответ', 0, 0, 1], ['Закреплённые на витрине', 0, 0, '3'],
+  ...(pr.proBudget ? [['На продвижение', 0, 0, `${rub(pr.proBudget)}/мес`]] : []), ...(pr.proDiscount ? [['Реклама над поиском', 0, 0, `−${pr.proDiscount}%`]] : []),
+  ['Поддержка', 'обычная', 'обычная', 'первыми']
+];
+const cmpCell = (v, col) => html`<td class="c${col}${v === 0 ? ' no' : v === 1 ? ' yes' : ''}">${v === 0 ? '—' : v === 1 ? ic('check', 15, 2.6) : v}</td>`;
+const cmpTable = (pr) => html`<details class="tf-cmp"><summary>Сравнить все тарифы${ic('down', 16, 2)}</summary>
+  <table><colgroup><col class="c0"><col><col><col></colgroup>
+  <tr><th></th><th class="c1">Без тарифа</th><th class="c2">Магазин</th><th class="c3">Про</th></tr>
+  ${CMP(pr).map((r) => (r.length === 1 ? html`<tr class="g"><td colspan="4">${r[0]}</td></tr>` : html`<tr><td>${r[0]}</td>${cmpCell(r[1], 1)}${cmpCell(r[2], 2)}${cmpCell(r[3], 3)}</tr>`))}</table></details>`;
 // Значки строк — как в меню (tileIc): цветная плитка; то, чего нет на «Магазине», — серая.
 
 // Раздел «Тарифы»: переключатель срока и карточка (её рисует bindPlans).
@@ -28,6 +47,7 @@ export const plansSection = ({ pr, free, st }) => html`<section class="biz-sec" 
         <div class="seg" role="tablist" aria-label="Срок">${[[1, '1 месяц'], [3, '3 месяца'], [12, '12 месяцев']].map(([m, t]) => html`<button type="button" role="tab" data-m="${m}">${t}</button>`)}</div></div>
       ${pr.autoDiscount ? html`<p class="bz-auto">${ic('repeat', 15, 2.2)}<span>С автопродлением — ещё <b>−${pr.autoDiscount}%</b> на каждый платёж</span></p>` : ''}
       <div class="tf" id="plan-card"></div>
+      ${cmpTable(pr)}
       <p class="muted biz-small">Без тарифа всё бесплатно: объявления без лимитов, чат, торг и статистика каждого объявления.</p>
     </section>`;
 
@@ -36,7 +56,7 @@ export function bindPlans(root, { pr, plan, ready, st, free, months: start = 1, 
   let months = start;
   let key = plan ? plan.id : 'pro';
   const box = $('#plan-card', root);
-  const rows = ROWS(pr);
+  const rows = PRO(pr);
   const save = (k) => { const full = pr[k][1] * months; return full > pr[k][months] ? Math.round((1 - pr[k][months] / full) * 100) : 0; };
   const perMonth = (k) => Math.round(pr[k][months] / months);
   const cta = (k) => {
@@ -49,14 +69,17 @@ export function bindPlans(root, { pr, plan, ready, st, free, months: start = 1, 
     : free ? `${st.days} ${plural(st.days, 'день', 'дня', 'дней')} бесплатно, без карты · далее ${rub(perMonth(k))} в месяц`
       : months > 1 ? `${rub(pr[k][months])} за ${months} мес.${save(k) ? ` · выгода ${save(k)}%` : ''}` : 'Оплата за месяц · продлеваете, когда удобно');
   const priceHtml = (k) => (free && !plan ? html`<b>0 ₽</b><span>${st.days} ${plural(st.days, 'день', 'дня', 'дней')}</span>` : html`<b>${rub(perMonth(k))}</b><span>/ мес</span>`);
-  let n = 0;
   box.innerHTML = String(html`<div class="tf-card">
-      <div class="tf-seg" role="tablist" aria-label="Тариф"><i class="tf-pill" aria-hidden="true"></i>${['shop', 'pro'].map((k) => html`<button type="button" role="tab" data-k="${k}">${PLAN_NAME[k]}${plan && plan.id === k ? html`<em>ваш</em>` : ''}</button>`)}</div>
+      <div class="tf-seg" role="tablist" aria-label="Тариф"><i class="tf-pill" aria-hidden="true"></i>${['shop', 'pro'].map((k) => html`<button type="button" role="tab" data-k="${k}">${k === 'pro' ? ic('crown', 15, 2.2) : ''}${PLAN_NAME[k]}${plan && plan.id === k ? html`<em>ваш</em>` : ''}</button>`)}</div>
       <div class="tf-price" aria-live="polite"><span class="tf-num">${priceHtml(key)}</span></div>
-      <ul class="tf-rows">${rows.map((r) => (r.b ? html`<li class="tf-row lose" data-n="${n++}">${tileIc(r.ic, 'gray', 15)}<span>${r.b}</span></li>` : html`<li class="tf-row">${tileIc(r.ic, r.tone, 15)}<span>${r.t}</span></li>`))}</ul>
+      <p class="tf-who">${WHO[key]}</p>
+      <div class="tf-lab base">${BASE_LAB[key]}</div>
+      <div class="tf-base">${BASE.map(([i, t, b, sub]) => html`<div class="tf-bt">${tileIc(i, t, 15)}<span><b>${b}</b><small>${sub}</small></span></div>`)}</div>
+      <div class="tf-pro"><div class="tf-lab">${ic('crown', 14, 2.2)}Только в «Магазин Про»</div>
+        <ul class="tf-rows">${rows.map((r, i) => html`<li class="tf-row lose" data-n="${i}" aria-hidden="true"></li>`)}</ul></div>
       <div class="tf-act">${cta(key)}</div></div>
     <div class="tf-foot"><p></p></div>
-    ${rows.filter((r) => r.b).map((r, i) => html`<button type="button" class="tf-chip" data-n="${i}" aria-label="${r.t} — есть в «Магазин Про»">${tileIc(r.ic, r.tone, 15)}<span>${r.t}</span><em>Про</em></button>`)}`);
+    ${rows.map((r, i) => html`<button type="button" class="tf-chip" data-n="${i}" aria-label="${r.t} — есть в «Магазин Про»">${tileIc(r.ic, r.tone, 15)}<span>${r.t}</span><em>Про</em></button>`)}`);
   const fx = tariffFx(box, { onPick: (k) => select(k), footText: (k) => footText(k) });
 
   // Цена меняется «счётчиком»: старая уходит вверх, новая приходит снизу.
@@ -78,7 +101,7 @@ export function bindPlans(root, { pr, plan, ready, st, free, months: start = 1, 
   const paintSeg = () => $$('.tf-seg [data-k]', box).forEach((b) => { const on = b.dataset.k === key; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
   function select(k, animate = true) {
     if (k === key && animate) return;
-    key = k; box.dataset.k = k; paintSeg(); setPrice(animate); setAct(animate); fx.set(k, animate);
+    key = k; box.dataset.k = k; paintSeg(); setPrice(animate); setAct(animate); $('.tf-who', box).textContent = WHO[k]; $('.tf-lab.base', box).textContent = BASE_LAB[k]; const cmp = $('.tf-cmp', root); if (cmp) cmp.dataset.k = k; fx.set(k, animate);
   }
   const bindButtons = () => {
     $$('[data-trial]', box).forEach((b) => {
