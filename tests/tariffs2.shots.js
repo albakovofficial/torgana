@@ -38,7 +38,7 @@ const { startServer, registerUser, publish } = require('./helpers');
     await staff.post(`/api/conversations/${conv}/messages`, { body: 'Да, в наличии. Можно забрать сегодня до 20:00 или заказать доставку.' });
     await buyer.post(`/api/conversations/${conv}/messages`, { body: 'А доставка в Казань сколько будет стоить?' });
     const browser = await chromium.launch();
-    const pages = [['business', '/business', null], ['business-pro', '/business', null, true], ['hub', '/profile/business', owner], ['staff', '/profile/business/staff', owner],
+    const pages = [['business', '/business', null], ['business-shop', '/business', null, true], ['hub', '/profile/business', owner], ['staff', '/profile/business/staff', owner],
       ['replies', '/profile/business/replies', owner], ['stats', '/profile/business/stats', owner], ['chat-owner', `/messages/${conv}`, owner], ['chat-staff', `/messages/${conv}`, staff], ['hub-staff', '/profile/business', staff]];
     for (const scheme of ['light', 'dark']) {
       for (const [name, url, who, swipe] of pages) {
@@ -50,7 +50,7 @@ const { startServer, registerUser, publish } = require('./helpers');
         const errs = []; pg.on('pageerror', (e) => errs.push(e.message));
         await pg.goto(srv.base + url); await pg.waitForTimeout(900);
         if (name.startsWith('business')) await pg.evaluate(() => document.getElementById('plans').scrollIntoView());
-        if (swipe) { await pg.evaluate(() => { const c = document.getElementById('plan-cards'); c.scrollLeft = c.scrollWidth; }); await pg.waitForTimeout(500); }
+        if (swipe) { await pg.click('.tf-seg [data-k="shop"]'); await pg.waitForTimeout(2600); }
         await pg.screenshot({ path: path.join(out, `${scheme}-${name}.png`), fullPage: !name.startsWith('chat') && !name.startsWith('business') });
         if (errs.length) console.log(name, scheme, errs);
         await ctx.close();
