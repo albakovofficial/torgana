@@ -1,6 +1,6 @@
 // Вход и регистрация: пароль, код из письма, «Войти с Apple» в приложении (1.79.0: Яндекс ID и VK ID убраны).
 import { $, $$, NATIVE, S, api, app, html, nativePost, raw } from './core.js';
-import { MARK, MARK_VB } from './icons.js';
+import { MARK, MARK_VB, ic } from './icons.js';
 import { openModal, toast } from './ui.js';
 import { go, render, setCleanup, setTitle } from './router.js';
 import { refreshMe, srcOf } from './main.js';
@@ -79,17 +79,18 @@ export async function viewLogin(_, q) {
   if (S.user) { go(q.get('next') || '/', true); return; }
   setTitle('Вход');
   app.innerHTML = String(html`<div class="wrap"><div class="auth">
-    ${authHead('Вход', 'Рады видеть вас снова — войдите, чтобы писать продавцам.')}
+    ${authHead('Вход', 'Рады видеть вас снова')}
     ${oauthButtons()}
     <form id="f" novalidate>
       <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="name@mail.ru" required></div>
       <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" class="input" autocomplete="current-password" placeholder="Ваш пароль" required>
-        ${S.config.mail ? html`<a class="help" href="/forgot" style="text-decoration:underline;justify-self:start">Забыли пароль?</a>` : ''}</div>
+        ${S.config.mail ? html`<a class="lf-forgot" href="/forgot">Забыли пароль?</a>` : ''}</div>
       <div class="form-error hidden" id="err" role="alert"></div>
       <button class="btn btn-dark btn-lg btn-block" type="submit">Войти</button>
     </form>
     <p class="alt">Нет аккаунта? <a href="/register${q.get('next') ? `?next=${encodeURIComponent(q.get('next'))}` : ''}">Зарегистрироваться</a></p>
   </div></div>`);
+  authFields($('#f'));
   bindAuthForm('/api/auth/login', q.get('next'), { pw: pwField($('#password'), 'login') });
   bindOauth(app, q.get('next'));
 }
@@ -111,6 +112,7 @@ export async function viewRegister(_, q) {
     </form>
     <p class="alt">Уже есть аккаунт? <a href="/login${q.get('next') ? `?next=${encodeURIComponent(q.get('next'))}` : ''}">Войти</a></p>
   </div></div>`);
+  authFields($('#f'));
   bindAuthForm('/api/auth/register', q.get('next'), {
     pw: pwField($('#password'), 'signup'),
     extra: () => ({ consent: $('#f').consent.checked, src: srcOf() }),
@@ -132,6 +134,16 @@ const oauthButtons = () => (NATIVE ? html`<div class="oauth">
 // 1.89.0 (по видео владельца, в нашей палитре): шапка карточки — знак Торганы на белой плитке, справа заголовок и пояснение.
 export const authHead = (title, sub) => html`<div class="auth-head"><span class="auth-ic"><svg viewBox="${MARK_VB}" width="24" height="28" aria-hidden="true">${raw(MARK)}</svg></span>
   <div><h1>${title}</h1><p class="sub">${sub}</p></div></div>`;
+// 1.96.0 (вариант 1 владельца, 14.12): подпись внутри поля, слева значок — почта, замок, человек.
+const FIELD_IC = { email: 'mail', password: 'lock', name: 'user' };
+export function authFields(root) {
+  $$('.field', root).forEach((f) => {
+    const inp = $('input.input', f);
+    if (!inp || !FIELD_IC[inp.name]) return;
+    f.classList.add('lf');
+    f.insertAdjacentHTML('afterbegin', String(html`<span class="lf-ic" aria-hidden="true">${ic(FIELD_IC[inp.name], 19, 2)}</span>`));
+  });
+}
 
 function bindOauth(root, next) {
   $$('[data-apple]', root).forEach((b) => { b.onclick = () => appleGo({ next: next || '/profile' }); });
