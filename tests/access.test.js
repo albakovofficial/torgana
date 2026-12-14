@@ -23,7 +23,7 @@ for (const f of ['server.js', ...fs.readdirSync(path.join(ROOT, 'lib')).filter((
 // уведомление ЮKassa (сверяется с API), страница оплаты по случайному номеру.
 const PUBLIC = new Set([
   'GET /api/config', 'GET /api/metro', 'GET /api/me', 'GET /api/sections/info', 'GET /api/pages/:slug',
-  'POST /api/auth/register', 'POST /api/auth/login', 'POST /api/auth/logout', 'POST /api/auth/forgot', 'GET /api/auth/reset',
+  'POST /api/auth/register', 'POST /api/auth/login', 'POST /api/auth/logout', 'POST /api/auth/forgot', 'POST /api/auth/forgot/code', 'GET /api/auth/reset',
   'POST /api/auth/reset', 'POST /api/auth/verify', 'POST /api/auth/code', 'POST /api/auth/code/resend', 'POST /api/unsubscribe',
   'POST /api/auth/apple/nonce', 'POST /api/auth/apple',
   'GET /api/listings', 'GET /api/listings/map', 'GET /api/listings/:id', 'POST /api/listings/title', 'GET /api/price-hint',

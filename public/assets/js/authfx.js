@@ -1,5 +1,5 @@
-// Анимации входа (1.84.0, холст «Торгана — меню и код из письма», версия 3): «Входим…» с белым шаром,
-// конверт («Проверьте почту»). Поле пароля — в pwfield.js, код из письма — в code.js.
+// Анимации входа: «Входим…» с белым шаром. Поле пароля — в pwfield.js, код из письма — в code.js,
+// «Забыли пароль?» — в forgot.js.
 import { html, raw } from './core.js';
 
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
@@ -21,6 +21,3 @@ export function veil(title = 'Входим', sub = 'Готовим вашу ле
   requestAnimationFrame(() => requestAnimationFrame(() => el.classList.add('on')));
   return async () => { el.classList.remove('on'); el.classList.add('off'); await wait(260); el.remove(); };
 }
-
-// Конверт с письмом, которое выезжает (экран «Проверьте почту»).
-export const envelope = () => `<svg class="env" width="150" height="140" viewBox="0 0 150 140" aria-hidden="true"><rect x="15" y="52" width="120" height="82" rx="14" fill="#2F5BFF"/><path d="M15 66 L75 22 L135 66 Z" fill="#2449D8" stroke="#2449D8" stroke-width="8" stroke-linejoin="round"/><g class="env-letter"><rect x="32" y="40" width="86" height="70" rx="8" fill="#fff"/><rect x="44" y="54" width="40" height="5" rx="2.5" fill="#101318"/><rect x="44" y="66" width="62" height="4" rx="2" fill="#C9CFDA"/><rect x="44" y="76" width="50" height="4" rx="2" fill="#C9CFDA"/><rect x="44" y="88" width="34" height="9" rx="4.5" fill="#FF8A3D"/></g><path d="M15 72 L75 108 L135 72 V120 A14 14 0 0 1 121 134 H29 A14 14 0 0 1 15 120 Z" fill="#4C80FF"/></svg>`;

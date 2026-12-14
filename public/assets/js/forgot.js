@@ -1,24 +1,23 @@
 // «Забыли пароль?» (1.91.0 — дизайн по видео владельца, палитра Торганы): три шага с полосками сверху.
 // 1) Почта: когда адрес похож на почту — в поле галочка и кнопка «Продолжить» оживает; нажали — кнопка сжимается
 //    в кружок с прыгающими точками, затем зелёная галочка, и экран мягко сменяется вторым шагом.
-// 2) «Проверьте почту»: конверт, из которого выезжает письмо, адрес со звёздочками, сколько действует ссылка,
-//    «Отправить ещё раз через 0:30».
-// 3) Новый пароль (по ссылке из письма): полоска надёжности со словом, условия с галочками, «Пароли совпадают»,
-//    кнопка оживает, когда всё выполнено; затем «Пароль изменён» — круг с рисующейся галочкой и «Продолжить».
+// 2) Код из письма (1.92.0): шесть клеток, как при регистрации (code.js) — верный код сразу ведёт к новому паролю.
+// 3) Новый пароль: полоска надёжности со словом, условия с галочками, «Пароли совпадают», кнопка оживает, когда всё
+//    выполнено; затем «Пароль изменён» — круг с рисующейся галочкой и «Продолжить» (человек уже вошёл).
+// Запасная ссылка из письма (/reset?token=…) открывает сразу шаг 3.
 import { $, $$, S, api, app, html, raw } from './core.js';
 import { ic } from './icons.js';
 import { go, setCleanup, setTitle } from './router.js';
 import { refreshMe } from './main.js';
 import { authHead, authPage } from './auth.js';
-import { envelope, veil } from './authfx.js';
+import { veil } from './authfx.js';
+import { codeForm } from './code.js';
 import { pwField } from './pwfield.js';
 
 const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const reduce = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const looksLikeMail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 const steps = (n) => html`<div class="fg-steps" role="img" aria-label="Шаг ${n} из 3">${[1, 2, 3].map((i) => html`<i class="${i === n ? 'on' : i < n ? 'done' : ''}"></i>`)}</div>`;
-// d•••••i@gmail.com — адрес не целиком, как в письмах банков.
-const masked = (email) => { const [u, d] = email.split('@'); return u.length <= 2 ? `${u[0]}•@${d}` : `${u[0]}${'•'.repeat(Math.min(6, u.length - 2))}${u[u.length - 1]}@${d}`; };
 
 // Кнопка сжимается в кружок с прыгающими точками; ok() — кружок зеленеет с галочкой; back() — как была.
 function morphDots(btn) {
@@ -70,9 +69,9 @@ export async function viewForgot() {
     btn.disabled = true;
     const m = morphDots(btn);
     try {
-      await Promise.all([api('POST', '/api/auth/forgot', { email: addr }), wait(reduce() ? 0 : 900)]);
+      const [r] = await Promise.all([api('POST', '/api/auth/forgot', { email: addr }), wait(reduce() ? 0 : 900)]);
       await m.ok();
-      await sent(card, addr);
+      await codeStep(card, addr, r.wait || 30);
     } catch (ex) {
       m.back();
       $('#err').textContent = ex.message; $('#err').classList.remove('hidden');
@@ -81,44 +80,23 @@ export async function viewForgot() {
   };
 }
 
-// Шаг 2 — «Проверьте почту». Повторная отправка — не раньше чем через 30 секунд.
-async function sent(card, addr) {
-  await swap(card, String(html`${steps(2)}<div class="env-wrap">${raw(envelope())}</div>
-    <h1>Проверьте почту</h1><p class="sub">Отправили ссылку для нового пароля на <b>${masked(addr)}</b></p>
-    <div class="mail-info"><span>${ic('clock', 18, 2)}Ссылка действует 1 час</span><span>${ic('folder', 18, 2)}Не видно письма? Загляните в «Спам»</span></div>
-    <a class="btn btn-dark btn-lg btn-block" href="/login">Вернуться ко входу</a>
-    <div class="code-again"><span class="muted">Не пришло письмо?</span><button type="button" class="code-again-b" data-again disabled></button></div>`), 'fg-mail');
-  const again = $('[data-again]', card);
-  let left = 30; let timer = null;
-  const tick = () => {
-    again.disabled = left > 0;
-    again.innerHTML = String(html`${ic('refresh', 14, 2.2)}${left > 0 ? `Отправить ещё раз через 0:${String(left).padStart(2, '0')}` : 'Отправить ещё раз'}`);
-    if (left-- > 0) timer = setTimeout(tick, 1000);
-  };
-  again.onclick = async () => {
-    again.disabled = true;
-    try { await api('POST', '/api/auth/forgot', { email: addr }); left = 30; } catch { left = 0; }
-    clearTimeout(timer); tick();
-  };
-  tick();
-  setCleanup(() => clearTimeout(timer));
+// Шаг 2 — код из письма. Верный — сразу шаг 3 (ключ для нового пароля приходит в ответе).
+async function codeStep(card, addr, left) {
+  await swap(card, String(html`${steps(2)}${authHead('Введите код', 'Отправили 6 цифр на почту — так мы убедимся, что аккаунт ваш. Код действует 15 минут.')}<div id="cf"></div>
+    <p class="alt">Ошиблись адресом? <a href="/forgot">Указать другую почту</a></p>`), 'fg-code');
+  setCleanup(codeForm($('#cf', card), {
+    email: addr, wait: left,
+    send: () => api('POST', '/api/auth/forgot', { email: addr }),
+    verify: (code) => api('POST', '/api/auth/forgot/code', { email: addr, code }),
+    after: async (r) => { await swap(card, String(passwordStep()), 'fg-pass'); bindPassword(card, r.token); }
+  }));
 }
 
 // Шаг 3 — новый пароль по ссылке из письма.
 const RULES = [['Не меньше 8 символов', (p) => p.length >= 8], ['Заглавная буква', (p) => /[A-ZА-ЯЁ]/.test(p)], ['Цифра', (p) => /\d/.test(p)], ['Спецсимвол — желательно', (p) => /[^A-Za-zА-Яа-яЁё0-9]/.test(p)]];
 const STRENGTH = ['', 'Слабый', 'Средний', 'Хороший', 'Надёжный'];
 
-export async function viewReset(_, q) {
-  setTitle('Новый пароль');
-  const token = q.get('token') || '';
-  const { valid } = await api('GET', `/api/auth/reset?token=${encodeURIComponent(token)}`);
-  if (!valid) {
-    authPage('Ссылка устарела', 'Она действует 1 час и срабатывает один раз. Запросите новую — это займёт минуту.',
-      html`<a class="btn btn-dark btn-lg btn-block" href="/forgot">Получить новую ссылку</a>`);
-    return;
-  }
-  app.innerHTML = String(html`<div class="wrap"><div class="auth fg">
-    ${steps(3)}${authHead('Новый пароль', 'Придумайте надёжный пароль. После смены мы выйдем из аккаунта на других устройствах.')}
+const passwordStep = () => html`${steps(3)}${authHead('Новый пароль', 'Придумайте надёжный пароль. После смены мы выйдем из аккаунта на других устройствах.')}
     <form id="f" novalidate>
       <div class="field"><label for="password">Новый пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" placeholder="Придумайте пароль" required>
         <div class="fg-meter" data-n="0"><div class="pw-segs" aria-hidden="true"><i></i><i></i><i></i><i></i></div><span class="fg-word"></span></div>
@@ -127,9 +105,24 @@ export async function viewReset(_, q) {
         <span class="fg-match" aria-live="polite"></span></div>
       <div class="form-error hidden" id="err" role="alert"></div>
       <button class="btn btn-dark btn-lg btn-block fg-go" type="submit" disabled><span class="fg-label">Сохранить пароль</span>${raw(morphInner())}</button>
-    </form></div></div>`);
-  const card = $('.auth');
-  const p1 = $('#password'); const p2 = $('#password2');
+    </form>`;
+
+// Запасная ссылка из письма — сразу шаг 3.
+export async function viewReset(_, q) {
+  setTitle('Новый пароль');
+  const token = q.get('token') || '';
+  const { valid } = await api('GET', `/api/auth/reset?token=${encodeURIComponent(token)}`);
+  if (!valid) {
+    authPage('Ссылка устарела', 'Она действует 1 час и срабатывает один раз. Запросите новую — это займёт минуту.',
+      html`<a class="btn btn-dark btn-lg btn-block" href="/forgot">Получить новый код</a>`);
+    return;
+  }
+  app.innerHTML = String(html`<div class="wrap"><div class="auth fg">${passwordStep()}</div></div>`);
+  bindPassword($('.auth'), token);
+}
+
+function bindPassword(card, token) {
+  const p1 = $('#password', card); const p2 = $('#password2', card);
   const pw = pwField(p1, 'login');
   pwField(p2, 'login');
   const meter = $('.fg-meter', card); const word = $('.fg-word', card); const hint = $('.fg-match', card); const btn = $('.fg-go', card);
@@ -147,7 +140,8 @@ export async function viewReset(_, q) {
   };
   p1.addEventListener('input', paint); p2.addEventListener('input', paint);
   paint();
-  $('#f').onsubmit = async (e) => {
+  setTimeout(() => p1.focus(), 60);
+  $('#f', card).onsubmit = async (e) => {
     e.preventDefault();
     if (btn.disabled) return;
     btn.disabled = true;
@@ -160,7 +154,7 @@ export async function viewReset(_, q) {
     } catch (ex) {
       m.back();
       if (/пароль|пароле/i.test(ex.message)) await pw.fail();
-      $('#err').textContent = ex.message; $('#err').classList.remove('hidden');
+      $('#err', card).textContent = ex.message; $('#err', card).classList.remove('hidden');
       btn.disabled = false;
     }
   };
