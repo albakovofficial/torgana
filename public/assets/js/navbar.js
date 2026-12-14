@@ -35,6 +35,12 @@ function paint() {
     $('.bn-notch', svg).setAttribute('d', notchPath(x, d, a));
     $('.bn-edge', svg).setAttribute('d', edgePath(x, d, a));
   }
+  // Матовое стекло под панелью: тот же силуэт (скруглённый прямоугольник без выреза) — clip-path с evenodd.
+  const glass = $('.bn-glass', nav);
+  if (glass) {
+    const R = H / 2;
+    glass.style.clipPath = `path(evenodd, 'M${R} 0H${w - R}A${R} ${R} 0 0 1 ${w - R} ${H}H${R}A${R} ${R} 0 0 1 ${R} 0Z M${x - a} 0C${x - a + 22} 0 ${x - 30} ${d} ${x} ${d}C${x + 30} ${d} ${x + a - 22} 0 ${x + a} 0Z')`;
+  }
   const bub = $('.bn-bubble', nav);
   if (bub) {
     const show = spring.depth / 38;
@@ -92,6 +98,7 @@ export function renderBottomNav() {
   const cur = items.find((i) => i.on);
   const glyph = (i, size, w) => (i.me ? i.me : i.icon === 'plus' ? ic('plusCircle', size, w) : ic(i.icon, size, w));
   nav.innerHTML = String(html`
+    <span class="bn-glass" aria-hidden="true"></span>
     <svg class="bn-shape" aria-hidden="true" height="${H}" preserveAspectRatio="none">
       <defs>
         <mask class="bn-mask" id="bn-mask"><rect x="0" y="0" height="${H}" rx="${H / 2}" fill="#fff"/><path class="bn-notch" fill="#000"/></mask>
