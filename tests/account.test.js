@@ -15,7 +15,7 @@ before(async () => {
 });
 after(() => srv.stop());
 
-const login = async (email) => { const c = client(srv.base); const r = await c.post('/api/auth/login', { email, password: 'password123' }); assert.equal(r.status, 200, JSON.stringify(r.data)); return c; };
+const login = async (email) => { const c = client(srv.base); const r = await c.post('/api/auth/login', { email, password: 'Password123' }); assert.equal(r.status, 200, JSON.stringify(r.data)); return c; };
 
 test('временно: профиль и объявления скрыты, вход — только чтобы восстановить', async () => {
   const id = await publish(anna, admin, { title: 'Велосипед', category: 'hobby', city: 'Москва', price: 5000 });
@@ -48,7 +48,7 @@ test('навсегда: только со словом УДАЛИТЬ; личн�
   await anna.post(`/api/conversations/${conv}/messages`, { body: 'Здравствуйте' });
   assert.equal((await anna.post('/api/me/erase', { confirm: 'да' })).status, 400);
   assert.equal((await anna.post('/api/me/erase', { confirm: 'удалить' })).status, 200);
-  const r = await client(srv.base).post('/api/auth/login', { email: 'anna@test.local', password: 'password123' });
+  const r = await client(srv.base).post('/api/auth/login', { email: 'anna@test.local', password: 'Password123' });
   assert.equal(r.status, 401, 'войти нельзя');
   assert.equal((await client(srv.base).get(`/api/listings/${id}`)).status, 404, 'объявления удалены');
   const card = (await admin.get(`/api/admin/users/${anna.user.id}`)).data.user;

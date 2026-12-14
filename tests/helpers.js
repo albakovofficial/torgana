@@ -114,7 +114,7 @@ function client(base) {
 }
 
 // Когда почта подключена, вход — только после кода из письма: передайте smtp (поддельный сервер), код возьмём из письма.
-async function registerUser(base, { name, email, password = 'password123', smtp = null }) {
+async function registerUser(base, { name, email, password = 'Password123', smtp = null }) {
   const c = client(base);
   const r = await c.post('/api/auth/register', { name, email, password, consent: true });
   if (r.status !== 200) throw new Error(`Регистрация ${email}: ${r.status} ${JSON.stringify(r.data)}`);

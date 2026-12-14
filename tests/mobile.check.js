@@ -247,7 +247,7 @@ async function seed(base, browser, srv) {
   const gone = await registerUser(base, { name: 'Глеб', email: 'gleb@test.local' });
   await gone.post('/api/me/deactivate');
   const gone2 = client(base);
-  await gone2.post('/api/auth/login', { email: 'gleb@test.local', password: 'password123' });
+  await gone2.post('/api/auth/login', { email: 'gleb@test.local', password: 'Password123' });
   gone2.user = gone.user;
   return { s3, seller, buyer, admin, ids, car, pending, thread, conv: conv.data.id, convReview: c3, wowConv, shop, s1, planPay, pendingPay, scheduled, boostPay, gone: gone2, convGone, convRisk, convSup };
 }

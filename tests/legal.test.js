@@ -113,10 +113,10 @@ describe('документы', () => {
 
 describe('согласие при регистрации', () => {
   test('без согласия зарегистрироваться нельзя', async () => {
-    const r = await client(srv.base).post('/api/auth/register', { name: 'Вера', email: 'vera@test.local', password: 'password123' });
+    const r = await client(srv.base).post('/api/auth/register', { name: 'Вера', email: 'vera@test.local', password: 'Password123' });
     assert.equal(r.status, 400);
     assert.match(r.data.error, /согласие/);
-    const s = await client(srv.base).post('/api/auth/register', { name: 'Вера', email: 'vera@test.local', password: 'password123', consent: 'on' });
+    const s = await client(srv.base).post('/api/auth/register', { name: 'Вера', email: 'vera@test.local', password: 'Password123', consent: 'on' });
     assert.equal(s.status, 400, 'нужно именно true, а не строка');
   });
 });
