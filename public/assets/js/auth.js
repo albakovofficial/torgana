@@ -5,73 +5,13 @@ import { openModal, toast } from './ui.js';
 import { go, render, setCleanup, setTitle } from './router.js';
 import { refreshMe, srcOf } from './main.js';
 import { metrikaGoal } from './layout.js';
-import { codeFx, envelope, morph, passwordMiss, pwField, pwRules, veil } from './authfx.js';
+import { envelope, morph, passwordMiss, pwField, pwRules, veil } from './authfx.js';
+import { codeForm, codeHead, verifiedPage } from './code.js';
 
 const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
-// ================= код подтверждения почты =================
-// Шесть клеток: цифры, вставка из буфера, автоподстановка кода на телефоне (one-time-code), стирание — назад.
-function codeBoxes(box, onDone) {
-  box.innerHTML = String(html`<div class="code-boxes" role="group" aria-label="Код из письма">${[0, 1, 2, 3, 4, 5].map((i) => html`<input class="code-box" inputmode="numeric" pattern="[0-9]*" maxlength="${i ? 1 : 6}" autocomplete="${i ? 'off' : 'one-time-code'}" aria-label="Цифра ${i + 1} из 6">`)}</div>`);
-  const ins = $$('.code-box', box);
-  const value = () => ins.map((x) => x.value).join('');
-  const fill = (digits, from) => {
-    digits.split('').forEach((d, k) => { if (ins[from + k]) ins[from + k].value = d; });
-    box.classList.remove('bad');
-    ins[Math.min(from + digits.length, 5)].focus();
-    if (/^\d{6}$/.test(value())) onDone(value());
-  };
-  ins.forEach((inp, i) => {
-    inp.onfocus = () => inp.select();
-    inp.oninput = () => { const d = inp.value.replace(/\D/g, ''); inp.value = ''; if (d) fill(d.slice(0, 6 - i), i); };
-    inp.onkeydown = (e) => {
-      if (e.key === 'Backspace' && !inp.value && i > 0) { e.preventDefault(); ins[i - 1].value = ''; ins[i - 1].focus(); }
-      if (e.key === 'ArrowLeft' && i > 0) ins[i - 1].focus();
-      if (e.key === 'ArrowRight' && i < 5) ins[i + 1].focus();
-    };
-    inp.onpaste = (e) => { const d = ((e.clipboardData && e.clipboardData.getData('text')) || '').replace(/\D/g, '').slice(0, 6); if (d) { e.preventDefault(); ins.forEach((x) => { x.value = ''; }); fill(d, 0); } };
-  });
-  return {
-    focus: () => ins[0].focus(),
-    fail: () => { box.classList.add('bad'); ins.forEach((x) => { x.value = ''; }); ins[0].focus(); },
-    lock: (on) => ins.forEach((x) => { x.disabled = on; })
-  };
-}
-
-// Код и «Отправить ещё раз» с обратным отсчётом. send — повторная отправка; check(code) — проверка (бросает ошибку).
-// verify(code) — проверка (бросает ошибку), after(ответ) — что дальше: тогда играет анимация кода (1.84.0, authfx.js).
-export function codeForm(root, { email, wait = 60, send, check, verify, after }) {
-  root.innerHTML = String(html`<div class="code-form">
-    <div class="code-to">${ic('mail', 18, 2)}<span>Код отправили на <b>${email}</b></span></div>
-    <div id="code-cells"></div>
-    <div class="code-err hidden" role="alert"></div>
-    <div class="code-again"><span class="muted">Не пришло? Проверьте «Спам».</span><button type="button" class="btn btn-soft btn-sm" data-again disabled></button></div>
-  </div>`);
-  const err = $('.code-err', root);
-  const again = $('[data-again]', root);
-  let left = wait; let timer = null;
-  const tick = () => { again.disabled = left > 0; again.textContent = left > 0 ? `Отправить ещё раз · ${left} с` : 'Отправить ещё раз'; if (left-- > 0) timer = setTimeout(tick, 1000); };
-  const boxes = codeBoxes($('#code-cells', root), async (code) => {
-    err.classList.add('hidden'); boxes.lock(true);
-    if (verify) {
-      let res; let bad = null;
-      try { res = await verify(code); } catch (e) { bad = e; }
-      await codeFx($('#code-cells', root), !bad);
-      if (bad) { boxes.lock(false); boxes.fail(); err.textContent = bad.message; err.classList.remove('hidden'); return; }
-      await after(res);
-      return;
-    }
-    try { await check(code); } catch (e) { boxes.lock(false); boxes.fail(); err.textContent = e.message; err.classList.remove('hidden'); }
-  });
-  again.onclick = async () => {
-    again.disabled = true;
-    try { const r = await send(); left = r.wait || 60; toast('Отправили новый код'); err.classList.add('hidden'); boxes.focus(); } catch (e) { toast(e.message, true); left = 0; }
-    clearTimeout(timer); tick();
-  };
-  tick();
-  setTimeout(() => boxes.focus(), 50);
-  return () => clearTimeout(timer);
-}
+// ================= код подтверждения почты ================= (клетки, кнопка и анимация — code.js)
+export { codeForm };
 
 // /confirm — после регистрации или входа с неподтверждённой почтой. Адрес — из sessionStorage (не в ссылке).
 const CONFIRM_KEY = 'tg_confirm';
@@ -81,22 +21,28 @@ export async function viewConfirm() {
   setTitle('Подтверждение почты');
   let st = null;
   try { st = JSON.parse(sessionStorage.getItem(CONFIRM_KEY) || 'null'); } catch { /* нет хранилища */ }
-  const finish = async (r) => {
+  const finish = (email) => async (r) => {
     try { sessionStorage.removeItem(CONFIRM_KEY); } catch { /* нет хранилища */ }
-    // 1.84.0: после галочки — «Почта подтверждена · Готовим вашу ленту» со знаком, лента проступает сквозь размытие.
-    const hide = veil('Почта подтверждена', 'Готовим вашу ленту');
-    S.user = r.user; await Promise.all([refreshMe(), pause(1300)]);
-    go(st && st.next && st.next.startsWith('/') && !st.next.startsWith('//') ? st.next : '/', true);
-    setTimeout(hide, 250);
+    S.user = r.user;
+    // 1.88.0 (по видео владельца): «Почта подтверждена» — две строки с галочками и «Продолжить»; затем «Входим…» со знаком.
+    await verifiedPage(app, {
+      email, name: r.user && r.user.name,
+      onNext: async () => {
+        const hide = veil('Входим…', 'Готовим вашу ленту');
+        await Promise.all([refreshMe(), pause(1100)]);
+        go(st && st.next && st.next.startsWith('/') && !st.next.startsWith('//') ? st.next : '/', true);
+        setTimeout(hide, 250);
+      }
+    });
   };
   const showCode = (email, wait) => {
-    authPage('Введите код из письма', 'Шесть цифр — так мы убедимся, что почта ваша. Код действует 15 минут.', html`<div id="cf"></div>`,
-      html`<p class="alt">Ошиблись адресом? <a href="/register">Зарегистрироваться заново</a></p>`);
+    app.innerHTML = String(html`<div class="wrap"><div class="auth code-page">${codeHead()}<div id="cf"></div>
+      <p class="alt">Ошиблись адресом? <a href="/register">Зарегистрироваться заново</a></p></div></div>`);
     setCleanup(codeForm($('#cf'), {
       email, wait,
       send: () => api('POST', '/api/auth/code/resend', { email }),
       verify: (code) => api('POST', '/api/auth/code', { email, code }),
-      after: finish
+      after: finish(email)
     }));
   };
   if (st && st.email) { showCode(st.email, 60); return; }
