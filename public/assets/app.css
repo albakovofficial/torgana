@@ -2285,22 +2285,27 @@ body.pv-open { overflow: hidden; }
 .chat-form textarea:focus { border-color: rgba(61, 103, 208, .55); box-shadow: 0 0 0 3px rgba(61, 103, 208, .1); }
 .inbox-list .conv-img.support-ava { border-radius: 50%; }
 
-/* ---------- нижнее меню на телефоне (1.28, вариант 4): открытый раздел — изумрудная «таблетка» с названием ---------- */
+/* ---------- нижнее меню на телефоне (1.83.0, холст «Торгана — меню и код из письма», версия 3) ----------
+   Синий шарик над полупрозрачной панелью, под ним плавный вырез (рисует navbar.js). */
 @media (max-width: 900px) {
-  .bottom-nav { left: 12px; right: 12px; height: 64px; padding: 0 8px; }
-  .bottom-nav a { width: 46px; height: 46px; flex: none; }
-  .bottom-nav a.on { width: auto; padding: 0 16px 0 12px; gap: 8px; border-radius: 999px; background: rgba(61, 103, 208, .12); color: var(--c-2f53b5); }
-  .bottom-nav a.on::after { content: none; }
-  .bottom-nav a.plus { background: var(--accent-fill); color: #fff; }
-  .bn-i { position: relative; display: inline-flex; }
-  .bn-t { display: none; font-size: 14px; font-weight: 650; white-space: nowrap; }
-  .bottom-nav a.on .bn-t { display: inline; }
+  .bottom-nav { left: 12px; right: 12px; height: 64px; padding: 0 14px; background: none; border: 0; box-shadow: none; overflow: visible; justify-content: space-between; }
+  .bn-shape { position: absolute; left: 0; top: 0; width: 100%; height: 64px; overflow: visible; pointer-events: none; filter: drop-shadow(0 12px 22px var(--bn-shadow)); }
+  .bn-bg { fill: var(--bn-fill); stroke: var(--bn-line); }
+  .bn-edge { stroke: var(--bn-line); }
+  .bottom-nav .bn-item { position: relative; width: 48px; height: 48px; flex: none; color: var(--text); border-radius: 50%; }
+  .bottom-nav .bn-item::after { content: none; }
+  .bn-i { position: relative; display: inline-flex; will-change: opacity, transform; }
   .bottom-nav .badge { top: -7px; right: -9px; box-shadow: 0 0 0 2px var(--card); }
+  .bn-bubble { position: absolute; left: 0; top: -26px; width: 56px; height: 56px; border-radius: 50%; display: flex; align-items: center; justify-content: center; color: #fff; pointer-events: none;
+    background: linear-gradient(140deg, #5B95FF, #2F5BFF); box-shadow: 0 10px 22px rgba(47, 91, 255, .38), inset 0 -5px 10px rgba(10, 20, 80, .28), inset 0 2px 1px rgba(255, 255, 255, .45); will-change: transform; }
+  .bn-bubble::before { content: ""; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle at 34% 22%, rgba(255, 255, 255, .6), rgba(255, 255, 255, 0) 46%); }
+  .bn-bub-i { position: relative; display: inline-flex; }
+  .bn-bubble .bn-ava { width: 30px; height: 30px; font-size: 13px; box-shadow: 0 0 0 2px rgba(255, 255, 255, .85); }
+  .bottom-nav .bn-ava { width: 26px; height: 26px; font-size: 12px; }
 }
-@media (max-width: 359px) {
-  .bottom-nav a.on { width: 46px; padding: 0; }
-  .bottom-nav a.on .bn-t { display: none; }
-}
+:root { --bn-fill: rgba(255, 255, 255, .74); --bn-line: rgba(16, 19, 24, .08); --bn-shadow: rgba(16, 19, 24, .14); }
+:root[data-theme="dark"] { --bn-fill: rgba(30, 34, 45, .78); --bn-line: rgba(255, 255, 255, .10); --bn-shadow: rgba(0, 0, 0, .55); }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bn-fill: rgba(30, 34, 45, .78); --bn-line: rgba(255, 255, 255, .10); --bn-shadow: rgba(0, 0, 0, .55); } }
 
 /* ---------- шапка (1.29, вариант 7): иконки без фона, меню ≡ вместе с аватаркой в одной капсуле ---------- */
 .hd-ic .badge, .bell-btn .badge { box-shadow: 0 0 0 2px var(--card); }
@@ -3112,9 +3117,8 @@ body.pv-open { overflow: hidden; }
 
 /* ---------- палитра «Небо и сирень» (предпросмотр): градиент на главных элементах ---------- */
 body { background: linear-gradient(180deg, var(--c-edf2ff) 0px, var(--bg) 340px) no-repeat, var(--bg); }
-.btn-accent, .bottom-nav a.plus, .bz-flow li.done > span { background: var(--grad); }
+.btn-accent, .bz-flow li.done > span { background: var(--grad); }
 .btn-accent:hover { background: var(--grad); filter: brightness(1.06); color: #fff; }
-.bottom-nav a.plus { color: #fff; box-shadow: 0 8px 20px rgba(91, 95, 214, .35); }
 .bz-free { background: var(--grad-soft); color: var(--c-3a3fa8); }
 .pf-cover, .psh-cover, .pub-hero.pro .psh-cover, .pf-card.pro .pf-cover { background: radial-gradient(70% 120% at 100% 0%, rgba(160, 150, 255, .55), transparent 70%), linear-gradient(135deg, #4A85FF, #2457EB); }
 /* 1.49.0: своя обложка магазина — и в карточке профиля (раньше её перекрывал градиент палитры) */
@@ -4056,8 +4060,6 @@ a.trust-row:hover { background: var(--surface); }
   .m-bell { display: inline-flex; position: relative; width: 44px; height: 44px; border-radius: 50%; align-items: center; justify-content: center; color: var(--text); }
   .m-bell .badge { position: absolute; top: 2px; right: 0; }
   /* нижнее меню: у вошедшего — аватар вместо силуэта */
-  .bottom-nav .bn-ava { width: 26px; height: 26px; font-size: 12px; }
-  .bottom-nav a.bn-me.on { padding-left: 8px; }
 }
 .pf-mtools { display: none; }
 @media (max-width: 760px) {
