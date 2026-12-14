@@ -86,19 +86,8 @@ export async function openNotices() {
   });
 }
 
-export function renderBottomNav() {
-  const p = location.pathname;
-  const on = (cond) => (cond ? 'on' : '');
-  // 1.28 (вариант 4): открытый раздел — прозрачная изумрудная «таблетка» с названием, остальные — иконки.
-  const item = (href, icon, label, cond, extra = '') => html`<a href="${href}" class="${on(cond)}" aria-label="${label}"${cond ? raw(' aria-current="page"') : ''}><span class="bn-i">${ic(icon, 23, cond ? 2 : 1.8)}${extra}</span><span class="bn-t" aria-hidden="true">${label}</span></a>`;
-  $('#bottom-nav').innerHTML = String(html`
-    ${item('/', 'home', 'Главная', p === '/' || p === '/search')}
-    ${item('/favorites', 'heart', 'Избранное', p === '/favorites')}
-    <a href="/new" class="plus" aria-label="Разместить объявление">${ic('plus', 22, 2.4)}</a>
-    ${item('/messages', 'chat', 'Сообщения', p.startsWith('/messages'), html`<span class="badge ${S.unread ? '' : 'hidden'}" data-unread>${S.unread}</span>`)}
-    ${S.user ? html`<a href="/profile" class="${on(p.startsWith('/profile'))} bn-me" aria-label="Профиль"${p.startsWith('/profile') ? raw(' aria-current="page"') : ''}><span class="bn-i">${ava(S.user, 'bn-ava')}</span><span class="bn-t" aria-hidden="true">Профиль</span></a>`
-    : item('/login', 'user', 'Профиль', p === '/login')}`); // 9.12: как в приложении — у вошедшего аватар
-}
+// 1.83.0: нижнее меню с шариком и вырезом — navbar.js.
+export { renderBottomNav } from './navbar.js';
 
 // Подвал: знак и кнопка поддержки, разделы (на телефоне раскрываются), контакты, © с реквизитами оператора, документы. Последняя колонка FOOTER_COLS — документы (их же показывает меню ≡).
 export const FOOTER_COLS = [
