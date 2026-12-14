@@ -1,7 +1,7 @@
 // Анимации входа (1.84.0, холст «Торгана — меню и код из письма», версия 3):
 // пароль точками с линией под полем (при регистрации линия показывает надёжность), неверный пароль — линия
 // наклоняется, точки скатываются; верный — точки собираются в зелёную галочку; затем «Входим…» со знаком-монетой.
-// Код из письма — цифры собираются в шестиугольник, линии, точка, зелёная плашка.
+// Код из письма — в code.js.
 import { $, $$, html, raw } from './core.js';
 import { ic } from './icons.js';
 
@@ -121,47 +121,6 @@ export function veil(title = 'Входим…', sub = 'Готовим вашу �
   document.body.appendChild(el);
   requestAnimationFrame(() => el.classList.add('on'));
   return async () => { el.classList.remove('on'); el.classList.add('off'); await wait(600); el.remove(); };
-}
-
-// Код из письма: шестиугольник → линии → точка → зелёная плашка. ok — проверка прошла; иначе цифры краснеют в ряд.
-export async function codeFx(box, ok) {
-  const host = $('.code-boxes', box);
-  const cells = $$('.code-box', box);
-  if (!host || !cells.length || reduce()) return ok;
-  host.classList.add('fx'); // высота под шестиугольник; клетки остаются в ряд посередине
-  const r = host.getBoundingClientRect();
-  const cx = r.width / 2, cy = r.height / 2, R = 58;
-  const base = cells.map((c) => { const b = c.getBoundingClientRect(); return [b.left - r.left + b.width / 2, b.top - r.top + b.height / 2]; });
-  const to = (i, x, y, extra = '') => `translate(${(x - base[i][0]).toFixed(1)}px, ${(y - base[i][1]).toFixed(1)}px)${extra}`;
-  const hex = cells.map((_, i) => { const a = (-90 + 60 * i) * Math.PI / 180; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
-  cells.forEach((c, i) => {
-    c.style.transition = `transform .62s cubic-bezier(.2,.9,.25,1) ${i * 35}ms, border-radius .5s ease, background-color .3s ease, color .3s ease, opacity .35s ease`;
-    c.style.transform = to(i, hex[i][0], hex[i][1], ' scale(.86) rotateY(360deg)');
-  });
-  host.classList.add('round');
-  await wait(700);
-  if (!ok) {
-    cells.forEach((c) => { c.style.transform = ''; });
-    host.classList.remove('round');
-    await wait(650);
-    host.classList.remove('fx');
-    cells.forEach((c) => { c.style.transition = ''; });
-    return false;
-  }
-  host.insertAdjacentHTML('beforeend', `<svg class="code-lines" viewBox="0 0 ${r.width} ${r.height}" aria-hidden="true">${[0, 1, 2].map((i) => `<line pathLength="1" x1="${hex[i][0]}" y1="${hex[i][1]}" x2="${hex[i + 3][0]}" y2="${hex[i + 3][1]}" style="transition-delay:${i * 90}ms"/>`).join('')}<circle cx="${cx}" cy="${cy}" r="4.5"/></svg>`);
-  requestAnimationFrame(() => requestAnimationFrame(() => host.classList.add('link')));
-  await wait(650);
-  cells.forEach((c, i) => {
-    c.style.transition = `transform .45s cubic-bezier(.5,0,.75,0) ${(5 - i) * 25}ms, opacity .35s ease ${(5 - i) * 25}ms`;
-    c.style.transform = to(i, cx, cy, ' scale(.1)');
-    c.style.opacity = '0';
-  });
-  host.classList.add('collapse');
-  await wait(400);
-  host.insertAdjacentHTML('beforeend', `<span class="code-win" style="left:${cx - 34}px;top:${cy - 34}px">${ic('check', 34, 2.8)}</span>`);
-  requestAnimationFrame(() => requestAnimationFrame(() => host.classList.add('win')));
-  await wait(900);
-  return true;
 }
 
 // Кнопка сжимается в круг со спиннером; ok() — круг зеленеет с галочкой; back() — возвращается как была.

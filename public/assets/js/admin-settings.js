@@ -3,7 +3,8 @@ import { $, $$, NF, S, api, ava, dateShort, hm, html, plural, raw, rub, when } f
 import { MARK, MARK_VB, ic } from './icons.js';
 import { confirmModal, openModal, toast } from './ui.js';
 import { go, render, setCleanup, setTitle } from './router.js';
-import { authPage, codeForm } from './auth.js';
+import { authPage } from './auth.js';
+import { codeForm } from './code.js';
 import { CANCEL_REASON, PAY_STATUS } from './business.js';
 
 // ---------- откуда приходят люди ----------
