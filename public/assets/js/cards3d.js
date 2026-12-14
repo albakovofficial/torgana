@@ -5,15 +5,15 @@
 // вместо прокрутки браузера — движение одинаково плавное везде. Точки пыли считаются по тому же 3D-преобразованию,
 // что и CSS карточки (перспектива ленты, translateX → rotateY → scale), поэтому пыль ложится ровно на карточку.
 const P = 900;            // перспектива ленты, px (как perspective в CSS .cz-stage)
-const ANG = 30;           // поворот соседней карточки, градусы
-const GROW = 0.22;        // соседняя крупнее на 22%
+const ANG = 22;           // поворот соседней карточки, градусы
+const GROW = 0.14;        // соседняя крупнее на 14%
 const GAP = 1.1;          // шаг ленты — в ширинах карточки: облако соседней вплотную, как на видео
-const STEP = 2;           // шаг сетки пыли, px — пыль плотная, как на видео
+const STEP = 2;           // шаг сетки пыли, px — облако плотное, но мягкое
 const clamp = (u) => Math.max(0, Math.min(1, u));
 const smooth = (u) => u * u * (3 - 2 * u);
 const now = () => performance.now();
 
-// Снимок карточки для пыли: градиент фона, график и строки текста — цветами самой карточки.
+// Снимок карточки для пыли: только её градиент — облако ровного цвета, без полос текста (так спокойнее глазу).
 function snapshot(el, look) {
   const r = el.getBoundingClientRect();
   const w = Math.round(r.width); const h = Math.round(r.height);
@@ -22,19 +22,6 @@ function snapshot(el, look) {
   const grad = g.createLinearGradient(0, 0, w * 0.35, h);
   look.colors.forEach((col, i) => grad.addColorStop(i / (look.colors.length - 1), col));
   g.fillStyle = grad; g.beginPath(); g.roundRect(0, 0, w, h, 22); g.fill();
-  g.fillStyle = 'rgba(255,255,255,.85)';
-  const walk = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
-  for (let n = walk.nextNode(); n; n = walk.nextNode()) {
-    if (!n.textContent.trim()) continue;
-    const range = document.createRange(); range.selectNodeContents(n);
-    for (const q of range.getClientRects()) g.fillRect(q.left - r.left, q.top - r.top + q.height * 0.2, q.width, q.height * 0.6);
-  }
-  el.querySelectorAll('.cz-chart rect, .cz-chart path').forEach((s) => {
-    const b = s.getBoundingClientRect();
-    g.fillStyle = 'rgba(255,255,255,.7)';
-    if (s.tagName === 'rect') g.fillRect(b.left - r.left, b.top - r.top, b.width, b.height);
-    else g.fillRect(b.left - r.left, b.top - r.top + b.height * 0.45, b.width, 2);
-  });
   const px = g.getImageData(0, 0, w, h).data; const pts = [];
   for (let y = 0; y < h; y += STEP) for (let x = 0; x < w; x += STEP) {
     const i = (y * w + x) * 4; if (px[i + 3] < 40) continue;
@@ -78,7 +65,7 @@ export function carousel(stage, looks, { start = 0, onSettle }) {
   const draw = () => {
     const b = stage.getBoundingClientRect(); const cx = b.width / 2; const cy = b.height / 2;
     const img = g.createImageData(canvas.width, canvas.height); const out = img.data;
-    const CW = canvas.width; const CH = canvas.height; const D = Math.max(1, Math.round(1.5 * dpr)); const t = now() / 1000;
+    const CW = canvas.width; const CH = canvas.height; const D = Math.max(1, Math.round(1.2 * dpr)); const t = now() / 1000;
     const base = Math.floor(pos);
     pool.forEach((d, j) => {
       const kk = base - 1 + j; const o = kk - pos; const li = mod(kk);
@@ -89,25 +76,33 @@ export function carousel(stage, looks, { start = 0, onSettle }) {
       d.style.zIndex = String(10 - Math.round(Math.abs(o) * 4));
       const p = smooth(clamp((Math.abs(o) - 0.02) / 0.8));        // сколько рассыпалось
       const v = clamp(1 - p / 0.85);
-      const mask = p <= 0 ? '' : `linear-gradient(${o > 0 ? 'to right' : 'to left'}, #000 ${(v * 112 - 12).toFixed(1)}%, transparent ${(v * 112).toFixed(1)}%)`;
+      const mask = p <= 0 ? '' : `linear-gradient(${o > 0 ? 'to right' : 'to left'}, #000 ${(v * 135 - 35).toFixed(1)}%, transparent ${(v * 135).toFixed(1)}%)`; // мягкий край: карточка тает, а не режется
       d.style.webkitMaskImage = mask; d.style.maskImage = mask;
       d.inert = Math.abs(o) > 0.5;
       if (p <= 0 || Math.abs(o) > 1.7) return;
       const m = maps[li]; const dir = o > 0 ? 1 : -1;
       for (const q of m.pts) {
         const u = o > 0 ? q.x / m.w + 0.5 : 0.5 - q.x / m.w;      // 0 — ближний к центру край, 1 — дальний
-        const tr = (1 - u) * 0.85 + q.k1 * 0.15;
+        const tr = (1 - u) * 0.8 + q.k1 * 0.2;
         if (p <= tr) continue;
-        const f = clamp((p - tr) / 0.3);
-        const x = q.x + dir * f * (6 + q.k2 * 30) + (q.k3 - 0.5) * f * 16 + Math.sin(t * 1.7 + q.k1 * 9) * f * 1.6;
-        const y = q.y + (q.k2 - 0.5) * f * 26 + Math.cos(t * 1.3 + q.k2 * 9) * f * 1.6;
+        const f = smooth(clamp((p - tr) / 0.35));
+        // плавный дрейф наружу и лёгкое «дыхание» облака
+        const x = q.x + dir * f * (4 + q.k2 * 18) + Math.sin(t * 1.1 + q.k1 * 7) * f * 1.2;
+        const y = q.y + (q.k2 - 0.5) * f * 14 + Math.cos(t * 0.9 + q.k2 * 7) * f * 1.2;
         const [sx, sy] = project(x, y, o, s, th, cx, cy);
         const X = Math.round(sx * dpr); const Y = Math.round(sy * dpr);
-        if (X < 0 || Y < 0 || X + D > CW || Y + D > CH) continue;
-        const al = Math.round(255 * (0.95 - 0.4 * f * q.k3));
-        for (let yy = 0; yy < D; yy++) {
+        const R = q.k3 > 0.75 ? D + 1 : D;                          // точки разного размера
+        if (X < 0 || Y < 0 || X + R > CW || Y + R > CH) continue;
+        // тают к дальнему краю и к верху-низу облака; появляются постепенно
+        const edge = Math.max(0, 1 - Math.pow(Math.abs(q.y) / (m.h / 2), 4) * 0.5 - u * u * 0.35);
+        const al = Math.round(255 * f * edge * (0.78 + 0.22 * q.k2));
+        if (al <= 4) continue;
+        for (let yy = 0; yy < R; yy++) {
           let oo = ((Y + yy) * CW + X) * 4;
-          for (let xx = 0; xx < D; xx++, oo += 4) { out[oo] = q.r; out[oo + 1] = q.g; out[oo + 2] = q.b; out[oo + 3] = al; }
+          for (let xx = 0; xx < R; xx++, oo += 4) {
+            if (out[oo + 3] >= al) continue;
+            out[oo] = q.r; out[oo + 1] = q.g; out[oo + 2] = q.b; out[oo + 3] = al;
+          }
         }
       }
     });
