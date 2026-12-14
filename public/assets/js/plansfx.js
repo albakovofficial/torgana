@@ -129,8 +129,8 @@ export function tariffFx(box, { onPick, footText }) {
       holdUntil = t + SHUT_AT + SHUT + 60;
       setTimeout(() => { if (key === k) { sect.style.height = '0px'; sect.classList.add('shut'); } }, SHUT_AT);
     } else {
-      sect.classList.remove('shut'); holdUntil = t + 420;
-      setTimeout(() => { if (key === k) sect.style.height = ''; }, 420);
+      sect.classList.remove('shut'); holdUntil = t + 700;
+      setTimeout(() => { if (key === k) sect.style.height = ''; }, 700);
     }
     anims = chips.map((c, i) => {
       const from = { ...st[i] }; const to = fall ? slot(i, b) : home(i, b);
@@ -138,12 +138,12 @@ export function tariffFx(box, { onPick, footText }) {
       return fall
         ? { i, kind: 'fall', from, tilt: i % 2 ? -5 : 5, t0: t + (360 + i * 120), dur: (0.42 + dist / 1600) * 1000,
           start: () => { rows[i].classList.add('on'); c.style.zIndex = String(10 + i); } }
-        : { i, kind: 'rise', from, tilt: i % 2 ? -4 : 4, t0: t + (30 + (n - 1 - i) * 70), dur: 520,
+        : { i, kind: 'rise', from, tilt: i % 2 ? -4 : 4, t0: t + (50 + (n - 1 - i) * 120), dur: 620, // 1.94.1: по очереди, как падение
           start: () => { c.style.zIndex = String(30 + n - i); c.classList.remove('ghost'); } };
     });
     // Подложка под стопкой растёт, пока падают первые плашки, и сжимается сразу, как только они взлетают.
     if (k !== 'pro') setTimeout(() => { if (key === k) { setNote(k, true); foot.style.height = `${footH(k)}px`; } }, 640);
-    else { setNote(k, true); foot.style.height = `${footH(k)}px`; }
+    else setTimeout(() => { if (key === k) { setNote(k, true); foot.style.height = `${footH(k)}px`; } }, 50 + (n - 1) * 120); // после последней плашки
     raf = requestAnimationFrame(tick);
     follow(k !== 'pro');
   };
