@@ -5,6 +5,9 @@ import { openModal, toast } from './ui.js';
 import { go, render, setCleanup, setTitle } from './router.js';
 import { refreshMe, srcOf } from './main.js';
 import { metrikaGoal } from './layout.js';
+import { codeFx, passwordMiss, pwField, veil } from './authfx.js';
+
+const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
 
 // ================= код подтверждения почты =================
 // Шесть клеток: цифры, вставка из буфера, автоподстановка кода на телефоне (one-time-code), стирание — назад.
@@ -36,7 +39,8 @@ function codeBoxes(box, onDone) {
 }
 
 // Код и «Отправить ещё раз» с обратным отсчётом. send — повторная отправка; check(code) — проверка (бросает ошибку).
-export function codeForm(root, { email, wait = 60, send, check }) {
+// verify(code) — проверка (бросает ошибку), after(ответ) — что дальше: тогда играет анимация кода (1.84.0, authfx.js).
+export function codeForm(root, { email, wait = 60, send, check, verify, after }) {
   root.innerHTML = String(html`<div class="code-form">
     <div class="code-to">${ic('mail', 18, 2)}<span>Код отправили на <b>${email}</b></span></div>
     <div id="code-cells"></div>
@@ -49,6 +53,14 @@ export function codeForm(root, { email, wait = 60, send, check }) {
   const tick = () => { again.disabled = left > 0; again.textContent = left > 0 ? `Отправить ещё раз · ${left} с` : 'Отправить ещё раз'; if (left-- > 0) timer = setTimeout(tick, 1000); };
   const boxes = codeBoxes($('#code-cells', root), async (code) => {
     err.classList.add('hidden'); boxes.lock(true);
+    if (verify) {
+      let res; let bad = null;
+      try { res = await verify(code); } catch (e) { bad = e; }
+      await codeFx($('#code-cells', root), !bad);
+      if (bad) { boxes.lock(false); boxes.fail(); err.textContent = bad.message; err.classList.remove('hidden'); return; }
+      await after(res);
+      return;
+    }
     try { await check(code); } catch (e) { boxes.lock(false); boxes.fail(); err.textContent = e.message; err.classList.remove('hidden'); }
   });
   again.onclick = async () => {
@@ -71,8 +83,11 @@ export async function viewConfirm() {
   try { st = JSON.parse(sessionStorage.getItem(CONFIRM_KEY) || 'null'); } catch { /* нет хранилища */ }
   const finish = async (r) => {
     try { sessionStorage.removeItem(CONFIRM_KEY); } catch { /* нет хранилища */ }
-    S.user = r.user; await refreshMe(); toast('Почта подтверждена — добро пожаловать!');
+    // 1.84.0: после галочки — «Почта подтверждена · Готовим вашу ленту» со знаком, лента проступает сквозь размытие.
+    const hide = veil('Почта подтверждена', 'Готовим вашу ленту');
+    S.user = r.user; await Promise.all([refreshMe(), pause(1300)]);
     go(st && st.next && st.next.startsWith('/') && !st.next.startsWith('//') ? st.next : '/', true);
+    setTimeout(hide, 250);
   };
   const showCode = (email, wait) => {
     authPage('Введите код из письма', 'Шесть цифр — так мы убедимся, что почта ваша. Код действует 15 минут.', html`<div id="cf"></div>`,
@@ -80,7 +95,8 @@ export async function viewConfirm() {
     setCleanup(codeForm($('#cf'), {
       email, wait,
       send: () => api('POST', '/api/auth/code/resend', { email }),
-      check: async (code) => finish(await api('POST', '/api/auth/code', { email, code }))
+      verify: (code) => api('POST', '/api/auth/code', { email, code }),
+      after: finish
     }));
   };
   if (st && st.email) { showCode(st.email, 60); return; }
@@ -105,7 +121,8 @@ export async function verifyModal(done) {
     const stop = codeForm($('#vm', m), {
       email: r.email, wait: r.wait,
       send: () => api('POST', '/api/me/verify'),
-      check: async (code) => { await api('POST', '/api/auth/code', { email: r.email, code }); stop(); close(); await refreshMe(); toast('Почта подтверждена'); done(); }
+      verify: (code) => api('POST', '/api/auth/code', { email: r.email, code }),
+      after: async () => { stop(); close(); await refreshMe(); toast('Почта подтверждена'); done(); }
     });
   });
 }
@@ -126,7 +143,7 @@ export async function viewLogin(_, q) {
     </form>
     <p class="alt">Нет аккаунта? <a href="/register${q.get('next') ? `?next=${encodeURIComponent(q.get('next'))}` : ''}">Зарегистрироваться</a></p>
   </div></div>`);
-  bindAuthForm('/api/auth/login', q.get('next'));
+  bindAuthForm('/api/auth/login', q.get('next'), { pw: pwField($('#password'), 'login') });
   bindOauth(app, q.get('next'));
 }
 
@@ -139,7 +156,7 @@ export async function viewRegister(_, q) {
     <form id="f" novalidate>
       <div class="field"><label for="name">Имя</label><input id="name" name="name" class="input" autocomplete="given-name" maxlength="60" placeholder="Имя" required></div>
       <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="Почта" required></div>
-      <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" minlength="8" placeholder="Пароль" required><span class="help">Минимум 8 символов, заглавная буква и цифра</span></div>
+      <div class="field"><label for="password">Пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" placeholder="Пароль" required><span class="help">Минимум 8 символов, заглавная буква и цифра</span></div>
       <label class="check"><input type="checkbox" name="consent" required><span>Даю <a href="/page/consent" target="_blank" style="text-decoration:underline">согласие на обработку персональных данных</a></span></label>
       <div class="form-error hidden" id="err" role="alert"></div>
       <button class="btn btn-dark btn-lg btn-block" type="submit">Создать аккаунт</button>
@@ -148,6 +165,7 @@ export async function viewRegister(_, q) {
     <p class="alt">Уже есть аккаунт? <a href="/login${q.get('next') ? `?next=${encodeURIComponent(q.get('next'))}` : ''}">Войти</a></p>
   </div></div>`);
   bindAuthForm('/api/auth/register', q.get('next'), {
+    pw: pwField($('#password'), 'signup'),
     extra: () => ({ consent: $('#f').consent.checked, src: srcOf() }),
     check: () => ($('#f').consent.checked ? '' : 'Отметьте согласие на обработку персональных данных — без него зарегистрироваться нельзя')
   });
@@ -211,15 +229,20 @@ function fieldProblem(f) {
   const empty = bad.filter(([, w]) => w === 'empty').map(([i]) => `«${label(i)}»`);
   return empty.length ? `Заполните ${empty.length > 1 ? 'поля' : 'поле'} ${empty.join(' и ')}` : bad[0][1];
 }
-function bindAuthForm(url, next, { extra = {}, check, done } = {}) {
+// pw — поле пароля с анимацией (authfx.js): неверный — точки скатываются; верный — галочка, затем «Входим…».
+function bindAuthForm(url, next, { extra = {}, check, done, pw = null } = {}) {
   const f = $('#f');
   f.onsubmit = async (e) => {
     e.preventDefault();
     const err = $('#err');
     err.classList.add('hidden');
     const body = { ...Object.fromEntries(new FormData(f).entries()), ...(typeof extra === 'function' ? extra() : extra) };
-    const problem = fieldProblem(f) || (check && check(body));
-    if (problem) { err.textContent = problem; err.classList.remove('hidden'); return; }
+    const strict = pw && url !== '/api/auth/login' && body.password ? passwordMiss(body.password) : '';
+    const problem = fieldProblem(f) || (check && check(body)) || strict;
+    if (problem) {
+      if (strict && problem === strict && pw) await pw.fail();
+      err.textContent = problem; err.classList.remove('hidden'); return;
+    }
     const btn = $('button[type=submit]', f);
     btn.disabled = true;
     try {
@@ -228,9 +251,13 @@ function bindAuthForm(url, next, { extra = {}, check, done } = {}) {
       if (r.needCode) { confirmStart(r.email, next); return; } // почта не подтверждена — сначала код из письма
       if (done) { done(r); return; }
       S.user = r.user;
-      await refreshMe();
+      let hide = null;
+      if (pw) { await pw.win(); hide = veil(); }
+      await Promise.all([refreshMe(), pause(hide ? 1300 : 0)]);
       go(next && next.startsWith('/') && !next.startsWith('//') ? next : '/', true);
+      if (hide) setTimeout(hide, 250);
     } catch (ex) {
+      if (pw && (url === '/api/auth/login' || /пароль|пароле/i.test(ex.message))) await pw.fail();
       err.textContent = ex.message; err.classList.remove('hidden');
       btn.disabled = false;
     }
@@ -264,12 +291,13 @@ export async function viewReset(_, q) {
     return;
   }
   authPage('Новый пароль', 'Придумайте пароль — после смены мы выйдем из аккаунта на других устройствах.', html`<form id="f" novalidate>
-      <div class="field"><label for="password">Новый пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" minlength="8" placeholder="Пароль" required><span class="help">Минимум 8 символов, заглавная буква и цифра</span></div>
+      <div class="field"><label for="password">Новый пароль</label><input id="password" name="password" type="password" class="input" autocomplete="new-password" placeholder="Пароль" required><span class="help">Минимум 8 символов, заглавная буква и цифра</span></div>
       <div class="field"><label for="password2">Ещё раз</label><input id="password2" name="password2" type="password" class="input" autocomplete="new-password" required></div>
       <div class="form-error hidden" id="err" role="alert"></div>
       <button class="btn btn-dark btn-lg btn-block" type="submit">Сохранить и войти</button>
     </form>`);
   bindAuthForm('/api/auth/reset', '/profile', {
+    pw: pwField($('#password'), 'signup'),
     extra: { token },
     check: (b) => (b.password !== b.password2 ? 'Пароли не совпадают' : '')
   });
