@@ -7,7 +7,7 @@ import { ic } from './icons.js';
 import { reasonModal, toast } from './ui.js';
 import { render } from './router.js';
 import { tileIc } from './cover.js';
-import { fixModal } from './admin.js';
+import { declineModal, fixModal } from './admin.js';
 
 // Вид задачи: [подпись, цвет плашки, значок, цвет значка, группа фильтра]
 const KIND = {
@@ -58,6 +58,7 @@ function tasks(d) {
   for (const i of d.reports.items) {
     add('report', i.updatedAt, i.title, lmeta(i, `${i.reports} ${plural(i.reports, 'жалоба', 'жалобы', 'жалоб')}`), [
       { t: 'На исправление', k: 'danger', modal: fixModal(i.id) },
+      { t: 'Отклонить', k: 'soft', modal: declineModal(i.id) },
       { t: 'Нарушений нет', k: 'soft', modal: { title: 'Закрыть жалобы', hint: 'Объявление останется опубликованным. Комментарий видят только модераторы.', url: `/api/admin/listings/${i.id}/reports/dismiss`, okLabel: 'Закрыть жалобы', minText: 0, danger: false, placeholder: 'Например: проверили — нарушений нет' } },
       { t: 'Открыть', href: `/admin/l/${i.id}` }
     ]);
@@ -73,6 +74,7 @@ function tasks(d) {
     add('pending', i.updatedAt, i.title, lmeta(i), [
       { t: 'Опубликовать', k: 'accent', post: `/api/admin/listings/${i.id}/restore`, ok: 'Опубликовано' },
       { t: 'На исправление', k: 'soft', modal: fixModal(i.id) },
+      { t: 'Отклонить', k: 'soft', modal: declineModal(i.id) },
       { t: 'Открыть', href: `/admin/l/${i.id}` }
     ], { flag: i.flags ? `Похоже на запрещённое: ${i.flags}` : (i.checks || []).map((c) => c.text).join(' · '), warn: !i.flags });
   }

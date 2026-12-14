@@ -235,7 +235,7 @@ export async function viewProfile(section, q) {
   const u = S.user;
   const { items } = await api('GET', '/api/my/listings');
   const count = (st) => items.filter((i) => i.status === st).length;
-  const fix = items.filter((i) => i.status === 'rejected');
+  const fix = items.filter((i) => i.status === 'rejected' && !i.rejectFinal); // отклонённое насовсем исправить нельзя
   const attention = fix.length ? html`<div class="pf-attn">
       <span class="pf-attn-ic">${ic('warn', 20, 2)}</span>
       <div class="pf-attn-txt"><strong>${fix.length === 1 ? '1 объявление нужно исправить' : `${fix.length} ${plural(fix.length, 'объявление', 'объявления', 'объявлений')} нужно исправить`}</strong>
@@ -289,7 +289,7 @@ function renderMyListings(items, status, reload) {
   $('#box').innerHTML = String(html`
     ${items.length ? html`<div class="pf-status" role="tablist">${Object.keys(MY_STATUS).filter((k) => k !== 'scheduled' || groups.scheduled.length || status === k).map((k) => html`<a class="chip ${k === status ? 'active' : ''} ${groups[k].length ? '' : 'zero'}" href="/profile?status=${k}">${MY_STATUS[k]}<span class="cnt">${groups[k].length}</span></a>`)}</div>` : ''}
     ${list.length ? html`<div class="ml-list">${list.map((i) => {
-      const [tone, label] = isExpired(i) ? ['off', 'Срок истёк'] : MY_TAG[i.status] || MY_TAG.archived;
+      const [tone, label] = isExpired(i) ? ['off', 'Срок истёк'] : i.rejectFinal ? ['bad', 'Отклонено'] : MY_TAG[i.status] || MY_TAG.archived;
       // Продвижение — прямо под объявлением, пока есть что докупить (XL, рамка, метки).
       const busy = boostBusy(i.boost);
       const free = BOOST.filter(([k]) => !busy[k]);
@@ -305,7 +305,7 @@ function renderMyListings(items, status, reload) {
           <div class="ml-meta"><span title="Просмотры">${svg(P.eye, 15, 1.8)} ${NF.format(i.views)}</span><span title="В избранном">${svg(P.heart, 15, 1.8)} ${i.favCount}</span><span>${i.city} · ${shortWhen(i.createdAt)}</span>${i.status === 'active' && i.expiresAt ? html`<span title="Объявление висит 30 дней, потом его можно бесплатно опубликовать снова">${ic('clock', 15, 1.8)} до ${dateShort(i.expiresAt)}</span>` : ''}</div>
         </div>
         <div class="ml-side">
-          ${i.status === 'rejected' ? html`<a class="btn btn-dark btn-sm hide-xs" href="/edit/${i.id}">Исправить</a>` : ''}
+          ${i.status === 'rejected' && !i.rejectFinal ? html`<a class="btn btn-dark btn-sm hide-xs" href="/edit/${i.id}">Исправить</a>` : ''}
           ${isExpired(i) ? html`<button type="button" class="btn btn-accent btn-sm hide-xs" data-repost="${i.id}">Опубликовать снова</button>` : ''}
           ${['active', 'sold', 'archived'].includes(i.status) ? html`<a class="icon-btn ml-more" href="/profile/stats/${i.id}" aria-label="Статистика объявления" title="Статистика">${ic('chart', 20, 2)}</a>` : ''}
           <button type="button" class="icon-btn ml-more" data-more="${i.id}" aria-label="Действия с объявлением">${svg(P.more, 20, 2.2)}</button>
@@ -315,7 +315,8 @@ function renderMyListings(items, status, reload) {
         ${i.status === 'scheduled' ? html`<div class="ml-note ok">${ic('clock', 15, 2)} Проверено — опубликуем ${atTime(i.publishAt)} (мск). Видно только вам.</div>` : ''}
         ${isExpired(i) ? html`<div class="ml-note soft">Прошло 30 дней, объявление снято. Если ещё актуально — опубликуйте снова: бесплатно, окажется среди свежих.</div>` : ''}
         ${i.status === 'pending' ? html`<div class="ml-note warn">${i.flags ? `Проверяем внимательнее: похоже на «${i.flags}». ` : ''}${reviewLine(i.review)}</div>` : ''}
-        ${i.status === 'rejected' ? html`<div class="ml-note bad"><strong>Причина:</strong> ${i.rejectReason || 'не указана'}${i.appealAt ? ' · апелляция отправлена' : ''}${i.appealReply ? html`<br><strong>Ответ на апелляцию:</strong> ${i.appealReply}` : ''}</div>` : ''}
+        ${i.rejectFinal ? html`<div class="ml-note bad"><strong>Отклонено модерацией:</strong> ${i.rejectReason || 'причина не указана'}. Исправить или опубликовать снова нельзя — только удалить. Не согласны — напишите в <a href="/messages/support">поддержку</a>.</div>` : ''}
+        ${i.status === 'rejected' && !i.rejectFinal ? html`<div class="ml-note bad"><strong>Причина:</strong> ${i.rejectReason || 'не указана'}${i.appealAt ? ' · апелляция отправлена' : ''}${i.appealReply ? html`<br><strong>Ответ на апелляцию:</strong> ${i.appealReply}` : ''}</div>` : ''}
       </article>`;
     })}</div>`
     : status === 'active' && !items.length ? html`<div class="pf-empty">
@@ -332,7 +333,7 @@ function renderMyListings(items, status, reload) {
   $$('[data-more]').forEach((b) => {
     b.onclick = () => {
       const i = byId[b.dataset.more];
-      const acts = [{ icon: 'eye', label: 'Открыть объявление', href: `/l/${i.id}` }, { icon: 'edit', label: i.status === 'rejected' ? 'Исправить' : 'Изменить', href: `/edit/${i.id}` }];
+      const acts = [{ icon: 'eye', label: 'Открыть объявление', href: `/l/${i.id}` }, ...(i.rejectFinal ? [] : [{ icon: 'edit', label: i.status === 'rejected' ? 'Исправить' : 'Изменить', href: `/edit/${i.id}` }])];
       if (['active', 'sold', 'archived'].includes(i.status)) acts.splice(1, 0, { icon: 'chart', label: 'Статистика', href: `/profile/stats/${i.id}` });
       if (i.status === 'active') acts.push({ icon: 'check', label: 'Отметить «Продано»', run: () => setStatus(i, 'sold', 'Отмечено как проданное') }, { icon: 'pause', label: 'Снять с публикации', run: () => setStatus(i, 'archived', 'Снято с публикации') });
       if (i.status === 'sold' || i.status === 'archived') acts.push({ icon: 'refresh', label: 'Опубликовать снова', run: () => setStatus(i, 'active', 'Снова опубликовано') });

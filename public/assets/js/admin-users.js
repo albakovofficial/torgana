@@ -7,7 +7,7 @@ import { repLine } from './reputation.js';
 import { MY_STATUS, MY_TAG } from './profile.js';
 import { nameSeal, trustBadges, verifiedSeal } from './badges.js';
 import { eraseModal } from './settings.js';
-import { STATUS_LABEL, USER_FILTERS, adminShell, bindModActions, checkChips, userBadges } from './admin.js';
+import { USER_FILTERS, adminShell, bindModActions, checkChips, statusLabel, userBadges } from './admin.js';
 import { logRow } from './admin-content.js';
 
 export async function renderUsersAdmin(box, q, title = 'Пользователи') {
@@ -53,10 +53,10 @@ export async function viewAdminUser(id) {
   const panes = {
     listings: d.listings.length ? d.listings.map((i) => html`<div class="my-row">
         <a href="/admin/l/${i.id}" class="my-img" tabindex="-1" aria-hidden="true">${i.photo ? html`<img src="${i.photo}" alt="" loading="lazy">` : svg(P.image, 26, 1.3)}</a>
-        <div class="my-info"><span class="ml-tag ${(MY_TAG[i.status] || MY_TAG.archived)[0]}"><i></i>${STATUS_LABEL[i.status]}</span>
+        <div class="my-info"><span class="ml-tag ${(MY_TAG[i.status] || MY_TAG.archived)[0]}"><i></i>${statusLabel(i)}</span>
           <a href="/admin/l/${i.id}" class="t" style="display:block;margin-top:4px">${i.title}</a>
           <div class="m">${price(i.price, i.priceUnit)} · ${i.city} · изменено ${when(i.updatedAt)}${i.reports ? ` · жалоб: ${i.reports}` : ''}</div>
-          ${i.status === 'rejected' && i.rejectReason ? html`<div class="m">Что исправить: ${i.rejectReason}</div>` : ''}
+          ${i.status === 'rejected' && i.rejectReason ? html`<div class="m">${i.rejectFinal ? 'Отклонено' : 'Что исправить'}: ${i.rejectReason}</div>` : ''}
           ${checkChips(i)}</div>
         <div class="my-actions"><a class="btn btn-soft btn-sm" href="/admin/l/${i.id}">Открыть</a></div></div>`) : html`<p class="muted">Объявлений нет.</p>`,
     reports: html`${section('На его объявления', d.reports.against.map((r) => reportItem(r, false)), 'Жалоб нет.')}${section('Его жалобы на других', d.reports.by.map((r) => reportItem(r, true)), 'Не жаловался.')}`,
@@ -192,7 +192,7 @@ const giftModal = (title, note, body, send, done) => openModal(String(html`<h2>$
 // Подарки выбранному пользователю: тариф — любому, реклама и продвижение — его объявлениям.
 function bindGifts(root, u, listings) {
   const pickListing = (statuses) => html`<div class="field"><label for="g-l">Объявление</label><select id="g-l" class="select">${listings.filter((i) => statuses.includes(i.status))
-    .map((i) => html`<option value="${i.id}">${i.title} · ${STATUS_LABEL[i.status].toLowerCase()}</option>`)}</select></div>`;
+    .map((i) => html`<option value="${i.id}">${i.title} · ${statusLabel(i).toLowerCase()}</option>`)}</select></div>`;
   const gp = $('[data-gift-plan]', root);
   if (gp) gp.onclick = () => giftModal(`Подарить тариф — ${u.name}`, 'Бесплатно, без оплаты. Если такой тариф уже есть — продлим на эти дни.',
     html`<div class="field"><label for="g-plan">Тариф</label><select id="g-plan" class="select"><option value="pro">«Магазин Про»</option><option value="shop">«Магазин»</option></select></div>
