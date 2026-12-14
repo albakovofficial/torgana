@@ -2,7 +2,7 @@
 // плашки «Про» по очереди, сверху вниз, отрываются от строк и падают в стопку под карточкой; под ними видны строки
 // «Магазина». Вернули «Магазин Про» (или нажали плашку в стопке) — взлетают на свои строки, верхняя первой.
 // Движение считается по времени в requestAnimationFrame (как PasswordFall), а не цепочкой переходов CSS.
-const PITCH = 44; // шаг стопки: плашка 40 + 4
+const PITCH = 48; // шаг стопки: плашка 44 + 4
 const SLOT = [[2, 0.6], [-5, -0.8], [6, 1], [-4, -0.6], [4, 0.7], [-3, -0.5]]; // сдвиг по x и наклон; 0 — нижняя
 const io = (u) => (u < 0.5 ? 4 * u * u * u : 1 - (-2 * u + 2) ** 3 / 2);
 const out = (u) => 1 - (1 - u) ** 3;
@@ -35,12 +35,12 @@ export function tariffFx(box, { onPick, footText }) {
     note.classList.add('swap'); setTimeout(() => { note.textContent = text; note.classList.remove('swap'); foot.style.height = `${footH(key)}px`; }, 160);
   };
 
-  // Текст строк виден целиком: на узком экране шрифт строк и плашек уменьшается, пока всё не войдёт (не меньше 12 px).
+  // Текст строк виден целиком: на узком экране шрифт строк и плашек уменьшается, пока всё не войдёт (не меньше 11,5 px).
   const fit = () => {
-    const spans = [...box.querySelectorAll('.tf-row span, .tf-chip span')];
+    const spans = [...box.querySelectorAll('.tf-row > span:not(.tile-ic), .tf-chip > span:not(.tile-ic)')];
     const over = () => spans.some((x) => x.scrollWidth > x.clientWidth + 0.5);
     let fs = 14.5; box.style.removeProperty('--tf-fs');
-    while (over() && fs > 12) { fs -= 0.5; box.style.setProperty('--tf-fs', `${fs}px`); }
+    while (over() && fs > 11.5) { fs -= 0.5; box.style.setProperty('--tf-fs', `${fs}px`); }
   };
 
   // Без анимации: всё на своих местах для текущего тарифа.
@@ -52,7 +52,7 @@ export function tariffFx(box, { onPick, footText }) {
     chips.forEach((c, i) => {
       const to = key === 'pro' ? home(i, b) : slot(i, b);
       st[i] = { x: to.x, y: to.y, r: to.r }; draw(i);
-      c.classList.toggle('out', key !== 'pro'); c.style.zIndex = String(10 + i);
+      c.style.zIndex = String(10 + i);
       rows[i].classList.toggle('on', key !== 'pro');
     });
     foot.style.height = `${footH(key)}px`;
@@ -70,10 +70,9 @@ export function tariffFx(box, { onPick, footText }) {
         const bounce = u >= 0.8 ? -5 * Math.sin((Math.PI * (u - 0.8)) / 0.2) : 0;
         const lift = u < 0.25 ? 4 * Math.sin(Math.PI * (u / 0.25)) : 0;
         st[i] = { x: from.x + (to.x - from.x) * io(u), y: from.y + (to.y - from.y) * py + bounce - lift, r: from.r + (to.r - from.r) * io(u) + a.tilt * Math.sin(Math.PI * Math.min(1, u / 0.85)) };
-        if (u >= 0.8 && !a.landed) { a.landed = true; chips[i].classList.add('out'); }
       } else {
         st[i] = { x: from.x + (to.x - from.x) * out(u), y: from.y + (to.y - from.y) * back(u), r: from.r * (1 - out(u)) - a.tilt * Math.sin(Math.PI * u) };
-        if (u >= 0.9 && !a.landed) { a.landed = true; rows[i].classList.remove('on'); chips[i].classList.remove('out'); chips[i].classList.add('pop'); setTimeout(() => chips[i].classList.remove('pop'), 320); }
+        if (u >= 0.9 && !a.landed) { a.landed = true; rows[i].classList.remove('on'); chips[i].classList.add('pop'); setTimeout(() => chips[i].classList.remove('pop'), 320); }
       }
       draw(i);
       if (u < 1) busy = true;

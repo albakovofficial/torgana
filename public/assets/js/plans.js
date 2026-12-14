@@ -1,7 +1,8 @@
 // Тарифы «Магазин» и «Магазин Про»: срок, цена, что даёт, кнопка. Страница /business и «Для бизнеса» в профиле —
 // 1.79.0: как в приложении, тарифы прямо в разделе (раньше только кнопка «Выбрать тариф»).
-import { $, $$, S, api, dateShort, html, plural, raw, rub } from './core.js';
+import { $, $$, S, api, dateShort, html, plural, rub } from './core.js';
 import { ic } from './icons.js';
+import { tileIc } from './cover.js';
 import { confirmModal, toast } from './ui.js';
 import { go } from './router.js';
 import { tariffFx } from './plansfx.js';
@@ -12,18 +13,14 @@ export const PLAN_NAME = { shop: 'Магазин', pro: 'Магазин Про' 
 // Строки — то, что работает в коде (lib/business.js, lib/deals.js, lib/shoptools.js, lib/promo.js); у строк «Про»
 // есть пара — как это на «Магазине» (b). Такой же список — в приложении (TariffCards.swift).
 const ROWS = (pr) => [
-  { t: 'Витрина: обложка, часы, адрес' },
-  { t: '3 сотрудника в чатах', b: 'В чатах — только вы' },
-  ...(pr.proBudget ? [{ t: `Продвижение на ${rub(pr.proBudget)}/мес`, b: 'Продвижение — отдельно' }] : []),
-  { t: 'Статистика и выгрузка в Excel' },
-  { t: 'Автоответ, когда закрыто', b: 'Без автоответа' },
-  { t: 'Путь покупателя до сделки', b: 'Без пути покупателя' }
+  { t: 'Витрина: обложка, часы, адрес', ic: 'store', tone: 'blue' },
+  { t: '3 сотрудника в чатах', b: 'В чатах — только вы', ic: 'users', tone: 'purple' },
+  ...(pr.proBudget ? [{ t: `Продвижение на ${rub(pr.proBudget)}/мес`, b: 'Продвижение — отдельно', ic: 'wallet', tone: 'yellow' }] : []),
+  { t: 'Статистика и выгрузка в Excel', ic: 'chart', tone: 'green' },
+  { t: 'Автоответ, когда закрыто', b: 'Без автоответа', ic: 'moon', tone: 'teal' },
+  { t: 'Путь покупателя до сделки', b: 'Без пути покупателя', ic: 'trend', tone: 'red' }
 ];
-// Значки строк: зелёная галочка, плашка «Про» (галочка, в стопке — плюс), прочерк у того, чего нет на «Магазине».
-const svgIc = (body) => raw(`<svg class="tf-ic" viewBox="0 0 20 20" width="18" height="18" aria-hidden="true">${body}</svg>`);
-const IC_OK = svgIc('<circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.6 10.2l2.3 2.3 4.5-4.7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>');
-const IC_NO = svgIc('<circle cx="10" cy="10" r="8.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M6.5 10h7" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>');
-const IC_CHIP = svgIc('<circle cx="10" cy="10" r="9" class="tf-dot"/><path class="tf-tick" d="M6.4 10.2l2.4 2.4 4.8-4.9"/><path class="tf-plus" d="M10 6v8M6 10h8"/>');
+// Значки строк — как в меню (tileIc): цветная плитка; то, чего нет на «Магазине», — серая.
 
 // Раздел «Тарифы»: переключатель срока и карточка (её рисует bindPlans).
 export const plansSection = ({ pr, free, st }) => html`<section class="biz-sec" id="plans">
@@ -56,10 +53,10 @@ export function bindPlans(root, { pr, plan, ready, st, free, months: start = 1, 
   box.innerHTML = String(html`<div class="tf-card">
       <div class="tf-seg" role="tablist" aria-label="Тариф"><i class="tf-pill" aria-hidden="true"></i>${['shop', 'pro'].map((k) => html`<button type="button" role="tab" data-k="${k}">${PLAN_NAME[k]}${plan && plan.id === k ? html`<em>ваш</em>` : ''}</button>`)}</div>
       <div class="tf-price" aria-live="polite"><span class="tf-num">${priceHtml(key)}</span></div>
-      <ul class="tf-rows">${rows.map((r) => (r.b ? html`<li class="tf-row lose" data-n="${n++}">${IC_NO}<span>${r.b}</span></li>` : html`<li class="tf-row">${IC_OK}<span>${r.t}</span></li>`))}</ul>
+      <ul class="tf-rows">${rows.map((r) => (r.b ? html`<li class="tf-row lose" data-n="${n++}">${tileIc(r.ic, 'gray', 15)}<span>${r.b}</span></li>` : html`<li class="tf-row">${tileIc(r.ic, r.tone, 15)}<span>${r.t}</span></li>`))}</ul>
       <div class="tf-act">${cta(key)}</div></div>
     <div class="tf-foot"><p></p></div>
-    ${rows.filter((r) => r.b).map((r, i) => html`<button type="button" class="tf-chip" data-n="${i}" aria-label="${r.t} — есть в «Магазин Про»">${IC_CHIP}<span>${r.t}</span><em>Про</em></button>`)}`);
+    ${rows.filter((r) => r.b).map((r, i) => html`<button type="button" class="tf-chip" data-n="${i}" aria-label="${r.t} — есть в «Магазин Про»">${tileIc(r.ic, r.tone, 15)}<span>${r.t}</span><em>Про</em></button>`)}`);
   const fx = tariffFx(box, { onPick: (k) => select(k), footText: (k) => footText(k) });
 
   // Цена меняется «счётчиком»: старая уходит вверх, новая приходит снизу.
