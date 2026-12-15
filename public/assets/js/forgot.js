@@ -160,7 +160,7 @@ function bindPassword(card, token) {
   };
 }
 
-// «Пароль изменён»: круг с рисующейся галочкой; «Продолжить» — «Входим…» со знаком и лента (человек уже вошёл).
+// «Пароль изменён»: круг с рисующейся галочкой; «Продолжить» — вуаль «Входим в аккаунт» и лента (человек уже вошёл).
 async function done(card) {
   await swap(card, String(html`<div class="fg-big" aria-hidden="true"><svg viewBox="0 0 24 24"><path pathLength="1" d="M6 12.5l4 4 8-8.5"/></svg></div>
     <h1>Пароль изменён</h1><p class="sub">Вы уже вошли с новым паролем. На других устройствах мы вышли из аккаунта — там войдите заново.</p>
@@ -168,8 +168,8 @@ async function done(card) {
   $('[data-next]', card).onclick = async (e) => {
     e.currentTarget.disabled = true;
     const hide = veil();
-    await Promise.all([refreshMe(), wait(1100)]);
+    await refreshMe();
     go('/', true);
-    setTimeout(hide, 120);
+    await hide();
   };
 }

@@ -25,14 +25,14 @@ export async function viewConfirm() {
   const finish = (email) => async (r) => {
     try { sessionStorage.removeItem(CONFIRM_KEY); } catch { /* нет хранилища */ }
     S.user = r.user;
-    // 1.88.0 (по видео владельца): «Почта подтверждена» — две строки с галочками и «Продолжить»; затем «Входим…» со знаком.
+    // 1.88.0 (по видео владельца): «Почта подтверждена» — две строки с галочками и «Продолжить»; затем вуаль «Входим в аккаунт» (1.98.0).
     await verifiedPage(app, {
       email, name: r.user && r.user.name,
       onNext: async () => {
-        const hide = veil('Входим', 'Готовим вашу ленту');
-        await Promise.all([refreshMe(), pause(1100)]);
+        const hide = veil();
+        await refreshMe();
         go(st && st.next && st.next.startsWith('/') && !st.next.startsWith('//') ? st.next : '/', true);
-        setTimeout(hide, 120);
+        await hide();
       }
     });
   };
@@ -218,9 +218,9 @@ function bindAuthForm(url, next, { extra = {}, check, done, pw = null } = {}) {
       S.user = r.user;
       let hide = null;
       if (pw) { await pw.win(); hide = veil(); }
-      await Promise.all([refreshMe(), pause(hide ? 1300 : 0)]);
+      await refreshMe();
       go(next && next.startsWith('/') && !next.startsWith('//') ? next : '/', true);
-      if (hide) setTimeout(hide, 120);
+      if (hide) await hide();
     } catch (ex) {
       if (signup || login) swapLabel(btn, label);
       if (pw && (url === '/api/auth/login' || /пароль|пароле/i.test(ex.message))) await pw.fail();
