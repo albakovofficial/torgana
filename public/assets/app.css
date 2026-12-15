@@ -4445,11 +4445,12 @@ a.trust-row:hover { background: var(--surface); }
 /* поле пароля (1.89.0 — по видео владельца; pwfield.js) */
 .pwfx { position: relative; }
 .pwfx .pwfx-in { padding-right: 52px; }
-.pwfx:not(.shown) .pwfx-in { color: transparent; caret-color: transparent; }
+.pwfx:not(.shown) .pwfx-in, .pwfx:not(.shown) .pwfx-in:-webkit-autofill { color: transparent; caret-color: transparent; -webkit-text-fill-color: transparent; }
+/* 15.12: системные точки пароля (их рисует браузер, при автозаполнении — тёмными) больше не проступают между нашими */
+.pwfx:not(.shown) .pwfx-in::placeholder { color: var(--muted); -webkit-text-fill-color: var(--muted); }
 .pwfx-caret { position: absolute; top: 50%; width: 2px; height: 20px; margin-top: -10px; border-radius: 1px; background: var(--hot); opacity: 0; pointer-events: none; }
 .pwfx:not(.shown):not(.falling):not(.won):focus-within .pwfx-caret { opacity: 1; animation: pwfx-blink 1s steps(1) infinite; }
 @keyframes pwfx-blink { 50% { opacity: 0; } }
-.pwfx:not(.shown) .pwfx-in::placeholder { color: var(--muted); }
 .pwfx-dots { position: absolute; left: 16px; top: 50%; height: 8px; margin-top: -4px; display: flex; align-items: center; gap: 5px; pointer-events: none; }
 .pwfx.shown .pwfx-dots { display: none; }
 .pwfx-dots i { width: 8px; height: 8px; flex: none; border-radius: 50%; background: var(--text); font-style: normal; }
