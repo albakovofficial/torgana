@@ -4730,3 +4730,28 @@ a.trust-row:hover { background: var(--surface); }
 .auth form .field.lf .help { padding-left: 4px; }
 .auth form .btn-lg { margin-top: 8px; height: 54px; border-radius: 16px; }
 .auth form .check { margin-top: 4px; }
+
+/* ================= 1.97.0: действия с пользователем в админке — вариант «А» владельца (14.12) ================= */
+.ua { display: grid; gap: 8px; }
+.ua .tile-ic { width: 38px; height: 38px; border-radius: 12px; }
+.ua-wide, .ua-t, .ua-row { border: 0; font: inherit; color: var(--text); text-align: left; cursor: pointer; text-decoration: none; -webkit-tap-highlight-color: transparent; }
+.ua-wide { display: flex; align-items: center; gap: 12px; min-height: 60px; padding: 0 16px 0 12px; border-radius: 18px; background: var(--surface); }
+.ua-wide b { font-size: 16px; font-weight: 750; }
+.ua-wide small { margin-left: auto; font-size: 13px; font-weight: 600; color: var(--muted); white-space: nowrap; }
+.ua-wide.wait small { color: var(--accent); }
+.ua-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.ua-t { display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 18px; background: var(--surface); }
+.ua-t:last-child:nth-child(odd) { grid-column: 1 / -1; flex-direction: row; align-items: center; }
+.ua-t b, .ua-row b { display: block; font-size: 14.5px; font-weight: 750; line-height: 1.2; }
+.ua-t small, .ua-row small { display: block; margin-top: 2px; font-size: 12.5px; color: var(--muted); }
+.ua-t.red b, .ua-row.red b { color: var(--sale); }
+.ua-wide:hover, .ua-t:hover { background: var(--surface-2, var(--line)); }
+.ua-wide:active, .ua-t:active, .ua-row:active { transform: scale(.985); }
+.ua-dz { margin-top: 8px; padding: 6px; border-radius: 20px; border: 1.5px dashed rgba(210, 63, 51, .35); }
+.ua-cap { margin: 8px 10px 4px; font-size: 11.5px; font-weight: 750; letter-spacing: .09em; text-transform: uppercase; color: var(--muted); }
+.ua-row { display: flex; align-items: center; gap: 12px; width: 100%; padding: 10px; border-radius: 14px; background: transparent; }
+.ua-row + .ua-row { border-top: 1px solid var(--line); }
+.ua-row > span:not(.tile-ic) { flex: 1; min-width: 0; }
+.ua-chev { flex: none; color: var(--muted); }
+.ua-row:hover { background: var(--surface); }
+@media (min-width: 900px) { .ua-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); } .ua-t:last-child:nth-child(odd) { grid-column: auto; flex-direction: column; align-items: flex-start; } }

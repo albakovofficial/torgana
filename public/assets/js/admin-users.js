@@ -9,6 +9,31 @@ import { nameSeal, trustBadges, verifiedSeal } from './badges.js';
 import { eraseModal } from './settings.js';
 import { USER_FILTERS, adminShell, bindModActions, checkChips, statusLabel, userBadges } from './admin.js';
 import { logRow } from './admin-content.js';
+import { tileIc } from './cover.js';
+
+// 1.97.0 (вариант «А» владельца, 14.12): действия с пользователем — плитки со значками и подписью,
+// удаление профиля — отдельной зоной в красном пунктире. Обработчики — те же data-* (ниже в viewAdminUser).
+const CHEV = raw('<svg class="ua-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>');
+const tile = (attrs, icon, tone, title, sub, cls = '') => html`<button type="button" class="ua-t ${cls}" ${raw(attrs)}>${tileIc(icon, tone, 19)}<span><b>${title}</b><small>${sub}</small></span></button>`;
+function userActions(u, d) {
+  const sup = d.support ? (d.support.waiting ? 'ждёт ответа' : `${d.support.messages} ${plural(d.support.messages, 'сообщение', 'сообщения', 'сообщений')}`) : 'ещё не писал';
+  const can = !u.isAdmin && !u.deletedAt;
+  return html`<div class="ua">
+    <button type="button" class="ua-wide${d.support && d.support.waiting ? ' wait' : ''}" data-support="${u.id}">${tileIc('headset', 'blue', 19)}<b>Написать</b><small>${sup}</small></button>
+    <div class="ua-grid">
+      <a class="ua-t" href="/u/${u.id}" target="_blank">${tileIc('eye', 'teal', 19)}<span><b>Публичный профиль</b><small>как видят другие</small></span></a>
+      ${u.avatar ? tile(`data-ava-remove="${u.id}"`, 'image', 'purple', 'Убрать фото', 'аватар нарушает правила') : ''}
+      ${can ? tile('data-rep-reset', 'warn', 'yellow', u.repReset ? 'Снять сброс' : 'Накрутка', u.repReset ? 'вернуть репутацию' : 'сбросить репутацию') : ''}
+      ${can ? tile(`data-block="${u.id}" data-blocked="${u.blocked ? '1' : ''}"`, u.blocked ? 'check' : 'lock', u.blocked ? 'green' : 'red', u.blocked ? 'Разблокировать' : 'Заблокировать', u.blocked ? 'вернуть доступ' : 'с причиной', u.blocked ? '' : 'red') : ''}
+    </div>
+    ${u.isAdmin ? '' : u.deletedAt ? html`<div class="banner danger"><strong>Профиль удалён навсегда ${when(u.deletedAt)}.</strong> Личные данные стёрты, объявления удалены; платежи сохранены обезличенно.</div>`
+  : html`<div class="ua-dz"><div class="ua-cap">Удаление профиля</div>
+      ${u.deactivatedAt ? html`<button type="button" class="ua-row" data-u-restore>${tileIc('clock', 'gray', 19)}<span><b>Восстановить</b><small>временно удалён ${when(u.deactivatedAt)}</small></span>${CHEV}</button>`
+  : html`<button type="button" class="ua-row" data-u-off>${tileIc('clock', 'gray', 19)}<span><b>Удалить временно</b><small>можно восстановить</small></span>${CHEV}</button>`}
+      <button type="button" class="ua-row red" data-u-erase>${tileIc('trash', 'red', 19)}<span><b>Удалить навсегда</b><small>личные данные стираются</small></span>${CHEV}</button>
+    </div>`}
+  </div>`;
+}
 
 export async function renderUsersAdmin(box, q, title = 'Пользователи') {
   const f = q.get('f') || 'all';
@@ -107,19 +132,7 @@ export async function viewAdminUser(id) {
         ['Объявления', ['active', 'pending', 'rejected', 'sold', 'archived'].filter((k) => d.counts[k]).map((k) => `${MY_STATUS[k].toLowerCase()} ${d.counts[k]}`).join(' · ') || 'нет'],
         ['Поддержка', d.support ? `${d.support.messages} ${plural(d.support.messages, 'сообщение', 'сообщения', 'сообщений')}${d.support.waiting ? ' · ждёт ответа' : ''}` : 'не писал']
       ].map(([k, v]) => html`<div><span>${k}</span><b>${v}</b></div>`)}</div>
-      <div class="adm-person-act">
-        <button class="btn btn-dark btn-sm" data-support="${u.id}">${ic('headset', 18)}Написать</button>
-        <a class="btn btn-soft btn-sm" href="/u/${u.id}" target="_blank">${ic('eye', 18)}Публичный профиль</a>
-        ${u.avatar ? html`<button class="btn btn-soft btn-sm" data-ava-remove="${u.id}">${ic('image', 18)}Убрать фото</button>` : ''}
-        ${u.isAdmin || u.deletedAt ? '' : html`<button class="btn btn-line btn-sm" data-rep-reset>${ic('warn', 18)}${u.repReset ? 'Снять сброс репутации' : 'Накрутка: сбросить репутацию'}</button>`}
-        ${u.isAdmin || u.deletedAt ? '' : html`<button class="btn ${u.blocked ? 'btn-line' : 'btn-danger'} btn-sm" data-block="${u.id}" data-blocked="${u.blocked ? '1' : ''}">${ic('lock', 18)}${u.blocked ? 'Разблокировать' : 'Заблокировать'}</button>`}
-      </div>
-      ${u.isAdmin ? '' : u.deletedAt ? html`<div class="banner danger"><strong>Профиль удалён навсегда ${when(u.deletedAt)}.</strong> Личные данные стёрты, объявления удалены; платежи сохранены обезличенно.</div>`
-  : html`<div class="adm-del">
-        ${u.deactivatedAt ? html`<span class="adm-del-note">${ic('clock', 16, 2)}Профиль временно удалён ${when(u.deactivatedAt)}</span><button class="btn btn-soft btn-sm" data-u-restore>Восстановить</button>`
-  : html`<span class="adm-del-note">Удаление профиля</span><button class="btn btn-line btn-sm" data-u-off>Удалить временно</button>`}
-        <button class="btn btn-danger btn-sm" data-u-erase>${ic('trash', 16)}Удалить навсегда</button>
-      </div>`}
+      ${userActions(u, d)}
     </div>
     <div class="seg adm-seg" role="tablist">${tabs.map(([k, t], i) => html`<a role="tab" href="#" data-pane="${k}" class="${i ? '' : 'on'}" aria-selected="${i ? 'false' : 'true'}">${t}</a>`)}</div>
     <div id="pane">${panes.listings}</div>`, { title: 'Пользователь', back: '/admin?status=users' }));
