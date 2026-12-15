@@ -1168,8 +1168,11 @@ a.rep-line:hover { color: var(--text); text-decoration: underline; }
 
 @media (max-width: 1100px) {
   .dash-grid { grid-template-columns: minmax(0, 1fr); }
-  .adm-user { grid-template-columns: auto minmax(0, 1fr) auto; }
+  .adm-user { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 0; }
   .adm-user-meta { display: none; }
+  /* 1.98.0: плашки (модератор, блок, жалобы, заявки) — под почтой, как в приложении */
+  .adm-user > .avatar, .adm-user .chev { grid-row: 1 / span 2; }
+  .adm-user-badges { grid-column: 2; grid-row: 2; justify-content: flex-start; margin-top: 6px; }
 }
 @media (max-width: 900px) {
   .adm { padding-top: 12px; }
@@ -1177,8 +1180,7 @@ a.rep-line:hover { color: var(--text); text-decoration: underline; }
   .nt-modes { grid-template-columns: 1fr; }
 }
 @media (max-width: 600px) {
-  .adm-user { padding: 12px 14px; gap: 12px; }
-  .adm-user-badges { display: none; }
+  .adm-user { padding: 12px 14px; gap: 0 12px; }
   .adm-person { padding: 18px; }
   .adm-person-top { align-items: flex-start; }
   .adm-person-txt h1 { font-size: 22px; }
@@ -3158,6 +3160,7 @@ body { background: linear-gradient(180deg, var(--c-edf2ff) 0px, var(--bg) 340px)
 /* 1.49.0: своя обложка магазина — и в карточке профиля (раньше её перекрывал градиент палитры) */
 .pf-card .pf-cover.has { background: linear-gradient(180deg, rgba(0, 0, 0, .35), rgba(0, 0, 0, 0) 60%), var(--cv) center / cover no-repeat; }
 .chip.on, .chip.active { background: var(--grad); color: #fff; border-color: transparent; }
+.chip.on .cnt, .chip.active .cnt { color: #fff; } /* 1.98.0: число на выбранной капсуле было синим по синему */
 .hd-new { background: var(--grad); color: #fff; }
 .hd-new:hover { background: var(--grad); filter: brightness(1.06); color: #fff; }
 
@@ -4755,3 +4758,6 @@ a.trust-row:hover { background: var(--surface); }
 .ua-chev { flex: none; color: var(--muted); }
 .ua-row:hover { background: var(--surface); }
 @media (min-width: 900px) { .ua-grid { grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); } .ua-t:last-child:nth-child(odd) { grid-column: auto; flex-direction: column; align-items: flex-start; } }
+
+/* 1.98.0: число людей под обложкой на телефоне — «N человек», как в приложении */
+@media (max-width: 900px) { .adm-main .adm-head > .muted { font-size: 14px; } }
