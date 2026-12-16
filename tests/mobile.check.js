@@ -585,9 +585,10 @@ async function main() {
           const n = await page.textContent('#count');
           if (!/^1 объявление$/.test(n)) errors.push(`после фильтра «Автомат» должно быть 1 объявление, а не «${n}»`);
         } else if (open === 'lockcov') {
-          if (await page.$('.pf-cover')) errors.push('у профиля без тарифа есть обложка');
-          if (!(await page.$('.pf-lockcov'))) errors.push('нет строки «Обложка и витрина — с тарифом»');
-          if (/на Торгане с/.test(await page.textContent('#app'))) errors.push('осталось «на Торгане с»');
+          // 1.100.0 «Воздух»: у профиля без тарифа — мягкий градиент вместо обложки и (если продаём тариф) «Своя обложка — с тарифом».
+          if (await page.$('.air-hero.has-cover')) errors.push('у профиля без тарифа есть обложка');
+          if (!(await page.$('.air-hero'))) errors.push('нет шапки профиля');
+          if ((await page.$('.air-tile[href="/profile/business"]')) && !(await page.$('.air-lock'))) errors.push('нет строки «Своя обложка — с тарифом»');
         } else if (open === 'hub') {
           // 27.11: обложка с поиском, шесть тем 2×3, частые вопросы, поиск прячет лишнее.
           if ((await page.$$('.help-tiles .help-tile')).length !== 6) errors.push('в «Помощи» не 6 тем');
