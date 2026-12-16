@@ -85,6 +85,9 @@ test('push в приложение: адрес устройства, подпи�
   assert.ok(m.body.aps.badge >= 1, 'число на значке');
   assert.equal(m.body.aps.sound, 'default');
   assert.match(m.body.url, /^\/messages\//);
+  assert.equal(m.body.aps['mutable-content'], 1, '1.104.0: приложение дорисует аватар');
+  assert.deepEqual([m.body.sender.name, m.body.sender.id, m.body.image], ['Борис', String(boris.user.id), undefined]);
+  assert.match(m.body.aps.alert.body, /^«Велосипед»: Ещё продаётся\?$/);
   await new Promise((r) => setTimeout(r, 200));
   assert.equal(devices(anna.user.id), 1, 'Unregistered — адрес удалён');
   // выключить на устройстве

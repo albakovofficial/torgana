@@ -12,11 +12,18 @@ document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="
 
 // ================= карточки =================
 // it.ad — карточка из блока «Реклама»: пометка и рекламодатель по кнопке «Реклама».
+// 16.12, вариант C «Цена на фото»: фото 3:4 целиком (на размытой подложке, если не вмещается), цена капсулой на фото —
+// со скидкой коралловой, «Даром» зелёной; «−N%», «Хорошая цена», «Новое» и метки — слева сверху; старая цена — под названием.
 // it.boost — продвижение в ленте (lib/boost.js): XL — на две ячейки (на телефоне — во всю ширину) с ещё двумя фото
 // и началом описания, рамка — синяя обводка в цвет Торганы, tags — метки на фото. Подписи «Продвигается» на карточке нет (1.43.1).
 const boostImg = (src, cls = '', extra = '') => html`<span class="xl-ph ${cls}${src ? ' ph' : ''}"${src ? raw(` style="--ph:url('${esc(src)}')"`) : ''}>${src ? html`<img src="${src}" alt="" loading="lazy">` : svg(P.image, 28, 1.2)}${extra}</span>`;
-// 1.26 (вариант 7 «С продавцом»): под описанием карточки — фото и имя продавца, значок уровня (1.46.0), если он есть.
-const cardSeller = (s) => html`<span class="card-seller">${ava(s, 'xs')}<span class="cs-name">${s.name}</span>${s.shop ? html`<span class="cs-shop" title="Магазин на Торгане">${ic('store', 12, 2.2)}<span class="sr">Магазин</span></span>` : ''}${s.level ? html`<span class="cs-rate" title="${['', 'Надёжный', 'Опытный', 'Мастер Торганы'][s.level]} продавец">${levelMedal(s.level, 14)}</span>` : ''}</span>`;
+// 16.12, карточка C (способ 1): аватар с монетой уровня и имя (у магазина — значок), ниже — уровень капсулой в цвет монеты.
+const LEVEL_NAMES = ['Новичок', 'Надёжный', 'Опытный', 'Мастер Торганы'];
+const cardSeller = (s) => {
+  const lv = Math.min(Math.max(s.level || 0, 0), 3);
+  return html`<span class="card-seller cs2"><span class="cs-row"><span class="cs-ava">${ava(s, 'xs')}<i class="cs-coin">${levelMedal(lv, 12)}</i></span><span class="cs-name">${s.name}</span>${s.shop ? html`<span class="cs-shop" title="Магазин на Торгане">${ic('store', 12, 2.2)}<span class="sr">Магазин</span></span>` : ''}</span>
+    <span class="cs-lv lv-${lv}">${s.shop && !lv ? 'Новый магазин' : LEVEL_NAMES[lv]}</span></span>`;
+};
 export function card(it) {
   const sale = it.status === 'sold' ? null : it.sale; // 1.95.0: скидка магазина — коралловая цена, старая зачёркнута, «−N%» на фото
   const cut = (p) => (sale && p !== null && p !== undefined ? Math.round(p * (100 - sale.pct) / 100) : p);
@@ -35,19 +42,18 @@ export function card(it) {
       <div class="card-img${xl ? ' xl-img' : it.photo ? ' ph' : ''}"${!xl && it.photo ? raw(` style="--ph:url('${esc(it.photo)}')"`) : ''}>
         ${xl ? boostImg(it.photo, 'main') : it.photo ? html`<img src="${it.photo}" alt="" loading="lazy">` : svg(P.image, 40, 1.2)}
         ${xl ? html`<span class="xl-side">${boostImg(side[0])}${boostImg(side[1], '', bo.more ? html`<em>+${bo.more} фото</em>` : '')}</span>` : ''}
-        ${tags ? html`<span class="b-tags">${tags.map((t, i) => html`<span class="b-tag${i ? ' alt' : ''}" title="${t}"><span>${t}</span></span>`)}</span>` : ''}
+        ${xl && tags ? html`<span class="b-tags">${tags.map((t, i) => html`<span class="b-tag${i ? ' alt' : ''}" title="${t}"><span>${t}</span></span>`)}</span>` : ''}
+        ${!xl && (low || tags) ? html`<span class="c-top">${low}${(tags || []).map((t, i) => html`<span class="b-tag${i ? ' alt' : ''}" title="${t}"><span>${t}</span></span>`)}</span>` : ''}
         ${!ad && it.status === 'sold' ? html`<span class="tag dark sold-badge">Продано</span>` : it.demo ? html`<span class="demo-badge" title="Пример объявления — продавца нет">Пример</span>` : ''}
-        ${low ? html`<span class="b-low">${low}</span>` : ''}
-        ${xl ? html`<span class="price-pill">${cost}</span>` : ''}
+        ${xl && low ? html`<span class="b-low">${low}</span>` : ''}
+        ${xl ? html`<span class="price-pill">${cost}</span>` : html`<span class="c-pill${sale ? ' is-sale' : it.price === 0 && !it.variants ? ' is-free' : ''}">${cost}</span>`}
         ${it.hasVideo ? html`<span class="vid-badge" title="Есть видео">${ic('play', 14, 0)}<span class="sr">Есть видео</span></span>` : ''}
       </div>
       <div class="card-body">
-        ${xl ? '' : html`<span class="card-price${sale ? ' is-sale' : ''}">${cost}${sale ? wasPrice(it.price, it.priceUnit, 'sm') : ''}</span>`}
-        <span class="card-title">${it.title}</span>
+        <span class="card-title">${xl ? it.title : [it.title, it.summary].filter(Boolean).join(' · ')}</span>
         ${cardVariants(it.variants)}
-        ${xl && (bo.desc || it.summary) ? html`<span class="card-desc">${[it.summary, bo.desc].filter(Boolean).join('. ')}</span>` : it.summary ? html`<span class="card-sum">${it.summary}</span>` : ''}
-        <span class="card-meta">${meta}</span>
-        ${it.delivery || it.exchange ? html`<span class="card-perks">${ic(it.delivery ? 'truck' : 'refresh', 13, 2.2)}${[it.delivery && 'Доставка', it.exchange && 'Обмен'].filter(Boolean).join(' · ')}</span>` : ''}
+        ${xl && (bo.desc || it.summary) ? html`<span class="card-desc">${[it.summary, bo.desc].filter(Boolean).join('. ')}</span>` : ''}
+        <span class="card-meta">${!xl && sale ? wasPrice(it.price, it.priceUnit, 'sm') : ''}${meta}</span>
         ${it.seller ? cardSeller(it.seller) : ''}
       </div>
     </a>
@@ -61,7 +67,7 @@ export const grid = (items) => html`<div class="grid">${items.map(card)}</div>`;
 document.addEventListener('load', (e) => { const t = e.target; if (t.tagName === 'IMG' && t.parentElement && t.parentElement.classList.contains('card-img')) t.parentElement.classList.add('ok'); }, true);
 document.addEventListener('error', (e) => { const t = e.target; if (t.tagName === 'IMG' && t.parentElement && t.parentElement.classList.contains('card-img')) t.parentElement.classList.add('ok'); }, true);
 new MutationObserver(() => { for (const im of document.querySelectorAll('.card-img.ph:not(.ok) > img')) if (im.complete) im.parentElement.classList.add('ok'); }).observe(document.documentElement, { childList: true, subtree: true });
-export const skeletonGrid = (n = 8) => html`<div class="grid skel-grid">${Array.from({ length: n }, () => html`<div><div class="skeleton" style="aspect-ratio:1/1"></div><div class="skeleton" style="height:16px;margin-top:12px;border-radius:8px;width:80%"></div></div>`)}</div>`;
+export const skeletonGrid = (n = 8) => html`<div class="grid skel-grid">${Array.from({ length: n }, () => html`<div><div class="skeleton" style="aspect-ratio:3/4;border-radius:22px"></div><div class="skeleton" style="height:16px;margin-top:12px;border-radius:8px;width:80%"></div></div>`)}</div>`;
 
 document.addEventListener('click', async (e) => {
   const b = e.target.closest('[data-fav]');
