@@ -135,26 +135,28 @@ export function bindTools(root = document) {
   };
 }
 
-// Меню «⋯» продавца: поделиться, скопировать ссылку; после черты красным — пожаловаться, чёрный список.
-export function moreMenu(anchor, items) {
-  document.querySelectorAll('.air-menu').forEach((m) => m.remove());
+// Меню «⋯» продавца (16.12, вариант C «Капсулы»): стеклянная карточка под кнопкой — сверху круглые действия
+// (поделиться, ссылка, написать), ниже красные капсулы (пожаловаться, чёрный список); вокруг — затемнение.
+export function capsMenu(anchor, { top = [], danger = [] }) {
+  document.querySelectorAll('.air-caps, .air-caps-dim').forEach((m) => m.remove());
+  const dim = document.createElement('div');
+  dim.className = 'air-caps-dim';
   const m = document.createElement('div');
-  m.className = 'air-menu';
+  m.className = 'air-caps';
   m.setAttribute('role', 'menu');
-  m.innerHTML = String(html`${items.map((it) => (it === '-' ? html`<span class="air-msep"></span>`
-    : html`<button type="button" role="menuitem" class="${it.danger ? 'danger' : ''}">${ic(it.icon, 18, 2)}<span>${it.label}</span></button>`))}`);
-  const close = () => { m.remove(); document.removeEventListener('click', away, true); document.removeEventListener('keydown', esc_); };
-  const away = (e) => { if (!m.contains(e.target) && e.target !== anchor && !anchor.contains(e.target)) close(); };
+  m.innerHTML = String(html`<div class="air-caps-top">${top.map((it) => html`<button type="button" role="menuitem"><span class="air-caps-c ${it.tone}">${ic(it.icon, 21, 2)}</span>${it.label}</button>`)}</div>
+    ${danger.length ? html`<div class="air-caps-d">${danger.map((it) => html`<button type="button" role="menuitem">${ic(it.icon, 18, 2.2)}<span>${it.label}</span></button>`)}</div>` : ''}`);
+  const close = () => { m.remove(); dim.remove(); document.removeEventListener('keydown', esc_); };
   const esc_ = (e) => { if (e.key === 'Escape') { close(); anchor.focus(); } };
+  dim.onclick = close;
   const btns = [...m.querySelectorAll('button')];
-  items.filter((x) => x !== '-').forEach((it, i) => { btns[i].onclick = () => { close(); it.run(); }; });
-  document.body.appendChild(m);
+  [...top, ...danger].forEach((it, i) => { btns[i].onclick = () => { close(); it.run(); }; });
+  document.body.append(dim, m);
   const r = anchor.getBoundingClientRect();
-  const w = Math.min(260, window.innerWidth - 24);
-  if (window.innerWidth <= 600) m.classList.add('sheet');
-  else {
-    m.style.left = `${Math.max(12, Math.min(window.innerWidth - w - 12, r.left + window.scrollX))}px`;
-    m.style.top = `${r.bottom + window.scrollY + 8}px`;
-  }
-  setTimeout(() => { document.addEventListener('click', away, true); document.addEventListener('keydown', esc_); btns[0] && btns[0].focus(); }, 0);
+  const w = Math.min(290, window.innerWidth - 24);
+  m.style.width = `${w}px`;
+  m.style.left = `${Math.max(12, Math.min(window.innerWidth - w - 12, r.right - w))}px`;
+  m.style.top = `${r.bottom + window.scrollY + 10}px`;
+  document.addEventListener('keydown', esc_);
+  if (btns[0]) btns[0].focus({ preventScroll: true });
 }

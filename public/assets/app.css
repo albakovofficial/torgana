@@ -4977,3 +4977,35 @@ a.trust-row:hover { background: var(--surface); }
 }
 .bm2-ba { width: 100%; max-width: 680px; margin: 0 auto; }
 .bm2-grid .card-img { background-color: var(--card); }
+
+/* 16.12: меню «⋯» продавца — карточка «Капсулы» (вариант C), на телефоне ≡ справа и «Написать» кругом (вариант A). */
+.air-caps-dim { position: fixed; inset: 0; z-index: 59; background: rgba(22, 26, 43, .32); animation: caps-fade .16s ease-out; }
+.air-caps { position: absolute; z-index: 60; padding: 16px 12px 12px; border-radius: 28px; background: color-mix(in srgb, var(--card) 90%, transparent);
+  -webkit-backdrop-filter: blur(24px); backdrop-filter: blur(24px); box-shadow: 0 24px 60px rgba(22, 26, 43, .22), inset 0 0 0 1px rgba(255, 255, 255, .55);
+  display: flex; flex-direction: column; gap: 14px; transform-origin: top right; animation: caps-in .18s ease-out; }
+.air-caps-top { display: flex; }
+.air-caps-top button { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 7px; padding: 0; border: 0; background: none; color: var(--text); font: inherit; font-size: 12.5px; font-weight: 700; cursor: pointer; }
+.air-caps-c { width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; color: #fff; transition: transform .12s; }
+.air-caps-top button:hover .air-caps-c { transform: translateY(-1px); }
+.air-caps-c.blue { background: #2F6BFF; } .air-caps-c.purple { background: #7B61F0; } .air-caps-c.green { background: #27A06A; }
+.air-caps-d { display: flex; flex-direction: column; gap: 6px; }
+.air-caps-d button { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 16px; border: 0; border-radius: 23px; background: #FFF1EF; color: #B42318; font: inherit; font-size: 14.5px; font-weight: 700; text-align: left; cursor: pointer; }
+.air-caps-d button:hover { background: #FFE6E3; }
+.air-caps button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+:root[data-theme="dark"] .air-caps-d button { background: rgba(255, 90, 78, .14); color: #FF8A80; }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .air-caps-d button { background: rgba(255, 90, 78, .14); color: #FF8A80; } }
+@keyframes caps-in { from { opacity: 0; transform: scale(.92); } }
+@keyframes caps-fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { .air-caps, .air-caps-dim { animation: none; } }
+@media (max-width: 760px) {
+  .air-me .air-corner { display: flex; left: auto; right: 16px; }
+  .air-me .air-acts { right: 68px; }
+  .air-me .air-nav, .air-me .air-main > .air-tools { display: none; } /* разделы и инструменты тарифа — в ≡ */
+  .air-pub .air-corner { display: flex; left: 16px; right: auto; }
+  .air-pub .air-acts { width: auto; flex: none; margin-left: auto; align-self: center; }
+  .air-pub .air-acts .air-write { flex: none; width: 54px; height: 54px; padding: 0; gap: 0; justify-content: center; border-radius: 50%; font-size: 0;
+    background: linear-gradient(135deg, #4A85FF, #2457EB); box-shadow: 0 10px 24px rgba(47, 107, 255, .38), inset 0 0 0 3px rgba(255, 255, 255, .55); }
+  .air-pub .air-write-ic { width: auto; height: auto; background: none; } .air-pub .air-write-ic svg { width: 23px; height: 23px; }
+}
+@media (max-width: 760px) { .drawer .air-tile { flex-direction: row; align-items: center; min-height: 58px; padding: 10px; } .drawer .air-tile .tile-ic { width: 36px; height: 36px; flex: none; } }
+@media (min-width: 761px) { .drawer .air-tools { display: none; } } /* на компьютере инструменты тарифа — в самом профиле */

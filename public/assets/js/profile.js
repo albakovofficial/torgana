@@ -116,16 +116,11 @@ function navKey() {
 }
 // Пункт меню со значком — один для меню профиля, панели ≡ и меню модерации.
 export const navLink = (href, icon, label, on, right = '', key = '') => html`<a href="${href}" class="${on ? 'on' : ''}"${on ? raw(' aria-current="page"') : ''}${key ? raw(` data-k="${key}"`) : ''}>${ic(icon, 20)}<span class="lbl">${label}</span>${right}</a>`;
-// Панель ≡ справа — вариант A «Плитки» (выбор владельца 27.11, как в приложении): вы, модерация (модераторам),
-// шесть плиток — подписки, уведомления, бизнес, профиль, оформление, чёрный список; помощь; «Выйти».
-// Без повторов: «Мои объявления» и «Репутация» — в профиле, сообщения и избранное — в шапке и в нижнем меню.
-const MENU_TILES = [['/profile/following', 'users', 'purple', 'Подписки', 'Продавцы и новинки'], ['/profile/settings#sn', 'bell', 'red', 'Уведомления', 'Push и письма'],
-  ['/profile/business', 'store', 'yellow', 'Для бизнеса', 'Витрина, статистика'], ['/profile/settings#sf', 'user', 'blue', 'Профиль', 'Фото, имя, вход'],
-  ['/profile/settings#s-look', 'moon', 'purple', 'Оформление', 'Светлое, тёмное, авто'], ['/profile/settings#s-block', 'ban', 'gray', 'Чёрный список', 'Кому нельзя писать']];
+// Панель ≡ (16.12, как в приложении): вы, модерация (модераторам), инструменты тарифа со стрелкой, плитки разделов
+// «Продажи» / «Аккаунт», помощь и «Выйти». На телефоне этого в профиле больше нет — только здесь.
+// Гостю — вход, «Начать» и помощь.
 export function openMenu() {
   const u = S.user;
-  const tiles = MENU_TILES.filter(([href]) => PAY || href !== '/profile/business');
-  const fresh = S.fresh && S.fresh.follow;
   openModal(String(html`<div class="menu-top">
       ${u ? html`<a class="menu-me" href="/profile">${ava(u, 'lg')}<span class="menu-me-txt"><b>${u.name}</b><small>Мой профиль</small></span>${ic('right', 18, 2)}</a>` : html`<span class="menu-logo">${logo()}</span>`}
       <button type="button" class="icon-btn" data-x aria-label="Закрыть меню">${ic('close', 20, 2)}</button>
@@ -134,13 +129,12 @@ export function openMenu() {
       <p>Войдите, чтобы писать продавцам, сохранять избранное и размещать объявления</p>
       <a class="btn btn-accent btn-lg btn-block" href="/login">Войти</a><a class="btn btn-line btn-lg btn-block" href="/register">Создать аккаунт</a></section>`}
     ${u && u.isAdmin ? html`<a class="menu-mod" href="/admin"><span class="menu-mod-ic">${ic('shield', 20, 2)}</span><span class="menu-me-txt"><b>Модерация</b><small data-mod-sub>Загружаем…</small></span><em data-mod-n hidden></em></a>` : ''}
-    ${u ? html`<nav class="menu-tiles" aria-label="Разделы">${tiles.map(([href, icon, tone, t, sub]) => html`<a class="menu-tile" href="${href}">${tileIc(icon, tone, 18)}<b>${t}</b><small>${href === '/profile/following' && fresh ? `${fresh} ${plural(fresh, 'новое', 'новых', 'новых')}` : sub}</small></a>`)}</nav>` : html`<span class="menu-cap">Начать</span><nav class="menu-tiles g2"><a class="menu-tile" href="/new">${tileIc('plus', 'blue', 18)}<b>Разместить</b><small>Бесплатно</small></a><a class="menu-tile" href="/page/search">${tileIc('search', 'red', 18)}<b>Как искать</b><small>Советы</small></a></nav>`}
-    ${u ? '' : html`<span class="menu-cap">Помощь</span>`}
-    <div class="menu-help">${[['/messages/support', 'headset', 'blue', 'Поддержка', 'Отвечают люди, а не боты'], ['/page/help', 'shield', 'green', 'Помощь и безопасность', 'Как не попасться мошенникам'], ['/page/rules', 'doc', 'gray', 'Правила и документы', 'Условия, конфиденциальность']].map(([href, icon, tone, t, sub]) => html`<a href="${href}">${tileIc(icon, tone, 16)}<span class="menu-me-txt"><b>${t}</b><small>${sub}</small></span>${ic('right', 16, 2)}</a>`)}</div>
-    ${u ? html`<button type="button" class="btn btn-line menu-out" data-logout>${ic('logout', 18, 2)}Выйти</button>` : ''}`), (m, close) => {
+    ${u ? html`${toolsBlock(u.plan)}${navTiles('')}` : html`<span class="menu-cap">Начать</span><nav class="menu-tiles g2"><a class="menu-tile" href="/new">${tileIc('plus', 'blue', 18)}<b>Разместить</b><small>Бесплатно</small></a><a class="menu-tile" href="/page/search">${tileIc('search', 'red', 18)}<b>Как искать</b><small>Советы</small></a></nav>`}
+    ${u ? '' : html`<span class="menu-cap">Помощь</span><div class="menu-help">${[['/messages/support', 'headset', 'blue', 'Поддержка', 'Отвечают люди, а не боты'], ['/page/help', 'shield', 'green', 'Помощь и безопасность', 'Как не попасться мошенникам'], ['/page/rules', 'doc', 'gray', 'Правила и документы', 'Условия, конфиденциальность']].map(([href, icon, tone, t, sub]) => html`<a href="${href}">${tileIc(icon, tone, 16)}<span class="menu-me-txt"><b>${t}</b><small>${sub}</small></span>${ic('right', 16, 2)}</a>`)}</div>`}`), (m, close) => {
     m.classList.add('drawer'); m.parentElement.classList.add('drawer-back'); m.setAttribute('aria-label', 'Меню');
     if (!u) { m.classList.add('guest'); m.parentElement.classList.add('guest-back'); } // 1.100.0: гостю на компьютере — выпадает под шапкой
     $('[data-x]', m).onclick = close;
+    if (u) bindTools(m); // инструменты тарифа сворачиваются стрелкой и в меню
     m.addEventListener('click', (e) => { if (e.target.closest('a[href], [data-logout]')) close(); });
     // Модераторам — что ждёт решения (те же счётчики, что на пульте модерации).
     if (u && u.isAdmin) api('GET', '/api/admin/stats').then((st) => {
@@ -234,7 +228,7 @@ export async function viewProfile(section, q) {
   // справа инструменты тарифа и объявления. Разделы (репутация, статистика, бизнес…) — своя шапка, слева те же плитки.
   app.innerHTML = String(hub ? html`<div class="wrap air air-me">
     ${airHero({ u, sh, name: sh ? sh.name : u.name, chips: planPill(sh), lock: !sh && PAY && !NATIVE, cam: true,
-    corner: html`<button type="button" class="air-circ" data-bell-p aria-label="Уведомления">${ic('bell', 19, 1.9)}<span class="badge ${S.notices ? '' : 'hidden'}" data-notices>${S.notices || 0}</span></button><button type="button" class="air-circ" data-menu-p aria-label="Меню">${ic('menu', 19, 2)}</button>`,
+    corner: html`<button type="button" class="air-circ" data-menu-p aria-label="Меню">${ic('menu', 19, 2)}</button>`, // 16.12: на телефоне — ≡ справа, без колокольчика
     actions: html`${whiteBtn('share', 'Поделиться', '', 'data-share-me')}${whiteBtn('edit', sh ? 'Изменить витрину' : 'Изменить профиль', sh ? '/profile/business/shop' : '/profile/settings')}` })}
     <div class="air-cols">
       <aside class="air-side">
