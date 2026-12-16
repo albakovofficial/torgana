@@ -59,9 +59,6 @@ export async function viewBusiness(_, q) {
   const pr = (me && me.prices) || S.config.billing.prices;
   const ready = me ? me.ready : S.config.billing.ready;
   const plan = me && me.plan;
-  const st = S.config.billing.starter; // бесплатный старт: { days, limit, left } — пока есть места
-  // 0 ₽ показываем гостю и тем, кому старт доступен.
-  const free = !!st && (!me || me.trial);
   const months = ['1', '3', '12'].includes(q.get('m')) ? Number(q.get('m')) : 1;
   const bp = pr.boost || {};
   const flow = (n, t, done) => html`<li class="${done ? 'done' : ''}"><span>${done ? ic('check', 14, 3) : n}</span>${t}</li>`;
@@ -86,7 +83,7 @@ export async function viewBusiness(_, q) {
     ${!ready ? html`<div class="banner soft biz-banner">${ic('clock', 20, 2)}<span><strong>Оплата подключается.</strong> Цены действуют, но оплатить пока нельзя.</span></div>` : ''}
     ${plan ? html`<div class="banner ok biz-banner">${ic('check', 20, 2.2)}<span>${plan.trial ? 'Бесплатный тариф' : 'Тариф'} <strong>«${plan.name}»</strong> до ${dateLong(plan.until)}. <a href="/profile/business" style="text-decoration:underline">Мой магазин</a></span></div>` : ''}
 
-    ${plansSection({ pr, free, st })}
+    ${plansSection({ pr })}
 
     <section class="biz-sec">
       <div class="biz-sec-head"><h2>Продвижение</h2></div>
@@ -102,7 +99,7 @@ export async function viewBusiness(_, q) {
       <p class="muted biz-small">Условия — в <a href="/page/terms#paid" style="text-decoration:underline">разделе 7 Пользовательского соглашения</a>. Исполнитель — ${S.config.operator ? `${S.config.operator.name}, ИНН ${S.config.operator.inn}` : 'оператор Торганы'}.</p>
     </section>
   </div>`);
-  bindPlans(app, { pr, plan, ready, st, free, months, payModal, onMonths: (m) => history.replaceState({}, '', `/business?m=${m}`) });
+  bindPlans(app, { pr, plan, ready, months, payModal, onMonths: (m) => history.replaceState({}, '', `/business?m=${m}`) });
 }
 
 // /pay/:id — человек вернулся со страницы ЮKassa. Пока платёж в обработке — проверяем каждые 2,5 секунды.
@@ -243,8 +240,6 @@ export async function renderBusinessHub(sub, days, reload) {
   // 1.61.0 (как в приложении): чек-лист «Запуск магазина», пока не настроен, и «Доверие покупателей» со статусами словами.
   const open = official || !!d.plan;
   const tm = S.user.trademark;
-  const st = S.config.billing.starter;
-  const free = !!st && !!d.trial;
   const bizSent = !!(d.biz && ['pending', 'verified'].includes(d.biz.status));
   const steps = [[official ? 'Официальный аккаунт' : `Тариф «${d.plan ? d.plan.name : ''}»`, open, ''],
     ['Обложка и описание', !!(d.shop.cover && d.shop.about), '/profile/business/shop'],
@@ -276,7 +271,7 @@ export async function renderBusinessHub(sub, days, reload) {
       <div class="pn-txt"><span class="pn-k">${d.plan.trial ? 'Бесплатный тариф' : 'Ваш тариф'}</span><b>«${d.plan.name}»</b>
         <span>до ${dateLong(d.plan.until)} · осталось ${daysLeft(d.plan.until)} ${plural(daysLeft(d.plan.until), 'день', 'дня', 'дней')}</span>${auto}</div>
         </div>` : html`<p class="biz-intro">${tileIc('gift', 'yellow', 15)}<span><b>Объявления бесплатны для всех.</b> Тариф — витрина магазина и инструменты продаж.</span></p>`}
-    ${official ? '' : plansSection({ pr: d.prices, free, st })}
+    ${official ? '' : plansSection({ pr: d.prices })}
     ${checklist}
     <div class="biz-tools">
       ${tool('/profile/business/shop', 'store', 'Витрина', d.shop.about || d.shop.cover ? 'заполнена' : 'обложка, описание, адрес, сайт', 'shop')}
@@ -305,7 +300,7 @@ export async function renderBusinessHub(sub, days, reload) {
   : html`<p class="muted" style="margin:0">Платежей пока не было.</p>`}
     </section>
   </div>`);
-  if (!official) bindPlans(box, { pr: d.prices, plan: d.plan, ready: d.ready, st, free, payModal });
+  if (!official) bindPlans(box, { pr: d.prices, plan: d.plan, ready: d.ready, payModal });
   bindHub(box, reload);
 }
 

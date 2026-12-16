@@ -48,7 +48,7 @@ export function airHero({ u, sh, name, chips = '', actions = '', corner = '', lo
 export function infoCard({ sh = null, nums = [], rep = null, repHref = '', tail = '' }) {
   const about = sh && (sh.about || sh.address || sh.hours || sh.delivery || sh.site) ? html`<div class="air-about">
       <span class="air-cap">${sh.official ? 'О Торгане' : 'О магазине'}</span>
-      ${sh.about ? html`<p>${sh.about}</p>` : ''}
+      ${sh.about ? html`<p class="air-about-txt" data-about>${sh.about}</p><button type="button" class="air-more-txt hidden" data-about-more aria-expanded="false">Ещё</button>` : ''}
       ${sh.address ? html`<a class="air-meta" href="https://yandex.ru/maps/?text=${encodeURIComponent(sh.address)}" target="_blank" rel="noopener">${ic('pin', 15, 2)}<span>${sh.address}</span></a>` : ''}
       ${sh.hours ? html`<span class="air-meta">${ic('clock', 15, 2)}<span>${sh.hours}</span></span>` : ''}
       ${sh.delivery ? html`<span class="air-meta">${ic('truck', 15, 2)}<span>${sh.delivery}</span></span>` : ''}
@@ -64,6 +64,19 @@ export function infoCard({ sh = null, nums = [], rep = null, repHref = '', tail 
   </section>`;
 }
 export const numWord = (n, one, few, many) => plural(n, one, few, many);
+
+// 16.12: длинное описание магазина — свёрнуто до 4 строк, «Ещё» / «Свернуть» (только когда текст не помещается).
+export function bindAbout(root = document) {
+  const p = root.querySelector('[data-about]');
+  const b = root.querySelector('[data-about-more]');
+  if (!p || !b) return;
+  b.classList.toggle('hidden', p.scrollHeight <= p.clientHeight + 2);
+  b.onclick = () => {
+    const open = p.classList.toggle('open');
+    b.textContent = open ? 'Свернуть' : 'Ещё';
+    b.setAttribute('aria-expanded', open ? 'true' : 'false');
+  };
+}
 
 // Плитки разделов профиля — как в приложении: группы «Продажи» и «Аккаунт», значки-плитки, полные названия.
 export function navTiles(active = 'listings', { accounts = false } = {}) {

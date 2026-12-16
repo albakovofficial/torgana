@@ -1,12 +1,9 @@
 // Тарифы «Магазин» и «Магазин Про»: срок, цена, что даёт, кнопка. Страница /business и «Для бизнеса» в профиле —
 // 1.79.0: как в приложении, тарифы прямо в разделе (раньше только кнопка «Выбрать тариф»).
-import { $, $$, S, api, dateShort, html, plural, rub } from './core.js';
+import { $, $$, S, dateShort, html, rub } from './core.js';
 import { ic } from './icons.js';
 import { tileIc } from './cover.js';
-import { confirmModal, toast } from './ui.js';
-import { go } from './router.js';
 import { tariffFx } from './plansfx.js';
-import { refreshMe } from './main.js';
 
 export const PLAN_NAME = { shop: 'Магазин', pro: 'Магазин Про' };
 // 1.93.0 (видео владельца «Pro features fall off»): одна карточка с переключателем «Магазин | Магазин Про».
@@ -43,8 +40,8 @@ const cmpTable = (pr) => html`<details class="tf-cmp"><summary>Сравнить 
 // Значки строк — как в меню (tileIc): цветная плитка; то, чего нет на «Магазине», — серая.
 
 // Раздел «Тарифы»: переключатель срока и карточка (её рисует bindPlans).
-export const plansSection = ({ pr, free, st }) => html`<section class="biz-sec" id="plans">
-      <div class="biz-sec-head"><div><h2>Тарифы</h2>${free ? html`<span class="bz-free">${ic('gift', 15, 2)}Первым ${st.limit} — ${st.days} ${plural(st.days, 'день', 'дня', 'дней')} бесплатно · осталось ${st.left} ${plural(st.left, 'место', 'места', 'мест')}</span>` : ''}</div>
+export const plansSection = ({ pr }) => html`<section class="biz-sec" id="plans">
+      <div class="biz-sec-head"><div><h2>Тарифы</h2></div>
         <div class="seg" role="tablist" aria-label="Срок">${[[1, '1 месяц'], [3, '3 месяца'], [12, '12 месяцев']].map(([m, t]) => html`<button type="button" role="tab" data-m="${m}">${t}</button>`)}</div></div>
       ${pr.autoDiscount ? html`<p class="bz-auto">${ic('repeat', 15, 2.2)}<span>С автопродлением — ещё <b>−${pr.autoDiscount}%</b> на каждый платёж</span></p>` : ''}
       <div class="tf" id="plan-card"></div>
@@ -52,8 +49,8 @@ export const plansSection = ({ pr, free, st }) => html`<section class="biz-sec" 
       <p class="muted biz-small">Без тарифа всё бесплатно: объявления без лимитов, чат, торг и статистика каждого объявления.</p>
     </section>`;
 
-// Карточка тарифов в root: цена за выбранный срок, бесплатный старт, оплата (payModal — из business.js).
-export function bindPlans(root, { pr, plan, ready, st, free, months: start = 1, payModal, onMonths = null }) {
+// Карточка тарифов в root: цена за выбранный срок и оплата (payModal — из business.js). Бесплатного старта нет (16.12).
+export function bindPlans(root, { pr, plan, ready, months: start = 1, payModal, onMonths = null }) {
   let months = start;
   let key = plan ? plan.id : 'pro';
   const box = $('#plan-card', root);
@@ -61,15 +58,13 @@ export function bindPlans(root, { pr, plan, ready, st, free, months: start = 1, 
   const save = (k) => { const full = pr[k][1] * months; return full > pr[k][months] ? Math.round((1 - pr[k][months] / full) * 100) : 0; };
   const perMonth = (k) => Math.round(pr[k][months] / months);
   const cta = (k) => {
-    if (!S.user) return html`<a class="btn tf-cta" href="/login?next=/business">${free ? 'Войти и начать бесплатно' : 'Войти и подключить'}</a>`;
-    if (free && !plan) return html`<button type="button" class="btn tf-cta" data-trial="${k}">Начать бесплатно</button>`;
+    if (!S.user) return html`<a class="btn tf-cta" href="/login?next=/business">Войти и подключить</a>`;
     if (!ready) return html`<button type="button" class="btn tf-cta" disabled>Оплата скоро</button>`;
     return html`<button type="button" class="btn tf-cta" data-buy="${k}">${plan && plan.id === k ? `Продлить на ${months} мес.` : plan ? `Перейти на «${PLAN_NAME[k]}»` : 'Подключить'}</button>`;
   };
   const footText = (k) => (plan && plan.id === k ? `Ваш тариф${plan.trial ? ', бесплатный период' : ''} — до ${dateShort(plan.until)}`
-    : free ? `${st.days} ${plural(st.days, 'день', 'дня', 'дней')} бесплатно, без карты · далее ${rub(perMonth(k))} в месяц`
-      : months > 1 ? `${rub(pr[k][months])} за ${months} мес.${save(k) ? ` · выгода ${save(k)}%` : ''}` : 'Оплата за месяц · продлеваете, когда удобно');
-  const priceHtml = (k) => (free && !plan ? html`<b>0 ₽</b><span>${st.days} ${plural(st.days, 'день', 'дня', 'дней')}</span>` : html`<b>${rub(perMonth(k))}</b><span>/ мес</span>`);
+    : months > 1 ? `${rub(pr[k][months])} за ${months} мес.${save(k) ? ` · выгода ${save(k)}%` : ''}` : 'Оплата за месяц · продлеваете, когда удобно');
+  const priceHtml = (k) => html`<b>${rub(perMonth(k))}</b><span>/ мес</span>`;
   box.innerHTML = String(html`<div class="tf-card">
       <div class="tf-seg" role="tablist" aria-label="Тариф"><i class="tf-pill" aria-hidden="true"></i>${['shop', 'pro'].map((k) => html`<button type="button" role="tab" data-k="${k}">${k === 'pro' ? ic('crown', 15, 2.2) : ''}${PLAN_NAME[k]}${plan && plan.id === k ? html`<em>ваш</em>` : ''}</button>`)}</div>
       <div class="tf-price" aria-live="polite"><span class="tf-num">${priceHtml(key)}</span></div>
@@ -105,14 +100,6 @@ export function bindPlans(root, { pr, plan, ready, st, free, months: start = 1, 
     key = k; box.dataset.k = k; paintSeg(); setPrice(animate); setAct(animate); $('.tf-who', box).textContent = WHO[k]; $('.tf-lab.base', box).textContent = BASE_LAB[k]; const cmp = $('.tf-cmp', root); if (cmp) cmp.dataset.k = k; fx.set(k, animate);
   }
   const bindButtons = () => {
-    $$('[data-trial]', box).forEach((b) => {
-      b.onclick = async () => {
-        const k = b.dataset.trial;
-        if (!(await confirmModal(`«${PLAN_NAME[k]}» бесплатно на ${st.days} ${plural(st.days, 'день', 'дня', 'дней')}?`, `Без оплаты и без карты. Дальше — ${rub(pr[k][1])} в месяц, только если продлите сами. Бесплатный период — один раз.`, 'Начать бесплатно'))) return;
-        b.disabled = true;
-        try { await api('POST', '/api/my/plan/trial', { plan: k }); await refreshMe(); toast(`«${PLAN_NAME[k]}» подключён — оформите витрину`); go('/profile/business/shop'); } catch (ex) { toast(ex.message, true); b.disabled = false; }
-      };
-    });
     $$('[data-buy]', box).forEach((b) => {
       b.onclick = () => {
         const k = b.dataset.buy;

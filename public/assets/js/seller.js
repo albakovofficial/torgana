@@ -10,7 +10,7 @@ import { go, setCleanup, setTitle } from './router.js';
 import { listingFeed } from './home.js';
 import { repCard, repHowLink, repWhy } from './reputation.js';
 import { shareLink } from './profile.js';
-import { airHero, capsMenu, followChip, infoCard, moreBtn, numWord, planPill, sinceLine, whiteBtn, writeBtn } from './air.js';
+import { airHero, bindAbout, capsMenu, followChip, infoCard, moreBtn, numWord, planPill, sinceLine, whiteBtn, writeBtn } from './air.js';
 
 // 1.54.0: «Написать магазину / продавцу» из профиля. Переписка на Торгане всегда о конкретном объявлении,
 // поэтому сначала выбираем, о каком (одно — сразу в чат). У кого много — с поиском по названию.
@@ -65,6 +65,7 @@ export async function viewUser(id, q) {
       </section>
     </div>
   </div>`);
+  bindAbout();
   const share = () => shareLink(url, `${name} на Торгане`);
   const sb = $('[data-share]'); if (sb) sb.onclick = share;
   const wb = $('[data-pub-write]');

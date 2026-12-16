@@ -183,8 +183,6 @@ async function seed(base, browser, srv) {
   await pay(await shop.post(`/api/listings/${s1}/promote`, { days: 7 }));
   await pay(await shop.post(`/api/listings/${s2}/promote`, { days: 30 }));
   const pendingPay = (await shop.post('/api/my/plan/pay', { plan: 'pro', months: 12 })).data.id;
-  // 1.45: бесплатный старт первым бизнес-аккаунтам — 0 ₽ и зачёркнутая цена на странице «Для бизнеса».
-  await admin.put('/api/admin/starter', { on: true, days: 90, limit: 100 });
   for (let i = 0; i < 3; i++) await client(base).post('/api/stats/impressions', { ids: [s1, s2] }, { origin: base, 'user-agent': ua(20 + i) });
   await client(base).post('/api/stats/view', { id: s1, src: 'ad' }, { origin: base, 'user-agent': ua(20) });
   // 1.20: проверенное объявление ждёт выбранного времени; обмен — у дивана.
@@ -363,7 +361,7 @@ function pages(d) {
     ['business', '/business', null],
     ['business-pro', '/business?m=12', d.shop],
     ['business-nobiz', '/business', d.buyer],
-    ['business-free', '/business', d.seller],
+    ['business-seller', '/business', d.seller],
     ['settings-brand', '/profile/settings#s-biz', d.seller], // 1.45: заявка на товарный знак на проверке
     ['admin-user-brand', `/admin/u/${d.seller.user.id}`, d.admin],
     ['settings-brand-new', '/profile/settings#s-biz', d.shop], // галочка выдана // 1.45: бизнес-аккаунт включён, бесплатный старт доступен

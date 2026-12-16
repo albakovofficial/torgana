@@ -2504,7 +2504,6 @@ body.pv-open { overflow: hidden; }
 .bz-flow li { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px 0 6px; border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 650; }
 .bz-flow li > span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); font-size: 13px; font-weight: 800; }
 .bz-flow li.done > span { color: #fff; }
-.bz-free { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; min-height: 30px; padding: 4px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 700; }
 @media (max-width: 760px) {
   .bz-hero { grid-template-columns: minmax(0, 1fr); border-radius: 28px; }
   .bz-mini { display: none; }
@@ -3155,7 +3154,6 @@ body.pv-open { overflow: hidden; }
 body { background: linear-gradient(180deg, var(--c-edf2ff) 0px, var(--bg) 340px) no-repeat, var(--bg); }
 .btn-accent, .bz-flow li.done > span { background: var(--grad); }
 .btn-accent:hover { background: var(--grad); filter: brightness(1.06); color: #fff; }
-.bz-free { background: var(--grad-soft); color: var(--c-3a3fa8); }
 .pf-cover, .psh-cover, .pub-hero.pro .psh-cover, .pf-card.pro .pf-cover { background: radial-gradient(70% 120% at 100% 0%, rgba(160, 150, 255, .55), transparent 70%), linear-gradient(135deg, #4A85FF, #2457EB); }
 /* 1.49.0: своя обложка магазина — и в карточке профиля (раньше её перекрывал градиент палитры) */
 .pf-card .pf-cover.has { background: linear-gradient(180deg, rgba(0, 0, 0, .35), rgba(0, 0, 0, 0) 60%), var(--cv) center / cover no-repeat; }
@@ -5009,3 +5007,7 @@ a.trust-row:hover { background: var(--surface); }
 }
 @media (max-width: 760px) { .drawer .air-tile { flex-direction: row; align-items: center; min-height: 58px; padding: 10px; } .drawer .air-tile .tile-ic { width: 36px; height: 36px; flex: none; } }
 @media (min-width: 761px) { .drawer .air-tools { display: none; } } /* на компьютере инструменты тарифа — в самом профиле */
+/* 16.12: описание магазина сворачивается до 4 строк. */
+.air-about-txt:not(.open) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+.air-more-txt { align-self: flex-start; margin-top: -2px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.air-more-txt.hidden { display: none; }
