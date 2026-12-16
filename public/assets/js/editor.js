@@ -62,7 +62,7 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
   const opt = (name, icon, title, sub, on, id = '') => html`<label class="ed-opt" id="${id || name}-opt"><span class="ed-opt-top"><span class="ed-opt-ic">${ic(icon, 20)}</span><input type="checkbox" ${id ? raw(`id="${id}"`) : raw(`name="${name}"`)} ${on ? raw('checked') : ''}></span><b>${title}</b><small>${sub}</small></label>`;
   return String(html`<div class="wrap ed">
     <div class="ed-head">
-      <a class="pf-back" href="${l ? `/l/${l.id}` : '/profile'}">${ic('left', 18, 2)}${l ? 'К объявлению' : 'Мои объявления'}</a>
+      <a class="pf-back" href="${l ? `/l/${l.id}` : '/'}" ${l ? '' : raw('data-ed-back')}>${ic('left', 18, 2)}${l ? 'К объявлению' : 'Назад'}</a>
       <h1>${l ? 'Редактирование' : 'Новое объявление'}</h1>
       <p>${l ? 'После сохранения объявление снова проверит модератор — обычно несколько часов. Пока идёт проверка, его не видно в поиске.' : 'Бесплатно и без лимитов. Каждое объявление проверяет модератор — обычно это несколько часов.'}</p>
       ${!l && S.first && S.first.left && !(S.user.badges && S.user.badges.first) && !S.user.isOwner ? html`<div class="ed-first">${firstMedal(30)}<span><b>Медаль «${firstName(S.first.form)}»</b> — первой тысяче продавцов, с личным номером. Осталось ${NF.format(S.first.left)}: медаль будет вашей, когда объявление одобрят</span></div>` : ''}
@@ -222,6 +222,8 @@ export async function viewEditor(id) {
   }
   $$('[data-next]').forEach((b) => { b.onclick = () => goStep(Math.min(st.step + 1, ED_STEPS.length - 1), true); });
   $$('[data-prev]').forEach((b) => { b.onclick = () => goStep(Math.max(st.step - 1, 0)); });
+  // 17.12 (видео владельца): «Назад» в новом объявлении — туда, откуда открыли «+», а не в «Мои объявления».
+  { const eb = $('[data-ed-back]'); if (eb) eb.onclick = (e) => { if (S.from) { e.preventDefault(); history.back(); } }; }
   $$('[data-step]').forEach((b) => { b.onclick = () => goStep(Number(b.dataset.step), true); });
   const dd = $('#draft-drop');
   if (dd) dd.onclick = () => { draftDrop(); render(); };
