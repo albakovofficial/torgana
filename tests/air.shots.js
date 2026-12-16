@@ -40,7 +40,8 @@ const { startServer, registerUser, publish } = require('./helpers');
     const plainId = (await plain.get('/api/me')).data.user.id;
     const browser = await chromium.launch();
     const pages = [['me-plain', '/profile', plain], ['me-pro', '/profile', shop], ['pub-shop', `/u/${shopId}`, buyer], ['pub-plain', `/u/${plainId}`, buyer],
-      ['promo', '/profile', shop, 'promo'], ['promo-all', '/profile', shop, 'promo-all'], ['messages', '/messages', buyer], ['guest', '/', null, 'menu']].filter(([k]) => !only || only.includes(k));
+      ['promo', '/profile', shop, 'promo'], ['promo-all', '/profile', shop, 'promo-all'], ['messages', '/messages', buyer], ['guest', '/', null, 'menu'],
+      ['me-menu', '/profile', shop, 'pmenu'], ['pub-more', `/u/${plainId}`, buyer, 'more']].filter(([k]) => !only || only.includes(k));
     for (const [dev, vp] of [['desk', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
       for (const scheme of ['light', 'dark']) {
         for (const [name, url, who, act] of pages) {
@@ -52,6 +53,8 @@ const { startServer, registerUser, publish } = require('./helpers');
           const errs = []; pg.on('pageerror', (e) => errs.push(e.message)); pg.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
           await pg.goto(srv.base + url); await pg.waitForTimeout(1100);
           if (act && act.startsWith('promo')) { await pg.click('[data-boost]'); await pg.waitForTimeout(900); if (act === 'promo-all') { await pg.click('[data-all]'); await pg.waitForTimeout(300); } }
+          if (act === 'pmenu') { await pg.click(dev === 'phone' ? '[data-menu-p]' : '[data-menu]'); await pg.waitForTimeout(700); }
+          if (act === 'more') { await pg.click('[data-air-more]'); await pg.waitForTimeout(500); }
           if (act === 'menu') { await pg.click(dev === 'phone' ? '.bn [href="/menu"], [data-menu-open], .bn-menu' : '[data-menu]').catch(() => {}); await pg.waitForTimeout(700); }
           await pg.screenshot({ path: path.join(out, `${dev}-${scheme}-${name}.png`), fullPage: !act });
           if (errs.length) console.log(dev, scheme, name, errs);
