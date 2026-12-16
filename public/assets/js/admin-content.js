@@ -1,10 +1,10 @@
 // Модерация: реклама, жалобы на сделки, журнал, проверка объявления «от и до», поддержка.
 import { pageCover } from './cover.js';
-import { $, $$, CONDITION_LABEL, NF, S, api, app, ava, catName, esc, html, price, raw, subName, when } from './core.js';
+import { $, $$, CONDITION_LABEL, NF, S, api, app, ava, catName, esc, html, plural, price, raw, subName, when } from './core.js';
 import { ic } from './icons.js';
 import { reasonModal, toast } from './ui.js';
 import { go, render, requireAuth, setTitle, viewNotFound } from './router.js';
-import { CHECK_ICON, bindModActions, modButtons, statusLabel } from './admin.js';
+import { bindModActions, modButtons, statusLabel } from './admin.js';
 import { bindPhotoTools, photoTools } from './admin-photos.js';
 import { stemHits } from './admin-settings.js';
 import { listingVariantsText, priceFrom } from './variants.js';
@@ -132,23 +132,26 @@ function modParts(d) {
     ['Город', l.city], ...(l.metro ? [['Метро', l.metro]] : []), ...(l.district ? [['Район', l.district]] : []), ['Состояние', CONDITION_LABEL[l.condition]],
     ['Доставка', l.delivery ? 'Отправит по России' : 'Только встреча'], ['Создано', when(l.createdAt)], ['Изменено', when(l.updatedAt)],
     ['Просмотры', NF.format(l.views)], ['В избранном', NF.format(l.favCount)], ['Диалогов', NF.format(l.chats)]];
+  // 16.12, вариант B: «Автопроверка» списком — красное (похоже на запрещённое, со словами), жёлтое (замечания), зелёное (чисто).
+  const txt = `${l.title} ${l.description}`;
+  const row = (r, body) => html`<li class="ma-row r-${r}"><span class="ma-ic">${ic(r === 'ok' ? 'check' : 'warn', 13, 2.6)}</span><span>${body}</span></li>`;
+  const bad = l.matches.length; const warn = l.checks.length;
+  const auto = html`<section class="panel mod-auto">
+        <div class="ma-head"><h2>Автопроверка</h2><span class="ma-chip r-${bad ? 'bad' : warn ? 'warn' : 'ok'}">${bad ? `${bad} ${plural(bad, 'нарушение', 'нарушения', 'нарушений')}` : warn ? `${warn} ${plural(warn, 'замечание', 'замечания', 'замечаний')}` : 'Чисто'}</span></div>
+        <ul class="ma-list">${l.matches.map((m) => {
+  const found = [...new Set(stemHits(txt, m.words).map(([a, b]) => txt.slice(a, b)))];
+  return row('bad', html`${m.title}: ${(found.length ? found : m.words).map((w) => html`<mark>${w}</mark> `)}`);
+})}${l.checks.map((c) => row('warn', html`${c.text}${c.ref ? html` · <a href="/admin/l/${c.ref}" target="_blank">открыть</a>` : ''}`))}${bad || warn ? '' : row('ok', 'Ничего не нашла: запрещённых слов, контактов и повторов нет')}</ul>
+        ${bad ? html`<p class="ma-foot">Слова подсвечены в тексте. Проверьте по <a href="/page/rules" target="_blank">правилам</a>.</p>` : ''}</section>`;
+  const mtop = html`${photoTools(l, colorOf)}${auto}`;
   const main = html`
-        ${l.matches.length ? html`<div class="banner danger"><strong>Похоже на запрещённое.</strong> ${l.matches.map((m) => {
-  const found = [...new Set(stemHits(`${l.title} ${l.description}`, m.words).map(([a, b]) => `${l.title} ${l.description}`.slice(a, b)))];
-  return html`<div style="margin-top:6px">${m.title}: ${(found.length ? found : m.words).map((w) => html`<mark>${w}</mark> `)}</div>`;
-})}
-          <div style="margin-top:8px;font-size:14px">Слова подсвечены в тексте ниже. Проверьте по <a href="/page/rules" target="_blank" style="text-decoration:underline">правилам</a>.</div></div>` : ''}
-        ${l.checks.length ? html`<div class="banner warn"><strong>Обратите внимание — автопроверка:</strong>
-          <ul class="chk-ul">${l.checks.map((c) => html`<li>${ic(CHECK_ICON[c.kind] || 'warn', 16, 2)}<span>${c.text}${c.ref ? html` · <a href="/admin/l/${c.ref}" target="_blank">открыть</a>` : ''}</span></li>`)}</ul></div>` : ''}
         <h1 class="mod-title">${highlight(l.title, words)}</h1>
         ${l.video ? html`<div class="mod-video"><video src="${l.video}#t=0.1" controls playsinline preload="metadata"></video><span class="muted">${ic('video', 16)}Видео — проверьте так же, как фото: только этот товар, без контактов и ссылок</span></div>` : ''}
-        ${photoTools(l, colorOf)}
         <section><h2 class="h2">Описание</h2><p class="desc">${l.description ? highlight(l.description, words) : html`<span class="muted">Описания нет</span>`}</p></section>
         <section><h2 class="h2">Все поля</h2><div class="specs">${specs.map(([k, v]) => html`<div class="spec"><div class="k">${k}</div><div class="v">${v}</div></div>`)}</div></section>
         ${l.rejectReason && l.status === 'rejected' ? html`<div class="banner danger"><strong>${l.rejectFinal ? 'Отклонено насовсем' : 'Что исправить'}:</strong> ${l.rejectReason}</div>` : ''}
         ${l.appealAt ? html`<div class="banner warn"><strong>Апелляция автора:</strong> ${l.appealText}</div>` : ''}`;
-  const side = html`
-        <div class="panel"><h2 class="h2" style="margin:0 0 12px">Продавец</h2>
+  const sellerP = html`<div class="panel"><h2 class="h2" style="margin:0 0 12px">Продавец</h2>
           <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">${ava(u)}
             <div style="min-width:0;flex:1"><a href="/admin/u/${u.id}" style="font-weight:700">${u.name}</a><div class="muted" style="font-size:13px;word-break:break-all">${u.email}${u.emailVerified ? ' · подтверждён' : ' · не подтверждён'}</div></div>
             ${u.avatar ? html`<button class="btn btn-line btn-sm" data-ava-remove="${u.id}">Убрать фото</button>` : ''}</div>
@@ -160,22 +163,27 @@ function modParts(d) {
             <span>Статус</span><b class="${u.blocked ? 'danger-t' : ''}">${u.blocked ? 'заблокирован' : 'активен'}</b>
           </div>
           ${u.isAdmin ? '' : html`<button class="btn btn-line btn-sm btn-block" style="margin-top:14px" data-block="${u.id}" data-blocked="${u.blocked ? '1' : ''}">${u.blocked ? 'Разблокировать' : 'Заблокировать автора'}</button>`}
-        </div>
-        ${reports.length ? html`<div class="panel"><h2 class="h2" style="margin:0 0 12px">Жалобы · ${reports.length}</h2>${reports.map((r) => html`<div class="report ${r.resolvedAt ? 'done' : ''}">
-            <b>${r.reason}</b>${r.text ? html`<p>${r.text}</p>` : ''}<span class="muted">${r.user ? r.user.name : 'пользователь'} · ${when(r.at)}${r.resolvedAt ? ` · закрыта: ${r.resolution}` : ''}</span></div>`)}</div>` : ''}
-        <div class="panel"><h2 class="h2" style="margin:0 0 12px">История</h2>
+        </div>`;
+  const reportsP = html`${reports.length ? html`<div class="panel"><h2 class="h2" style="margin:0 0 12px">Жалобы · ${reports.length}</h2>${reports.map((r) => html`<div class="report ${r.resolvedAt ? 'done' : ''}">
+            <b>${r.reason}</b>${r.text ? html`<p>${r.text}</p>` : ''}<span class="muted">${r.user ? r.user.name : 'пользователь'} · ${when(r.at)}${r.resolvedAt ? ` · закрыта: ${r.resolution}` : ''}</span></div>`)}</div>` : ''}`;
+  const historyP = html`<div class="panel"><h2 class="h2" style="margin:0 0 12px">История</h2>
           <ol class="timeline">${[...events].reverse().map((e) => html`<li><span class="tl-dot"></span><div>${eventText(e)}<div class="muted" style="font-size:12px;margin-top:2px">${when(e.at)}${e.actor ? ` · ${e.actor.name}${e.actor.isAdmin ? ' (модератор)' : ''}` : ''}</div></div></li>`)}</ol></div>`;
-  return { l, main, side, buttons: modButtons({ ...l, reports: open.length }), back: l.status === 'pending' ? 'pending' : open.length ? 'reports' : l.status };
+  const side = html`${sellerP}${reportsP}${historyP}`;
+  // На проверке — три решения цветами очереди (✕ / «Исправить» / «Опубликовать»), остальное — прежние кнопки.
+  const decBar = html`<div class="mod-dec"><button type="button" class="md-no" data-decline="${l.id}" aria-label="Отклонить" title="Отклонить">${ic('close', 18, 2.4)}</button><button type="button" class="md-fix" data-reject="${l.id}">${ic('edit', 16, 2.2)}Исправить</button><button type="button" class="md-ok" data-restore="${l.id}">${ic('check', 17, 2.6)}Опубликовать</button></div>`;
+  return { l, mtop, main, side, sellerP, reportsP, historyP, pending: l.status === 'pending', buttons: l.status === 'pending' ? decBar : modButtons({ ...l, reports: open.length }), back: l.status === 'pending' ? 'pending' : open.length ? 'reports' : l.status };
 }
 
 export async function viewAdminListing(id) {
   if (!requireAuth()) return;
   if (!S.user.isAdmin) { viewNotFound(); return; }
   const d = await api('GET', `/api/admin/listings/${id}`);
-  const { l, main, side, buttons, back } = modParts(d);
+  const { l, mtop, main, sellerP, reportsP, historyP, pending, buttons, back } = modParts(d);
   setTitle(`Проверка: ${l.title}`);
   const nextUrl = d.next ? `/admin/l/${d.next}` : '/admin?status=pending';
-  app.innerHTML = String(html`<div class="wrap mod-page">
+  const tab = (k, t, on) => html`<button type="button" role="tab" data-mt="${k}" aria-selected="${on ? 'true' : 'false'}" class="${on ? 'on' : ''}">${t}</button>`;
+  // 16.12, вариант B: на телефоне — вкладки «Объявление / Продавец / История» и решение панелью внизу; на компьютере всё видно сразу.
+  app.innerHTML = String(html`<div class="wrap mod-page mod-b">
     ${pageCover({ title: 'Проверка объявления', back: `/admin?status=${back}`, icon: 'inbox', tone: 'blue' })}
     <div class="mod-top">
       <span class="tag ${l.status === 'active' ? 'accent' : l.status === 'rejected' ? 'danger' : ''}">${statusLabel(l)}</span>
@@ -185,15 +193,26 @@ export async function viewAdminListing(id) {
       <a class="btn btn-soft btn-sm" href="${nextUrl}">${d.next ? 'Следующее в очереди' : 'В очередь'}${ic('right', 18)}</a>
     </div>
     <div class="mod-grid">
-      <div class="mod-main">${main}</div>
+      <div class="mod-main">${mtop}
+        <div class="mod-tabs" role="tablist" aria-label="Что показать">${tab('main', `Объявление${d.reports.length ? ` · ${d.reports.length}` : ''}`, true)}${tab('seller', 'Продавец')}${tab('hist', 'История')}</div>
+        <div class="mod-pane on" data-mp="main">${main}${reportsP}</div>
+      </div>
       <aside class="mod-side">
-        <div class="panel mod-actions"><h2 class="h2" style="margin:0">Решение</h2>
+        <div class="panel mod-actions ${pending ? 'has-bar' : ''}"><h2 class="h2" style="margin:0">Решение</h2>
           <div class="mod-btns">${buttons}</div>
           <p class="muted" style="margin:0;font-size:13px">После решения откроется следующее объявление из очереди.</p></div>
-        ${side}
+        <div class="mod-pane" data-mp="seller">${sellerP}</div>
+        <div class="mod-pane" data-mp="hist">${historyP}</div>
       </aside>
     </div>
+    ${pending ? html`<div class="mod-mbar">${buttons}</div>` : ''}
   </div>`);
+  $$('[data-mt]', app).forEach((b) => {
+    b.onclick = () => {
+      $$('[data-mt]', app).forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
+      $$('[data-mp]', app).forEach((x) => x.classList.toggle('on', x.dataset.mp === b.dataset.mt));
+    };
+  });
   // После решения — сразу следующее объявление из очереди; после правки фото — это же объявление заново.
   bindModActions(app, () => go(nextUrl, true));
   bindPhotoTools(app, () => render());
@@ -203,10 +222,10 @@ export async function viewAdminListing(id) {
 export async function renderModPane(el, id, after) {
   let d;
   try { d = await api('GET', `/api/admin/listings/${id}`); } catch (e) { el.innerHTML = String(html`<div class="empty"><p>${e.message}</p></div>`); return; }
-  const { l, main, side, buttons } = modParts(d);
+  const { l, mtop, main, side, buttons } = modParts(d);
   el.innerHTML = String(html`<div class="adm-pane-body">
       <div class="adm-pane-top"><span class="tag ${l.status === 'active' ? 'accent' : l.status === 'rejected' ? 'danger' : ''}">${statusLabel(l)}</span><span class="muted">№ ${l.id}</span><span style="flex:1"></span><a class="btn btn-line btn-sm" href="/admin/l/${l.id}">Открыть целиком</a></div>
-      ${main}${side}</div>
+      ${mtop}${main}${side}</div>
     <div class="adm-pane-bar">${buttons}</div>`);
   bindModActions(el, after);
   bindPhotoTools(el, () => renderModPane(el, id, after));
