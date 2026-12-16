@@ -40,8 +40,8 @@ test('номер — при первой публикации, по порядк
   // уведомление в колокольчике
   const n = (await anna.get('/api/notices')).data.items.find((i) => i.icon === 'medal');
   assert.ok(n, 'уведомление о медали');
-  assert.match(n.title, /Одна из первых/);
-  assert.match(n.body, /номер — 1\b/);
+  assert.equal(n.title, 'Медаль ваша!');
+  assert.match(n.body, /«Одна из первых», номер 1\b/);
 });
 
 test('подпись можно сменить в настройках', async () => {
@@ -60,7 +60,7 @@ test('тем, кто ничего не разместил, — одно приг
     n = (await ivan.get('/api/notices')).data.items.find((x) => x.icon === 'medal');
   }
   assert.ok(n, 'приглашение пришло');
-  assert.match(n.title, /Один из первых.*ждёт вас/);
+  assert.equal(n.title, 'Медаль ждёт вас'); assert.match(n.body, /Один из первых/);
   assert.equal(n.url, '/new');
   await new Promise((r) => setTimeout(r, 800));
   assert.equal((await ivan.get('/api/notices')).data.items.filter((x) => x.icon === 'medal').length, 1, 'только один раз');

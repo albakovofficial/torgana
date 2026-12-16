@@ -29,7 +29,7 @@ test('опубликовано и отклонено — в колокольчи
   assert.equal(all.unread, 3);
   assert.equal(all.items.filter((n) => n.icon === 'medal').length, 1);
   const items = all.items.filter((n) => n.icon !== 'medal');
-  assert.deepEqual(items.map((n) => [n.title, n.tone, n.icon]), [['Объявление нужно исправить', 'bad', 'warn'], ['Объявление опубликовано', 'ok', 'check']]);
+  assert.deepEqual(items.map((n) => [n.title, n.tone, n.icon]), [['Нужно исправить', 'bad', 'warn'], ['Опубликовано', 'ok', 'check']]);
   assert.equal(items[1].url, `/l/${a}`);
   assert.match(items[0].body, /Добавьте фото товара/);
   assert.equal((await anna.post('/api/notices/read', { id: items[1].id })).data.unread, 2);

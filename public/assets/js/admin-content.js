@@ -8,6 +8,7 @@ import { bindModActions, modButtons, statusLabel } from './admin.js';
 import { bindPhotoTools, photoTools } from './admin-photos.js';
 import { stemHits } from './admin-settings.js';
 import { listingVariantsText, priceFrom } from './variants.js';
+import { changesPanel } from './admin-changes.js';
 
 // ---------- репутация (1.46.0): жалобы по сделкам и подозрительные сделки ----------
 export async function renderRepAdmin(box) {
@@ -171,14 +172,15 @@ function modParts(d) {
   const side = html`${sellerP}${reportsP}${historyP}`;
   // На проверке — три решения цветами очереди (✕ / «Исправить» / «Опубликовать»), остальное — прежние кнопки.
   const decBar = html`<div class="mod-dec"><button type="button" class="md-no" data-decline="${l.id}" aria-label="Отклонить" title="Отклонить">${ic('close', 18, 2.4)}</button><button type="button" class="md-fix" data-reject="${l.id}">${ic('edit', 16, 2.2)}Исправить</button><button type="button" class="md-ok" data-restore="${l.id}">${ic('check', 17, 2.6)}Опубликовать</button></div>`;
-  return { l, mtop, main, side, sellerP, reportsP, historyP, pending: l.status === 'pending', buttons: l.status === 'pending' ? decBar : modButtons({ ...l, reports: open.length }), back: l.status === 'pending' ? 'pending' : open.length ? 'reports' : l.status };
+  const changesP = changesPanel(d.edit, u); // 1.104.0: «Изменения» — что продавец изменил с последнего решения
+  return { l, mtop, main, side, sellerP, reportsP, historyP, changesP, edit: d.edit, pending: l.status === 'pending', buttons: l.status === 'pending' ? decBar : modButtons({ ...l, reports: open.length }), back: l.status === 'pending' ? 'pending' : open.length ? 'reports' : l.status };
 }
 
 export async function viewAdminListing(id) {
   if (!requireAuth()) return;
   if (!S.user.isAdmin) { viewNotFound(); return; }
   const d = await api('GET', `/api/admin/listings/${id}`);
-  const { l, mtop, main, sellerP, reportsP, historyP, pending, buttons, back } = modParts(d);
+  const { l, mtop, main, sellerP, reportsP, historyP, changesP, edit, pending, buttons, back } = modParts(d);
   setTitle(`Проверка: ${l.title}`);
   const nextUrl = d.next ? `/admin/l/${d.next}` : '/admin?status=pending';
   const tab = (k, t, on) => html`<button type="button" role="tab" data-mt="${k}" aria-selected="${on ? 'true' : 'false'}" class="${on ? 'on' : ''}">${t}</button>`;
@@ -194,8 +196,9 @@ export async function viewAdminListing(id) {
     </div>
     <div class="mod-grid">
       <div class="mod-main">${mtop}
-        <div class="mod-tabs" role="tablist" aria-label="Что показать">${tab('main', `Объявление${d.reports.length ? ` · ${d.reports.length}` : ''}`, true)}${tab('seller', 'Продавец')}${tab('hist', 'История')}</div>
-        <div class="mod-pane on" data-mp="main">${main}${reportsP}</div>
+        <div class="mod-tabs${edit ? ' four' : ''}" role="tablist" aria-label="Что показать">${edit ? tab('chg', html`Изменения<i class="mt-n">${edit.count}</i>`, true) : ''}${tab('main', `Объявление${d.reports.length ? ` · ${d.reports.length}` : ''}`, !edit)}${tab('seller', 'Продавец')}${tab('hist', 'История')}</div>
+        ${edit ? html`<div class="mod-pane on" data-mp="chg">${changesP}</div>` : ''}
+        <div class="mod-pane ${edit ? '' : 'on'}" data-mp="main">${main}${reportsP}</div>
       </div>
       <aside class="mod-side">
         <div class="panel mod-actions ${pending ? 'has-bar' : ''}"><h2 class="h2" style="margin:0">Решение</h2>
@@ -222,10 +225,10 @@ export async function viewAdminListing(id) {
 export async function renderModPane(el, id, after) {
   let d;
   try { d = await api('GET', `/api/admin/listings/${id}`); } catch (e) { el.innerHTML = String(html`<div class="empty"><p>${e.message}</p></div>`); return; }
-  const { l, mtop, main, side, buttons } = modParts(d);
+  const { l, mtop, main, side, changesP, buttons } = modParts(d);
   el.innerHTML = String(html`<div class="adm-pane-body">
       <div class="adm-pane-top"><span class="tag ${l.status === 'active' ? 'accent' : l.status === 'rejected' ? 'danger' : ''}">${statusLabel(l)}</span><span class="muted">№ ${l.id}</span><span style="flex:1"></span><a class="btn btn-line btn-sm" href="/admin/l/${l.id}">Открыть целиком</a></div>
-      ${mtop}${main}${side}</div>
+      ${changesP}${mtop}${main}${side}</div>
     <div class="adm-pane-bar">${buttons}</div>`);
   bindModActions(el, after);
   bindPhotoTools(el, () => renderModPane(el, id, after));

@@ -114,9 +114,9 @@ test('подарки модератора: тариф без ИП, реклам�
     const found = (await client(s4.base).get('/api/listings?q=коляска')).data.items.find((i) => i.id === id);
     assert.ok(found.boost && found.boost.xl, 'XL в выдаче');
     const notes = (await seller.get('/api/notices')).data.items.map((n) => n.title);
-    assert.ok(notes.some((t) => t.startsWith('Подарок: реклама над поиском')), 'продавцу пришло уведомление о рекламе');
-    assert.ok(notes.some((t) => t.startsWith('Подарок: XL-карточка, Метки на фото')), 'и о продвижении');
-    assert.ok(notes.some((t) => t.startsWith('Подарок: «Магазин»')), 'и о тарифе');
+    assert.ok(notes.some((t) => t === 'Реклама в подарок'), 'продавцу пришло уведомление о рекламе');
+    assert.ok(notes.some((t) => t === 'Продвижение в подарок'), 'и о продвижении');
+    assert.ok(notes.some((t) => t === 'Тариф в подарок'), 'и о тарифе');
     const log = card.log.map((e) => e.action);
     assert.ok(['plan-gift', 'promo-gift', 'boost-gift'].every((a) => log.includes(a)), 'всё в журнале');
   } finally { s4.stop(); }

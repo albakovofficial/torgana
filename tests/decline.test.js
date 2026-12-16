@@ -27,7 +27,7 @@ test('отклонить насовсем: без причины нельзя, �
   assert.equal((await seller.post(`/api/listings/${id}/appeal`, { text: 'Это обычная монета, не запрещено' })).status, 400);
   const my = (await seller.get('/api/my/listings')).data.items.find((x) => x.id === id);
   assert.equal(my.rejectFinal, true);
-  assert.ok((await seller.get('/api/notices')).data.items.some((x) => /Объявление отклонено/.test(x.title)));
+  assert.ok((await seller.get('/api/notices')).data.items.some((x) => x.title === 'Отклонено'));
   assert.equal((await seller.del(`/api/listings/${id}`)).status, 200);
 });
 

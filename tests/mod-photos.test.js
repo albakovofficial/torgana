@@ -26,7 +26,7 @@ test('опубликованное: сделать главным, удалит�
   assert.equal((await admin.post(`/api/admin/listings/${id}/photos`, { photos: [b, c] })).status, 200);
   assert.deepEqual(await photosOf(id), [b, c]);
   assert.equal((await seller.get(`/api/listings/${id}`)).data.listing.status, 'active', 'объявление остаётся опубликованным');
-  const n = (await seller.get('/api/notices')).data.items.filter((x) => x.title === 'Модератор поправил фото');
+  const n = (await seller.get('/api/notices')).data.items.filter((x) => x.title === 'Фото поправлены');
   assert.equal(n.length, 2, 'каждая правка — уведомление автору');
   assert.match(n[0].body, /удалено: 1/);
   assert.match(n[1].body, /новое главное фото/);

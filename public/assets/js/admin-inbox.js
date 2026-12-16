@@ -122,6 +122,7 @@ export const pendCard = (i, meta, acts) => {
     <a class="ip-main" href="/admin/l/${i.id}"><span class="ip-ph">${i.photo ? html`<img src="${i.photo}" alt="" loading="lazy">` : ic('image', 24, 1.6)}</span>
       <span class="ip-txt"><b>${i.title}</b><strong>${price(i.price, i.priceUnit)}</strong><small>${meta}</small></span></a>
     <p class="ip-why">${ic(risk === 'ok' ? 'check' : 'warn', 14, 2.4)}<span>${why}</span></p>
+    ${i.edited ? html`<p class="ip-edit"><span class="ip-chip">${ic('edit', 12, 2.4)}Изменено</span><span>${i.edited}</span></p>` : ''}
     <div class="ip-row"><a class="ip-open" href="/admin/l/${i.id}">Открыть ›</a>
       <button type="button" class="ip-c no" ${raw(acts[0])} aria-label="Отклонить" title="Отклонить">${ic('close', 17, 2.4)}</button>
       <button type="button" class="ip-c fix" ${raw(acts[1])} aria-label="На исправление" title="На исправление">${ic('edit', 16, 2.2)}</button>

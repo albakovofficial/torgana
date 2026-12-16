@@ -41,7 +41,7 @@ const { startServer, registerUser, publish } = require('./helpers');
     const browser = await chromium.launch();
     const pages = [['me-plain', '/profile', plain], ['me-pro', '/profile', shop], ['pub-shop', `/u/${shopId}`, buyer], ['pub-plain', `/u/${plainId}`, buyer],
       ['promo', '/profile', shop, 'promo'], ['promo-all', '/profile', shop, 'promo-all'], ['messages', '/messages', buyer], ['guest', '/', null, 'menu'],
-      ['me-menu', '/profile', shop, 'pmenu'], ['pub-more', `/u/${plainId}`, buyer, 'more']].filter(([k]) => !only || only.includes(k));
+      ['me-menu', '/profile', shop, 'pmenu'], ['pub-more', `/u/${plainId}`, buyer, 'more'], ['home', '/', buyer]].filter(([k]) => !only || only.includes(k));
     for (const [dev, vp] of [['desk', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
       for (const scheme of ['light', 'dark']) {
         for (const [name, url, who, act] of pages) {
