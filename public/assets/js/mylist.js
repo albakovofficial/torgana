@@ -71,6 +71,15 @@ function card(i) {
 }
 
 const EMPTY = { active: 'Нет опубликованных объявлений.', scheduled: 'Нет объявлений, ждущих выбранного времени.', pending: 'Сейчас ничего не ждёт проверки.', rejected: 'Нет объявлений, которые нужно исправить.', sold: 'Отметьте объявление «Продано», и оно появится здесь.', archived: 'Снятые с публикации объявления появятся здесь.' };
+// 16.12, вариант A «Стопка»: пока объявлений нет — заготовки карточек веером, три шага и одна кнопка.
+const ghost = (cls) => html`<span class="air-ghost ${cls}"><i></i><b></b><s></s></span>`;
+const firstListing = () => html`<div class="air-card air-first">
+    <div class="air-stack" aria-hidden="true">${ghost('l')}${ghost('r')}${ghost('c')}<span class="air-stack-plus">${ic('plus', 22, 2.6)}</span></div>
+    <h3>Ваше первое объявление</h3>
+    <p>Бесплатно и без лимитов. Модератор проверит за несколько часов.</p>
+    <ol class="air-steps"><li><b>1</b>Фото</li><li><b>2</b>Цена и город</li><li><b>3</b>Готово</li></ol>
+    <a class="air-cta" href="/new">${ic('plus', 19, 2.4)}Разместить объявление</a>
+  </div>`;
 const newTile = () => html`<a class="air-lnew" href="/new">${tileIc('plus', 'blue', 26)}<b>Новое объявление</b><small>Бесплатно, за пару минут</small></a>`;
 
 export function renderMyListings(items, status, reload) {
@@ -80,13 +89,11 @@ export function renderMyListings(items, status, reload) {
   $('#box').innerHTML = String(html`
     ${items.length ? html`<div class="air-tabs" role="tablist">${Object.keys(MY_STATUS).filter((k) => k !== 'scheduled' || groups.scheduled.length || status === k).map((k) => html`<a role="tab" aria-selected="${k === status ? 'true' : 'false'}" class="air-tab ${k === status ? 'on' : ''}" href="/profile?status=${k}">${MY_STATUS[k]}<span>${groups[k].length}</span></a>`)}</div>` : ''}
     ${list.length ? html`<div class="air-lgrid">${list.map(card)}${status === 'active' ? newTile() : ''}</div>`
-    : status === 'active' && !items.length ? html`<div class="pf-empty">
-        <div class="pf-empty-ic">${svg(P.tag, 34, 1.6)}</div>
-        <h3>Пока нет объявлений</h3>
-        <p>Бесплатно и за пару минут.</p>
-        <a class="btn btn-dark" href="/new">${ic('plus', 18, 2.2)}Создать первое объявление</a>
-      </div>`
+    : status === 'active' && !items.length ? firstListing()
     : html`<div class="pf-empty sm"><h3>Здесь пусто</h3><p>${EMPTY[status]}</p></div>`}`);
+  // Пока пусто — «Разместить» в заголовке не дублирует кнопку в карточке.
+  const head = document.querySelector('.air-mhead [href="/new"]');
+  if (head) head.classList.toggle('hidden', !items.length);
   const byId = Object.fromEntries(items.map((i) => [String(i.id), i]));
   const setStatus = async (i, st, msg) => { try { await api('PATCH', `/api/listings/${i.id}`, { status: st }); toast(msg); reload(); } catch (e) { toast(e.message, true); } };
   $$('[data-repost]').forEach((b) => { b.onclick = () => setStatus(byId[b.dataset.repost], 'active', 'Снова опубликовано — на 30 дней'); });
