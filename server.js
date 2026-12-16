@@ -98,7 +98,7 @@ Object.assign(h, { replyStats: chat.replyStats, unreadCount: chat.unreadCount, c
 h.autoChecks = require('./lib/checks')({ db, marketEstimate: listings.marketEstimate });
 h.goodPrice = require('./lib/goodprice')({ db }); // 1.48.0: «Хорошая цена»
 // Push — только в приложение Торгана для iPhone (Apple APNs). 1.60.0: push в браузер (web-push) убраны.
-h.apns = mod('apns', { testUrl: process.env.APNS_TEST_URL || '' });
+h.apns = mod('apns', { testUrl: process.env.APNS_TEST_URL || '', baseUrl: BASE_URL });
 db.exec("DROP TABLE IF EXISTS push_subs; DELETE FROM settings WHERE key = 'vapid';"); // подписки браузеров и их ключ больше не нужны
 h.alerts = mod('alerts', { mailer, apns: h.apns, categories: CATEGORIES });
 // 1.104.0: число на значке приложения — одно для push и для /api/me: непрочитанные чаты и ответы поддержки, колокольчик,

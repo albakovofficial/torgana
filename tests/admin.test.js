@@ -208,25 +208,25 @@ describe('push модераторам', () => {
   test('первое объявление — «Новый продавец» с медалью; у кого он выключен — «Новое объявление на проверку»', async () => {
     first = (await anna.post('/api/listings', { title: 'Велосипед горный', category: 'hobby', city: 'Казань', price: '18500' })).data.id;
     const m = await wait('admin', phone, (x) => x.title === 'Новый продавец');
-    assert.match(m.body, /^Анна Смирнова отправила первое объявление «Велосипед горный»\. После одобрения — медаль «Одна из первых»\. В очереди: 1$/);
+    assert.match(m.body, /^Анна Смирнова отправила первое объявление «Велосипед горный»\. После одобрения — медаль «Одна из первых»\.\nВ очереди: 1$/);
     assert.equal(m.url, `/admin/l/${first}`);
-    await wait('mod', modPhone, (x) => x.title === 'Новое объявление на проверку');
+    await wait('mod', modPhone, (x) => x.title === 'На проверку' && x.body.startsWith('Новое:'));
     await new Promise((r) => setTimeout(r, 300));
-    assert.ok(!got('admin', phone).some((x) => x.title === 'Новое объявление на проверку'), 'не дублируется');
+    assert.ok(!got('admin', phone).some((x) => x.title === 'На проверку' && x.body.startsWith('Новое:')), 'не дублируется');
     assert.ok(!got('mod', modPhone).some((x) => x.title === 'Новый продавец'), 'выключено');
   });
 
   test('объявление ждёт проверки — напоминание со временем ожидания (один раз, не чаще раза в час)', async () => {
-    const m = await wait('admin', phone, (x) => /ждёт проверки дольше/.test(x.title));
-    assert.match(m.title, /^1 объявление ждёт проверки дольше 1 мин$/);
-    assert.match(m.body, /^Самое старое — \d+ мин\. Всего на проверке: 1$/);
+    const m = await wait('admin', phone, (x) => x.title === 'Долго ждут проверки');
+    assert.equal(m.title, 'Долго ждут проверки');
+    assert.match(m.body, /^1 объявление ждёт дольше 1 мин\. Самое старое — \d+ мин, всего на проверке: 1$/);
     await new Promise((r) => setTimeout(r, 700));
-    assert.equal(got('admin', phone).filter((x) => /ждёт проверки/.test(x.title)).length, 1);
+    assert.equal(got('admin', phone).filter((x) => x.title === 'Долго ждут проверки').length, 1);
   });
 
   test('медаль № 1 — push модератору; апелляция — push', async () => {
     await admin.post(`/api/admin/listings/${first}/restore`); // «Одобрить»
-    const m = await wait('admin', phone, (x) => x.title === 'Выдана медаль № 1');
+    const m = await wait('admin', phone, (x) => x.title === 'Медаль № 1');
     assert.equal(m.body, 'Анна Смирнова — «Одна из первых». Осталось 999');
     second = (await anna.post('/api/listings', { title: 'Самокат детский', category: 'hobby', city: 'Казань', price: '2500' })).data.id;
     await admin.post(`/api/admin/listings/${second}/reject`, { reason: 'Добавьте фото товара' });
@@ -242,12 +242,12 @@ describe('push модераторам', () => {
     // первый проход таймера был до подписки на push — «сегодня» забываем, и сводка уходит снова
     const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
     db.prepare('DELETE FROM settings WHERE key = ?').run('adm_digest_day'); db.close();
-    const d = await wait('admin', phone, (x) => x.title === 'Итоги дня на Торгане');
+    const d = await wait('admin', phone, (x) => x.title === 'Итоги дня');
     assert.match(d.body, /^Сегодня: \d+ регистраци/);
     assert.match(d.body, /На проверке сейчас: \d+$/);
     await new Promise((r) => setTimeout(r, 600));
-    assert.equal(got('admin', phone).filter((x) => x.title === 'Итоги дня на Торгане').length, 1);
-    assert.ok(!got('mod', modPhone).some((x) => x.title === 'Итоги дня на Торгане'), 'у второго выключено');
+    assert.equal(got('admin', phone).filter((x) => x.title === 'Итоги дня').length, 1);
+    assert.ok(!got('mod', modPhone).some((x) => x.title === 'Итоги дня'), 'у второго выключено');
   });
 
   test('сбой: письма не уходят — push «Сбой» (почтой его не отправить)', async () => {
@@ -255,7 +255,7 @@ describe('push модераторам', () => {
     const t = Date.now();
     for (let i = 0; i < 3; i++) db.prepare('INSERT INTO mail_queue (kind, to_email, subject, html, text, status, attempts, next_at, last_error, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run('test', 'x@test.ru', 'Тема', '', '', 'failed', 3, t, 'SMTP 535 Authentication failed', t);
     db.close();
-    const m = await wait('admin', phone, (x) => x.title === 'Сбой: письма с сайта не уходят', 8000);
+    const m = await wait('admin', phone, (x) => x.title === 'Сбой сайта' && /^письма с сайта не уходят/.test(x.body), 8000);
     assert.match(m.body, /Три последних письма подряд не отправились/);
     assert.equal(m.url, '/admin?status=mail');
   });
