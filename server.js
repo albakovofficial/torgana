@@ -101,9 +101,15 @@ h.goodPrice = require('./lib/goodprice')({ db }); // 1.48.0: «Хорошая ц
 h.apns = mod('apns', { testUrl: process.env.APNS_TEST_URL || '' });
 db.exec("DROP TABLE IF EXISTS push_subs; DELETE FROM settings WHERE key = 'vapid';"); // подписки браузеров и их ключ больше не нужны
 h.alerts = mod('alerts', { mailer, apns: h.apns, categories: CATEGORIES });
-h.apns.setBadge((uid) => chat.unreadCount(uid) + h.alerts.unreadNotices(uid)); // число на значке приложения
-const { logEvent, audit, setBlocked } = mod('moderation', { mailer }); // очередь, проверка, жалобы, история
-Object.assign(h, { logEvent, audit, setBlocked }); // журнал модерации и блокировка нужны и отзывам, и поддержке, и чатам
+// 1.104.0: число на значке приложения — одно для push и для /api/me: непрочитанные чаты и ответы поддержки, колокольчик,
+// у модератора ещё «Ждут решения». Раньше push модератору приходил с 0 и стирал число, а поддержка в него не попадала.
+h.badgeOf = (uid) => {
+  const u = db.prepare('SELECT is_admin FROM users WHERE id = ?').get(uid);
+  return chat.unreadCount(uid) + h.support.unreadFor(uid) + h.alerts.unreadNotices(uid) + (u && u.is_admin && h.inboxCount ? h.inboxCount() : 0);
+};
+h.apns.setBadge(h.badgeOf);
+const { logEvent, audit, setBlocked, inboxCount } = mod('moderation', { mailer }); // очередь, проверка, жалобы, история
+Object.assign(h, { logEvent, audit, setBlocked, inboxCount }); // журнал модерации и блокировка нужны и отзывам, и поддержке, и чатам
 h.support = mod('support', { mailer });
 h.stats = mod('stats');
 h.trust = mod('trust', { mailer, dataDir: DATA_DIR }); // «Телефон подтверждён», проверенный бизнес

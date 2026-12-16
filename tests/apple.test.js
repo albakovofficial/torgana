@@ -92,6 +92,22 @@ test('push в приложение: адрес устройства, подпи�
   assert.equal(devices(anna.user.id), 0);
 });
 
+test('число на значке у модератора: «Ждут решения» в push и в /api/me — одно и то же, не 0', async () => {
+  assert.equal((await admin.post('/api/push/apns', { token: 'd'.repeat(64), env: 'production' })).status, 200);
+  const before = got.length;
+  await anna.post('/api/listings', { title: 'Перчатки кожаные', category: 'hobby', city: 'Казань', price: '900' }); // на проверку → push модератору
+  let m;
+  for (let i = 0; i < 60 && !(m = got.slice(before).find((x) => x.path.endsWith('d'.repeat(64)))); i++) await new Promise((r) => setTimeout(r, 50));
+  assert.ok(m, 'push модератору не дошёл');
+  assert.ok(m.body.aps.badge >= 1, `push модератору с числом ${m.body.aps.badge}`);
+  const me = (await admin.get('/api/me')).data;
+  assert.equal(me.badge, m.body.aps.badge, 'приложение ставит то же число, что пришло с push');
+  const st = (await admin.get('/api/admin/stats')).data;
+  assert.ok(st.inbox >= 1 && me.badge >= st.inbox, 'в числе — «Ждут решения»');
+  assert.equal((await anna.get('/api/me')).data.badge >= 0, true);
+  await admin.post('/api/push/apns/off', { token: 'd'.repeat(64) });
+});
+
 test('«Войти с Apple»: подпись, aud, одноразовый nonce, новый аккаунт и повторный вход', async () => {
   const guest = client(srv.base);
   let { nonce } = (await guest.post('/api/auth/apple/nonce', { next: '/profile' })).data;
