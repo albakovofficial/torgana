@@ -29,7 +29,7 @@ const { startServer, registerUser, publish } = require('./helpers');
     const pid = r.data.url.split('/').pop();
     Object.assign(ykPay.get(pid), { status: 'succeeded', payment_method: { type: 'bank_card', id: 'pm-1', saved: true, card: { last4: '4417' } } });
     await shop.post('/api/pay/yookassa', { object: { id: pid } });
-    await shop.put('/api/my/shop', { name: 'ALBAKOV', about: 'Одежда бренда ALBAKOV. Футболки с вышитой монограммой — чёрные, белые и серые.', address: 'Санкт-Петербург, Невский 1', hours: 'Пн–Пт 10–20', site: 'albakovofficial.ru' });
+    await shop.put('/api/my/shop', { name: 'ALBAKOV', about: 'Одежда бренда ALBAKOV. Футболки с вышитой монограммой — чёрные, белые и серые.\n\nШьём небольшими партиями из плотного хлопка, вышивку делаем вручную. Размеры от XS до XXL, есть оверсайз.\n\nДоставка по всей России, примерка при получении. Пишите в чат — ответим в течение часа.', address: 'Санкт-Петербург, Невский 1', hours: 'Пн–Пт 10–20', site: 'albakovofficial.ru' });
     const l1 = await publish(shop, admin, { title: 'Лонгслив летучая мышь', category: 'personal', city: 'Санкт-Петербург', price: 3199, description: 'Свободный крой, мягкий трикотаж.' });
     await publish(shop, admin, { title: 'Футболка с монограммой', category: 'personal', city: 'Санкт-Петербург', price: 2490 });
     await shop.put('/api/my/shop/pins', { id: l1, pin: true });

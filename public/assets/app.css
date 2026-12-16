@@ -2504,7 +2504,6 @@ body.pv-open { overflow: hidden; }
 .bz-flow li { display: inline-flex; align-items: center; gap: 8px; height: 38px; padding: 0 14px 0 6px; border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 650; }
 .bz-flow li > span { width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--surface); font-size: 13px; font-weight: 800; }
 .bz-flow li.done > span { color: #fff; }
-.bz-free { display: inline-flex; align-items: center; gap: 7px; margin-top: 10px; min-height: 30px; padding: 4px 12px; border-radius: 999px; font-size: 13.5px; font-weight: 700; }
 @media (max-width: 760px) {
   .bz-hero { grid-template-columns: minmax(0, 1fr); border-radius: 28px; }
   .bz-mini { display: none; }
@@ -3155,7 +3154,6 @@ body.pv-open { overflow: hidden; }
 body { background: linear-gradient(180deg, var(--c-edf2ff) 0px, var(--bg) 340px) no-repeat, var(--bg); }
 .btn-accent, .bz-flow li.done > span { background: var(--grad); }
 .btn-accent:hover { background: var(--grad); filter: brightness(1.06); color: #fff; }
-.bz-free { background: var(--grad-soft); color: var(--c-3a3fa8); }
 .pf-cover, .psh-cover, .pub-hero.pro .psh-cover, .pf-card.pro .pf-cover { background: radial-gradient(70% 120% at 100% 0%, rgba(160, 150, 255, .55), transparent 70%), linear-gradient(135deg, #4A85FF, #2457EB); }
 /* 1.49.0: своя обложка магазина — и в карточке профиля (раньше её перекрывал градиент палитры) */
 .pf-card .pf-cover.has { background: linear-gradient(180deg, rgba(0, 0, 0, .35), rgba(0, 0, 0, 0) 60%), var(--cv) center / cover no-repeat; }
@@ -5009,3 +5007,72 @@ a.trust-row:hover { background: var(--surface); }
 }
 @media (max-width: 760px) { .drawer .air-tile { flex-direction: row; align-items: center; min-height: 58px; padding: 10px; } .drawer .air-tile .tile-ic { width: 36px; height: 36px; flex: none; } }
 @media (min-width: 761px) { .drawer .air-tools { display: none; } } /* на компьютере инструменты тарифа — в самом профиле */
+/* 16.12: описание магазина сворачивается до 4 строк. */
+.air-about-txt:not(.open) { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 4; line-clamp: 4; overflow: hidden; }
+.air-more-txt { align-self: flex-start; margin-top: -2px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.air-more-txt.hidden { display: none; }
+/* 16.12, «Мои объявления» без объявлений — вариант A «Стопка». */
+.air-first { display: flex; flex-direction: column; align-items: center; gap: 14px; padding: 24px 18px 18px; text-align: center; }
+.air-first h3 { margin: 2px 0 0; font-size: 21px; font-weight: 800; letter-spacing: -0.02em; }
+.air-first p { margin: -6px 0 0; max-width: 320px; font-size: 14.5px; line-height: 1.45; color: var(--muted); }
+.air-stack { position: relative; width: 100%; height: 176px; }
+.air-ghost { position: absolute; left: 50%; top: 18px; width: 132px; margin-left: -66px; padding: 8px; border-radius: 20px; background: var(--card); box-shadow: 0 14px 30px rgba(31, 90, 240, .14); }
+.air-ghost i { display: block; height: 100px; border-radius: 14px; background: #E7EEFF; }
+.air-ghost b, .air-ghost s { display: block; height: 10px; width: 70%; margin: 10px 2px 6px; border-radius: 5px; background: #DCE3F5; }
+.air-ghost s { width: 45%; height: 8px; margin: 0 2px 4px; background: #E8ECF7; }
+.air-ghost.l { transform: translateX(-58px) rotate(-9deg); }
+.air-ghost.r { transform: translateX(58px) rotate(8deg); }
+.air-ghost.r i { background: #FFE9E4; }
+.air-ghost.c { top: 0; z-index: 1; }
+.air-ghost.c i { background: linear-gradient(135deg, #DCE7FF, #F1E8FF); }
+.air-stack-plus { position: absolute; left: 50%; top: 40px; z-index: 2; width: 44px; height: 44px; margin-left: -22px; border-radius: 50%; background: #2F6BFF; color: #fff; display: grid; place-items: center; box-shadow: 0 8px 18px rgba(47, 107, 255, .4); }
+.air-steps { display: flex; width: 100%; max-width: 360px; margin: 0; padding: 0; list-style: none; }
+.air-steps li { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 6px; font-size: 12.5px; font-weight: 700; color: var(--text2, var(--muted)); }
+.air-steps b { width: 28px; height: 28px; border-radius: 50%; background: var(--accent-soft, #E8EEFF); color: var(--accent); display: grid; place-items: center; font-size: 13px; }
+.air-cta { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; max-width: 360px; height: 52px; border-radius: 26px; background: linear-gradient(135deg, #4A85FF, #2457EB); color: #fff; font-size: 16px; font-weight: 700; text-decoration: none; box-shadow: 0 10px 24px rgba(47, 107, 255, .32); }
+.air-cta:hover { filter: brightness(1.05); }
+:root[data-theme="dark"] .air-ghost i, :root[data-theme="dark"] .air-ghost.r i, :root[data-theme="dark"] .air-ghost.c i { background: #26304F; }
+:root[data-theme="dark"] .air-ghost b, :root[data-theme="dark"] .air-ghost s { background: #2E3757; }
+
+/* 16.12: главная — вариант Б «Подборки», значки разделов — цветные плитки из варианта А. */
+.hb-tabs { display: flex; gap: 8px; margin-top: 18px; overflow-x: auto; scrollbar-width: none; }
+.hb-tabs::-webkit-scrollbar { display: none; }
+.hb-tabs button { flex: none; height: 40px; padding: 0 18px; border: 0; border-radius: 20px; background: var(--card); color: var(--text); font: inherit; font-size: 15px; font-weight: 700; cursor: pointer;
+  box-shadow: 0 6px 18px rgba(31, 90, 240, .07), 0 1px 2px rgba(22, 26, 43, .04); }
+.hb-tabs button.on { background: var(--text); color: var(--bg, #fff); box-shadow: none; }
+.hb-tabs button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.home-top.hb .cat-rail { margin-top: 18px; }
+.cat-pill.hb-cat { height: auto; flex-direction: column; gap: 7px; width: auto; min-width: 84px; padding: 6px 4px; border-radius: 18px; background: none; white-space: normal; text-align: center; line-height: 1.2; font-size: 12.5px; font-weight: 600; }
+.cat-pill.hb-cat .tile-ic { width: 56px; height: 56px; border-radius: 18px; box-shadow: 0 6px 14px rgba(31, 90, 240, .16); transition: transform .15s; }
+.cat-pill.hb-cat .tile-ic svg { color: #fff; stroke-width: 2; }
+.cat-pill.hb-cat:hover { background: none; color: var(--text); }
+.cat-pill.hb-cat:hover .tile-ic { transform: translateY(-2px); }
+.cat-pill.hb-cat.on { background: none; border-color: transparent; box-shadow: none; color: var(--accent); }
+.cat-pill.hb-cat.on .tile-ic { outline: 3px solid color-mix(in srgb, var(--accent) 35%, transparent); outline-offset: 2px; }
+.cat-pill.hb-cat.on svg { color: #fff; }
+.hb-sell { position: relative; display: flex; align-items: center; gap: 14px; margin-top: 18px; padding: 18px 20px; border-radius: 24px; overflow: hidden;
+  background: linear-gradient(135deg, #4A85FF, #2457EB); color: #fff; text-decoration: none; }
+.hb-sell::after { content: ""; position: absolute; right: -30px; top: -50px; width: 170px; height: 170px; border-radius: 50%; background: rgba(255, 255, 255, .1); pointer-events: none; }
+.hb-sell span { flex: 1; position: relative; z-index: 1; display: flex; flex-direction: column; gap: 2px; }
+.hb-sell b { font-size: 18px; letter-spacing: -0.02em; }
+.hb-sell small { font-size: 13.5px; opacity: .85; }
+.hb-sell em { position: relative; z-index: 1; flex: none; display: inline-flex; align-items: center; gap: 6px; height: 42px; padding: 0 16px; border-radius: 21px; background: #fff; color: var(--c-1f5af0, #1F5AF0); font-style: normal; font-size: 14.5px; font-weight: 800; }
+.hb-sell:hover em { filter: brightness(.97); }
+.hb-near { padding-top: 28px; }
+.hb-near .section-head { margin-bottom: 14px; }
+.hb-row { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 16px; }
+.hb-row > .card:nth-child(n+6) { display: none; }
+@media (max-width: 760px) {
+  .home-top.hb > .hb-tabs, .home-top.hb > .hb-sell { grid-column: 1 / -1; }
+  .hb-tabs { margin: 14px -20px 0; padding: 0 20px 4px; }
+  .hb-tabs button { height: 38px; padding: 0 16px; font-size: 14.5px; }
+  .home-top.hb .cat-rail { margin-top: 12px; }
+  .cat-pill.hb-cat { min-width: 72px; font-size: 11.5px; }
+  .cat-pill.hb-cat .tile-ic { width: 52px; height: 52px; border-radius: 17px; }
+  .hb-sell { margin-top: 14px; padding: 16px; }
+  .hb-near { padding-top: 22px; }
+  .hb-row { display: flex; overflow-x: auto; scrollbar-width: none; margin: 0 -20px; padding: 2px 20px 8px; gap: 10px; scroll-snap-type: x mandatory; }
+  .hb-row::-webkit-scrollbar { display: none; }
+  .hb-row > .card { flex: none; width: 168px; scroll-snap-align: start; }
+  .hb-row > .card:nth-child(n+6) { display: flex; }
+}

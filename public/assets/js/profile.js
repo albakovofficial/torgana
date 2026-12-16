@@ -15,7 +15,7 @@ import { renderBusinessHub } from './business.js';
 import { openNotices } from './layout.js';
 import { refreshMe } from './main.js';
 import { renderMyListings } from './mylist.js';
-import { airHero, bindTools, dayMonth, infoCard, navTiles, planPill, toolsBlock, whiteBtn } from './air.js';
+import { airHero, bindAbout, bindTools, dayMonth, infoCard, navTiles, planPill, toolsBlock, whiteBtn } from './air.js';
 
 const canPinNow = () => !!(S.user && S.user.shop && (S.user.shop.official || S.user.shop.plan === 'pro'));
 
@@ -252,7 +252,7 @@ export async function viewProfile(section, q) {
     </section>
   </div>`);
   const again = () => viewProfile(section, q);
-  if (hub) { bindIdCard(again); bindTools(); }
+  if (hub) { bindIdCard(again); bindTools(); bindAbout(); }
   if (sec === 'stats') return renderStats(statId, days);
   if (sec === 'business') return renderBusinessHub(bizSub, bizDays, again);
   if (sec === 'reputation') return renderMyRep(again);
