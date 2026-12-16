@@ -1,5 +1,6 @@
 // Страница продавца (/u/:id) — 1.100.0, дизайн «Воздух»: шапка с обложкой, подписка у имени, справа «⋯» и
-// «Написать продавцу»; слева карточка «О магазине» с цифрами и уровнем, справа — объявления (у магазина — витрина).
+// «Написать продавцу» (на телефоне — синий круг справа от имени, 16.12); слева карточка «О магазине» с цифрами
+// и уровнем, справа — объявления (у магазина — витрина). Меню «⋯» — карточка «Капсулы» (capsMenu).
 import { $, $$, NF, S, api, app, html, price } from './core.js';
 import { ic } from './icons.js';
 import { openModal, toast } from './ui.js';
@@ -9,7 +10,7 @@ import { go, setCleanup, setTitle } from './router.js';
 import { listingFeed } from './home.js';
 import { repCard, repHowLink, repWhy } from './reputation.js';
 import { shareLink } from './profile.js';
-import { airHero, followChip, infoCard, moreBtn, moreMenu, numWord, planPill, sinceLine, whiteBtn, writeBtn } from './air.js';
+import { airHero, capsMenu, followChip, infoCard, moreBtn, numWord, planPill, sinceLine, whiteBtn, writeBtn } from './air.js';
 
 // 1.54.0: «Написать магазину / продавцу» из профиля. Переписка на Торгане всегда о конкретном объявлении,
 // поэтому сначала выбираем, о каком (одно — сразу в чат). У кого много — с поиском по названию.
@@ -50,7 +51,7 @@ export async function viewUser(id, q) {
   const chips = own ? planPill(sh) : u.demo ? '' : followChip(u.id, u.following);
   const followers = u.followers || 0;
   app.innerHTML = String(html`<div class="wrap air air-pub">
-    ${airHero({ u, sh, name, chips, actions })}
+    ${airHero({ u, sh, name, chips, actions, corner: own ? '' : html`<button type="button" class="air-circ" data-air-back aria-label="Назад">${ic('left', 20, 2.4)}</button>` })}
     ${u.demo ? html`<p class="demo-who">${ic('info', 15, 2)}Пример продавца — так выглядит профиль на Торгане</p>` : ''}
     <div id="pub-block"></div>
     <div class="air-cols">
@@ -75,14 +76,19 @@ export async function viewUser(id, q) {
     const ub = $('[data-unblock]'); if (ub) ub.onclick = async () => { const r = await blockFlow(u, true); if (r !== undefined) { block = r ? 'me' : null; paintPubBlock(); } };
   };
   paintPubBlock();
+  // На телефоне — стрелка «Назад» на обложке слева (как в приложении).
+  const bk = $('[data-air-back]');
+  if (bk) bk.onclick = () => (history.length > 1 ? history.back() : go('/'));
   const pm = $('[data-air-more]');
-  if (pm) pm.onclick = () => moreMenu(pm, [
-    { icon: 'share', label: 'Поделиться', run: share },
-    { icon: 'link', label: 'Скопировать ссылку', run: async () => { try { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); } catch { toast(url); } } },
-    ...(S.user ? ['-',
-      { icon: 'flag', label: 'Пожаловаться', danger: true, run: () => go('/messages/support') },
-      { icon: 'ban', label: block === 'me' ? 'Убрать из чёрного списка' : 'В чёрный список', danger: true, run: async () => { const r = await blockFlow(u, block === 'me'); if (r !== undefined) { block = r ? 'me' : null; paintPubBlock(); } } }] : [])
-  ]);
+  if (pm) pm.onclick = () => capsMenu(pm, {
+    top: [
+      { icon: 'share', tone: 'blue', label: 'Поделиться', run: share },
+      { icon: 'link', tone: 'purple', label: 'Ссылка', run: async () => { try { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); } catch { toast(url); } } },
+      ...(canWrite ? [{ icon: 'chat', tone: 'green', label: 'Написать', run: () => writePicker(u, name, !!sh) }] : [])],
+    danger: S.user ? [
+      { icon: 'flag', label: 'Пожаловаться', run: () => go('/messages/support') },
+      { icon: 'ban', label: block === 'me' ? 'Убрать из чёрного списка' : 'В чёрный список', run: async () => { const r = await blockFlow(u, block === 'me'); if (r !== undefined) { block = r ? 'me' : null; paintPubBlock(); } } }] : []
+  });
   if (tab === 'ads') return renderPubAds(u, sections, pinned);
   $('#box').innerHTML = String(html`<div class="rep-page">${repCard(u.rep)}${repWhy(u.rep)}${repHowLink()}</div>`);
 }
