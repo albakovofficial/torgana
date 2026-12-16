@@ -5177,3 +5177,23 @@ a.trust-row:hover { background: var(--surface); }
   .c-top { top: 8px; left: 8px; }
   .card:not(.is-xl) .vid-badge { right: 8px; bottom: 8px; width: 28px; height: 28px; }
 }
+
+/* ================= 17.12: «Все категории» — вариант B «Раскрыть на месте» ================= */
+.hb-all-head, .hb-fold { display: none; }
+.cat-rail.open { background: var(--card); border-radius: 26px; padding: 16px 12px 14px; box-shadow: 0 10px 34px rgba(31, 90, 240, .08); }
+.cat-rail.open .hb-all-head { display: flex; align-items: baseline; padding: 0 4px 12px; }
+.hb-all-head b { flex: 1; font-size: 17px; }
+.hb-all-head span { font-size: 12.5px; color: var(--muted); }
+.cat-rail.open .cat-pills { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); row-gap: 12px; column-gap: 4px; overflow: visible; -webkit-mask-image: none; mask-image: none; padding: 0; margin: 0; }
+.cat-rail.open .cat-arrow { display: none !important; }
+.cat-rail.open .cat-pill.hb-cat { min-width: 0; width: 100%; }
+.cat-rail.open .cat-pill.hb-cat[data-cat=""] { display: none; }
+.cat-rail.open .hb-fold { display: flex; border: 0; cursor: pointer; color: var(--accent); font-weight: 700; font-family: inherit; }
+.hb-fold .tile-ic { background: var(--accent-soft, #EAF0FF); box-shadow: none; color: var(--accent); display: flex; align-items: center; justify-content: center; }
+.hb-fold .tile-ic svg { color: var(--accent) !important; }
+@media (max-width: 760px) {
+  .cat-rail.open { margin-inline: 0; }
+  .cat-rail.open .cat-pills { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .cat-rail.open .cat-pill.hb-cat { font-size: 11px; }
+}
+.cat-rail.open .cat-pill.hb-cat > span:last-child { max-width: 100%; hyphens: auto; -webkit-hyphens: auto; overflow-wrap: anywhere; }

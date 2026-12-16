@@ -41,7 +41,7 @@ const { startServer, registerUser, publish } = require('./helpers');
     const browser = await chromium.launch();
     const pages = [['me-plain', '/profile', plain], ['me-pro', '/profile', shop], ['pub-shop', `/u/${shopId}`, buyer], ['pub-plain', `/u/${plainId}`, buyer],
       ['promo', '/profile', shop, 'promo'], ['promo-all', '/profile', shop, 'promo-all'], ['messages', '/messages', buyer], ['guest', '/', null, 'menu'],
-      ['me-menu', '/profile', shop, 'pmenu'], ['pub-more', `/u/${plainId}`, buyer, 'more'], ['home', '/', buyer]].filter(([k]) => !only || only.includes(k));
+      ['me-menu', '/profile', shop, 'pmenu'], ['pub-more', `/u/${plainId}`, buyer, 'more'], ['home', '/', buyer], ['home-cats', '/', buyer, 'cats']].filter(([k]) => !only || only.includes(k));
     for (const [dev, vp] of [['desk', { width: 1440, height: 900 }], ['phone', { width: 390, height: 844 }]]) {
       for (const scheme of ['light', 'dark']) {
         for (const [name, url, who, act] of pages) {
@@ -56,6 +56,7 @@ const { startServer, registerUser, publish } = require('./helpers');
           if (act === 'pmenu') { await pg.click(dev === 'phone' ? '[data-menu-p]' : '[data-menu]'); await pg.waitForTimeout(700); }
           if (act === 'more') { await pg.click('[data-air-more]'); await pg.waitForTimeout(500); }
           if (act === 'menu') { await pg.click(dev === 'phone' ? '.bn [href="/menu"], [data-menu-open], .bn-menu' : '[data-menu]').catch(() => {}); await pg.waitForTimeout(700); }
+          if (act === 'cats') { await pg.click('.hb-cats [data-cat=""]'); await pg.waitForTimeout(500); }
           await pg.screenshot({ path: path.join(out, `${dev}-${scheme}-${name}.png`), fullPage: !act });
           if (errs.length) console.log(dev, scheme, name, errs);
           await ctx.close();
