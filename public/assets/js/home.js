@@ -1,5 +1,5 @@
 // Главная: лента, разделы, свежие объявления; страница «Избранное».
-import { $, $$, S, api, app, catName, cpath, html, raw } from './core.js';
+import { $, $$, S, api, app, catName, cpath, html, plural, raw } from './core.js';
 import { pageCover } from './cover.js';
 import { catIc, ic } from './icons.js';
 import { toast } from './ui.js';
@@ -60,7 +60,7 @@ export async function adRow(box, params, cls = '', note = '') {
 // ================= главная =================
 // 16.12, вариант Б «Подборки» (значки разделов — из варианта А): поиск и колокольчик, вкладки «Для вас / Рядом /
 // Новые / Даром», разделы цветными плитками, баннер «Продайте ненужное», «Рядом с вами» рядом карточек и лента.
-// Строку продавца в карточках главной не показываем — меньше шума.
+// 16.12, карточка C: продавец с уровнем — и в ленте главной. 17.12, вариант B: «Все» раскрывает все разделы сеткой на месте.
 const TABS = [['', 'Для вас'], ['near', 'Рядом'], ['new', 'Новые'], ['free', 'Даром']];
 const CAT_TONE = { transport: 'blue', realty: 'teal', jobs: 'yellow', services: 'purple', electronics: 'gray', personal: 'red',
   home: 'green', hobby: 'blue', collectibles: 'purple', animals: 'yellow', business: 'gray' };
@@ -87,7 +87,8 @@ export async function viewHome() {
       ${S.user ? html`<button type="button" class="icon-btn m-bell" data-bell-m aria-label="Уведомления">${ic('bell', 22, 1.8)}<span class="badge ${S.notices ? '' : 'hidden'}" data-notices>${S.notices || 0}</span></button>` : ''}
       <div class="hb-tabs" role="tablist" aria-label="Подборки">${TABS.map(([k, t]) => html`<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab ? 'true' : 'false'}" class="${k === tab ? 'on' : ''}">${t}</button>`)}</div>
       <div class="cat-rail"><button type="button" class="cat-arrow prev" data-cat-scroll="-1" aria-label="Назад">${ic('left', 18, 2.2)}</button>
-        <nav class="cat-pills hb-cats" aria-label="Категории">${catTile('', 'Все', !cat, `/search${S.city ? `?city=${encodeURIComponent(S.city)}` : ''}`)}${S.config.categories.map((c) => catTile(c.id, c.name, c.id === cat, cpath(c.id, S.city)))}</nav>
+        <div class="hb-all-head"><b>Все категории</b><span>${S.config.categories.length} ${plural(S.config.categories.length, 'раздел', 'раздела', 'разделов')}</span></div>
+        <nav class="cat-pills hb-cats" aria-label="Категории">${catTile('', 'Все', !cat, `/search${S.city ? `?city=${encodeURIComponent(S.city)}` : ''}`)}${S.config.categories.map((c) => catTile(c.id, c.name, c.id === cat, cpath(c.id, S.city)))}<button type="button" class="cat-pill hb-cat hb-fold" data-cat-fold><span class="tile-ic" aria-hidden="true">${ic('up', 22, 2.4)}</span><span>Свернуть</span></button></nav>
         <button type="button" class="cat-arrow next" data-cat-scroll="1" aria-label="Дальше">${ic('right', 18, 2.2)}</button></div>
       <a class="hb-sell" href="/new"><span><b>Продайте ненужное</b><small>Бесплатно и за пару минут</small></span><em>${ic('plus', 16, 2.6)}Разместить</em></a>
     </section>
@@ -151,6 +152,10 @@ export async function viewHome() {
     const a = e.target.closest('[data-cat]');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; // в новой вкладке — обычная страница раздела
     e.preventDefault();
+    // «Все» — раскрыть все разделы сеткой (вариант B), раздел — выбрать и свернуть обратно в ряд.
+    // На широком экране все разделы и так в ряд — раскрывать нечего.
+    if (a.dataset.cat) rail.classList.remove('open'); else if (pills.scrollWidth > pills.clientWidth + 4) rail.classList.add('open');
+    railPaint();
     if (a.dataset.cat === cat) return;
     cat = a.dataset.cat;
     $$('.cat-pill').forEach((x) => { const on = x === a; x.classList.toggle('on', on); if (on) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
@@ -160,6 +165,7 @@ export async function viewHome() {
   });
   // Стрелки ленты разделов: видны, только когда есть куда листать.
   const rail = $('.cat-rail'); const pills = $('.cat-pills', rail);
+  $('[data-cat-fold]', rail).onclick = (e) => { e.stopPropagation(); rail.classList.remove('open'); railPaint(); };
   const railPaint = () => { rail.classList.toggle('can-prev', pills.scrollLeft > 4); rail.classList.toggle('can-next', pills.scrollLeft + pills.clientWidth < pills.scrollWidth - 4); };
   pills.addEventListener('scroll', railPaint, { passive: true });
   $$('[data-cat-scroll]', rail).forEach((b) => { b.onclick = () => pills.scrollBy({ left: Number(b.dataset.catScroll) * pills.clientWidth * 0.7 }); });
