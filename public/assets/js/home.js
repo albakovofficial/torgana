@@ -58,14 +58,24 @@ export async function adRow(box, params, cls = '', note = '') {
 }
 
 // ================= главная =================
-// Строка поиска и город, категории, бесконечная лента (на телефоне по 3 в ряд, на компьютере по 5).
+// 16.12, вариант Б «Подборки» (значки разделов — из варианта А): поиск и колокольчик, вкладки «Для вас / Рядом /
+// Новые / Даром», разделы цветными плитками, баннер «Продайте ненужное», «Рядом с вами» рядом карточек и лента.
+// Строку продавца в карточках главной не показываем — меньше шума.
+const TABS = [['', 'Для вас'], ['near', 'Рядом'], ['new', 'Новые'], ['free', 'Даром']];
+const CAT_TONE = { transport: 'blue', realty: 'teal', jobs: 'yellow', services: 'purple', electronics: 'gray', personal: 'red',
+  home: 'green', hobby: 'blue', collectibles: 'purple', animals: 'yellow', business: 'gray' };
+const catTile = (id, name, on, href) => html`<a class="cat-pill hb-cat ${on ? 'on' : ''}" data-cat="${id}" href="${href}" ${on ? raw('aria-current="true"') : ''}><span class="tile-ic t-${id ? CAT_TONE[id] || 'blue' : 'blue'}" aria-hidden="true">${id ? catIc(id, 24) : ic('grid', 22, 2)}</span><span>${name}</span></a>`;
+const noSeller = (i) => ({ ...i, seller: null });
+
 export async function viewHome() {
   setTitle('');
-  // 1.38.1: капсула категории переключает ленту на месте (/?cat=…), без перехода в поиск.
-  let cat = new URLSearchParams(location.search).get('cat') || '';
+  const sp = new URLSearchParams(location.search);
+  // 1.38.1: плитка раздела переключает ленту на месте (/?cat=…), без перехода в поиск; вкладка — /?tab=…
+  let cat = sp.get('cat') || '';
   if (!S.config.categories.some((c) => c.id === cat)) cat = '';
+  let tab = TABS.some(([k]) => k === sp.get('tab')) ? sp.get('tab') : '';
   app.innerHTML = String(html`
-    <section class="wrap home-top">
+    <section class="wrap home-top hb">
       <h1 class="sr">Торгана — объявления по всей России</h1>
       <form class="search home-search" role="search" data-search>
         ${ic('search', 20)}
@@ -75,36 +85,69 @@ export async function viewHome() {
         <button class="hs-go" type="submit" aria-label="Найти">${ic('search', 16, 2.2)}</button>
       </form>
       ${S.user ? html`<button type="button" class="icon-btn m-bell" data-bell-m aria-label="Уведомления">${ic('bell', 22, 1.8)}<span class="badge ${S.notices ? '' : 'hidden'}" data-notices>${S.notices || 0}</span></button>` : ''}
+      <div class="hb-tabs" role="tablist" aria-label="Подборки">${TABS.map(([k, t]) => html`<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab ? 'true' : 'false'}" class="${k === tab ? 'on' : ''}">${t}</button>`)}</div>
       <div class="cat-rail"><button type="button" class="cat-arrow prev" data-cat-scroll="-1" aria-label="Назад">${ic('left', 18, 2.2)}</button>
-        <nav class="cat-pills" aria-label="Категории"><a class="cat-pill ${cat ? '' : 'on'}" data-cat="" href="/search${S.city ? `?city=${encodeURIComponent(S.city)}` : ''}" ${cat ? '' : raw('aria-current="true"')}>${ic('list', 17, 2)}Все</a>${S.config.categories.map((c) => html`<a class="cat-pill ${c.id === cat ? 'on' : ''}" data-cat="${c.id}" href="${cpath(c.id, S.city)}" ${c.id === cat ? raw('aria-current="true"') : ''}>${catIc(c.id, 18)}${c.name}</a>`)}</nav>
+        <nav class="cat-pills hb-cats" aria-label="Категории">${catTile('', 'Все', !cat, `/search${S.city ? `?city=${encodeURIComponent(S.city)}` : ''}`)}${S.config.categories.map((c) => catTile(c.id, c.name, c.id === cat, cpath(c.id, S.city)))}</nav>
         <button type="button" class="cat-arrow next" data-cat-scroll="1" aria-label="Дальше">${ic('right', 18, 2.2)}</button></div>
+      <a class="hb-sell" href="/new"><span><b>Продайте ненужное</b><small>Бесплатно и за пару минут</small></span><em>${ic('plus', 16, 2.6)}Разместить</em></a>
+    </section>
+
+    <section class="wrap hb-near hidden" id="near" aria-labelledby="near-h">
+      <div class="section-head"><h2 id="near-h">Рядом с вами</h2><a id="near-all" href="/search">Все ›</a></div>
+      <div class="hb-row" id="near-row"></div>
     </section>
 
     <section class="wrap home-feed">
-      <div class="section-head"><h2 id="feed-h"></h2><a id="feed-all" href="/search">Смотреть все</a></div>
+      <div class="section-head"><h2 id="feed-h"></h2></div>
       <div id="feed" class="feed">${skeletonGrid(15)}</div>
       <div class="more hidden"></div>
     </section>`);
+  { const mb = $('[data-bell-m]'); if (mb) mb.onclick = openNotices; } // колокольчик у поиска — на телефоне вместо шапки
   let feed = null;
+  // «Рядом с вами»: свежие в выбранном городе — только на «Для вас», без раздела и когда город выбран.
+  const paintNear = async () => {
+    const box = $('#near');
+    const show = !tab && !cat && !!S.city;
+    box.classList.toggle('hidden', !show);
+    if (!show) return;
+    $('#near-all').href = `/search?${new URLSearchParams({ city: S.city, sort: 'new' })}`;
+    const { items } = await api('GET', `/api/listings?${new URLSearchParams({ city: S.city, sort: 'new', limit: 10 })}`).catch(() => ({ items: [] }));
+    if (!box.isConnected) return;
+    if (items.length < 3) { box.classList.add('hidden'); return; }
+    $('#near-row').innerHTML = items.map((i) => String(card(noSeller(i)))).join('');
+  };
   const startFeed = () => {
     if (feed) feed.stop();
     $$('.ads-row.feed').forEach((x) => x.remove());
     const name = cat ? catName(cat) : '';
-    $('#feed-h').textContent = name ? `${name}${S.city ? ` · ${S.city}` : ''}` : `Все объявления${S.city ? ` · ${S.city}` : ''}`;
-    { const mb = $('[data-bell-m]'); if (mb) mb.onclick = openNotices; } // колокольчик у поиска — на телефоне вместо шапки
-    $('#feed-all').href = cat ? cpath(cat, S.city) : `/search${S.city ? `?city=${encodeURIComponent(S.city)}` : ''}`;
-    const params = { ...(S.city ? { city: S.city } : {}), ...(cat ? { category: cat } : {}) };
+    const where = S.city ? ` · ${S.city}` : '';
+    $('#feed-h').textContent = name ? `${name}${where}` : tab === 'new' ? `Новые${where}` : tab === 'free' ? `Даром${where}` : tab === 'near' ? `Рядом · ${S.city}` : 'Для вас';
+    const params = { ...(S.city ? { city: S.city } : {}), ...(cat ? { category: cat } : {}), ...(tab === 'new' || tab === 'near' ? { sort: 'new' } : {}), ...(tab === 'free' ? { max: 0 } : {}) };
     const box = $('#feed');
     box.innerHTML = String(skeletonGrid(cat ? 9 : 15));
+    paintNear();
     feed = listingFeed(box, params, {
       limit: 30,
       auto: true,
-      empty: cat ? html`<div class="empty"><h3>В разделе «${name}» пока пусто${S.city ? ` · ${S.city}` : ''}</h3><p>Станьте первым — разместить объявление бесплатно.</p><a class="btn btn-dark" href="/new">Разместить объявление</a></div>`
-        : html`<div class="empty"><h3>${S.city ? `В городе ${S.city} пока нет объявлений` : 'Здесь появятся первые объявления'}</h3><p>Разместите своё — это бесплатно и займёт пару минут.</p><a class="btn btn-dark" href="/new">Разместить объявление</a></div>`
+      map: noSeller,
+      empty: cat ? html`<div class="empty"><h3>В разделе «${name}» пока пусто${where}</h3><p>Станьте первым — разместить объявление бесплатно.</p><a class="btn btn-dark" href="/new">Разместить объявление</a></div>`
+        : tab === 'free' ? html`<div class="empty"><h3>Даром пока ничего нет${where}</h3><p>Отдаёте что-то бесплатно? Поставьте цену 0 ₽ — объявление появится здесь.</p><a class="btn btn-dark" href="/new">Отдать даром</a></div>`
+          : html`<div class="empty"><h3>${S.city ? `В городе ${S.city} пока нет объявлений` : 'Здесь появятся первые объявления'}</h3><p>Разместите своё — это бесплатно и займёт пару минут.</p><a class="btn btn-dark" href="/new">Разместить объявление</a></div>`
     });
     // ряд «Реклама» встаёт над лентой — ждём его, чтобы «Назад» вернул на то же место
     return feed.first.then(() => adRow(box, params, 'feed', S.city ? `в городе ${S.city}` : '').catch(() => {}));
   };
+  const setUrl = () => { const q = new URLSearchParams(); if (cat) q.set('cat', cat); if (tab) q.set('tab', tab); history.replaceState(history.state, '', q.toString() ? `/?${q}` : '/'); };
+  $('.hb-tabs').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-tab]');
+    if (!b || b.dataset.tab === tab) return;
+    // «Рядом» без города — сначала выбрать город (страница обновится сама, вкладка останется в адресе)
+    if (b.dataset.tab === 'near' && !S.city) { history.replaceState(history.state, '', `/?tab=near${cat ? `&cat=${cat}` : ''}`); $('[data-city-btn]').click(); return; }
+    tab = b.dataset.tab;
+    $$('.hb-tabs [data-tab]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
+    setUrl();
+    startFeed().catch((ex) => toast(ex.message, true));
+  });
   $('.cat-pills').addEventListener('click', (e) => {
     const a = e.target.closest('[data-cat]');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; // в новой вкладке — обычная страница раздела
@@ -113,10 +156,10 @@ export async function viewHome() {
     cat = a.dataset.cat;
     $$('.cat-pill').forEach((x) => { const on = x === a; x.classList.toggle('on', on); if (on) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
     a.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
-    history.replaceState(history.state, '', cat ? `/?cat=${cat}` : '/');
+    setUrl();
     startFeed().catch((ex) => toast(ex.message, true));
   });
-  // Стрелки ленты категорий: видны, только когда есть куда листать.
+  // Стрелки ленты разделов: видны, только когда есть куда листать.
   const rail = $('.cat-rail'); const pills = $('.cat-pills', rail);
   const railPaint = () => { rail.classList.toggle('can-prev', pills.scrollLeft > 4); rail.classList.toggle('can-next', pills.scrollLeft + pills.clientWidth < pills.scrollWidth - 4); };
   pills.addEventListener('scroll', railPaint, { passive: true });
@@ -124,6 +167,7 @@ export async function viewHome() {
   window.addEventListener('resize', railPaint);
   railPaint();
   setCleanup(() => { if (feed) feed.stop(); window.removeEventListener('resize', railPaint); });
+  if (tab === 'near' && !S.city) tab = '';
   await startFeed();
   if (cat) $('.cat-pill.on').scrollIntoView({ inline: 'nearest', block: 'nearest' });
 }
