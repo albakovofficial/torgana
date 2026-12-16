@@ -45,7 +45,7 @@ let bike;
 test('подписка на продавца: новое объявление → push и счётчик нового; сохранённых поисков больше нет', async () => {
   assert.equal((await boris.post(`/api/users/${anna.user.id}/follow`, { follow: true })).status, 200);
   bike = await publish(anna, admin, { title: 'Велосипед детский', description: 'Для 5–8 лет', category: 'hobby', city: 'Казань', price: 9000 });
-  const m = await waitPush((x) => x.title === 'Новое у продавца Анна');
+  const m = await waitPush((x) => x.title === 'Новое у продавца' && x.body.startsWith('Анна:'));
   assert.match(m.body, /Велосипед детский — 9/);
   assert.equal(m.url, `/l/${bike}`);
   const me = (await boris.get('/api/me')).data;
@@ -56,8 +56,8 @@ test('подписка на продавца: новое объявление �
 
   // Своё объявление себе не присылаем.
   await publish(boris, admin, { title: 'Самокат', category: 'hobby', city: 'Казань', price: 3000 });
-  await waitPush((x) => x.title === 'Объявление опубликовано' && x.body.includes('Самокат')); // решение модерации — да
-  assert.ok(!apple.to('boris').some((x) => /^Новое у продавца Борис/.test(x.title)), 'по своему объявлению — нет');
+  await waitPush((x) => x.title === 'Опубликовано' && x.body.includes('Самокат')); // решение модерации — да
+  assert.ok(!apple.to('boris').some((x) => x.title === 'Новое у продавца' && x.body.startsWith('Борис:')), 'по своему объявлению — нет');
 });
 
 test('снижение цены в избранном: push; зачёркнутой цены нет (1.95.0 — только у скидок магазина)', async () => {
@@ -74,7 +74,7 @@ test('снижение цены в избранном: push; зачёркнут�
   assert.equal(one.priceWas, undefined);
   assert.equal(one.price, 7000);
   // Повторная публикация не рассылает объявление подписчикам заново.
-  assert.equal(apple.to('boris').filter((x) => x.body.includes('Велосипед детский —')).length, 1);
+  assert.equal(apple.to('boris').filter((x) => x.title === 'Новое у продавца' && x.body.includes('Велосипед детский —')).length, 1);
 });
 
 test('чат: фото в сообщении, push собеседнику; выключенный вид push не приходит', async () => {
@@ -85,7 +85,7 @@ test('чат: фото в сообщении, push собеседнику; вы�
   const sent = await anna.post(`/api/conversations/${conv}/messages`, { photo: up.file });
   assert.equal(sent.data.message.photo, up.url);
   const m = await waitPush((x) => x.tag === `chat-${conv}`);
-  assert.equal(m.body, '📷 Фото');
+  assert.equal(m.body, '«Велосипед детский»: 📷 Фото');
   assert.equal((await boris.get(`/api/conversations/${conv}`)).data.messages[1].photo, up.url);
 
   await boris.patch('/api/me', { pushMessages: false });
@@ -134,11 +134,11 @@ test('push модератору: новое на проверку и подде�
   };
   assert.deepEqual((await admin.get('/api/admin/me/notify')).data.push, ['pending', 'sellers', 'waiting', 'appeals', 'reports', 'support', 'biz', 'rep', 'chats', 'pay', 'medals', 'digest', 'ops']);
   const id = (await anna.post('/api/listings', { title: 'Комод из дуба', category: 'hobby', city: 'Казань', price: '5000' })).data.id;
-  const m = await waitAdm((x) => x.title === 'Новое объявление на проверку');
-  assert.match(m.body, /«Комод из дуба» — Анна\. В очереди: \d+/);
+  const m = await waitAdm((x) => x.title === 'На проверку');
+  assert.match(m.body, /«Комод из дуба» — Анна\nВ очереди: \d+/);
   assert.equal(m.url, `/admin/l/${id}`);
   await anna.post('/api/support/messages', { body: 'Здравствуйте! Как поднять объявление?' });
-  const s = await waitAdm((x) => x.title === 'Поддержка: Анна');
+  const s = await waitAdm((x) => x.title === 'Поддержка' && x.body.startsWith('Анна:'));
   assert.match(s.body, /Как поднять объявление/);
   // Выключил жалобы — о жалобе не приходит; своё объявление — тоже нет.
   assert.deepEqual((await admin.put('/api/admin/me/notify', { push: ['pending', 'support'] })).data.push, ['pending', 'support']);

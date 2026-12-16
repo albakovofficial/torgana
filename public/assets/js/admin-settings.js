@@ -380,7 +380,7 @@ export async function renderNotifyAdmin(box, tab = location.hash === '#texts' ? 
   const row = (x) => html`<details class="pt-item" data-key="${x.key}"><summary><span class="nt-t"><b>${x.name}</b><small>${x.sample.title}</small></span>${own(x) ? html`<span class="tag accent">свой текст</span>` : ''}${ic('down', 18, 2)}</summary>
     <form class="pt-edit" data-key="${x.key}">
       <div class="pt-banner"><span class="pt-logo"><svg width="17" height="20" viewBox="${MARK_VB}" aria-hidden="true">${raw(MARK)}</svg></span><span><b data-pv-t>${x.sample.title}</b><small data-pv-b>${x.sample.body}</small></span></div>
-      <label class="field"><span>Заголовок</span><input class="input" name="title" maxlength="120" value="${x.title || x.defTitle}"></label>
+      <label class="field"><span>Заголовок</span><input class="input" name="title" maxlength="30" value="${x.title || x.defTitle}"></label>
       <label class="field"><span>Текст</span><textarea class="input" name="body" rows="3" maxlength="300">${x.body || x.defBody}</textarea></label>
       ${x.vars.length ? html`<div class="pt-vars"><small class="muted">Подставится само — нажмите, чтобы вставить:</small>${x.vars.map((v) => html`<button type="button" class="chip" data-var="${v}">{${v}}</button>`)}</div>` : ''}
       <div class="pt-act"><button class="btn btn-accent" type="submit">Сохранить</button><button class="btn btn-soft" type="button" data-test="${x.key}" ${d.apple && d.devices ? '' : raw('disabled')}>${ic('phone', 16, 2)}Прислать себе</button>

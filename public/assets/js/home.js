@@ -128,8 +128,7 @@ export async function viewHome() {
     paintNear();
     feed = listingFeed(box, params, {
       limit: 30,
-      auto: true,
-      map: noSeller,
+      auto: true, // 16.12, карточка C: продавец с уровнем — и в ленте главной (в ряду «Рядом» — без него, там узкие карточки)
       empty: cat ? html`<div class="empty"><h3>В разделе «${name}» пока пусто${where}</h3><p>Станьте первым — разместить объявление бесплатно.</p><a class="btn btn-dark" href="/new">Разместить объявление</a></div>`
         : tab === 'free' ? html`<div class="empty"><h3>Даром пока ничего нет${where}</h3><p>Отдаёте что-то бесплатно? Поставьте цену 0 ₽ — объявление появится здесь.</p><a class="btn btn-dark" href="/new">Отдать даром</a></div>`
           : html`<div class="empty"><h3>${S.city ? `В городе ${S.city} пока нет объявлений` : 'Здесь появятся первые объявления'}</h3><p>Разместите своё — это бесплатно и займёт пару минут.</p><a class="btn btn-dark" href="/new">Разместить объявление</a></div>`

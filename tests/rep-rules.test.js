@@ -133,7 +133,7 @@ test('накрутка: модератор сбрасывает до «Нови�
   assert.equal(pub.level, 0);
   assert.equal(pub.why, null);
   assert.equal(pub.reset, undefined, 'покупатели видят просто «Новичок»');
-  assert.ok((await seller.get('/api/notices')).data.items.some((n) => n.title === 'Уровень сброшен до «Новичка»'));
+  assert.ok((await seller.get('/api/notices')).data.items.some((n) => n.title === 'Уровень сброшен'));
   assert.equal((await admin.post(`/api/admin/users/${seller.user.id}/rep-reset`, { undo: true })).status, 200);
   assert.equal((await seller.get('/api/my/reputation')).data.reset, null);
 });

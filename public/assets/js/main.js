@@ -133,6 +133,7 @@ function applyMe(r) {
   const changed = (S.user && S.user.id) !== (r.user && r.user.id);
   S.user = r.user;
   S.first = r.first || null; // медаль «Один из первых»: { left, form }
+  S.badgeMore = Math.max(0, (r.badge || 0) - (r.unread || 0) - (r.notices || 0)); // 1.104.0: у модератора — «Ждут решения»
   setUnread(r.unread || 0);
   setFresh(r.fresh);
   setNotices(r.notices);

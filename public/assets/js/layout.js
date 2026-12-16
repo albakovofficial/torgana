@@ -49,7 +49,8 @@ export function renderHeader() {
 // ================= уведомления (1.22) =================
 // Колокольчик: решения модерации, оплата, продвижение, снижение цен. Панель справа, по дням.
 // 1.56.0: в приложении — число на значке: непрочитанные сообщения и уведомления.
-const appBadge = () => { if (NATIVE) nativePost({ type: 'badge', count: (S.unread || 0) + (S.notices || 0) }); };
+// 1.104.0: + S.badgeMore (у модератора «Ждут решения») — то же число, что сервер кладёт в push.
+const appBadge = () => { if (NATIVE) nativePost({ type: 'badge', count: (S.unread || 0) + (S.notices || 0) + (S.badgeMore || 0) }); };
 export function setNotices(n) {
   S.notices = n || 0;
   appBadge();
