@@ -1,11 +1,10 @@
-// Бесплатный старт первым бизнес-аккаунтам (1.38.0, 1.45.0 — бизнес-аккаунт вместо проверки ИНН, тариф выбирает сам человек)
-// и подарок от модерации.
+// Тарифы без бесплатного старта (убран 16.12) и подарок тарифа от модерации.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { startServer, registerUser, client } = require('./helpers');
 
 // Регистраций с одного адреса — не больше 10 за 10 минут, поэтому аккаунты переиспользуются между тестами.
-let srv; let admin; let acc; let ip; let early; let plain;
+let srv; let admin; let acc; let plain;
 const DAY = 24 * 3600 * 1000;
 before(async () => {
   srv = await startServer();
@@ -18,13 +17,9 @@ async function shop(email, biz) {
   assert.equal((await c.post('/api/me/business', biz)).status, 200);
   return c;
 }
-const verify = (c) => admin.post(`/api/admin/users/${c.user.id}/business`, { decision: 'approve' });
 const planOf = async (c) => (await c.get('/api/my/business')).data.plan;
-const trial = (c, plan) => c.post('/api/my/plan/trial', { plan });
 
 const IP = { name: 'ИП Смирнова А. А.', inn: '500100732259', ogrn: '304500116000157' };
-const OOO1 = { name: 'ООО «Ромашка»', inn: '7707083893', ogrn: '1027700132195' };
-const OOO3 = { name: 'ООО «Василёк»', inn: '7812345675', ogrn: '1027800111228' };
 
 test('1.61.0: тариф — сразу, без переключателя «Бизнес-аккаунт»', async () => {
   const a = acc = await registerUser(srv.base, { name: 'Частник', email: 'acc@test.local' });
@@ -32,54 +27,17 @@ test('1.61.0: тариф — сразу, без переключателя «Б�
   assert.equal((await a.put('/api/me/business-account', { on: true })).status, 404);
   assert.equal((await a.post('/api/my/plan/pay', { plan: 'shop', months: 1 })).status, 503, 'сразу — только «оплата не подключена»');
   await admin.post(`/api/admin/users/${a.user.id}/plan`, { plan: 'shop', days: 5 });
-  ip = await shop('ip@test.local', IP);
+  await shop('ip@test.local', IP);
 });
 
-test('акция выключена — бесплатного старта нет', async () => {
-  const c = early = await registerUser(srv.base, { name: 'Ранний', email: 'early@test.local' });
-  assert.equal((await client(srv.base).get('/api/config')).data.billing.starter, null);
-  assert.equal((await c.get('/api/my/business')).data.trial, false);
-  assert.equal((await trial(c, 'pro')).status, 409);
-  assert.equal(await planOf(c), null);
-});
-
-test('бесплатный старт: тариф на выбор, один раз на аккаунт, места кончаются', async () => {
-  const r = await admin.put('/api/admin/starter', { on: true, days: 90, limit: 2 });
-  assert.equal(r.status, 200, JSON.stringify(r.data));
-  let cfg = (await client(srv.base).get('/api/config')).data.billing.starter;
-  assert.deepEqual({ left: cfg.left, days: cfg.days }, { left: 2, days: 90 });
-
+test('16.12: бесплатного старта больше нет — тариф только оплатой или подарком', async () => {
   plain = await registerUser(srv.base, { name: 'Частник', email: 'plain@test.local' });
-
-  const b = early;
-  assert.equal((await b.get('/api/my/business')).data.trial, true);
-  assert.equal((await trial(b, 'xxx')).status, 400);
-  const g = await trial(b, 'shop');
-  assert.equal(g.status, 200, JSON.stringify(g.data));
-  const p = await planOf(b);
-  assert.equal(p.id, 'shop'); assert.equal(p.trial, true);
-  assert.ok(Math.abs(p.until - (Date.now() + 90 * DAY)) < 60 * 1000);
-  assert.ok((await b.get('/api/notices')).data.items.find((x) => /бесплатно/.test(x.title)), 'уведомление');
-  assert.equal((await trial(b, 'pro')).status, 403, 'второй раз — нет');
-
-  const c = await registerUser(srv.base, { name: 'Магазин В', email: 'c@test.local' });
-  assert.equal((await trial(c, 'pro')).status, 200);
-  cfg = (await client(srv.base).get('/api/config')).data.billing.starter;
-  assert.equal(cfg, null, 'мест нет — предложение не показываем');
-  assert.equal((await trial(ip, 'pro')).status, 409, 'третьему — уже нет');
-});
-
-test('один раз на компанию: тот же ИНН с другого аккаунта не получает', async () => {
-  await admin.put('/api/admin/starter', { on: true, days: 30, limit: 10 });
-  const one = await shop('one@test.local', OOO1);
-  await verify(one);
-  assert.equal(await planOf(one), null, 'проверка сама тариф не включает');
-  assert.equal((await trial(one, 'pro')).status, 200);
-  const twin = await shop('twin@test.local', OOO1);
-  await verify(twin);
-  assert.equal((await trial(twin, 'pro')).status, 403);
-  const other = await shop('other@test.local', OOO3);
-  assert.equal((await trial(other, 'pro')).status, 200, 'другая компания — можно, и до проверки');
+  assert.equal('starter' in (await client(srv.base).get('/api/config')).data.billing, false, 'акции в настройках сайта нет');
+  const biz = (await plain.get('/api/my/business')).data;
+  assert.equal('trial' in biz, false); assert.equal('trialWhy' in biz, false);
+  assert.equal((await plain.post('/api/my/plan/trial', { plan: 'pro' })).status, 404, 'бесплатно подключить нельзя');
+  assert.equal((await admin.get('/api/admin/starter')).status, 404, 'настройки акции в админке нет');
+  assert.equal(await planOf(plain), null);
 });
 
 // 1.44.0: подарить тариф можно любому пользователю — и частнику без ИП (купить сам он по-прежнему не может).

@@ -238,7 +238,7 @@ function bindStops(root) {
 export async function renderAdsAdmin(box, q) {
   const uid = parseInt(q.get('u') || '0', 10) || 0;
   const tab = ['plans', 'promos', 'boosts'].includes(q.get('t')) ? q.get('t') : 'promos';
-  const [d, stt, bill, target] = await Promise.all([api('GET', '/api/admin/ads'), api('GET', '/api/admin/starter'), api('GET', '/api/admin/billing'),
+  const [d, bill, target] = await Promise.all([api('GET', '/api/admin/ads'), api('GET', '/api/admin/billing'),
     uid ? api('GET', `/api/admin/users/${uid}`).catch(() => null) : null]);
   const pr = bill.prices;
   const priceIn = (name, v, label) => html`<label class="price-in"><span>${label}</span><input class="input" name="${name}" inputmode="numeric" value="${v}"><em>₽</em></label>`;
@@ -255,7 +255,6 @@ export async function renderAdsAdmin(box, q) {
   box.innerHTML = String(html`<div class="adm-head"><h1>Реклама</h1><span class="muted">Тарифы, реклама над поиском, продвижение в ленте и подарки</span></div>
     <div class="dash-tiles ads-tiles">
       ${TABS.map(([k, t, n]) => html`<a class="dash-tile" href="/admin?status=ads&t=${k}${uid ? `&u=${uid}` : ''}#ads-now"><b>${NF.format(n)}</b><span>${t}</span><small>идёт сейчас</small></a>`)}
-      <a class="dash-tile" href="#ads-start"><b>${stt.on ? `${stt.used} / ${stt.limit}` : 'выкл.'}</b><span>Бесплатный старт</span><small>${stt.on ? `осталось мест: ${Math.max(0, stt.limit - stt.used)}` : 'выключен'}</small></a>
     </div>
 
     <section class="panel ads-gift">
@@ -284,17 +283,7 @@ export async function renderAdsAdmin(box, q) {
       <p class="muted" style="margin:0;font-size:13px">Отключение не возвращает деньги — возврат оформляется в <a href="/admin?status=payments" style="text-decoration:underline">«Платежах»</a>.</p>
     </section>
 
-    <div class="mail-grid">
-      <form class="panel settings" id="starter" style="max-width:none">
-        <div class="adm-head" style="margin:0" id="ads-start"><h2 class="h2" style="margin:0">Бесплатный старт</h2><span class="pf-badge ${stt.on ? 'ok' : ''}">${stt.on ? `занято ${stt.used} из ${stt.limit}` : 'выключено'}</span></div>
-        <p class="muted" style="margin:0;font-size:14px">Первые бизнес-аккаунты сами выбирают «Магазин» или «Магазин Про» за 0 ₽ на странице «Для бизнеса»; дальше — по обычной цене, если продлят. Один раз на аккаунт и на ИНН. Там же видно, сколько мест осталось.</p>
-        <label class="switch"><span>Бесплатный старт включён<small>Выключите — новые подключения прекратятся, выданные продолжат действовать</small></span><input type="checkbox" name="on" ${stt.on ? raw('checked') : ''}><span class="track"></span></label>
-        <div class="row stack-m">
-          <div class="field" style="flex:1"><label for="st-days">Дней бесплатно</label><input id="st-days" name="days" class="input" inputmode="numeric" value="${stt.days}"></div>
-          <div class="field" style="flex:1"><label for="st-limit">Мест</label><input id="st-limit" name="limit" class="input" inputmode="numeric" value="${stt.limit}"></div>
-        </div>
-        <div class="set-btns"><button class="btn btn-dark" type="submit">Сохранить</button></div>
-      </form>
+    <div class="mail-grid" style="grid-template-columns:minmax(0,1fr)">
       <form class="panel settings" id="prices" style="max-width:none">
         <h2 class="h2" style="margin:0">Цены</h2>
         <p class="muted" style="margin:0;font-size:14px">Новые цены сразу видны на сайте; уже оплаченное не меняется.</p>
@@ -322,11 +311,6 @@ export async function renderAdsAdmin(box, q) {
   };
   if (tu) bindGifts(box, tu, target.listings);
   bindStops(box);
-  $('#starter', box).onsubmit = async (e) => {
-    e.preventDefault();
-    const f = e.target;
-    try { await api('PUT', '/api/admin/starter', { on: f.on.checked, days: f.days.value, limit: f.limit.value }); await after('Сохранено'); } catch (ex) { toast(ex.message, true); }
-  };
   const collect = (f) => { const b = { shop: {}, pro: {}, promo: {}, boost: {} }; for (const [k, v] of new FormData(f).entries()) { const [g, n] = k.split('.'); if (n) b[g][n] = v; else b[g] = parseInt(v, 10); } return b; };
   $('#prices', box).onsubmit = async (e) => { e.preventDefault(); try { await api('PUT', '/api/admin/billing', { prices: collect(e.target) }); await after('Цены сохранены'); } catch (ex) { toast(ex.message, true); } };
   $('[data-defaults]', box).onclick = async () => { try { await api('PUT', '/api/admin/billing', { prices: bill.defaults }); await after('Вернули цены по умолчанию'); } catch (ex) { toast(ex.message, true); } };
