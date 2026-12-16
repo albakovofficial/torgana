@@ -255,7 +255,7 @@ export async function viewMessages(cid) {
   app.innerHTML = String(html`<div class="wrap"><div class="inbox ${cid ? 'has-chat' : ''}">
     <div class="inbox-list"><h1>Сообщения</h1>
       <div class="inbox-tools"><label class="inbox-q">${ic('search', 17, 2)}<span class="sr">Поиск по перепискам</span><input type="search" id="inbox-q" placeholder="Поиск по перепискам" autocomplete="off"></label>
-        <div class="inbox-chips" role="tablist" aria-label="Какие переписки">${[['all', 'Все'], ['unread', 'Непрочитанные'], ['buy', 'Покупаю'], ['sell', 'Продаю']].map(([k, t]) => html`<button type="button" role="tab" class="chip ${k === 'all' ? 'on' : ''}" data-inbox-f="${k}">${t}${k === 'unread' ? html` <b data-unread-n></b>` : ''}</button>`)}</div></div>
+        <div class="inbox-chips" role="tablist" aria-label="Какие переписки">${[['all', 'Все'], ['unread', 'Новые'], ['buy', 'Покупаю'], ['sell', 'Продаю']].map(([k, t]) => html`<button type="button" role="tab" class="chip ${k === 'all' ? 'on' : ''}" data-inbox-f="${k}">${t}${k === 'unread' ? html` <b data-unread-n></b>` : ''}</button>`)}</div></div>
       <a href="/messages/support" class="conv support ${isSupport ? 'on' : ''}" id="support-row">
         ${supportAva(44)}
         <span class="conv-body"><span class="support-name">${supportName()}</span><span class="conv-sub">Отвечают люди, а не боты</span></span>
@@ -267,7 +267,8 @@ export async function viewMessages(cid) {
     <section class="chat" id="chat">${cid ? html`<div class="loader" style="flex:1"></div>` : html`<div class="chat-empty"><div>${svg(P.chat, 40, 1.4)}<p>Выберите диалог слева.<br>Чтобы написать продавцу, откройте объявление.</p></div></div>`}</section>
   </div></div>`);
 
-  // 9.12 (как в приложении): поиск по перепискам и фильтры «Все · Непрочитанные · Покупаю · Продаю» — на месте, без запросов.
+  // 9.12 (как в приложении): поиск по перепискам и фильтры «Все · Новые · Покупаю · Продаю» — на месте, без запросов.
+  // 1.100.0: фильтр — одна полоса из четырёх кнопок на всю ширину («Непрочитанные» → «Новые», счётчик коралловый).
   let all = []; let filter = 'all'; let query = '';
   const shown = () => all.filter((c) => (filter === 'unread' ? c.unread > 0 : filter === 'buy' ? c.role === 'buyer' : filter === 'sell' ? c.role === 'seller' : true)
     && (!query || [c.other && c.other.name, c.title, c.lastBody, c.shop && c.shop.name].some((x) => String(x || '').toLowerCase().includes(query))));

@@ -11,7 +11,8 @@ import { viewEditor } from './editor.js';
 import { viewConfirm, viewLogin, viewMailLink, viewRegister } from './auth.js';
 import { viewForgot, viewReset } from './forgot.js';
 import { viewProfile } from './profile.js';
-import { viewDeactivated, viewUser } from './settings.js';
+import { viewDeactivated } from './settings.js';
+import { viewUser } from './seller.js';
 import { viewBusiness, viewPay } from './business.js';
 import { viewPage } from './pages.js';
 
