@@ -1,25 +1,23 @@
 // Профиль: карточка, меню, «Мои объявления», своя репутация, статистика, бизнес и товарный знак.
-import { $, $$, NATIVE, NF, PAY, S, api, app, ava, dateLong, dateShort, esc, html, lpath, nativePost, plural, price, raw, rub, shortWhen, when } from './core.js';
+import { $, $$, NATIVE, NF, PAY, S, api, app, ava, dateLong, esc, html, nativePost, plural, price, raw, when } from './core.js';
 import { pageCover, tileIc } from './cover.js';
-import { P, ic, svg } from './icons.js';
+import { MARK, MARK_VB, P, ic, logo, svg } from './icons.js';
 import { confirmModal, openModal, toast } from './ui.js';
 import { resizeImage } from './photos.js';
 import { renderHeader, setUnread } from './layout.js';
-import { reviewLine } from './messages.js';
 import { go, requireAuth, setTitle } from './router.js';
 import { renderFollowing } from './search.js';
-import { appealModal } from './listing.js';
-import { deleteListing } from './editor.js';
-import { BOOST, boostBusy, boostModal, boostOn, boostPrices, mlBoostRow } from './boost.js';
-import { priceFrom } from './variants.js';
-import { openSale, saleBadge, saleUntil, wasPrice } from './sale.js';
 import { verifyModal } from './auth.js';
-import { levelMedal, paintMyDeals, repCard, repHowLink, repLine, repTasks, repWhy } from './reputation.js';
+import { paintMyDeals, repCard, repHowLink, repLine, repTasks, repWhy } from './reputation.js';
 import { nameSeal, planBadge, trustBadges, verifiedSeal } from './badges.js';
 import { viewSettings } from './settings.js';
-import { dayWord, daysLeft, renderBusinessHub, setPin } from './business.js';
+import { renderBusinessHub } from './business.js';
 import { openNotices } from './layout.js';
 import { refreshMe } from './main.js';
+import { renderMyListings } from './mylist.js';
+import { airHero, bindTools, dayMonth, infoCard, navTiles, planPill, toolsBlock, whiteBtn } from './air.js';
+
+const canPinNow = () => !!(S.user && S.user.shop && (S.user.shop.official || S.user.shop.plan === 'pro'));
 
 // ================= профиль =================
 export const MY_STATUS = { active: 'Активные', scheduled: 'Запланированы', pending: 'На проверке', rejected: 'На исправлении', sold: 'Проданные', archived: 'Сняты' };
@@ -108,36 +106,16 @@ export function bindIdCard(again) {
     };
   });
 }
+// Какая плитка разделов подсвечена (navTiles в air.js).
 function navKey() {
   const p = location.pathname;
   if (p === '/profile' || p.startsWith('/profile/listings') || p.startsWith('/profile/stats')) return 'listings';
+  if (p.startsWith('/profile/reputation')) return 'rep';
   if (p.startsWith('/profile/')) return p.split('/')[2];
-  if (p === '/messages/support') return 'support';
-  return { '/favorites': 'fav', '/messages': 'msg', '/admin': 'admin', '/new': 'new' }[p.startsWith('/messages') ? '/messages' : p] || p;
+  return p;
 }
 // Пункт меню со значком — один для меню профиля, панели ≡ и меню модерации.
 export const navLink = (href, icon, label, on, right = '', key = '') => html`<a href="${href}" class="${on ? 'on' : ''}"${on ? raw(' aria-current="page"') : ''}${key ? raw(` data-k="${key}"`) : ''}>${ic(icon, 20)}<span class="lbl">${label}</span>${right}</a>`;
-// Меню профиля на компьютере (слева). На телефоне в профиле оно прячется, а четыре пункта (data-k: msg, fav, following, rep)
-// становятся плитками. Панель ≡ — своя (openMenu).
-function profileNav() {
-  const active = navKey();
-  const u = S.user;
-  const item = (href, icon, label, key = href, right = '') => navLink(href, icon, label, active === key, right, key);
-  return html`<nav class="pf-nav" aria-label="Разделы профиля">
-    ${item('/profile', 'tag', 'Мои объявления', 'listings')}
-    ${item('/messages', 'chat', 'Сообщения', 'msg', html`<span class="badge ${S.unread ? '' : 'hidden'}" data-unread>${S.unread}</span>`)}
-    ${item('/favorites', 'heart', 'Избранное', 'fav')}
-    ${item('/profile/following', 'users', 'Подписки', 'following', html`<span class="badge ${S.fresh && S.fresh.follow ? '' : 'hidden'}" data-fresh-follow>${S.fresh ? S.fresh.follow || 0 : 0}</span>`)}
-    ${item('/profile/reputation', 'handshake', 'Репутация', 'rep', u.rep && u.rep.level ? html`<span class="nav-rating">${levelMedal(u.rep.level, 14)}</span>` : '')}
-    ${PAY ? item('/profile/business', 'store', 'Для бизнеса', 'business') : ''}
-    <hr>${item('/profile/settings', 'gear', 'Настройки', 'settings')}
-    ${item('/messages/support', 'headset', 'Поддержка', 'support')}
-    ${u.isAdmin ? item('/admin', 'shield', 'Модерация', 'admin') : ''}
-    <hr>
-    <button type="button" class="out" data-logout>${ic('logout', 20, 2)}<span class="lbl">Выйти из аккаунта</span></button>
-  </nav>`;
-}
-
 // Панель ≡ справа — вариант A «Плитки» (выбор владельца 27.11, как в приложении): вы, модерация (модераторам),
 // шесть плиток — подписки, уведомления, бизнес, профиль, оформление, чёрный список; помощь; «Выйти».
 // Без повторов: «Мои объявления» и «Репутация» — в профиле, сообщения и избранное — в шапке и в нижнем меню.
@@ -149,16 +127,19 @@ export function openMenu() {
   const tiles = MENU_TILES.filter(([href]) => PAY || href !== '/profile/business');
   const fresh = S.fresh && S.fresh.follow;
   openModal(String(html`<div class="menu-top">
-      ${u ? html`<a class="menu-me" href="/profile">${ava(u, 'lg')}<span class="menu-me-txt"><b>${u.name}</b><small>Мой профиль</small></span>${ic('right', 18, 2)}</a>`
-  : html`<div class="menu-me-txt"><b>Добро пожаловать</b><small>Войдите, чтобы писать продавцам и размещать объявления</small></div>`}
+      ${u ? html`<a class="menu-me" href="/profile">${ava(u, 'lg')}<span class="menu-me-txt"><b>${u.name}</b><small>Мой профиль</small></span>${ic('right', 18, 2)}</a>` : html`<span class="menu-logo">${logo()}</span>`}
       <button type="button" class="icon-btn" data-x aria-label="Закрыть меню">${ic('close', 20, 2)}</button>
     </div>
-    ${u ? '' : html`<div class="menu-auth"><a class="btn btn-dark" href="/login">Войти</a><a class="btn btn-soft" href="/register">Регистрация</a></div>`}
+    ${u ? '' : html`<section class="menu-login"><span class="menu-login-mark"><svg viewBox="${MARK_VB}" width="36" height="42" aria-hidden="true">${raw(MARK)}</svg></span><h2>Найдётся всё — и все</h2>
+      <p>Войдите, чтобы писать продавцам, сохранять избранное и размещать объявления</p>
+      <a class="btn btn-accent btn-lg btn-block" href="/login">Войти</a><a class="btn btn-line btn-lg btn-block" href="/register">Создать аккаунт</a></section>`}
     ${u && u.isAdmin ? html`<a class="menu-mod" href="/admin"><span class="menu-mod-ic">${ic('shield', 20, 2)}</span><span class="menu-me-txt"><b>Модерация</b><small data-mod-sub>Загружаем…</small></span><em data-mod-n hidden></em></a>` : ''}
-    ${u ? html`<nav class="menu-tiles" aria-label="Разделы">${tiles.map(([href, icon, tone, t, sub]) => html`<a class="menu-tile" href="${href}">${tileIc(icon, tone, 18)}<b>${t}</b><small>${href === '/profile/following' && fresh ? `${fresh} ${plural(fresh, 'новое', 'новых', 'новых')}` : sub}</small></a>`)}</nav>` : html`<nav class="menu-tiles"><a class="menu-tile" href="/new">${tileIc('plus', 'blue', 18)}<b>Разместить</b><small>Бесплатно</small></a><a class="menu-tile" href="/page/search">${tileIc('search', 'purple', 18)}<b>Как искать</b><small>Советы</small></a></nav>`}
-    <div class="menu-help">${[['/messages/support', 'headset', 'Поддержка', 'Отвечают люди, а не боты'], ['/page/help', 'info', 'Помощь и безопасность', ''], ['/page/rules', 'list', 'Правила и документы', '']].map(([href, icon, t, sub]) => html`<a href="${href}">${tileIc(icon, icon === 'list' ? 'gray' : 'blue', 16)}<span class="menu-me-txt"><b>${t}</b>${sub ? html`<small>${sub}</small>` : ''}</span>${ic('right', 16, 2)}</a>`)}</div>
+    ${u ? html`<nav class="menu-tiles" aria-label="Разделы">${tiles.map(([href, icon, tone, t, sub]) => html`<a class="menu-tile" href="${href}">${tileIc(icon, tone, 18)}<b>${t}</b><small>${href === '/profile/following' && fresh ? `${fresh} ${plural(fresh, 'новое', 'новых', 'новых')}` : sub}</small></a>`)}</nav>` : html`<span class="menu-cap">Начать</span><nav class="menu-tiles g2"><a class="menu-tile" href="/new">${tileIc('plus', 'blue', 18)}<b>Разместить</b><small>Бесплатно</small></a><a class="menu-tile" href="/page/search">${tileIc('search', 'red', 18)}<b>Как искать</b><small>Советы</small></a></nav>`}
+    ${u ? '' : html`<span class="menu-cap">Помощь</span>`}
+    <div class="menu-help">${[['/messages/support', 'headset', 'blue', 'Поддержка', 'Отвечают люди, а не боты'], ['/page/help', 'shield', 'green', 'Помощь и безопасность', 'Как не попасться мошенникам'], ['/page/rules', 'doc', 'gray', 'Правила и документы', 'Условия, конфиденциальность']].map(([href, icon, tone, t, sub]) => html`<a href="${href}">${tileIc(icon, tone, 16)}<span class="menu-me-txt"><b>${t}</b><small>${sub}</small></span>${ic('right', 16, 2)}</a>`)}</div>
     ${u ? html`<button type="button" class="btn btn-line menu-out" data-logout>${ic('logout', 18, 2)}Выйти</button>` : ''}`), (m, close) => {
     m.classList.add('drawer'); m.parentElement.classList.add('drawer-back'); m.setAttribute('aria-label', 'Меню');
+    if (!u) { m.classList.add('guest'); m.parentElement.classList.add('guest-back'); } // 1.100.0: гостю на компьютере — выпадает под шапкой
     $('[data-x]', m).onclick = close;
     m.addEventListener('click', (e) => { if (e.target.closest('a[href], [data-logout]')) close(); });
     // Модераторам — что ждёт решения (те же счётчики, что на пульте модерации).
@@ -205,19 +186,6 @@ export async function shareLink(url, title) {
   try { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); } catch { toast(url); }
 }
 
-// Меню действий: на телефоне выезжает снизу, на компьютере — окно по центру.
-function actionSheet(title, items) {
-  openModal(String(html`<div class="sheet-title">${title}</div>
-    <div class="sheet-list">${items.map((it, i) => (it.href
-      ? html`<a class="sheet-item ${it.danger ? 'danger' : ''}" href="${it.href}">${ic(it.icon, 20)}<span>${it.label}</span></a>`
-      : html`<button type="button" class="sheet-item ${it.danger ? 'danger' : ''}" data-i="${i}">${ic(it.icon, 20)}<span>${it.label}</span></button>`))}</div>
-    <button type="button" class="btn btn-soft sheet-cancel" data-x>Отмена</button>`), (m, close) => {
-    m.classList.add('sheet'); m.parentElement.classList.add('sheet-back');
-    $('[data-x]', m).onclick = close;
-    $$('.sheet-item', m).forEach((b) => { b.addEventListener('click', () => { close(); if (b.dataset.i !== undefined) items[Number(b.dataset.i)].run(); }); });
-  });
-}
-
 // /profile (= /profile/listings) — карточка и «Мои объявления»; на компьютере слева ещё меню разделов.
 // Репутация, настройки, статистика — разделы; на телефоне без карточки, со ссылкой «Профиль». Всё меню — в ≡.
 export async function viewProfile(section, q) {
@@ -247,7 +215,7 @@ export async function viewProfile(section, q) {
   const bizDays = ['7', '30', '90'].includes(q.get('days')) ? q.get('days') : '30';
   // 27.11: шапка раздела — общая обложка (cover.js); «‹» ведёт на уровень выше, вкладки периода — под заголовком.
   const seg = (opts, cur, href) => html`<div class="seg" role="tablist">${opts.map(([v, t]) => html`<a role="tab" aria-selected="${v === cur ? 'true' : 'false'}" class="${v === cur ? 'on' : ''}" href="${href(v)}">${t}</a>`)}</div>`;
-  const nActive = count('active'); const nPending = count('pending');
+  const nActive = count('active');
   const head = sec === 'business'
     ? pageCover({ title: BIZ_TITLE[bizSub], back: bizSub ? '/profile/business' : '/profile', icon: (BIZ_COVER[bizSub] || BIZ_COVER.shop)[0], tone: (BIZ_COVER[bizSub] || BIZ_COVER.shop)[1],
       below: bizSub === 'stats' ? seg([['7', '7 дней'], ['30', '30 дней'], ['90', '90 дней']], bizDays, (v) => `/profile/business/stats?days=${v}`) : '',
@@ -258,102 +226,44 @@ export async function viewProfile(section, q) {
     ? pageCover({ title: 'Подписки', back: '/profile', icon: 'users', tone: 'purple' })
     : sec === 'reputation'
     ? pageCover({ title: 'Репутация', back: '/profile', icon: 'handshake', tone: 'yellow' })
-    : pageCover({ title: 'Мои объявления', sub: [`${nActive} ${plural(nActive, 'активное', 'активных', 'активных')}`, ...(nPending ? [`${nPending} на проверке`] : [])].join(' · '), back: '/', icon: 'tag', tone: 'blue' });
-  app.innerHTML = String(html`<div class="wrap pf2 ${hub ? 'is-hub' : 'is-section'}">
-    <aside class="pf-side">
-      ${idCard(u, [[nActive, plural(nActive, 'активное', 'активных', 'активных'), '/profile?status=active'], [count('sold'), 'продано', '/profile?status=sold']])}
-      ${hub || sec === 'reputation' ? html`<div class="pf-macts"><a class="btn btn-dark" href="/profile/settings">Изменить профиль</a><button type="button" class="icon-btn pf-share" data-share-me aria-label="Поделиться профилем">${ic('share', 20, 2)}</button></div>
-      <nav class="seg pf-mseg" aria-label="Профиль"><a href="/profile" class="${sec === 'listings' ? 'on' : ''}">Объявления</a><a href="/profile/reputation" class="${sec === 'reputation' ? 'on' : ''}">Репутация</a></nav>` : ''}
-      ${profileNav()}
-    </aside>
+    : '';
+  const sh = u.shop;
+  const nSold = count('sold');
+  const followers = u.followers || 0;
+  // 1.100.0 «Воздух»: «Мои объявления» — шапка с обложкой, слева карточка с цифрами и уровнем и плитки разделов,
+  // справа инструменты тарифа и объявления. Разделы (репутация, статистика, бизнес…) — своя шапка, слева те же плитки.
+  app.innerHTML = String(hub ? html`<div class="wrap air air-me">
+    ${airHero({ u, sh, name: sh ? sh.name : u.name, chips: planPill(sh), lock: !sh && PAY && !NATIVE, cam: true,
+    corner: html`<button type="button" class="air-circ" data-bell-p aria-label="Уведомления">${ic('bell', 19, 1.9)}<span class="badge ${S.notices ? '' : 'hidden'}" data-notices>${S.notices || 0}</span></button><button type="button" class="air-circ" data-menu-p aria-label="Меню">${ic('menu', 19, 2)}</button>`,
+    actions: html`${whiteBtn('share', 'Поделиться', '', 'data-share-me')}${whiteBtn('edit', sh ? 'Изменить витрину' : 'Изменить профиль', sh ? '/profile/business/shop' : '/profile/settings')}` })}
+    <div class="air-cols">
+      <aside class="air-side">
+        ${infoCard({ sh, rep: sh && sh.official ? null : u.rep, repHref: '/profile/reputation',
+    nums: [[nActive, plural(nActive, 'активное', 'активных', 'активных'), '/profile?status=active'], [nSold, 'продано', '/profile?status=sold'], [followers, plural(followers, 'подписчик', 'подписчика', 'подписчиков')]],
+    tail: u.plan ? html`Тариф «${u.plan.name}» ${u.plan.trial ? 'бесплатно ' : ''}до ${dayMonth(u.plan.until)}${PAY && !NATIVE ? html` · <a href="/business">Продлить</a>` : ''}` : '' })}
+        ${navTiles('listings')}
+      </aside>
+      <section class="air-main">
+        ${toolsBlock(u.plan)}
+        ${attention}
+        <div class="air-mhead"><h2>Мои объявления</h2>${sh && canPinNow() ? html`<span class="air-pins">${tileIc('pushpin', 'green', 12)}Закреплено ${(sh.pins || []).length} из 3</span>` : ''}<a class="air-pill tint" href="/new">${ic('plus', 17, 2.4)}Разместить</a></div>
+        <div id="box"></div>
+      </section>
+    </div>
+  </div>` : html`<div class="wrap pf2 is-section">
+    <aside class="pf-side">${navTiles(navKey())}</aside>
     <section class="pf-main">
       ${head}
-      ${sec === 'listings' ? attention : ''}
       <div id="box"></div>
     </section>
   </div>`);
   const again = () => viewProfile(section, q);
-  bindIdCard(again);
+  if (hub) { bindIdCard(again); bindTools(); }
   if (sec === 'stats') return renderStats(statId, days);
   if (sec === 'business') return renderBusinessHub(bizSub, bizDays, again);
   if (sec === 'reputation') return renderMyRep(again);
   if (sec === 'following') return renderFollowing(again);
   return renderMyListings(items, q.get('status') || 'active', again);
-}
-
-const pinnedIds = () => (S.user && S.user.shop ? S.user.shop.pins || [] : []);
-const canPin = () => !!(S.user && S.user.shop && (S.user.shop.official || S.user.shop.plan === 'pro'));
-// 1.95.0: скидки на товары — в тарифах «Магазин» и «Магазин Про».
-const canSale = () => !!(S.user && S.user.plan);
-function renderMyListings(items, status, reload) {
-  const groups = { active: [], scheduled: [], pending: [], rejected: [], sold: [], archived: [] };
-  items.forEach((i) => (groups[i.status] || groups.archived).push(i));
-  const list = groups[status] || [];
-  $('#box').innerHTML = String(html`
-    ${items.length ? html`<div class="pf-status" role="tablist">${Object.keys(MY_STATUS).filter((k) => k !== 'scheduled' || groups.scheduled.length || status === k).map((k) => html`<a class="chip ${k === status ? 'active' : ''} ${groups[k].length ? '' : 'zero'}" href="/profile?status=${k}">${MY_STATUS[k]}<span class="cnt">${groups[k].length}</span></a>`)}</div>` : ''}
-    ${list.length ? html`<div class="ml-list">${list.map((i) => {
-      const [tone, label] = isExpired(i) ? ['off', 'Срок истёк'] : i.rejectFinal ? ['bad', 'Отклонено'] : MY_TAG[i.status] || MY_TAG.archived;
-      // Продвижение — прямо под объявлением, пока есть что докупить (XL, рамка, метки).
-      const busy = boostBusy(i.boost);
-      const free = BOOST.filter(([k]) => !busy[k]);
-      const canBoost = boostOn() && ['active', 'pending', 'scheduled'].includes(i.status) && !isExpired(i) && free.length;
-      return html`<article class="ml-card">
-        <a href="/l/${i.id}" class="ml-img${i.photo ? ' ph' : ''}" tabindex="-1" aria-hidden="true"${i.photo ? raw(` style="--ph:url('${esc(i.photo)}')"`) : ''}>${i.photo ? html`<img src="${i.photo}" alt="" loading="lazy">` : svg(P.image, 26, 1.3)}</a>
-        <div class="ml-info">
-          <span class="ml-tag ${tone}"><i></i>${label}</span>
-          <a href="/l/${i.id}" class="ml-title">${i.title}</a>
-          ${i.status === 'active' && pinnedIds().includes(i.id) ? html`<span class="ml-promo pinned">${ic('pushpin', 13, 2)}Закреплено на витрине</span>` : ''}
-          ${i.sale ? html`<div class="ml-price is-sale">${price(i.sale.price, i.priceUnit)}${wasPrice(i.price, i.priceUnit, 'sm')}</div><span class="ml-promo sale">${saleBadge(i.sale)} до ${saleUntil(i.sale.until)}</span>` : html`<div class="ml-price">${priceFrom(i.price, i.priceUnit, i.variants && i.variants.priceFrom)}</div>`}
-          ${i.promo ? html`<span class="ml-promo ${i.promo.status}">${ic('megaphone', 13, 2)}${i.promo.status === 'active' ? `Реклама · ещё ${dayWord(Math.max(1, daysLeft(i.promo.endsAt)))}` : 'Реклама'}</span>` : ''}
-          <div class="ml-meta"><span title="Просмотры">${svg(P.eye, 15, 1.8)} ${NF.format(i.views)}</span><span title="В избранном">${svg(P.heart, 15, 1.8)} ${i.favCount}</span><span>${i.city} · ${shortWhen(i.createdAt)}</span>${i.status === 'active' && i.expiresAt ? html`<span title="Объявление висит 30 дней, потом его можно бесплатно опубликовать снова">${ic('clock', 15, 1.8)} до ${dateShort(i.expiresAt)}</span>` : ''}</div>
-        </div>
-        <div class="ml-side">
-          ${i.status === 'rejected' && !i.rejectFinal ? html`<a class="btn btn-dark btn-sm hide-xs" href="/edit/${i.id}">Исправить</a>` : ''}
-          ${isExpired(i) ? html`<button type="button" class="btn btn-accent btn-sm hide-xs" data-repost="${i.id}">Опубликовать снова</button>` : ''}
-          ${['active', 'sold', 'archived'].includes(i.status) ? html`<a class="icon-btn ml-more" href="/profile/stats/${i.id}" aria-label="Статистика объявления" title="Статистика">${ic('chart', 20, 2)}</a>` : ''}
-          <button type="button" class="icon-btn ml-more" data-more="${i.id}" aria-label="Действия с объявлением">${svg(P.more, 20, 2.2)}</button>
-        </div>
-        ${mlBoostRow(i.boost)}
-        ${canBoost ? html`<button type="button" class="ml-boost" data-boost="${i.id}"><span class="ml-boost-ic">${ic('bolt', 17, 2.2)}</span><b>${free.length < 3 ? 'Добавить продвижение' : 'Продвинуть'}</b><small>${free.map(([k]) => ({ xl: 'XL', frame: 'рамка', tags: 'метки' })[k]).join(', ')} · от ${rub(Math.min(...free.map(([k]) => boostPrices()[k])))}</small>${ic('right', 17, 2)}</button>` : ''}
-        ${i.status === 'scheduled' ? html`<div class="ml-note ok">${ic('clock', 15, 2)} Проверено — опубликуем ${atTime(i.publishAt)} (мск). Видно только вам.</div>` : ''}
-        ${isExpired(i) ? html`<div class="ml-note soft">Прошло 30 дней, объявление снято. Если ещё актуально — опубликуйте снова: бесплатно, окажется среди свежих.</div>` : ''}
-        ${i.status === 'pending' ? html`<div class="ml-note warn">${i.flags ? `Проверяем внимательнее: похоже на «${i.flags}». ` : ''}${reviewLine(i.review)}</div>` : ''}
-        ${i.rejectFinal ? html`<div class="ml-note bad"><strong>Отклонено модерацией:</strong> ${i.rejectReason || 'причина не указана'}. Исправить или опубликовать снова нельзя — только удалить. Не согласны — напишите в <a href="/messages/support">поддержку</a>.</div>` : ''}
-        ${i.status === 'rejected' && !i.rejectFinal ? html`<div class="ml-note bad"><strong>Причина:</strong> ${i.rejectReason || 'не указана'}${i.appealAt ? ' · апелляция отправлена' : ''}${i.appealReply ? html`<br><strong>Ответ на апелляцию:</strong> ${i.appealReply}` : ''}</div>` : ''}
-      </article>`;
-    })}</div>`
-    : status === 'active' && !items.length ? html`<div class="pf-empty">
-        <div class="pf-empty-ic">${svg(P.tag, 34, 1.6)}</div>
-        <h3>Пока нет объявлений</h3>
-        <p>Бесплатно и за пару минут.</p>
-        <a class="btn btn-dark" href="/new">${ic('plus', 18, 2.2)}Создать первое объявление</a>
-      </div>`
-    : html`<div class="pf-empty sm"><h3>Здесь пусто</h3><p>${{ active: 'Нет опубликованных объявлений.', scheduled: 'Нет объявлений, ждущих выбранного времени.', pending: 'Сейчас ничего не ждёт проверки.', rejected: 'Нет объявлений, которые нужно исправить.', sold: 'Отметьте объявление «Продано», и оно появится здесь.', archived: 'Снятые с публикации объявления появятся здесь.' }[status]}</p></div>`}`);
-  const byId = Object.fromEntries(items.map((i) => [String(i.id), i]));
-  const setStatus = async (i, st, msg) => { try { await api('PATCH', `/api/listings/${i.id}`, { status: st }); toast(msg); reload(); } catch (e) { toast(e.message, true); } };
-  $$('[data-repost]').forEach((b) => { b.onclick = () => setStatus(byId[b.dataset.repost], 'active', 'Снова опубликовано — на 30 дней'); });
-  $$('[data-boost]').forEach((b) => { b.onclick = () => { const i = byId[b.dataset.boost]; boostModal(i.id, i.title, i.promo); }; });
-  $$('[data-more]').forEach((b) => {
-    b.onclick = () => {
-      const i = byId[b.dataset.more];
-      const acts = [{ icon: 'eye', label: 'Открыть объявление', href: `/l/${i.id}` }, ...(i.rejectFinal ? [] : [{ icon: 'edit', label: i.status === 'rejected' ? 'Исправить' : 'Изменить', href: `/edit/${i.id}` }])];
-      if (['active', 'sold', 'archived'].includes(i.status)) acts.splice(1, 0, { icon: 'chart', label: 'Статистика', href: `/profile/stats/${i.id}` });
-      if (i.status === 'active') acts.push({ icon: 'check', label: 'Отметить «Продано»', run: () => setStatus(i, 'sold', 'Отмечено как проданное') }, { icon: 'pause', label: 'Снять с публикации', run: () => setStatus(i, 'archived', 'Снято с публикации') });
-      if (i.status === 'sold' || i.status === 'archived') acts.push({ icon: 'refresh', label: 'Опубликовать снова', run: () => setStatus(i, 'active', 'Снова опубликовано') });
-      if (i.status === 'scheduled') acts.push({ icon: 'refresh', label: 'Опубликовать сейчас', run: () => setStatus(i, 'active', 'Опубликовано') }, { icon: 'pause', label: 'Не публиковать', run: () => setStatus(i, 'archived', 'Публикация отменена') });
-      if (i.status === 'rejected' && !i.appealAt && !i.appealReply) acts.push({ icon: 'chat', label: 'Подать апелляцию', run: () => appealModal(i.id, reload) });
-      if (PAY && ['active', 'pending', 'scheduled'].includes(i.status) && (boostOn() || i.promo || (i.boost || []).length)) acts.splice(1, 0, { icon: 'trend', label: 'Продвинуть', run: () => boostModal(i.id, i.title, i.promo) });
-      if (canSale() && i.price !== null && ['active', 'pending', 'scheduled', 'archived'].includes(i.status)) acts.splice(1, 0, { icon: 'sale', label: i.sale ? `Скидка −${i.sale.pct}%` : 'Поставить скидку', run: () => openSale(i, () => reload()) });
-      if (i.status === 'active') acts.push({ icon: 'share', label: 'Поделиться', run: () => shareLink(`${location.origin}${lpath(i)}`, i.title) });
-      // 1.49.0: «Магазин Про» — до 3 объявлений в начале витрины.
-      if (i.status === 'active' && canPin()) {
-        const on = pinnedIds().includes(i.id);
-        acts.push({ icon: 'pushpin', label: on ? 'Открепить с витрины' : 'Закрепить на витрине', run: async () => { if (await setPin(i.id, !on)) reload(); } });
-      }
-      acts.push({ icon: 'trash', label: 'Удалить', danger: true, run: async () => { if (await deleteListing(i.id)) reload(); } });
-      actionSheet(i.title, acts);
-    };
-  });
 }
 
 // 1.46.0: своя репутация — как её видят другие, жалобы на меня (можно объясниться) и мои жалобы.

@@ -42,7 +42,8 @@ describe('витрина магазина', () => {
     const d = (await client(srv.base).get(`/api/users/${shop.user.id}`)).data;
     assert.equal(d.items, undefined, 'объявления страница берёт из поиска');
     assert.equal(d.user.activeCount, 3);
-    assert.equal(d.user.soldCount, undefined, '«продано» больше не показываем — вместо него сделки');
+    assert.equal(d.user.soldCount, 0, '1.100.0: «продано» снова в карточке продавца (дизайн «Воздух»)');
+    assert.ok(d.user.joinedAt > 0, '«На Торгане с …»');
     assert.equal(d.user.rep.total, 0, 'всего сделок — продажи и покупки');
     assert.deepEqual(d.sections.map((x) => [x.sub, x.n]), [['furniture', 2], ['bikes', 1]]);
     assert.ok(d.sections.every((x) => x.name));
