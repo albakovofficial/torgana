@@ -9,7 +9,7 @@ import { verifiedSeal } from './badges.js';
 import { pageCover } from './cover.js';
 import { renderAdsAdmin, renderUsersAdmin } from './admin-users.js';
 import { renderChatsAdmin } from './admin-chats.js';
-import { renderInbox } from './admin-inbox.js';
+import { pendCard, renderInbox } from './admin-inbox.js';
 import { renderLogAdmin, renderModPane, renderRepAdmin, renderSiteAdmin } from './admin-content.js';
 import { renderSupportAdmin } from './admin-support.js';
 import { renderApnsAdmin, renderBackupAdmin, renderBillingAdmin, renderDemoAdmin, renderMailAdmin, renderNotifyAdmin, renderPaymentsAdmin, renderSeoAdmin, renderSourcesAdmin } from './admin-settings.js';
@@ -211,7 +211,9 @@ async function renderListingsAdmin(box, status, q, head) {
     renderModPane($('#adm-pane', box), cur.id, () => go(nextItem ? link(nextItem) : `/admin?status=${status}`, true));
   } else {
     box.innerHTML = String(html`${head}${searchForm}
-    ${items.length ? items.map((i) => html`<div class="my-row">
+    ${items.length ? items.map((i) => (i.status === 'pending' && !i.reports && !i.appealAt // 16.12, вариант B — как в пульте
+    ? pendCard(i, [i.user.name, i.city, shortAgo(i.updatedAt)].filter(Boolean).join(' · '), [`data-decline="${i.id}"`, `data-reject="${i.id}"`, `data-restore="${i.id}"`])
+    : html`<div class="my-row">
       <a href="/admin/l/${i.id}" class="my-img" tabindex="-1" aria-hidden="true">${i.photo ? html`<img src="${i.photo}" alt="" loading="lazy">` : svg(P.image, 26, 1.3)}</a>
       <div class="my-info">
         <a href="/admin/l/${i.id}" class="t" style="display:block">${i.title}</a>
@@ -222,7 +224,7 @@ async function renderListingsAdmin(box, status, q, head) {
         ${i.appealAt ? html`<div class="banner warn" style="margin-top:8px;padding:8px 12px;font-size:14px"><strong>Апелляция:</strong> ${i.appealText}</div>` : ''}
       </div>
       <div class="my-actions">${modButtons(i)}<a class="mod-open" href="/admin/l/${i.id}">Открыть</a></div>
-    </div>`) : empty}`);
+    </div>`)) : empty}`);
     bindModActions(box);
   }
   $('#as').onsubmit = (e) => { e.preventDefault(); go(`/admin?${new URLSearchParams({ status, q: e.target.q.value.trim() })}`); };

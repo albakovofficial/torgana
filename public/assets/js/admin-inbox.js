@@ -70,13 +70,13 @@ function tasks(d) {
       { t: 'Чат', href: chatUrl(x.conversationId) }
     ], { flag: x.flagText, warn: true });
   }
+  // 16.12, вариант B: «на проверке» — строкой с цветной полоской и тремя круглыми кнопками (pendCard).
   for (const i of d.pending.items) {
-    add('pending', i.updatedAt, i.title, lmeta(i), [
-      { t: 'Опубликовать', k: 'accent', post: `/api/admin/listings/${i.id}/restore`, ok: 'Опубликовано' },
-      { t: 'На исправление', k: 'soft', modal: fixModal(i.id) },
-      { t: 'Отклонить', k: 'soft', modal: declineModal(i.id) },
-      { t: 'Открыть', href: `/admin/l/${i.id}` }
-    ], { flag: i.flags ? `Похоже на запрещённое: ${i.flags}` : (i.checks || []).map((c) => c.text).join(' · '), warn: !i.flags });
+    add('pending', i.updatedAt, i.title, [i.user.name, i.city, ago(i.updatedAt)].filter(Boolean).join(' · '), [
+      { t: 'Отклонить', modal: declineModal(i.id) },
+      { t: 'На исправление', modal: fixModal(i.id) },
+      { t: 'Опубликовать', post: `/api/admin/listings/${i.id}/restore`, ok: 'Опубликовано' }
+    ], { l: i });
   }
   for (const i of d.appeals.items) {
     add('appeal', i.appealAt, i.title, `На исправлении: ${i.rejectReason ? `«${i.rejectReason}»` : 'причина не указана'}`, [
@@ -107,6 +107,28 @@ const card = (x, i) => html`<article class="inb-card">
     </div>
   </div></article>`;
 
+// Риск объявления на проверке: bad — похоже на запрещённое, warn — замечания автопроверки, ok — чисто.
+export function riskOf(i) {
+  const f = String(i.flags || '').trim();
+  if (f) return ['bad', `Похоже на запрещённое: ${f}`];
+  const c = (i.checks || []).map((x) => x.text).filter(Boolean);
+  return c.length ? ['warn', c.join(' · ')] : ['ok', 'Автопроверка ничего не нашла'];
+}
+// Строка «на проверке» (вариант B 16.12): фото, название, цена, кто и откуда, причина, «Открыть ›» и ✕ / ✎ / ✓.
+// acts — индексы действий для data-act (пульт: «i:j»; раздел «Объявления»: свои data-*).
+export const pendCard = (i, meta, acts) => {
+  const [risk, why] = riskOf(i);
+  return html`<article class="inb-pend r-${risk}">
+    <a class="ip-main" href="/admin/l/${i.id}"><span class="ip-ph">${i.photo ? html`<img src="${i.photo}" alt="" loading="lazy">` : ic('image', 24, 1.6)}</span>
+      <span class="ip-txt"><b>${i.title}</b><strong>${price(i.price, i.priceUnit)}</strong><small>${meta}</small></span></a>
+    <p class="ip-why">${ic(risk === 'ok' ? 'check' : 'warn', 14, 2.4)}<span>${why}</span></p>
+    <div class="ip-row"><a class="ip-open" href="/admin/l/${i.id}">Открыть ›</a>
+      <button type="button" class="ip-c no" ${raw(acts[0])} aria-label="Отклонить" title="Отклонить">${ic('close', 17, 2.4)}</button>
+      <button type="button" class="ip-c fix" ${raw(acts[1])} aria-label="На исправление" title="На исправление">${ic('edit', 16, 2.2)}</button>
+      <button type="button" class="ip-c ok" ${raw(acts[2])} aria-label="Опубликовать" title="Опубликовать">${ic('check', 17, 2.6)}</button></div>
+  </article>`;
+};
+
 export async function renderInbox(box, q) {
   const f = q.get('f') || '';
   const L = (s) => api('GET', `/api/admin/listings?status=${s}`);
@@ -119,7 +141,7 @@ export async function renderInbox(box, q) {
   box.innerHTML = String(html`<div class="adm-head inb-head"><h1>Ждут решения <span>${all.length || ''}</span></h1></div>
     <p class="muted inb-sub">Сначала споры и вызовы поддержки, потом объявления и бизнес</p>
     <nav class="inb-filters" aria-label="Что показать">${FILTERS.map(([k, t]) => html`<a class="${k === f ? 'on' : ''}" href="/admin${k ? `?f=${k}` : ''}"${k === f ? raw(' aria-current="page"') : ''}>${t}<b>${n(k)}</b></a>`)}</nav>
-    <div class="inb-list">${list.length ? list.map(card) : html`<div class="empty inb-empty">${ic('check', 28, 2.2)}<h3>Всё разобрано</h3><p>Новые задачи появятся здесь сами.</p></div>`}</div>`);
+    <div class="inb-list">${list.length ? list.map((x, i) => (x.l ? pendCard(x.l, x.meta, [0, 1, 2].map((j) => `data-act="${i}:${j}"`)) : card(x, i))) : html`<div class="empty inb-empty">${ic('check', 28, 2.2)}<h3>Всё разобрано</h3><p>Новые задачи появятся здесь сами.</p></div>`}</div>`);
   $$('[data-act]', box).forEach((b) => {
     b.onclick = async () => {
       const [i, j] = b.dataset.act.split(':').map(Number);
