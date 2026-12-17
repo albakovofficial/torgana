@@ -30,10 +30,35 @@ describe('витрина магазина', () => {
   test('витрина: доставка сохраняется и видна всем; модератор очищает и её', async () => {
     const r = await shop.put('/api/my/shop', { about: 'Мебель и велосипеды', address: 'Казань, ул. Баумана, 15', delivery: 'Самовывоз и доставка по Казани' });
     assert.equal(r.status, 200, JSON.stringify(r.data));
-    assert.equal(r.data.shop.delivery, 'Самовывоз и доставка по Казани');
+    assert.equal(r.data.review.status, 'pending', '1.108.0: сначала — модератору');
+    assert.equal(r.data.shop.delivery, '', 'покупатели пока видят прежнюю витрину');
+    assert.equal((await client(srv.base).get(`/api/users/${shop.user.id}`)).data.user.shop.delivery, '');
+    assert.equal((await admin.post(`/api/admin/users/${shop.user.id}/shop/review`, { decision: 'approve' })).status, 200);
     const pub = (await client(srv.base).get(`/api/users/${shop.user.id}`)).data.user.shop;
     assert.equal(pub.delivery, 'Самовывоз и доставка по Казани');
     assert.equal((await shop.get('/api/my/business')).data.shop.delivery, 'Самовывоз и доставка по Казани');
+  });
+
+  test('1.108.0: витрина — только после проверки модератором; ссылка и описание не видны до одобрения; отказ — с причиной', async () => {
+    const r = await shop.put('/api/my/shop', { about: 'Мебель и велосипеды. Пишите в WhatsApp, предоплата по ссылке', address: 'Казань, ул. Баумана, 15', delivery: 'Самовывоз и доставка по Казани', site: 'pay-here.ru' });
+    assert.equal(r.data.review.status, 'pending');
+    const pub = (await client(srv.base).get(`/api/users/${shop.user.id}`)).data.user.shop;
+    assert.equal(pub.site, '', 'ссылка не видна до проверки');
+    assert.equal(pub.about, 'Мебель и велосипеды');
+    assert.ok((await admin.get('/api/admin/stats')).data.biz >= 1, 'в очереди модератора');
+    const card = (await admin.get(`/api/admin/users/${shop.user.id}`)).data.user.shopReview;
+    assert.deepEqual(card.diff.map((x) => x.key), ['about', 'site']);
+    assert.equal((await shop.post(`/api/admin/users/${shop.user.id}/shop/review`, { decision: 'approve' })).status, 403, 'сам себе — нельзя');
+    assert.equal((await admin.post(`/api/admin/users/${shop.user.id}/shop/review`, { decision: 'reject' })).status, 400, 'без причины — нельзя');
+    assert.equal((await admin.post(`/api/admin/users/${shop.user.id}/shop/review`, { decision: 'reject', reason: 'Уберите ссылку на оплату и мессенджер' })).status, 200);
+    const my = (await shop.get('/api/my/business')).data;
+    assert.deepEqual([my.review.status, my.review.note], ['rejected', 'Уберите ссылку на оплату и мессенджер']);
+    assert.equal(my.review.draft.site, 'https://pay-here.ru', 'продавец видит свой черновик');
+    assert.equal((await client(srv.base).get(`/api/users/${shop.user.id}`)).data.user.shop.site, '', 'и после отказа покупатели ссылку не видят');
+    // только убрать — сразу и без проверки; вернуть как было — черновик пропадает
+    const back = await shop.put('/api/my/shop', { about: 'Мебель и велосипеды', address: 'Казань, ул. Баумана, 15', delivery: '' });
+    assert.equal(back.data.review, null);
+    assert.equal(back.data.shop.delivery, '');
   });
 
   test('публичный профиль: настоящее число объявлений, разделы, сделки; объявления — через /api/listings?user=', async () => {
@@ -124,6 +149,7 @@ describe('официальный аккаунт', () => {
     assert.equal(r.status, 200, JSON.stringify(r.data));
     assert.equal(r.data.shop.official, true);
     assert.equal(r.data.shop.plan, 'official');
+    assert.equal(r.data.review, null, 'официальный аккаунт ведут модераторы — без проверки');
     const id = await publish(owner, mod, { category: 'services', city: 'Москва', title: 'Как разместить объявление', price: '' });
     assert.equal((await owner.put('/api/my/shop/pins', { id, pin: true })).status, 200, 'закрепить можно без «Магазин Про»');
     const pub = (await client(srv.base).get(`/api/users/${owner.user.id}`)).data;

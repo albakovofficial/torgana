@@ -5236,3 +5236,17 @@ a.trust-row:hover { background: var(--surface); }
 .ph .btn { align-self: flex-start; }
 /* 1.108.0: метка «Цена снижена» на фото карточки */
 .drop-badge.is-drop { background: #1F8E5A; color: #fff; }
+/* 1.108.0: витрина на проверке у модератора — было → стало */
+.shr-list { display: flex; flex-direction: column; gap: 10px; }
+.shr-row { display: grid; grid-template-columns: 110px 1fr 1fr; gap: 12px; align-items: start; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; }
+.shr-was { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(0,0,0,.25); }
+.shr-now { color: var(--text); font-weight: 600; }
+.shr-text { white-space: pre-wrap; word-break: break-word; }
+.shr-cover { width: 100%; max-width: 220px; aspect-ratio: 16 / 9; object-fit: cover; border-radius: 12px; display: block; }
+.shr-was .shr-cover { opacity: .55; }
+@media (max-width: 640px) { .shr-row { grid-template-columns: 1fr; gap: 4px; } }
+/* 1.108.0: витрина на проверке — плашка в редакторе витрины */
+.shop-review { display: flex; gap: 10px; align-items: flex-start; padding: 14px 16px; border-radius: 18px; background: #FFF4E0; color: #8A5A00; font-size: 14px; line-height: 1.45; margin-bottom: 14px; }
+.shop-review b { color: inherit; }
+.shop-review.is-rejected { background: #FFEAE7; color: #B42318; }
+.shop-review svg { flex: none; margin-top: 1px; }

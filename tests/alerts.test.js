@@ -183,8 +183,8 @@ test('тексты push: свой текст и «Стандартный», чу
   assert.equal((await admin.post('/api/admin/push/test', { key: 'rejected' })).data.sent, 1);
   const p = await waitPush((x) => x.title === 'Исправьте объявление', 'admin');
   assert.equal(p.url, '/admin?status=notify');
-  assert.equal((await admin.post('/api/admin/push/test', { all: true })).data.sent, 17); // 1.75.0: ещё 2 уведомления о чатах (позвали поддержку, рассылка)
-  assert.equal(apple.to('admin').length, before + 18);
+  assert.equal((await admin.post('/api/admin/push/test', { all: true })).data.sent, 18); // 1.75.0: ещё 2 уведомления о чатах; 1.108.0: «Витрина на проверку»
+  assert.equal(apple.to('admin').length, before + 19);
   assert.equal((await admin.post('/api/admin/push/test', { key: 'нет-такого' })).status, 400);
   // «Стандартный» — пустые поля; настоящее решение модерации идёт с текстом каталога.
   assert.equal((await admin.put('/api/admin/push/texts/rejected', { title: '', body: '' })).data.item.title, '');
