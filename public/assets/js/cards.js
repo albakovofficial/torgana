@@ -36,7 +36,8 @@ export function card(it) {
   const side = xl ? [...(bo.photos || [])] : [];
   // «Скидка» / «Хорошая цена» / «Новое» — внизу слева на фото, где им не мешает сердечко.
   // 1.48.0: «Хорошая цена» — дешевле похожих (lib/goodprice.js). 1.95.0: «Цена упала» убрана, вместо неё — скидка магазина.
-  const low = ad || it.status === 'sold' ? '' : sale ? saleBadge(sale) : tags ? '' : it.goodPrice ? html`<span class="tag drop-badge is-good" title="Цена ниже, чем у похожих объявлений на Торгане">${ic('check', 12, 3)}Хорошая цена</span>` : it.fresh ? html`<span class="tag drop-badge">Новое</span>` : '';
+  // 1.108.0: «−N ₽» — цену снизили (lib/price-drop.js: от 5 %, неделю, без зачёркивания).
+  const low = ad || it.status === 'sold' ? '' : sale ? saleBadge(sale) : it.drop ? html`<span class="tag drop-badge is-drop" title="Цена снижена на ${NF.format(it.drop)} ₽">${ic('arrowDown', 12, 3)}−${NF.format(it.drop)} ₽</span>` : tags ? '' : it.goodPrice ? html`<span class="tag drop-badge is-good" title="Цена ниже, чем у похожих объявлений на Торгане">${ic('check', 12, 3)}Хорошая цена</span>` : it.fresh ? html`<span class="tag drop-badge">Новое</span>` : '';
   return html`<div class="card${ad ? ' is-ad' : ''}${xl ? ' is-xl' : ''}${bo && bo.frame ? ' is-frame' : ''}">
     <a href="${lpath(it)}" class="card-link"${ad ? raw(` data-adid="${Number(ad.id)}"`) : ''}>
       <div class="card-img${xl ? ' xl-img' : it.photo ? ' ph' : ''}"${!xl && it.photo ? raw(` style="--ph:url('${esc(it.photo)}')"`) : ''}>

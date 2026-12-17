@@ -57,3 +57,36 @@ test('лимит частных продавцов: до 10 одновремен
   assert.equal((await add(11)).status, 200, 'отклонённые и на исправлении в лимит не входят');
   assert.equal((await many.post(`/api/admin/users/${many.user.id}/pending`, { reason: 'Укажите' })).status, 403);
 });
+
+test('1.108.0: состояние у товаров и главные поля раздела (аккумулятор у телефона) — обязательны', async () => {
+  const photos = [await up(), await up(), await up()];
+  const phone = { title: '', category: 'electronics', subcategory: 'phones', city: 'Краснодар', description: DESC, photos, price: 30000,
+    attrs: { brand: 'Apple', model: 'iPhone 13', memory: '128 ГБ' } };
+  const err = async (b) => { const r = await seller.post('/api/listings', b); assert.equal(r.status, 400, JSON.stringify(r.data)); return r.data.error; };
+  assert.match(await err(phone), /состояние/);
+  assert.match(await err({ ...phone, condition: 'used' }), /«Аккумулятор»/);
+  const ok = await seller.post('/api/listings', { ...phone, condition: 'used', attrs: { ...phone.attrs, battery: '80–90%' } });
+  assert.equal(ok.status, 200, JSON.stringify(ok.data));
+  const c = (await seller.get('/api/config')).data;
+  assert.deepEqual(c.listingRules.condCats, ['electronics', 'personal', 'home', 'hobby']);
+});
+
+test('1.108.0: метка «Цена снижена» — от 5 %, прежней цене от 3 дней, неделю; подняли — 30 дней без метки', () => {
+  const { onPublished, dropOf, RULES } = require('../lib/price-drop');
+  const DAY = 24 * 3600 * 1000; const T = 1_000 * DAY;
+  const rows = {}; const db = { prepare: (sql) => ({ run: (...a) => { rows.sql = sql; rows.args = a; } }) };
+  const row = (o) => ({ id: 1, status: 'active', published_price: 10000, published_price_at: T - 4 * DAY, price_drop_at: null, price_was: null, drop_ban_until: null, ...o });
+  onPublished(db, row({ price: 9000 }), T);
+  assert.deepEqual(rows.args, [10000, T, T, 1], 'снижение на 10 % — метка');
+  onPublished(db, row({ price: 9800 }), T);
+  assert.match(rows.sql, /SET published_price_at = \?/, '2 % — без метки');
+  onPublished(db, row({ price: 9000, published_price_at: T - DAY }), T);
+  assert.match(rows.sql, /SET published_price_at = \?/, 'прежняя цена была меньше 3 дней — без метки');
+  onPublished(db, row({ price: 11000 }), T);
+  assert.deepEqual(rows.args, [T + RULES.BAN, T, 1], 'подняли — метку сняли, бан на 30 дней');
+  onPublished(db, row({ price: 9000, drop_ban_until: T + DAY }), T);
+  assert.match(rows.sql, /SET published_price_at = \?/, 'в бане — без метки');
+  assert.equal(dropOf({ status: 'active', price: 9000, price_was: 10000, price_drop_at: T - DAY }, T, null), 1000);
+  assert.equal(dropOf({ status: 'active', price: 9000, price_was: 10000, price_drop_at: T - 8 * DAY }, T, null), null, 'неделя прошла');
+  assert.equal(dropOf({ status: 'active', price: 9000, price_was: 10000, price_drop_at: T - DAY }, T, { pct: 10 }), null, 'со скидкой магазина — нет');
+});
