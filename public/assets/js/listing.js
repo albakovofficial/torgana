@@ -118,13 +118,45 @@ export async function viewListing(id) {
     actions = html`<div class="banner soft">Товар уже продан. Посмотрите похожие объявления ниже.</div>`;
   }
 
-  app.innerHTML = String(html`<div class="wrap">
-    <nav class="crumbs" aria-label="Навигация"><a href="/">Главная</a><span aria-hidden="true">›</span><a href="${cpath(l.category)}">${catName(l.category)}</a><span aria-hidden="true">›</span><a href="${cpath(l.category, l.city)}">${l.city}</a></nav>
+  // 1.110.0: страница объявления — вариант B «Витрина» (холст 17.12, утверждено): фото без рамки, цена и название
+  // по центру (телефон) или справа в блоке (компьютер), главное — одной лентой, остальное — «Ещё о товаре»,
+  // одна строка про безопасность, на телефоне — плавающая капсула «цена · своя цена · Написать» над меню.
+  const buyer = !l.isOwner && !l.demo && l.status === 'active';
+  const priceBlock = sale ? html`<div class="ip-sale"><div class="ip-col"><div class="item-price is-sale"><span data-price>${price(sale.price, l.priceUnit)}</span></div><div class="ip-was">${wasPrice(l.price, l.priceUnit)}</div></div>${saleChip(sale)}</div>`
+    : html`<div class="item-price"><span data-price>${price(l.price, l.priceUnit)}</span></div>`;
+  const chips = [l.delivery ? html`<span>${ic('truck', 15, 2.1)}Доставка по России</span>` : '', l.price && l.bargain ? html`<span class="ok">${ic('tag', 15, 2.1)}Торг уместен</span>` : '',
+    l.exchange ? html`<span>${ic('refresh', 15, 2.1)}Возможен обмен</span>` : ''].filter((x) => String(x));
+  const where = [l.metro ? station : '', l.city + (l.district ? `, ${l.district}` : ''), when(l.createdAt)];
+  const favBtn = l.isOwner ? '' : html`<button class="icon-btn lb-fav ${l.isFav ? 'on' : ''}" data-fav="${l.id}" aria-label="${l.isFav ? 'Убрать из избранного' : 'В избранное'}" aria-pressed="${l.isFav ? 'true' : 'false'}">${ic('heart', 20)}</button>`;
+  const shareBtn = html`<button class="icon-btn" data-share aria-label="Поделиться">${ic('share', 20)}</button>`;
+  const marketBox = market && market.level === 'good' ? html`<div class="gp-box"><span class="gp-ic">${ic('check', 16, 2.8)}</span><div><b>Хорошая цена</b>
+      <span>${market.perM2 ? 'Цена за м² на' : 'На'} ${market.pct}% ниже, чем в среднем у ${market.count} ${plural(market.count, 'похожего объявления', 'похожих объявлений', 'похожих объявлений')} на Торгане${market.basis ? ` — ${market.basis}` : ''}</span></div></div>`
+    : marketChip ? html`<div class="lb-market">${marketChip}<span class="muted">по ${market.count} ${plural(market.count, 'похожему объявлению', 'похожим объявлениям', 'похожим объявлениям')}${market.basis ? ` · ${market.basis}` : ''}</span></div>` : '';
+  const vin = l.vinMasked ? html`<div class="vin-row" id="vin-row"><span class="vin-ic">${ic('shield', 18, 2)}</span><div class="vin-t"><small>VIN или номер кузова</small><b id="vin-val">${l.vin || l.vinMasked}</b></div>
+      ${l.vin ? html`<button type="button" class="btn btn-soft btn-sm" data-vin-copy aria-label="Скопировать VIN">${ic('copy', 15, 2)}<span class="vin-bt">Скопировать</span></button>` : html`<button type="button" class="btn btn-soft btn-sm" data-vin-show aria-label="Показать VIN целиком">${ic('eye', 15, 2)}<span class="vin-bt">Показать</span></button>`}</div>
+      <p class="vin-note hidden" id="vin-note">По VIN можно проверить историю машины — например, на <a href="https://xn--90adear.xn--p1ai/check/auto" target="_blank" rel="noopener">сайте Госавтоинспекции</a>: регистрации, ДТП, розыск и ограничения.</p>` : '';
+  const safety = html`<p class="lb-safe">${ic('shield', 18, 2)}<span>Переписывайтесь в чате Торганы. Не переходите в мессенджеры, не называйте коды из СМС и не платите по ссылке.</span></p>`;
+  const sellerCard = html`<div class="lb-card lb-seller">
+      <a href="/u/${seller.id}" class="lb-who">${ava(seller)}<span><b>${nameSeal(seller.name, seller.badges)}</b>
+        ${repLine(seller.rep, '', { first: seller.badges && seller.badges.first, who: seller.name, kind: seller.badges && seller.badges.shop ? 'shop' : '' })}</span></a>
+      ${seller.badges && (seller.badges.phone || seller.badges.biz) ? html`<span class="pf-badges">${trustBadges(seller.badges)}</span>` : ''}
+      <a class="lb-all" href="/u/${seller.id}">Все объявления продавца <span>${seller.activeCount}</span></a>
+      ${l.isOwner ? '' : html`<div class="seller-follow">${followBtn(seller.id, seller.following)}<span class="muted"><b data-followers>${NF.format(seller.followers || 0)}</b> ${plural(seller.followers || 0, 'подписчик', 'подписчика', 'подписчиков')}</span></div>`}
+      ${seller.rep && !seller.rep.newbie ? html`<a class="rep-link" href="/u/${seller.id}?tab=rep">${repCard(seller.rep, true)}</a>` : ''}
+    </div>`;
+  const ribbon = tiles.length ? html`<div class="lb-ribbon n${tiles.length}">${tiles.map((x) => html`<div><b>${specVal(x)}</b><small>${x.label.toLowerCase()}</small></div>`)}</div>` : '';
+  const buyActs = buyer ? html`<div class="lb-acts"><button class="btn btn-accent btn-lg btn-block" data-write>${ic('chat', 20)}<span>Написать продавцу</span></button>
+      ${l.price && l.bargain ? html`<button class="btn btn-tint btn-lg btn-block" data-offer>${ic('tag', 19, 2)}<span>Своя цена</span></button>` : ''}</div>` : '';
+  app.innerHTML = String(html`<div class="wrap lb">
+    <nav class="crumbs" aria-label="Навигация"><a href="/">Главная</a><span aria-hidden="true">›</span><a href="${cpath(l.category)}">${catName(l.category)}</a>${l.subcategory ? html`<span aria-hidden="true">›</span><a href="/c/${l.category}/${l.subcategory}">${subName(l.subcategory)}</a>` : ''}</nav>
+    <div class="lb-mtop"><a href="${cpath(l.category, l.city)}" class="icon-btn" data-m-back aria-label="Назад">${ic('left', 20, 2.2)}</a><span></span>${shareBtn}${favBtn}</div>
     ${ownerBanner ? html`<div style="margin-bottom:20px">${ownerBanner}</div>` : ''}
-    <div class="item">
-      <a href="${cpath(l.category, l.city)}" class="pc-back m-back" data-m-back aria-label="Назад">${ic('left', 20, 2.2)}</a>
-      <div class="item-main">
-        <div>
+    <div class="lb-grid">
+      <div class="lb-left">
+        <div class="lb-gal">
+          ${media.length > 1 ? html`<div class="thumbs">${media.map((m, i) => (m.video
+  ? html`<button class="thumb vthumb ${i === 0 ? 'on' : ''}" data-t="${i}" aria-label="Видео">${photos[0] ? html`<img src="${photos[0]}" alt="" loading="lazy">` : ''}<span>${ic('play', 16, 0)}</span></button>`
+  : html`<button class="thumb ${i === 0 ? 'on' : ''}" data-t="${i}" aria-label="Фото ${i + 1}"><img src="${m.src}" alt="" loading="lazy"></button>`))}</div>` : ''}
           <div class="gallery-main" id="gallery">
             <div class="g-media" id="gmedia">${media.length ? html`<div class="g-track" id="gtrack">${media.map((m, k) => html`<div class="g-slide" ${k ? raw('aria-hidden="true"') : ''}>${mediaEl(m)}</div>`)}</div>` : svg(P.image, 56, 1.1)}</div>
             ${media.length > 1 ? html`
@@ -134,64 +166,33 @@ export async function viewListing(id) {
             ${vIdx > 0 ? html`<button type="button" class="g-video-btn" id="gvbtn" data-t="${vIdx}">${ic('play', 14, 0)}Видео</button>` : ''}
             ${l.status === 'sold' ? html`<span class="tag dark" style="position:absolute;top:18px;left:18px">Продано</span>` : l.demo ? html`<span class="demo-badge g">Пример</span>` : ''}
           </div>
-          ${media.length > 1 ? html`<div class="thumbs">${media.map((m, i) => (m.video
-  ? html`<button class="thumb vthumb ${i === 0 ? 'on' : ''}" data-t="${i}" aria-label="Видео">${photos[0] ? html`<img src="${photos[0]}" alt="" loading="lazy">` : ''}<span>${ic('play', 16, 0)}</span></button>`
-  : html`<button class="thumb ${i === 0 ? 'on' : ''}" data-t="${i}" aria-label="Фото ${i + 1}"><img src="${m.src}" alt="" loading="lazy"></button>`))}</div>` : ''}
         </div>
-        <section class="sp-sec"><h2 class="h2">Характеристики</h2>
-          <nav class="sp-path" aria-label="Раздел">${specPath.map((t, k) => html`${k ? html`<span aria-hidden="true">›</span>` : ''}<a href="${k ? `/c/${l.category}/${l.subcategory}` : cpath(l.category)}">${t}</a>`)}</nav>
-          ${partCard}
-          ${tiles.length ? html`<div class="sp-tiles">${tiles.map((x) => html`<div class="sp-tile"><small>${x.label}</small><b>${specVal(x)}</b></div>`)}</div>` : ''}
-          ${rest.length ? kv(rest) : ''}
-          ${l.vinMasked ? html`<div class="vin-row" id="vin-row"><span class="vin-ic">${ic('shield', 18, 2)}</span><div class="vin-t"><small>VIN или номер кузова</small><b id="vin-val">${l.vin || l.vinMasked}</b></div>
-            ${l.vin ? html`<button type="button" class="btn btn-soft btn-sm" data-vin-copy aria-label="Скопировать VIN">${ic('copy', 15, 2)}<span class="vin-bt">Скопировать</span></button>` : html`<button type="button" class="btn btn-soft btn-sm" data-vin-show aria-label="Показать VIN целиком">${ic('eye', 15, 2)}<span class="vin-bt">Показать</span></button>`}</div>
-            <p class="vin-note hidden" id="vin-note">По VIN можно проверить историю машины — например, на <a href="https://xn--90adear.xn--p1ai/check/auto" target="_blank" rel="noopener">сайте Госавтоинспекции</a>: регистрации, ДТП, розыск и ограничения.</p>` : ''}</section>
-        ${l.description ? html`<section><h2 class="h2">Описание</h2><p class="desc">${l.description}</p></section>` : ''}
-        <section class="sp-sec"><h2 class="h2">Условия</h2><div class="sp-terms">
-          ${terms.map(([icon, t, tone]) => html`<span class="sp-term ${tone}">${ic(icon, 17, 2)}${t}</span>`)}
-          <span class="sp-term">${l.metro ? html`<i class="sp-dot" style="background:${l.metro.color || '#C9C9C4'}"></i>${l.metro.name} · ` : ic('pin', 17, 2)}${l.city}${l.district ? `, ${l.district}` : ''}</span></div></section>
+        <div class="lb-head lb-m">${priceBlock}<h1 class="item-title">${l.title}</h1><p class="lb-where">${where.filter((x) => String(x)).map((x, k) => html`${k ? ', ' : ''}${x}`)}</p>
+          ${chips.length ? html`<div class="lb-chips">${chips}</div>` : ''}</div>
+        ${ribbon}
+        ${partCard}${vin}
+        ${l.description ? html`<section class="lb-card"><h2 class="h2">Описание</h2><p class="desc">${l.description}</p></section>` : ''}
+        ${rest.length ? html`<section class="lb-card"><h2 class="h2">Ещё о товаре <small>${specPath.join(', ').toLowerCase()}</small></h2>${kv(rest)}</section>` : ''}
+        <div class="lb-m lb-mseller">${sellerCard}${safety}${buyer ? html`<button type="button" class="lb-report" data-report>${ic('warn', 16, 2)}Пожаловаться на объявление</button>` : ''}</div>
       </div>
-      <aside class="item-side">
-        <div class="panel panel-shadow" style="display:flex;flex-direction:column;gap:22px">
-          <div style="display:flex;gap:10px;align-items:flex-start">
-            <div style="flex:1;min-width:0">${l.isOwner ? html`<span class="own-state ${(isExpired(l) ? ['off'] : MY_TAG[l.status] || MY_TAG.archived)[0]}"><i></i>${isExpired(l) ? 'Срок истёк' : (MY_TAG[l.status] || MY_TAG.archived)[1]}${l.status === 'active' && l.expiresAt ? html`<em>до ${dateShort(l.expiresAt)}</em>` : ''}</span>` : ''}<h1 class="item-title">${l.title}</h1><p class="muted" style="margin:8px 0 0;font-size:14px">${l.city} · ${when(l.createdAt)}</p>
-              ${l.metro || l.district ? html`<p class="item-where">${station}${l.district ? html`<span class="iw-d">${l.district}</span>` : ''}</p>` : ''}
-              <p class="item-counts"><span title="Просмотры">${ic('eye', 16)}<span data-views>${NF.format(l.views)} ${plural(l.views, 'просмотр', 'просмотра', 'просмотров')}</span></span><span title="В избранном">${ic('heart', 16)}<span data-favs>в избранном у ${NF.format(l.favCount)}</span></span></p></div>
-            ${l.isOwner ? '' : html`<button class="icon-btn ${l.isFav ? 'on' : ''}" data-fav="${l.id}" aria-label="${l.isFav ? 'Убрать из избранного' : 'В избранное'}" aria-pressed="${l.isFav ? 'true' : 'false'}">${ic('heart', 20)}</button>`}
-            <button class="icon-btn" data-share aria-label="Поделиться">${ic('share', 20)}</button>
-          </div>
-          <div>${sale ? html`<div class="ip-sale"><div class="ip-col"><div class="item-price is-sale"><span data-price>${price(sale.price, l.priceUnit)}</span></div><div class="ip-was">${wasPrice(l.price, l.priceUnit)}</div></div>${saleChip(sale)}</div>` : html`<div class="item-price"><span data-price>${price(l.price, l.priceUnit)}</span></div>`}
-            ${l.price && l.bargain || l.delivery || l.exchange ? html`<div class="m-chips">${l.price && l.bargain ? html`<span>${ic('handshake', 15, 2.2)}Торг уместен</span>` : ''}${l.delivery ? html`<span>${ic('truck', 15, 2.2)}Доставка по России</span>` : ''}${l.exchange ? html`<span>${ic('refresh', 15, 2.2)}Возможен обмен</span>` : ''}</div>` : ''}
-            ${market && market.level === 'good' ? html`<div class="gp-box"><span class="gp-ic">${ic('check', 16, 2.8)}</span><div><b>Хорошая цена</b>
-              <span>${market.perM2 ? 'Цена за м² на' : 'На'} ${market.pct}% ниже, чем в среднем у ${market.count} ${plural(market.count, 'похожего объявления', 'похожих объявлений', 'похожих объявлений')} на Торгане${market.basis ? ` — ${market.basis}` : ''}</span></div></div>`
-  : marketChip ? html`<div style="margin-top:12px;display:flex;gap:8px;align-items:center;flex-wrap:wrap">${marketChip}<span class="muted" style="font-size:13px">по ${market.count} ${plural(market.count, 'похожему объявлению', 'похожим объявлениям', 'похожим объявлениям')}${market.basis ? ` · ${market.basis}` : ''}</span></div>` : ''}
-          </div>
+      <aside class="lb-side">
+        <div class="lb-card lb-buy">
+          <div class="lb-buy-top"><span></span>${shareBtn}${favBtn}</div>
+          ${l.isOwner ? html`<span class="own-state ${(isExpired(l) ? ['off'] : MY_TAG[l.status] || MY_TAG.archived)[0]}"><i></i>${isExpired(l) ? 'Срок истёк' : (MY_TAG[l.status] || MY_TAG.archived)[1]}${l.status === 'active' && l.expiresAt ? html`<em>до ${dateShort(l.expiresAt)}</em>` : ''}</span>` : ''}
+          <div class="lb-d">${priceBlock}<h1 class="item-title">${l.title}</h1><p class="lb-where">${where.filter((x) => String(x)).map((x, k) => html`${k ? ', ' : ''}${x}`)}</p>
+            ${chips.length ? html`<div class="lb-chips">${chips}</div>` : ''}</div>
+          ${l.isOwner ? html`<p class="item-counts"><span title="Просмотры">${ic('eye', 16)}<span data-views>${NF.format(l.views)} ${plural(l.views, 'просмотр', 'просмотра', 'просмотров')}</span></span><span title="В избранном">${ic('heart', 16)}<span data-favs>в избранном у ${NF.format(l.favCount)}</span></span></p>` : ''}
+          ${marketBox}
           ${l.variants ? html`<div class="vp" id="vp"></div>` : ''}
-          ${actions}
-          <div style="display:${l.isOwner || l.demo ? 'none' : 'flex'};flex-direction:column;gap:14px">
-            ${S.config.payments
-  ? html`<div class="note"><span style="color:var(--accent)">${ic('shield', 22)}</span><div><strong>Безопасная сделка.</strong> Продавец получит деньги, только когда вы заберёте и проверите товар.</div></div>`
-  : html`<div class="note"><span style="color:var(--accent)">${ic('shield', 22)}</span><div><strong>Общайтесь в чате Торганы.</strong> Так переписка сохранится, а мы сможем помочь при споре.</div></div>`}
-            ${l.delivery ? html`<div class="note">${ic('truck', 22)}<div><strong>Доставка по России.</strong> Продавец готов отправить товар — договоритесь о способе в чате.</div></div>` : ''}
-          </div>
+          ${buyer ? buyActs : actions}
         </div>
-        <a href="/u/${seller.id}" class="panel" style="display:flex;align-items:center;gap:14px;color:var(--text)">
-          ${ava(seller)}
-          <span style="flex:1;min-width:0"><span style="display:block;font-size:17px;font-weight:700">${nameSeal(seller.name, seller.badges)}</span>
-          ${repLine(seller.rep, '', { first: seller.badges && seller.badges.first, who: seller.name, kind: seller.badges && seller.badges.shop ? 'shop' : '' })}
-          <span class="muted" style="display:block;font-size:13px">${seller.activeCount} ${plural(seller.activeCount, 'объявление', 'объявления', 'объявлений')}</span>
-          ${seller.badges && (seller.badges.phone || seller.badges.biz) ? html`<span class="pf-badges" style="margin-top:8px">${trustBadges(seller.badges)}</span>` : ''}</span>
-          ${ic('right', 20)}
-        </a>
-        ${seller.rep && !seller.rep.newbie ? html`<a class="rep-link" href="/u/${seller.id}?tab=rep">${repCard(seller.rep, true)}</a>` : seller.reply ? html`<div class="reply-tiles">
-          ${seller.reply.time ? html`<div class="reply-tile">${ic('clock', 16, 2.2)}<b>${{ hour: 'Отвечает за час', hours: 'Отвечает за 1–3 часа', day: 'Отвечает в течение дня', days: 'Отвечает за 1–2 дня' }[seller.reply.time]}</b><span>обычно, за последние 30 дней</span></div>` : ''}
-          <div class="reply-tile">${ic('chat', 16, 2.2)}<b>${seller.reply.rate} из 10 чатов</b><span>получают ответ</span></div>
-        </div>` : ''}
-        ${l.isOwner ? '' : html`<div class="seller-follow">${followBtn(seller.id, seller.following)}<span class="muted"><b data-followers>${NF.format(seller.followers || 0)}</b> ${plural(seller.followers || 0, 'подписчик', 'подписчика', 'подписчиков')} · узнают о новых объявлениях первыми</span></div>`}
-        <div class="banner soft" style="font-size:14px"><strong style="color:var(--text)">Мы никогда не просим</strong> переходить в мессенджеры, называть код из СМС или платить по ссылке. Если вас об этом просят — это мошенники.</div>
+        <div class="lb-d">${sellerCard}${safety}${buyer ? html`<button type="button" class="lb-report" data-report>${ic('warn', 16, 2)}Пожаловаться на объявление</button>` : ''}</div>
       </aside>
     </div>
-    ${similar.length ? html`<section class="section"><div class="section-head"><h2>Похожие объявления</h2><a href="${cpath(l.category, l.city)}">Смотреть все</a></div>${grid(similar)}</section>` : ''}
+    ${similar.length ? html`<section class="section"><div class="section-head"><h2>Похожие</h2><a href="${cpath(l.category, l.city)}">Смотреть все</a></div>${grid(similar)}</section>` : ''}
+    ${buyer ? html`<div class="lb-dock"><span class="lb-dock-p"><b data-price>${price(sale ? sale.price : l.price, l.priceUnit)}</b>${l.price && l.bargain ? html`<small>торг уместен</small>` : l.delivery ? html`<small>доставка по России</small>` : ''}</span>
+      ${l.price && l.bargain ? html`<button class="lb-dock-offer" data-offer aria-label="Предложить свою цену">${ic('tag', 20, 2)}</button>` : ''}
+      <button class="btn btn-accent lb-dock-write" data-write>${ic('chat', 19)}Написать</button></div>` : ''}
   </div>`);
 
   if (l.status === 'active') api('POST', '/api/stats/view', { id: l.id, src: statSource() }).catch(() => {});
@@ -262,7 +263,7 @@ export async function viewListing(id) {
   // 1.70.0: цвет и размер — цвет листает галерею к своим фото, размер меняет цену.
   const picker = l.variants ? mountVariantPicker($('#vp'), l, {
     onColor: (src) => { const i = media.findIndex((m) => m.src === src); if (i >= 0) show(i); },
-    onPrice: (t, was) => { $('[data-price]').textContent = t; const w = $('[data-was]'); if (w && was) w.textContent = was; }
+    onPrice: (t, was) => { $$('[data-price]').forEach((x) => { x.textContent = t; }); if (was) $$('[data-was]').forEach((x) => { x.textContent = was; }); }
   }) : null;
 
   // 1.48.0: VIN целиком — по кнопке, только вошедшим.
@@ -283,10 +284,9 @@ export async function viewListing(id) {
   }
   if ($('[data-vin-copy]')) vinCopy($('[data-vin-copy]'));
   { const oc = $('[data-oem-copy]'); if (oc) oc.onclick = async () => { try { await navigator.clipboard.writeText($('#oem-val').textContent.trim()); toast('Номер детали скопирован'); } catch { toast('Не удалось скопировать — выделите номер и скопируйте вручную', true); } }; }
-  $('[data-share]').onclick = () => shareLink(location.href, l.title); // одна функция «Поделиться» на сайт (в приложении — окно iPhone)
+  $$('[data-share]').forEach((x) => { x.onclick = () => shareLink(location.href, l.title); }); // «Поделиться» — сверху на телефоне и в блоке цены
 
-  const of = $('[data-offer]');
-  if (of) {
+  $$('[data-offer]').forEach((of) => {
     of.onclick = () => {
       if (!S.user) { go(`/login?next=${encodeURIComponent(location.pathname)}`); return; }
       offerModal({ listingPrice: l.price, title: l.title, onSubmit: async (sum) => {
@@ -296,9 +296,8 @@ export async function viewListing(id) {
         go(`/messages/${cid}`);
       } });
     };
-  }
-  const w = $('[data-write]');
-  if (w) {
+  });
+  $$('[data-write]').forEach((w) => {
     w.onclick = async () => {
       if (!S.user) { go(`/login?next=${encodeURIComponent(location.pathname)}`); return; }
       try {
@@ -308,7 +307,7 @@ export async function viewListing(id) {
         go(`/messages/${cid}`);
       } catch (e) { toast(e.message, true); }
     };
-  }
+  });
   $$('[data-status]').forEach((b) => {
     b.onclick = async () => {
       try {
@@ -326,14 +325,13 @@ export async function viewListing(id) {
   if (ap) ap.onclick = () => appealModal(l.id, () => render());
   const pr = $('[data-promote]');
   if (pr) pr.onclick = () => boostModal(l.id, l.title, pm);
-  const rp = $('[data-report]');
-  if (rp) {
+  $$('[data-report]').forEach((rp) => {
     rp.onclick = () => {
       if (!S.user) { go(`/login?next=${encodeURIComponent(location.pathname)}`); return; }
       reasonModal({ title: 'Пожаловаться на объявление', hint: 'Жалобу рассмотрит модератор. Продавец не узнает, кто пожаловался.', url: `/api/listings/${l.id}/report`,
         okLabel: 'Отправить', reasons: REPORT_REASONS, pick: true, placeholder: 'Что не так? Например: просит предоплату на карту', danger: false, done: () => {} });
     };
-  }
+  });
 }
 
 export function appealModal(id, done) {
