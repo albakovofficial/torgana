@@ -89,3 +89,19 @@ describe('вход через Яндекс ID и VK ID убран (1.79.0)', () 
     db2.close();
   });
 });
+
+test('1.108.0: выданные значки — один раз заново на проверку', () => {
+  const fs = require('node:fs'); const os = require('node:os');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'tg-'));
+  const db = new DatabaseSync(':memory:');
+  db.exec("CREATE TABLE users (id INTEGER PRIMARY KEY, biz_status TEXT, biz_note TEXT, biz_at INTEGER, tm_status TEXT, tm_note TEXT, tm_at INTEGER); CREATE TABLE settings (key TEXT PRIMARY KEY, value TEXT)");
+  db.setting = (k, d = null) => { const r = db.prepare('SELECT value FROM settings WHERE key = ?').get(k); return r ? JSON.parse(r.value) : d; };
+  db.saveSetting = (k, v) => db.prepare('INSERT OR REPLACE INTO settings (key, value) VALUES (?, ?)').run(k, JSON.stringify(v));
+  db.prepare("INSERT INTO users VALUES (1, 'verified', '', 0, 'verified', '', 0), (2, 'rejected', 'x', 0, '', '', 0)").run();
+  const h = { HttpError: Error, readJson: null, requireUser: null, requireAdmin: null, str: String, now: () => 5, rateLimit: () => {} };
+  require('../lib/trust')({ route: () => {}, db, h, mailer: {}, dataDir: dir });
+  assert.deepEqual(db.prepare('SELECT biz_status, tm_status FROM users ORDER BY id').all().map((r) => [r.biz_status, r.tm_status]), [['pending', 'pending'], ['rejected', '']]);
+  db.prepare("UPDATE users SET biz_status = 'verified' WHERE id = 1").run();
+  require('../lib/trust')({ route: () => {}, db, h, mailer: {}, dataDir: dir });
+  assert.equal(db.prepare('SELECT biz_status FROM users WHERE id = 1').get().biz_status, 'verified', 'второй раз — не трогаем');
+});
