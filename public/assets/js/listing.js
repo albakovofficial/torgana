@@ -149,8 +149,8 @@ export async function viewListing(id) {
       ${l.price && l.bargain ? html`<button class="btn btn-tint btn-lg btn-block" data-offer>${ic('tag', 19, 2)}<span>Своя цена</span></button>` : ''}</div>` : '';
   app.innerHTML = String(html`<div class="wrap lb">
     <nav class="crumbs" aria-label="Навигация"><a href="/">Главная</a><span aria-hidden="true">›</span><a href="${cpath(l.category)}">${catName(l.category)}</a>${l.subcategory ? html`<span aria-hidden="true">›</span><a href="/c/${l.category}/${l.subcategory}">${subName(l.subcategory)}</a>` : ''}</nav>
-    ${ownerBanner ? html`<div style="margin-bottom:20px">${ownerBanner}</div>` : ''}
     <div class="lb-mtop"><a href="${cpath(l.category, l.city)}" class="icon-btn" data-m-back aria-label="Назад">${ic('left', 20, 2.2)}</a><span></span>${shareBtn}${favBtn}</div>
+    ${ownerBanner ? html`<div style="margin-bottom:20px">${ownerBanner}</div>` : ''}
     <div class="lb-grid">
       <div class="lb-left">
         <div class="lb-gal">
@@ -177,7 +177,8 @@ export async function viewListing(id) {
       </div>
       <aside class="lb-side">
         <div class="lb-card lb-buy">
-          <div class="lb-buy-top">${l.isOwner ? html`<span class="own-state ${(isExpired(l) ? ['off'] : MY_TAG[l.status] || MY_TAG.archived)[0]}"><i></i>${isExpired(l) ? 'Срок истёк' : (MY_TAG[l.status] || MY_TAG.archived)[1]}${l.status === 'active' && l.expiresAt ? html`<em>до ${dateShort(l.expiresAt)}</em>` : ''}</span>` : ''}<span></span>${shareBtn}${favBtn}</div>
+          <div class="lb-buy-top"><span></span>${shareBtn}${favBtn}</div>
+          ${l.isOwner ? html`<span class="own-state ${(isExpired(l) ? ['off'] : MY_TAG[l.status] || MY_TAG.archived)[0]}"><i></i>${isExpired(l) ? 'Срок истёк' : (MY_TAG[l.status] || MY_TAG.archived)[1]}${l.status === 'active' && l.expiresAt ? html`<em>до ${dateShort(l.expiresAt)}</em>` : ''}</span>` : ''}
           <div class="lb-d">${priceBlock}<h1 class="item-title">${l.title}</h1><p class="lb-where">${where.filter((x) => String(x)).map((x, k) => html`${k ? ', ' : ''}${x}`)}</p>
             ${chips.length ? html`<div class="lb-chips">${chips}</div>` : ''}</div>
           ${l.isOwner ? html`<p class="item-counts"><span title="Просмотры">${ic('eye', 16)}<span data-views>${NF.format(l.views)} ${plural(l.views, 'просмотр', 'просмотра', 'просмотров')}</span></span><span title="В избранном">${ic('heart', 16)}<span data-favs>в избранном у ${NF.format(l.favCount)}</span></span></p>` : ''}
