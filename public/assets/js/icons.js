@@ -23,6 +23,8 @@ export const P = {
   right: '<path d="M9 6l6 6-6 6"/>',
   down: '<path d="M6 9l6 6 6-6"/>',
   up: '<path d="M6 15l6-6 6 6"/>',
+  hash: '<path d="M5 9h14M5 15h14M10 4L8 20M16 4l-2 16"/>',
+  car: '<path d="M5 16V11l2-5h10l2 5v5"/><path d="M3 16h18v3H3z"/><circle cx="7.5" cy="16" r="1.6"/><circle cx="16.5" cy="16" r="1.6"/><path d="M6 11h12"/>',
   rise: '<path d="M12 19V5M6 11l6-6 6 6"/>',
   fall: '<path d="M12 5v14M6 13l6 6 6-6"/>',
   flat: '<path d="M5 12h14M13 6l6 6-6 6"/>',

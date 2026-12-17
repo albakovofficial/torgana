@@ -44,7 +44,14 @@ export async function viewListing(id) {
   const allSpecs = [...(l.specs || []).map((x) => ({ ...x })), ...(CONDITION_CATS.has(l.category) && l.condition ? [{ key: '_cond', label: 'Состояние', value: CONDITION_LABEL[l.condition] }] : [])];
   const mainKeys = [...new Set(['brand', ...((subX && subX.summary) || []), '_cond', 'color'])];
   const tiles = allSpecs.filter((x) => mainKeys.includes(x.key)).sort((a, b) => mainKeys.indexOf(a.key) - mainKeys.indexOf(b.key)).slice(0, 4);
-  const rest = allSpecs.filter((x) => !tiles.includes(x));
+  // 1.107.0: у запчастей номер детали и «Подходит» — отдельной карточкой (номер — с «Скопировать»), не в списке.
+  const oem = allSpecs.find((x) => x.key === 'oem'); const fits = allSpecs.find((x) => x.key === 'fits');
+  const rest = allSpecs.filter((x) => !tiles.includes(x) && x !== oem && x !== fits);
+  const a = l.attrs || {};
+  const partCard = oem || fits ? html`<div class="part-card">${oem ? html`<div class="vin-row"><span class="vin-ic">${ic('hash', 18, 2)}</span><div class="vin-t"><small>Номер детали</small><b id="oem-val">${oem.value}</b></div>
+      <button type="button" class="btn btn-soft btn-sm" data-oem-copy aria-label="Скопировать номер детали">${ic('copy', 15, 2)}<span class="vin-bt">Скопировать</span></button></div>` : ''}
+    ${fits ? html`<div class="vin-row"><span class="vin-ic part-car">${ic('car', 18, 2)}</span><div class="vin-t"><small>Подходит</small><b class="part-fit">${fits.value}</b></div>
+      <a class="btn btn-soft btn-sm" href="/search?category=transport&sub=parts&a_brand=${encodeURIComponent(a.brand || '')}${a.model ? `&q=${encodeURIComponent(a.model)}` : ''}">Ещё для ${a.model || a.brand}</a></div>` : ''}</div>` : '';
   const specPath = [catName(l.category), l.subcategory ? subName(l.subcategory) : ''].filter(Boolean);
   const specVal = (x) => (x.key === 'color' && COLOR_HEX[x.value] ? html`<i class="sp-dot" style="background:${COLOR_HEX[x.value]}"></i>${x.value}` : x.value);
   const kv = (rows) => html`<dl class="kv">${rows.map((x) => html`<div><dt>${x.label}</dt><dd>${specVal(x)}</dd></div>`)}</dl>`;
@@ -133,6 +140,7 @@ export async function viewListing(id) {
         </div>
         <section class="sp-sec"><h2 class="h2">Характеристики</h2>
           <nav class="sp-path" aria-label="Раздел">${specPath.map((t, k) => html`${k ? html`<span aria-hidden="true">›</span>` : ''}<a href="${k ? `/c/${l.category}/${l.subcategory}` : cpath(l.category)}">${t}</a>`)}</nav>
+          ${partCard}
           ${tiles.length ? html`<div class="sp-tiles">${tiles.map((x) => html`<div class="sp-tile"><small>${x.label}</small><b>${specVal(x)}</b></div>`)}</div>` : ''}
           ${rest.length ? kv(rest) : ''}
           ${l.vinMasked ? html`<div class="vin-row" id="vin-row"><span class="vin-ic">${ic('shield', 18, 2)}</span><div class="vin-t"><small>VIN или номер кузова</small><b id="vin-val">${l.vin || l.vinMasked}</b></div>
@@ -274,6 +282,7 @@ export async function viewListing(id) {
     };
   }
   if ($('[data-vin-copy]')) vinCopy($('[data-vin-copy]'));
+  { const oc = $('[data-oem-copy]'); if (oc) oc.onclick = async () => { try { await navigator.clipboard.writeText($('#oem-val').textContent.trim()); toast('Номер детали скопирован'); } catch { toast('Не удалось скопировать — выделите номер и скопируйте вручную', true); } }; }
   $('[data-share]').onclick = () => shareLink(location.href, l.title); // одна функция «Поделиться» на сайт (в приложении — окно iPhone)
 
   const of = $('[data-offer]');
