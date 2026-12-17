@@ -113,6 +113,7 @@ Object.assign(h, { logEvent, audit, setBlocked, inboxCount }); // журнал �
 h.support = mod('support', { mailer });
 h.stats = mod('stats');
 h.trust = mod('trust', { mailer, dataDir: DATA_DIR }); // «Телефон подтверждён», проверенный бизнес
+h.companyVerify = mod('company-verify', { mailer }); // 1.109.0: почта на домене компании и домен
 h.adminApi = mod('admin', { trust: h.trust }); // сводка, пользователи, журнал, письма модератору
 h.sources = mod('sources'); // откуда пришли люди (1.38)
 h.oauth = mod('oauth', { auth, secureCookies: SECURE_COOKIES, adminEmails: ADMIN_EMAILS, testBase: process.env.OAUTH_TEST_BASE || '' }); // вход с Apple (приложение)
