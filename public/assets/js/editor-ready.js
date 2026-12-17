@@ -64,12 +64,14 @@ export function readyPart(ed) {
   const loose = (b) => rules.loose.includes(b.category);
   const needPhotos = (b) => (rules.on && !loose(b) ? rules.minPhotos : 1);
   const descLen = (b) => b.description.replace(/\s+/g, ' ').trim().length;
+  const condNeed = (b) => rules.on && (rules.condCats || []).includes(b.category); // 1.108.0: состояние у товаров
   const CHECK = [
     ['s-photos', 'Фото', (b) => b.photos.length >= needPhotos(b), () => rules.on && !loose(ed.body())],
     ['s-what', 'Название', (b) => b.title.length >= 3, true],
     ['s-what', 'Категория', (b) => !!b.category, true],
     ['s-what', 'Раздел', (b) => !!b.subcategory || (!!b.category && !subsOf(b.category).length), true],
     ['s-what', 'Характеристики', (b) => !!b.subcategory && !attrsMissing(b).length && attrsDone(b), attrsReq],
+    ['s-what', 'Состояние', (b) => !condNeed(b) || !!b.condition, () => condNeed(ed.body())],
     ['s-what', 'Цена', (b) => !!b.price || (st.negotiable && (!rules.on || loose(b))), () => rules.on && !loose(ed.body())],
     ['s-what', 'Город', (b) => b.city.length >= 2, true],
     ['s-what', 'Описание', (b) => descLen(b) >= (rules.on ? rules.minDesc : 20), () => rules.on]
@@ -86,6 +88,7 @@ export function readyPart(ed) {
     's-what': (b) => (b.vin && !vinOk(b.vin) ? 'Проверьте VIN: 17 латинских букв и цифр без I, O, Q или номер кузова — либо оставьте поле пустым.' : !b.category ? 'Выберите категорию.' : !b.subcategory && subsOf(b.category).length ? 'Выберите раздел — так объявление попадёт в нужные фильтры.'
       : (subOf(b.subcategory) || { fields: [] }).fields.some((f) => f.fixed && !ed.modelOk(f)) ? `Выберите модель ${st.attrs.brand} из списка.`
       : attrsMissing(b).length ? `Укажите: ${attrsMissing(b).map((f) => f.label.toLowerCase()).join(', ')}.` : ed.variantsErr() || titleErr(b) || (b.city.length < 2 ? 'Укажите город.' : '')
+      || (condNeed(b) && !b.condition ? 'Укажите состояние: новое или б/у.' : '')
       || (rules.on && !loose(b) && !b.price ? 'Укажите цену. Отдаёте бесплатно — поставьте 0 ₽.' : '')
       || (rules.on && descLen(b) < rules.minDesc ? `Опишите подробнее — хотя бы ${rules.minDesc} символов: состояние, комплектация, почему продаёте.` : '')
       || (rules.on && !loose(b) && !st.busy && b.photos.length < rules.minPhotos ? `Добавьте хотя бы ${rules.minPhotos} фото — вернитесь к шагу «Фото».` : '')),

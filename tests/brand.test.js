@@ -62,7 +62,7 @@ test('проверка: данные компании → товарный зн�
   assert.equal((await admin.get(`/api/admin/verify-docs/${docId}`)).status, 200, 'модератор открывает документ');
 
   assert.equal((await admin.post(`/api/admin/users/${shop.user.id}/trademark`, { decision: 'approve', checks: ALL })).status, 400, 'пока ИНН не подтверждён — нельзя');
-  const ba = await admin.post(`/api/admin/users/${shop.user.id}/business`, { decision: 'approve' });
+  const ba = await admin.post(`/api/admin/users/${shop.user.id}/business`, { decision: 'approve', checks: { egrul: true, name: true, ogrn: true } });
   assert.equal(ba.status, 200, JSON.stringify(ba.data));
   let b = await badges(shop);
   assert.ok(b.biz, 'плашка «Компания проверена»');
@@ -94,7 +94,7 @@ test('снять галочку с причиной; убрали данные �
   await shop.post('/api/me/business', { name: 'ООО «Ромашка»', inn: '7707083893', ogrn: '1027700132195' });
   assert.equal((await badges(shop)).tm, null);
   assert.equal((await shop.get('/api/me')).data.user.trademark.status, 'pending');
-  await admin.post(`/api/admin/users/${shop.user.id}/business`, { decision: 'approve' });
+  await admin.post(`/api/admin/users/${shop.user.id}/business`, { decision: 'approve', checks: { egrul: true, name: true, ogrn: true } });
   await admin.post(`/api/admin/users/${shop.user.id}/trademark`, { decision: 'approve', checks: ALL });
   assert.ok((await badges(shop)).tm);
   await shop.del('/api/me/business');

@@ -10,6 +10,7 @@ import { eraseModal } from './settings.js';
 import { USER_FILTERS, adminShell, bindModActions, checkChips, statusLabel, userBadges } from './admin.js';
 import { logRow } from './admin-content.js';
 import { tileIc } from './cover.js';
+import { bindShopReview, shopReviewBlock } from './admin-shop.js';
 
 // 1.97.0 (вариант «А» владельца, 14.12): действия с пользователем — плитки со значками и подписью,
 // удаление профиля — отдельной зоной в красном пунктире. Обработчики — те же data-* (ниже в viewAdminUser).
@@ -102,7 +103,7 @@ export async function viewAdminUser(id) {
         ${u.business.note ? html`<div class="muted" style="font-size:14px">Причина отказа: ${u.business.note}</div>` : ''}
         <div class="adm-person-act">
           <a class="btn btn-soft btn-sm" href="https://egrul.nalog.ru/index.html" target="_blank" rel="noopener">${ic('search', 16)}Проверить в ЕГРЮЛ/ЕГРИП</a>
-          ${u.business.status !== 'verified' ? html`<button class="btn btn-accent btn-sm" data-biz-ok="${u.id}">Подтвердить</button>` : ''}
+          ${u.business.status === 'pending' ? html`<button class="btn btn-accent btn-sm" data-biz-ok="${u.id}">Проверить и подтвердить</button>` : ''}
           ${u.business.status !== 'rejected' ? html`<button class="btn btn-line btn-sm" data-biz-no="${u.id}">${u.business.status === 'verified' ? 'Снять подтверждение' : 'Отказать'}</button>` : ''}
         </div>
         <p class="muted" style="margin:0;font-size:13px">Найдите ИНН в выписке ФНС и сверьте название, ОГРН(ИП) и что организация или ИП действуют.</p>
@@ -120,6 +121,7 @@ export async function viewAdminUser(id) {
           ${u.trademark.status !== 'rejected' ? html`<button class="btn btn-line btn-sm" data-tm-no>${u.trademark.live ? 'Снять галочку' : 'Вернуть на исправление'}</button>` : ''}
         </div>
       </div>` : ''}
+      ${shopReviewBlock({ ...u, shopReview: d.user.shopReview })}
       ${u.plan ? html`<div class="adm-biz is-verified"><div class="adm-biz-head"><b>${u.plan.trial ? 'Пробный ' : 'Тариф '}«${u.plan.name}»</b><span class="pf-badge ok">до ${dateLong(u.plan.until)}</span></div>
         ${u.shop && (u.shop.about || u.shop.cover || u.shop.site) ? html`<div class="muted" style="font-size:14px">Витрина: ${u.shop.about ? `«${u.shop.about.slice(0, 140)}${u.shop.about.length > 140 ? '…' : ''}»` : 'без описания'}${u.shop.site ? ` · ${u.shop.site}` : ''}</div>
         <div class="adm-person-act"><a class="btn btn-soft btn-sm" href="/u/${u.id}" target="_blank">${ic('store', 16)}Витрина</a><button class="btn btn-line btn-sm" data-shop-clear="${u.id}">Очистить витрину</button></div>` : html`<div class="muted" style="font-size:14px">Витрина не заполнена.</div>`}
@@ -143,8 +145,22 @@ export async function viewAdminUser(id) {
       $('#pane').innerHTML = String(panes[a.dataset.pane]);
     };
   });
+  bindShopReview(u);
   const bizOk = $('[data-biz-ok]');
-  if (bizOk) bizOk.onclick = async () => { try { await api('POST', `/api/admin/users/${u.id}/business`, { decision: 'approve' }); toast('Бизнес подтверждён'); render(); } catch (e) { toast(e.message, true); } };
+  // 1.108.0: подтверждение бизнеса — только после всех пунктов проверки (как галочка бренда).
+  if (bizOk) bizOk.onclick = () => openModal(String(html`<h2>Подтвердить «${u.business.name}»</h2>
+      <p class="muted" style="margin:0">ИНН ${u.business.inn}, ${u.business.kind === 'ip' ? 'ОГРНИП' : 'ОГРН'} ${u.business.ogrn}. Откройте выписку ФНС и отметьте каждый пункт — только после того, как сами проверили.</p>
+      <a class="btn btn-soft btn-sm" style="align-self:flex-start" href="https://egrul.nalog.ru/index.html" target="_blank" rel="noopener">${ic('search', 16)}Открыть ЕГРЮЛ/ЕГРИП</a>
+      <fieldset class="g-kinds biz-checks">${Object.entries(d.user.bizChecks || {}).map(([k, t]) => html`<label class="g-opt"><input type="checkbox" name="${k}"> ${t}</label>`)}</fieldset>
+      <div class="modal-actions"><button class="btn btn-soft" data-x>Отмена</button><button class="btn btn-accent" data-ok disabled>Подтвердить</button></div>`), (m, close) => {
+    const boxes = $$('.biz-checks input', m); const ok = $('[data-ok]', m);
+    boxes.forEach((x) => { x.onchange = () => { ok.disabled = !boxes.every((y) => y.checked); }; });
+    $('[data-x]', m).onclick = close;
+    ok.onclick = async () => {
+      ok.disabled = true;
+      try { await api('POST', `/api/admin/users/${u.id}/business`, { decision: 'approve', checks: Object.fromEntries(boxes.map((x) => [x.name, x.checked])) }); close(); toast('Бизнес подтверждён — продавец получил уведомление'); render(); } catch (ex) { toast(ex.message, true); ok.disabled = false; }
+    };
+  });
   const bizNo = $('[data-biz-no]');
   if (bizNo) bizNo.onclick = () => reasonModal({ title: 'Отказать в подтверждении', hint: 'Причину увидит пользователь — он сможет исправить данные и отправить заявку снова.', url: `/api/admin/users/${u.id}/business`, okLabel: 'Отказать', extra: { decision: 'reject' }, reasons: ['ИНН не найден в ЕГРЮЛ/ЕГРИП', 'Название не совпадает с выпиской', 'ИП или организация прекратили деятельность', 'ОГРН не совпадает с ИНН'], placeholder: 'Что не так — для пользователя' });
   const tmOk = $('[data-tm-ok]');

@@ -58,7 +58,7 @@ test('без ключей ЮKassa оплаты нет; тариф — любом
   assert.equal(cfg.prices.shop[1], 490);
   assert.equal((await shop.post('/api/my/plan/pay', { plan: 'shop', months: 1 })).status, 503, 'и без проверки бизнеса — только «оплата не подключена»');
   await shop.post('/api/me/business', { name: 'ИП Смирнова А. А.', inn: '500100732259', ogrn: '304500116000157' });
-  await admin.post(`/api/admin/users/${shop.user.id}/business`, { decision: 'approve' });
+  await admin.post(`/api/admin/users/${shop.user.id}/business`, { decision: 'approve', checks: { egrul: true, name: true, ogrn: true } });
   assert.equal((await shop.post('/api/my/plan/pay', { plan: 'shop', months: 1 })).status, 503, 'оплата не подключена');
 });
 
@@ -112,7 +112,7 @@ test('тариф: платёж с чеком, проверка в ЮKassa, вк�
 test('другая сумма в ЮKassa — услуга не включается', async () => {
   const r = await other.post('/api/me/business', { name: 'ООО «Ромашка»', inn: '7707083893', ogrn: '1027700132195' });
   assert.equal(r.status, 200);
-  await admin.post(`/api/admin/users/${other.user.id}/business`, { decision: 'approve' });
+  await admin.post(`/api/admin/users/${other.user.id}/business`, { decision: 'approve', checks: { egrul: true, name: true, ogrn: true } });
   const p = await other.post('/api/my/plan/pay', { plan: 'pro', months: 1 });
   ykPay.get(ykId(p.data.url)).amount = { value: '1.00', currency: 'RUB' };
   await payAndNotify(p);
@@ -155,8 +155,9 @@ test('витрина магазина и публичная страница; б
   const cover = (await shop.post('/api/uploads', { data: `data:image/png;base64,${PNG_1PX}` })).data.file;
   const r = await shop.put('/api/my/shop', { about: 'Детские товары с гарантией', hours: 'Пн–Пт 10–19', address: 'Казань, ул. Баумана, 1', site: 'anna-shop.ru', cover });
   assert.equal(r.status, 200, JSON.stringify(r.data));
-  assert.equal(r.data.shop.site, 'https://anna-shop.ru');
+  assert.equal(r.data.review.draft.site, 'https://anna-shop.ru');
   assert.equal((await shop.put('/api/my/shop', { site: 'javascript:alert(1)' })).status, 400);
+  assert.equal((await admin.post(`/api/admin/users/${shop.user.id}/shop/review`, { decision: 'approve' })).status, 200, '1.108.0: витрина — после проверки');
   const pub = (await client(srv.base).get(`/api/users/${shop.user.id}`)).data.user;
   assert.equal(pub.shop.name, 'ИП Смирнова А. А.');
   assert.equal(pub.shop.about, 'Детские товары с гарантией');
