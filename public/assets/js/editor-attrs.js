@@ -102,8 +102,8 @@ export function attrsPart(ed) {
     const skip = ed.varKeys();
     const fields = (subOf(st.sub) || { fields: [] }).fields.filter((f) => !skip.includes(f.key));
     // 1.71.0: поля, из которых собирается название (title), — тоже на первом шаге, даже необязательные.
-    paintAttrs($('#attrs'), fields.filter((f) => f.req || f.title), '');
-    paintAttrs($('#attrs-more'), fields.filter((f) => !f.req && !f.title), html`<div class="ed-attrs-h"><b>Характеристики</b><span>По ним покупатели находят объявление в фильтрах</span></div>`);
+    paintAttrs($('#attrs'), fields.filter((f) => f.req || f.title || f.main), ''); // main (1.107.0): номер детали и годы у запчастей — тоже сразу
+    paintAttrs($('#attrs-more'), fields.filter((f) => !f.req && !f.title && !f.main), html`<div class="ed-attrs-h"><b>Характеристики</b><span>По ним покупатели находят объявление в фильтрах</span></div>`);
     renderVin(); renderDescTips();
   };
   // 1.48.0: название из характеристик; 1.71.0 — во всех разделах, своего названия нет. Собирает сервер

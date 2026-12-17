@@ -5210,3 +5210,9 @@ a.trust-row:hover { background: var(--surface); }
 .ib-top p { margin: 3px 0 0; font-size: 13px; color: var(--muted); line-height: 1.4; }
 .ib-acts { display: flex; gap: 8px; flex-wrap: wrap; }
 .ib-acts .btn { gap: 6px; }
+
+/* ================= 1.107.0: запчасти — номер детали и «Подходит» ================= */
+.part-card { display: flex; flex-direction: column; gap: 8px; margin: 4px 0 14px; }
+.part-card .vin-row { margin-top: 0; }
+.part-card .part-car { color: #1F8A4C; }
+.part-card .part-fit { letter-spacing: 0; }
