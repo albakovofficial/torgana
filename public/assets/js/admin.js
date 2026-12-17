@@ -9,14 +9,14 @@ import { verifiedSeal } from './badges.js';
 import { pageCover } from './cover.js';
 import { renderAdsAdmin, renderUsersAdmin } from './admin-users.js';
 import { renderChatsAdmin } from './admin-chats.js';
-import { pendCard, renderInbox } from './admin-inbox.js';
+import { batchCard, batchesOf, bindBatches, pendCard, renderInbox } from './admin-inbox.js';
 import { renderLogAdmin, renderModPane, renderRepAdmin, renderSiteAdmin } from './admin-content.js';
 import { renderSupportAdmin } from './admin-support.js';
 import { renderApnsAdmin, renderBackupAdmin, renderBillingAdmin, renderDemoAdmin, renderMailAdmin, renderNotifyAdmin, renderPaymentsAdmin, renderSeoAdmin, renderSourcesAdmin } from './admin-settings.js';
 
 // ================= модерация =================
 // 1.79.0: «Отклонить» → «На исправление» (макет «Торгана — фото и исправление в модерации»): причина обязательна.
-export const REASONS = ['Контакты или QR-код на фото', 'Контакты или ссылки в тексте', 'Фото не соответствует описанию', 'Неверный раздел', 'Неполное описание', 'Неверная цена', 'Повторное объявление', 'Запрещённый товар или услуга'];
+export const REASONS = ['Нужны свои фото товара, не из интернета', 'Укажите цену', 'Контакты или QR-код на фото', 'Контакты или ссылки в тексте', 'Фото не соответствует описанию', 'Неверный раздел', 'Неполное описание', 'Неверная цена', 'Повторное объявление', 'Запрещённый товар или услуга'];
 export const fixModal = (id) => ({ title: 'Отправить на исправление', hint: 'Объявление скроется с показа. Автор получит уведомление с причиной и кнопку «Исправить», после правки оно снова придёт на проверку.', url: `/api/admin/listings/${id}/reject`, okLabel: 'Отправить', reasons: REASONS, minText: 3, placeholder: 'Что исправить — увидит автор', danger: false });
 // 1.82.0: «Отклонить» (решение владельца 14 декабря) — насовсем: автор не сможет исправить или обжаловать, только удалить.
 export const DECLINE_REASONS = ['Запрещённый товар или услуга', 'Мошенничество', 'Чужие фото или подделка', 'Повторное объявление', 'Не товар и не услуга'];
@@ -210,9 +210,10 @@ async function renderListingsAdmin(box, status, q, head) {
     const nextItem = items[idx + 1] || items[idx - 1];
     renderModPane($('#adm-pane', box), cur.id, () => go(nextItem ? link(nextItem) : `/admin?status=${status}`, true));
   } else {
+    const batches = batchesOf(items.filter((i) => i.status === 'pending' && !i.reports && !i.appealAt)); // 1.106.0: пачка автора
     box.innerHTML = String(html`${head}${searchForm}
     ${items.length ? items.map((i) => (i.status === 'pending' && !i.reports && !i.appealAt // 16.12, вариант B — как в пульте
-    ? pendCard(i, [i.user.name, i.city, shortAgo(i.updatedAt)].filter(Boolean).join(' · '), [`data-decline="${i.id}"`, `data-reject="${i.id}"`, `data-restore="${i.id}"`])
+    ? html`${batches.has(i.id) ? batchCard(batches.get(i.id)) : ''}${pendCard(i, [i.user.name, i.city, shortAgo(i.updatedAt)].filter(Boolean).join(' · '), [`data-decline="${i.id}"`, `data-reject="${i.id}"`, `data-restore="${i.id}"`])}`
     : html`<div class="my-row">
       <a href="/admin/l/${i.id}" class="my-img" tabindex="-1" aria-hidden="true">${i.photo ? html`<img src="${i.photo}" alt="" loading="lazy">` : svg(P.image, 26, 1.3)}</a>
       <div class="my-info">
@@ -225,7 +226,7 @@ async function renderListingsAdmin(box, status, q, head) {
       </div>
       <div class="my-actions">${modButtons(i)}<a class="mod-open" href="/admin/l/${i.id}">Открыть</a></div>
     </div>`)) : empty}`);
-    bindModActions(box);
+    bindModActions(box); bindBatches(box);
   }
   $('#as').onsubmit = (e) => { e.preventDefault(); go(`/admin?${new URLSearchParams({ status, q: e.target.q.value.trim() })}`); };
 }

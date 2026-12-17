@@ -177,9 +177,48 @@ export function encodeCanvas(c, thumb = 0) {
   return out;
 }
 
+// 1.106.0: подсказка модератору «похоже на фото из интернета». cam — есть ли в снимке данные камеры (марка или модель
+// в EXIF JPEG): у снимков с телефона они есть, у картинок из интернета, скриншотов, PNG и WebP — нет; HEIC и прочее — неизвестно.
+async function cameraOf(file) {
+  try {
+    if (/png|webp|gif/.test(file.type)) return 0;
+    const b = new DataView(await file.slice(0, 256 * 1024).arrayBuffer());
+    if (b.getUint16(0) !== 0xffd8) return null;
+    let p = 2;
+    while (p + 4 < b.byteLength && b.getUint8(p) === 0xff) {
+      const marker = b.getUint8(p + 1); const len = b.getUint16(p + 2);
+      if (marker === 0xe1 && b.getUint32(p + 4) === 0x45786966) { // «Exif»
+        const t = p + 10; const le = b.getUint16(t) === 0x4949;
+        const u16 = (o) => b.getUint16(t + o, le); const u32 = (o) => b.getUint32(t + o, le);
+        const ifd = u32(4); const n = u16(ifd);
+        for (let i = 0; i < n; i++) { const tag = u16(ifd + 2 + i * 12); if (tag === 0x010f || tag === 0x0110) return 1; } // Make, Model
+        return 0;
+      }
+      if (marker === 0xda) break;
+      p += 2 + len;
+    }
+    return 0;
+  } catch { return null; }
+}
+// Доля почти белых точек по краям кадра (каталожная съёмка на белом фоне).
+function whiteOf(c) {
+  const s = 48; const t = document.createElement('canvas'); t.width = s; t.height = s;
+  const x = t.getContext('2d', { willReadFrequently: true }); x.drawImage(c, 0, 0, s, s);
+  const px = x.getImageData(0, 0, s, s).data;
+  let edge = 0; let white = 0;
+  for (let y = 0; y < s; y++) for (let k = 0; k < s; k++) {
+    if (y > 3 && y < s - 4 && k > 3 && k < s - 4) continue;
+    const i = (y * s + k) * 4; const r = px[i]; const g = px[i + 1]; const bl = px[i + 2];
+    edge++; if (Math.min(r, g, bl) >= 228 && Math.max(r, g, bl) - Math.min(r, g, bl) <= 20) white++;
+  }
+  return Math.round((white / edge) * 100) / 100;
+}
+
 // Уменьшает фото в браузере → { data: JPEG data-URL, hash: отпечаток }.
 // thumb — ширина лёгкой копии для ленты (1.43.0): WebP, где браузер умеет, иначе JPEG.
-export function resizeImage(file, max = 1600, square = false, thumb = 0) {
+// thumb > 0 — фото объявления: добавляем cam и white (подсказка модератору, 1.106.0).
+export async function resizeImage(file, max = 1600, square = false, thumb = 0) {
+  const cam = thumb ? await cameraOf(file) : null;
   return new Promise((resolve, reject) => {
     const url = URL.createObjectURL(file);
     const img = new Image();
@@ -196,7 +235,9 @@ export function resizeImage(file, max = 1600, square = false, thumb = 0) {
       ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, w, h);
       ctx.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, 0, 0, w, h);
       URL.revokeObjectURL(url);
-      resolve(encodeCanvas(c, thumb));
+      const out = encodeCanvas(c, thumb);
+      if (thumb) { out.cam = cam; out.white = whiteOf(c); }
+      resolve(out);
     };
     img.onerror = () => { URL.revokeObjectURL(url); reject(new Error('Не удалось открыть фото. Попробуйте JPG или PNG.')); };
     img.src = url;

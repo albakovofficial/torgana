@@ -59,15 +59,20 @@ export function readyPart(ed) {
   // Главные характеристики раздела (req) — обязательны, как на сервере.
   const attrsMissing = (b) => { const skip = ed.varKeys(); return (subOf(b.subcategory) || { fields: [] }).fields.filter((f) => f.req && !skip.includes(f.key) && b.attrs[f.key] === undefined); };
   const attrsReq = () => !!(subOf(st.sub) || { fields: [] }).fields.some((f) => f.req);
+  // 1.106.0: требования к объявлению — с сервера (/api/config): цена, кроме «Работы» и «Услуг», описание, сколько фото.
+  const rules = S.config.listingRules || { on: false, loose: [], minDesc: 0, minPhotos: 1 };
+  const loose = (b) => rules.loose.includes(b.category);
+  const needPhotos = (b) => (rules.on && !loose(b) ? rules.minPhotos : 1);
+  const descLen = (b) => b.description.replace(/\s+/g, ' ').trim().length;
   const CHECK = [
-    ['s-photos', 'Фото', (b) => b.photos.length > 0, false],
+    ['s-photos', 'Фото', (b) => b.photos.length >= needPhotos(b), () => rules.on && !loose(ed.body())],
     ['s-what', 'Название', (b) => b.title.length >= 3, true],
     ['s-what', 'Категория', (b) => !!b.category, true],
     ['s-what', 'Раздел', (b) => !!b.subcategory || (!!b.category && !subsOf(b.category).length), true],
     ['s-what', 'Характеристики', (b) => !!b.subcategory && !attrsMissing(b).length && attrsDone(b), attrsReq],
-    ['s-what', 'Цена', (b) => !!b.price || st.negotiable, false],
+    ['s-what', 'Цена', (b) => !!b.price || (st.negotiable && (!rules.on || loose(b))), () => rules.on && !loose(ed.body())],
     ['s-what', 'Город', (b) => b.city.length >= 2, true],
-    ['s-what', 'Описание', (b) => b.description.length >= 20, false]
+    ['s-what', 'Описание', (b) => descLen(b) >= (rules.on ? rules.minDesc : 20), () => rules.on]
   ];
   // 1.71.0: название собирается на сервере — пока оно в пути, не ругаемся; не собралось — подсказываем, что заполнить.
   const titleField = (sub) => (subOf(sub) || { fields: [] }).fields.find((f) => f.type === 'text' && f.title);
@@ -80,7 +85,12 @@ export function readyPart(ed) {
   const ERR = {
     's-what': (b) => (b.vin && !vinOk(b.vin) ? 'Проверьте VIN: 17 латинских букв и цифр без I, O, Q или номер кузова — либо оставьте поле пустым.' : !b.category ? 'Выберите категорию.' : !b.subcategory && subsOf(b.category).length ? 'Выберите раздел — так объявление попадёт в нужные фильтры.'
       : (subOf(b.subcategory) || { fields: [] }).fields.some((f) => f.fixed && !ed.modelOk(f)) ? `Выберите модель ${st.attrs.brand} из списка.`
-      : attrsMissing(b).length ? `Укажите: ${attrsMissing(b).map((f) => f.label.toLowerCase()).join(', ')}.` : ed.variantsErr() || titleErr(b) || (b.city.length < 2 ? 'Укажите город.' : '')),
+      : attrsMissing(b).length ? `Укажите: ${attrsMissing(b).map((f) => f.label.toLowerCase()).join(', ')}.` : ed.variantsErr() || titleErr(b) || (b.city.length < 2 ? 'Укажите город.' : '')
+      || (rules.on && !loose(b) && !b.price ? 'Укажите цену. Отдаёте бесплатно — поставьте 0 ₽.' : '')
+      || (rules.on && descLen(b) < rules.minDesc ? `Опишите подробнее — хотя бы ${rules.minDesc} символов: состояние, комплектация, почему продаёте.` : '')
+      || (rules.on && !loose(b) && !st.busy && b.photos.length < rules.minPhotos ? `Добавьте хотя бы ${rules.minPhotos} фото — вернитесь к шагу «Фото».` : '')),
+    // Раздел ещё не выбран — «Работа» и «Услуги» могут быть и без фото, поэтому на шаге фото проверяем, только когда раздел известен.
+    's-photos': (b) => (st.busy || !b.category ? '' : b.photos.length < needPhotos(b) && rules.on && !loose(b) ? `Добавьте хотя бы ${rules.minPhotos} фото — свои, при дневном свете: общий вид, детали, недостатки.` : ''),
     's-publish': (b) => (b.publishAt !== null && b.publishAt < Date.now() + 5 * 60 * 1000 ? 'Выберите время позже — хотя бы через несколько минут.' : boostErr(st.boost))
   };
   // 1.70.0: объявление с вариантами — цена «от …» по самой дешёвой в наличии, кружки цветов и «S–XL».
@@ -108,6 +118,10 @@ export function readyPart(ed) {
       x.classList.toggle('done', sid === 's-publish' ? !missing.length : own.length ? own.every((c) => c[2](b)) : false);
     });
     $('#bargain-opt').classList.toggle('hidden', st.negotiable); // без цены торговаться не о чем
+    // «Договорная» — только в «Работе» и «Услугах» (1.106.0); в остальных разделах цена обязательна.
+    const negOk = !rules.on || loose(b);
+    $('#neg-opt').classList.toggle('hidden', !negOk);
+    if (!negOk && st.negotiable) ed.setNeg(false);
     const first = st.photos.find((p) => p.url && !p.loading);
     const pb = st.boost;
     const ready = st.photos.filter((p) => p.url && !p.loading);
