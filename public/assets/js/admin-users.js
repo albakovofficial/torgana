@@ -11,6 +11,7 @@ import { USER_FILTERS, adminShell, bindModActions, checkChips, statusLabel, user
 import { logRow } from './admin-content.js';
 import { tileIc } from './cover.js';
 import { bindShopReview, shopReviewBlock } from './admin-shop.js';
+import { companyFacts, companyOk } from './admin-company.js';
 
 // 1.97.0 (вариант «А» владельца, 14.12): действия с пользователем — плитки со значками и подписью,
 // удаление профиля — отдельной зоной в красном пунктире. Обработчики — те же data-* (ниже в viewAdminUser).
@@ -110,6 +111,7 @@ export async function viewAdminUser(id) {
       </div>` : ''}
       ${u.trademark ? html`<div class="adm-biz is-${u.trademark.status}">
         <div class="adm-biz-head"><b>${verifiedSeal(18)} Галочка бренда: «${u.trademark.name}»</b><span class="pf-badge ${u.trademark.live ? 'ok' : u.trademark.status === 'pending' ? 'warn' : 'bad'}">${u.trademark.live ? 'галочка выдана' : u.trademark.status === 'pending' ? 'на проверке' : u.trademark.status === 'rejected' ? 'нужно исправить' : 'срок истёк'}</span></div>
+        ${companyFacts(d.user.company)}
         <div class="adm-facts"><div><span>Свидетельство</span><b>№ ${u.trademark.number}</b></div><div><span>Действует до</span><b>${dateLong(u.trademark.until)}</b></div><div><span>Код заявки</span><b>${d.user.tmReview.code}</b></div><div><span>Правообладатель должен быть</span><b>${u.business ? `${u.business.name}, ИНН ${u.business.inn}` : '—'}${u.business && u.business.status !== 'verified' ? ' (ИНН ещё не подтверждён)' : ''}</b></div></div>
         ${d.user.tmReview.sameNumber.length || d.user.tmReview.sameInn.length ? html`<div class="banner danger"><strong>Совпадения с другими аккаунтами.</strong> ${d.user.tmReview.sameNumber.map((x) => html`Знак № ${u.trademark.number} — <a href="/admin/u/${x.id}">${x.name}</a> (${x.email}). `)}${d.user.tmReview.sameInn.map((x) => html`ИНН — <a href="/admin/u/${x.id}">${x.name}</a> (${x.email}). `)}Проверьте, не попытка ли это выдать себя за чужой бизнес.</div>` : ''}
         <div class="tm-doc-list">${d.user.tmReview.docs.length ? d.user.tmReview.docs.map((x) => html`<div class="tm-doc"><span class="tm-doc-ic">${ic(x.mime === 'application/pdf' ? 'list' : 'image', 18, 2)}</span><span><b>${x.kindName}</b><small>${x.name || 'файл'} · ${when(x.at)}</small></span><a class="btn btn-soft btn-sm" href="/api/admin/verify-docs/${x.id}" target="_blank" rel="noopener">Открыть</a></div>`) : html`<p class="muted" style="margin:0">Документов нет.</p>`}</div>
@@ -117,7 +119,7 @@ export async function viewAdminUser(id) {
         <div class="adm-person-act">
           <a class="btn btn-soft btn-sm" href="${d.user.tmReview.fips}" target="_blank" rel="noopener">${ic('search', 16)}Реестр Роспатента</a>
           <a class="btn btn-soft btn-sm" href="https://egrul.nalog.ru/index.html" target="_blank" rel="noopener">${ic('search', 16)}ЕГРЮЛ/ЕГРИП</a>
-          ${u.trademark.status === 'pending' ? html`<button class="btn btn-accent btn-sm" data-tm-ok ${u.business && u.business.status === 'verified' ? '' : raw('disabled title="Сначала подтвердите ИНН"')}>Проверить и выдать галочку</button>` : ''}
+          ${u.trademark.status === 'pending' ? html`<button class="btn btn-accent btn-sm" data-tm-ok ${!(u.business && u.business.status === 'verified') ? raw('disabled title="Сначала подтвердите ИНН"') : S.config.companyCheck && !companyOk(d.user.company) ? raw('disabled title="Компания ещё не подтвердила почту и сайт"') : ''}>Проверить и выдать галочку</button>` : ''}
           ${u.trademark.status !== 'rejected' ? html`<button class="btn btn-line btn-sm" data-tm-no>${u.trademark.live ? 'Снять галочку' : 'Вернуть на исправление'}</button>` : ''}
         </div>
       </div>` : ''}
