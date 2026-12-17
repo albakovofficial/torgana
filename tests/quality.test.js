@@ -41,13 +41,13 @@ test('фото без данных камеры на белом фоне — п�
   assert.ok(!(await checks(b.id)).some((c) => c.kind === 'web'));
 });
 
-test('лимит частных продавцов: до 20 одновременно и 10 новых в сутки; пачка автора — одним решением', async () => {
+test('лимит частных продавцов: до 10 одновременно; пачка автора — одним решением; снятое не считается', async () => {
   const many = await registerUser(srv.base, { name: 'Каталог', email: 'cat@test.ru' });
   const up3 = async () => Promise.all([0, 1, 2].map(() => many.post('/api/uploads', { data: `data:image/png;base64,${PNG_1PX}` }).then((r) => r.data.file)));
   const add = async (i) => many.post('/api/listings', { title: `Машина швейная № ${i}`, category: 'business', city: 'Краснодар', description: DESC, photos: await up3(), price: 1000 + i });
   for (let i = 0; i < 10; i++) assert.equal((await add(i)).status, 200);
   const r = await add(10);
-  assert.equal(r.status, 400); assert.match(r.data.error, /^Не больше 10 новых объявлений за сутки/);
+  assert.equal(r.status, 400); assert.match(r.data.error, /^Частным продавцам — до 10 объявлений одновременно/);
   const q = (await admin.get('/api/admin/listings?status=pending')).data.items.filter((i) => i.user.id === many.user.id);
   assert.equal(q.length, 10);
   assert.equal((await admin.post(`/api/admin/users/${many.user.id}/pending`, { reason: 'У', final: false })).status, 400, 'без причины — нельзя');
@@ -55,5 +55,6 @@ test('лимит частных продавцов: до 20 одновремен
   assert.deepEqual([b.status, b.data.count], [200, 10]);
   const left = (await admin.get('/api/admin/listings?status=pending')).data.items.filter((i) => i.user.id === many.user.id);
   assert.equal(left.length, 0);
+  assert.equal((await add(11)).status, 200, 'отклонённые и на исправлении в лимит не входят');
   assert.equal((await many.post(`/api/admin/users/${many.user.id}/pending`, { reason: 'Укажите' })).status, 403);
 });
