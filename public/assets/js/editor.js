@@ -47,6 +47,7 @@ const dayLabelLong = (day) => { const t = new Date(`${day}T12:00:00Z`).toLocaleD
 
 // Разметка страницы: шапка, полоска шагов, три шага формы, панель справа (компьютер) и нижняя панель (телефон).
 function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
+  const rules = S.config.listingRules || { on: false, loose: [] }; // 1.106.0: цена, описание, сколько фото
   const units = S.config.priceUnits || [''];
   const at0 = src.publishAt && src.publishAt > Date.now() ? src.publishAt : null;
   const tomorrow10 = mskTs(mskDay(Date.now() + 24 * 3600 * 1000), '10:00');
@@ -71,7 +72,7 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
     <nav class="ed-steps" aria-label="Шаги">${ED_STEPS.map(([sid, t], i) => html`<button type="button" data-step="${i}" aria-controls="${sid}" aria-label="Шаг ${i + 1}: ${t}"><i></i><span>${ic('check', 14, 2.6)}${t}</span></button>`)}</nav>
     <div class="ed-grid">
       <form id="ed" class="ed-form" novalidate>
-        ${step(1, 's-photos', 'Фото и видео', 'До 10 фото (с несколькими цветами — до 20) и одно видео до минуты. Первое фото — обложка в поиске.', html`<div id="photos"></div>
+        ${step(1, 's-photos', 'Фото и видео', rules.on ? `От ${rules.minPhotos} до 10 фото (с несколькими цветами — до 20) и одно видео до минуты. Первое фото — обложка в поиске.` : 'До 10 фото (с несколькими цветами — до 20) и одно видео до минуты. Первое фото — обложка в поиске.', html`${rules.on ? html`<p class="ed-good">${ic('camera', 16, 2)}<span><b>Свои фото при дневном свете</b> — общий вид, детали, недостатки. С ними продают быстрее, а фото из интернета модератор может не пропустить.</span></p>` : ''}<div id="photos"></div>
           <input type="file" id="file" accept="image/jpeg,image/png,image/webp" multiple class="sr" tabindex="-1">
           <input type="file" id="vfile" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" class="sr" tabindex="-1">`)}
         ${step(2, 's-what', 'Что и сколько', '', html`
@@ -96,7 +97,7 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
           </div>
           <div class="field"><label for="city">Город</label>
             <div class="ed-icon-input">${ic('pin', 18)}<input id="city" name="city" class="input" data-cities autocomplete="off" value="${src.city || S.city || ''}" placeholder="Начните вводить город"></div></div>
-          <div class="field"><label for="desc">Описание <small class="muted">— по желанию</small></label>
+          <div class="field"><label for="desc">Описание ${rules.on ? html`<small class="muted">— от ${rules.minDesc} символов</small>` : html`<small class="muted">— по желанию</small>`}</label>
           <div class="ed-tips" id="desc-tips" aria-label="Что написать"></div>
           <div class="ed-input"><label for="desc" class="sr">Описание</label><textarea id="desc" name="description" class="textarea" maxlength="4000" placeholder="Состояние, комплектация, причина продажи, особенности">${src.description || ''}</textarea><span class="ed-count" id="desc-count"></span></div></div>
           <details class="ed-more" id="ed-more"><summary><span class="em-ic">${ic('sparkle', 20, 1.9)}</span><span class="eb-t"><b>Дополнительно</b><small id="more-sub">метро, район, характеристики, видео — по желанию</small></span><span class="em-open">${ic('down', 18, 2)}</span></summary>

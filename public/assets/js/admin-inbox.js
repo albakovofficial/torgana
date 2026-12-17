@@ -130,6 +130,24 @@ export const pendCard = (i, meta, acts) => {
   </article>`;
 };
 
+// 1.106.0: пачка от одного автора (видео владельца 17.12) — от 3 объявлений на проверке. Карточка перед первым из них:
+// «Дмитрий — 12 на проверке» и одно решение на все: на исправление или отклонить. Сами объявления остаются в списке.
+export const BATCH_MIN = 3;
+export function batchesOf(pending) {
+  const by = new Map();
+  for (const l of pending) { const b = by.get(l.user.id) || { user: l.user, n: 0, first: l.id }; b.n++; by.set(l.user.id, b); }
+  return new Map([...by].filter(([, b]) => b.n >= BATCH_MIN).map(([, b]) => [b.first, b]));
+}
+export const batchCard = (b) => html`<article class="inb-batch">
+  <div class="ib-top"><span class="ib-ic" aria-hidden="true">${ic('copy', 18, 2.2)}</span><div><b>${b.user.name} — ${b.n} ${plural(b.n, 'объявление', 'объявления', 'объявлений')} на проверке</b>
+    <p>Много сразу от одного автора — можно решить все одним действием. Автор получит уведомление по каждому.</p></div></div>
+  <div class="ib-acts"><button type="button" class="btn btn-soft btn-sm" data-batch-fix="${b.user.id}" data-batch-n="${b.n}">${ic('edit', 15, 2.2)}Все на исправление</button>
+    <button type="button" class="btn btn-line btn-sm danger-t" data-batch-decline="${b.user.id}" data-batch-n="${b.n}">${ic('close', 15, 2.4)}Отклонить все</button></div></article>`;
+export function bindBatches(root, done = () => render()) {
+  $$('[data-batch-fix]', root).forEach((b) => { b.onclick = () => reasonModal({ ...fixModal(0), title: `На исправление — все ${b.dataset.batchN}`, hint: 'Все объявления автора на проверке скроются с показа. Он получит уведомление с причиной и сможет исправить каждое.', url: `/api/admin/users/${b.dataset.batchFix}/pending`, extra: { final: false }, okLabel: 'Отправить все', done }); });
+  $$('[data-batch-decline]', root).forEach((b) => { b.onclick = () => reasonModal({ ...declineModal(0), title: `Отклонить все ${b.dataset.batchN}`, hint: 'Все объявления автора на проверке снимутся насовсем: исправить или снова опубликовать их будет нельзя.', url: `/api/admin/users/${b.dataset.batchDecline}/pending`, extra: { final: true }, okLabel: 'Отклонить все', done }); });
+}
+
 export async function renderInbox(box, q) {
   const f = q.get('f') || '';
   const L = (s) => api('GET', `/api/admin/listings?status=${s}`);
@@ -139,10 +157,12 @@ export async function renderInbox(box, q) {
   const all = tasks({ chats, rep, support, reports, pending, appeals, biz });
   const n = (g) => (g ? all.filter((x) => KIND[x.kind][4] === g).length : all.length);
   const list = all.filter((x) => !f || KIND[x.kind][4] === f);
+  const batches = batchesOf(list.filter((x) => x.l).map((x) => x.l));
   box.innerHTML = String(html`<div class="adm-head inb-head"><h1>Ждут решения <span>${all.length || ''}</span></h1></div>
     <p class="muted inb-sub">Сначала споры и вызовы поддержки, потом объявления и бизнес</p>
     <nav class="inb-filters" aria-label="Что показать">${FILTERS.map(([k, t]) => html`<a class="${k === f ? 'on' : ''}" href="/admin${k ? `?f=${k}` : ''}"${k === f ? raw(' aria-current="page"') : ''}>${t}<b>${n(k)}</b></a>`)}</nav>
-    <div class="inb-list">${list.length ? list.map((x, i) => (x.l ? pendCard(x.l, x.meta, [0, 1, 2].map((j) => `data-act="${i}:${j}"`)) : card(x, i))) : html`<div class="empty inb-empty">${ic('check', 28, 2.2)}<h3>Всё разобрано</h3><p>Новые задачи появятся здесь сами.</p></div>`}</div>`);
+    <div class="inb-list">${list.length ? list.map((x, i) => (x.l ? html`${batches.has(x.l.id) ? batchCard(batches.get(x.l.id)) : ''}${pendCard(x.l, x.meta, [0, 1, 2].map((j) => `data-act="${i}:${j}"`))}` : card(x, i))) : html`<div class="empty inb-empty">${ic('check', 28, 2.2)}<h3>Всё разобрано</h3><p>Новые задачи появятся здесь сами.</p></div>`}</div>`);
+  bindBatches(box);
   $$('[data-act]', box).forEach((b) => {
     b.onclick = async () => {
       const [i, j] = b.dataset.act.split(':').map(Number);
