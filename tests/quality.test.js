@@ -16,7 +16,7 @@ after(() => srv.stop());
 
 test('правила видны сайту и приложению', async () => {
   const c = (await seller.get('/api/config')).data.listingRules;
-  assert.deepEqual([c.on, c.minDesc, c.minPhotos, c.loose], [true, 30, 3, ['jobs', 'services']]);
+  assert.deepEqual([c.on, c.minDesc, c.minPhotos, c.maxActive, c.loose], [true, 30, 3, 10, ['jobs', 'services']]);
 });
 
 test('без цены, с коротким описанием и меньше 3 фото — нельзя; в «Работе» и «Услугах» — можно без цены и фото', async () => {
@@ -55,6 +55,7 @@ test('лимит частных продавцов: до 10 одновремен
   assert.deepEqual([b.status, b.data.count], [200, 10]);
   const left = (await admin.get('/api/admin/listings?status=pending')).data.items.filter((i) => i.user.id === many.user.id);
   assert.equal(left.length, 0);
+  assert.equal((await add(11)).status, 200, 'отправленные на исправление — не в лимите');
   assert.equal((await add(11)).status, 200, 'отклонённые и на исправлении в лимит не входят');
   assert.equal((await many.post(`/api/admin/users/${many.user.id}/pending`, { reason: 'Укажите' })).status, 403);
 });
