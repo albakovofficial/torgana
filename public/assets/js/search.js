@@ -138,7 +138,7 @@ export async function viewSearch(_, q, sec = null) {
     $('#f-extra').innerHTML = String(html`
       ${subs.length ? html`<div class="field"><label for="f-sub">Раздел</label><select id="f-sub" name="sub" class="select"><option value="">Все разделы</option>
         ${subs.map((y) => html`<option value="${y.id}" ${y.id === sb ? raw('selected') : ''}>${y.name}</option>`)}</select></div>` : ''}
-      ${x ? x.fields.filter((f) => f.type !== 'text').map((f) => (f.type === 'select'
+      ${x ? x.fields.filter((f) => f.type !== 'text' && !f.nofilter).map((f) => (f.type === 'select'
   ? html`<input type="hidden" name="a_${f.key}" value="${val(`a_${f.key}`)}">${attrChoice(f, val(`a_${f.key}`), { filter: true })}`
   : html`<div class="field"><span class="label">${f.label}${f.unit ? `, ${f.unit}` : ''}</span><div class="row">
       <label class="sr" for="fa-${f.key}-min">${f.label} от</label><input id="fa-${f.key}-min" name="a_${f.key}_min" class="input" inputmode="numeric" placeholder="от" value="${val(`a_${f.key}_min`)}">
