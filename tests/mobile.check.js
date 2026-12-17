@@ -739,7 +739,8 @@ async function main() {
           await page.waitForTimeout(300);
           if (!(await page.$('.gallery-main.is-video video'))) errors.push('видео в галерее не открылось');
         } else if (open) {
-          await page.click(open === '[data-bell]' && kind === 'mobile' ? '[data-bell-m]' : open); // 9.12: на телефоне колокольчик — у поиска на главной
+          // 9.12: на телефоне колокольчик — у поиска на главной; 1.110.0: кнопок бывает две (телефон и компьютер) — жмём видимую
+          await page.locator(open === '[data-bell]' && kind === 'mobile' ? '[data-bell-m]' : open).locator('visible=true').first().click();
           await page.waitForTimeout(400);
           if (!(await page.$('.modal, .pv'))) errors.push(`окно по ${open} не открылось`);
         }
