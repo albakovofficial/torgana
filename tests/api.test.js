@@ -292,9 +292,13 @@ describe('поиск', () => {
 
   test('подсказка цены по рынку', async () => {
     for (const p of [10000, 11000, 12000]) await publish(buyer, admin, listing({ title: `Детская коляска Cybex ${p}`, price: String(p) }));
+    const few = await guest.get(`/api/price-hint?${new URLSearchParams({ category: 'personal', title: 'Детская коляска' })}`);
+    assert.equal(few.data.hint, null, 'меньше пяти похожих — подсказки нет');
+    for (const p of [9000, 13000]) await publish(buyer, admin, listing({ title: `Детская коляска Cybex ${p}`, price: String(p) }));
     const r = await guest.get(`/api/price-hint?${new URLSearchParams({ category: 'personal', title: 'Детская коляска' })}`);
     assert.equal(r.status, 200);
     assert.ok(r.data.hint > 0);
+    assert.ok(r.data.lo <= r.data.hint && r.data.hint <= r.data.hi, 'шкала: lo ≤ обычно ≤ hi');
   });
 });
 

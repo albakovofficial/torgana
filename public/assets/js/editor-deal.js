@@ -1,6 +1,6 @@
 // Редактор объявления: категория, состояние, цена (подсказка по похожим), город и метро, подсказки к описанию.
-import { $, $$, CONDITION_CATS, NF, api, hasMetro, html, metroOf, plural, raw, subsOf } from './core.js';
-import { ic } from './icons.js';
+import { $, $$, CONDITION_CATS, NF, S, api, hasMetro, html, metroOf, raw, subsOf } from './core.js';
+import { hintHtml } from './price-hint.js';
 
 export function dealPart(ed) {
   const { st, form, src } = ed;
@@ -25,13 +25,17 @@ export function dealPart(ed) {
     st.category = c;
     $$('[data-cat]').forEach((b) => { const on = b.dataset.cat === c; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); });
     $('#cond-field').classList.toggle('hidden', !CONDITION_CATS.has(c));
+    const rules = S.config.listingRules || {}; // 1.108.0: у товаров состояние обязательно — «Не указывать» прячем
+    const need = !!rules.on && (rules.condCats || []).includes(c);
+    $('[data-cond=""]').classList.toggle('hidden', need);
+    if (need && !st.condition) $$('[data-cond]').forEach((b) => b.classList.remove('on'));
     if (st.sub && !subsOf(c).some((x) => x.id === st.sub)) { st.sub = ''; st.attrs = {}; }
     ed.renderSubs(); ed.renderAttrs();
     fetchHint(); ed.changed();
   };
   const setCond = (c) => { st.condition = c; $$('[data-cond]').forEach((b) => { const on = b.dataset.cond === c; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }); ed.changed(); };
   const setUnit = (u) => { st.priceUnit = u; $$('[data-unit]').forEach((b) => { const on = b.dataset.unit === u; b.classList.toggle('on', on); b.setAttribute('aria-checked', on ? 'true' : 'false'); }); ed.changed(); };
-  const setNeg = (on) => { st.negotiable = on; $('#neg').checked = on; form.price.disabled = on; if (on) form.price.value = ''; $('.ed-money').classList.toggle('off', on); ed.changed(); };
+  const setNeg = (on) => { st.negotiable = on; $('#neg').checked = on; form.price.disabled = on; if (on) form.price.value = ''; $('.ed-money').classList.toggle('off', on); ed.changed(); showHint(); };
   $$('[data-cat]').forEach((b) => { b.onclick = () => setCat(b.dataset.cat); });
   $$('[data-cond]').forEach((b) => { b.onclick = () => setCond(b.dataset.cond); });
   $$('[data-unit]').forEach((b) => { b.onclick = () => { setUnit(b.dataset.unit); fetchHint(); }; });
@@ -39,24 +43,27 @@ export function dealPart(ed) {
   form.price.oninput = () => {
     const d = priceDigits().slice(0, 11);
     form.price.value = d ? NF.format(Number(d)) : '';
-    ed.changed();
+    ed.changed(); showHint();
   };
 
-  const showHint = (n, count) => {
+  // 1.108.0: шкала похожих (price-hint.js); при вводе цены точка и оценка обновляются без запроса.
+  let hint = null;
+  const showHint = () => {
     const el = $('#price-hint');
-    el.innerHTML = String(html`<span class="ed-hint-txt">${ic('tag', 16, 2)}<span>Похожие продаются примерно за <b>${NF.format(n)} ₽</b>${count ? html` · ${count} ${plural(count, 'объявление', 'объявления', 'объявлений')}` : ''}</span></span>
-      <button type="button" class="btn btn-soft btn-sm" data-use="${n}">Поставить эту цену</button>`);
+    if (!hint || st.negotiable) { el.classList.add('hidden'); return; }
+    el.innerHTML = hintHtml(hint, Number(priceDigits()) || 0);
     el.classList.remove('hidden');
-    $('[data-use]', el).onclick = () => { setNeg(false); form.price.value = NF.format(n); ed.changed(); };
+    const use = $('[data-use]', el);
+    if (use) use.onclick = () => { setNeg(false); form.price.value = NF.format(hint.hint); ed.changed(); showHint(); };
   };
   let hintTimer = null;
   const fetchHintSoon = () => { clearTimeout(hintTimer); hintTimer = setTimeout(fetchHint, 600); };
   async function fetchHint() {
     const t = ed.body().title;
-    if (!st.category || t.length < 3) { $('#price-hint').classList.add('hidden'); return; }
+    if (!st.category || t.length < 3) { hint = null; showHint(); return; }
     try {
       const r = await api('GET', `/api/price-hint?${new URLSearchParams({ category: st.category, title: t, unit: st.priceUnit })}`);
-      if (r.hint) showHint(r.hint, r.count); else $('#price-hint').classList.add('hidden');
+      hint = r.hint ? r : null; showHint();
     } catch { /* необязательно */ }
   }
 

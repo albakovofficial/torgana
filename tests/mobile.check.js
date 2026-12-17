@@ -150,7 +150,7 @@ async function seed(base, browser, srv) {
   await admin.put('/api/admin/billing', { config: { shopId: '123456', secret: 'test_AbCdEfGhIjKlMnOp', receipts: true, vat: 1, mode: 'full_payment' } });
   const shop = await registerUser(base, { name: 'Ольга Детство', email: 'shop@test.local' });
   await shop.post('/api/me/business', { name: 'ООО «Детство»', inn: '7707083893', ogrn: '1027700132195' });
-  await admin.post(`/api/admin/users/${shop.user.id}/business`, { decision: 'approve' });
+  await admin.post(`/api/admin/users/${shop.user.id}/business`, { decision: 'approve', checks: { egrul: true, name: true, ogrn: true } });
   // 1.45: галочка — у правообладателя товарного знака (магазин), заявка на проверке — у Анны.
   const tmUntil = new Date(Date.now() + 5 * 365 * 86400000).toISOString().slice(0, 10);
   const pdf = `data:application/pdf;base64,${Buffer.from('%PDF-1.4\n%%EOF\n').toString('base64')}`;
@@ -170,6 +170,7 @@ async function seed(base, browser, srv) {
   await pg.close();
   const cover = (await shop.post('/api/uploads', { data: coverData })).data.file;
   await shop.put('/api/my/shop', { cover, about: 'Детские коляски, автокресла и игрушки. Проверяем каждый товар перед продажей, даём гарантию 14 дней.', hours: 'Пн–Сб 10:00–20:00', address: 'Казань, ул. Баумана, 15', site: 'detstvo-shop.ru', delivery: 'Самовывоз и доставка по Казани' });
+  await admin.post(`/api/admin/users/${shop.user.id}/shop/review`, { decision: 'approve' }); // 1.108.0: витрина — после проверки
   const s1 = (await shop.post('/api/listings', { title: 'Самокат детский трёхколёсный', category: 'personal', city: 'Казань', price: '3900', photos: [(await shop.post('/api/uploads', { data: photoData })).data.file] })).data.id;
   await admin.post(`/api/admin/listings/${s1}/restore`);
   const s2 = (await shop.post('/api/listings', { title: 'Автокресло Britax Römer', category: 'personal', city: 'Казань', price: '18900' })).data.id;
