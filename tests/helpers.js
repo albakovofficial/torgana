@@ -47,6 +47,8 @@ async function startServer(extraEnv = {}, keepTmp = null) {
     REP_LISTING_AGE_H: '0', REP_WAIT_MIN: '0', REP_NET: '0',
     // 1.106.0: требования к объявлению (цена, описание, 2 фото) — в tests/quality.test.js, в остальных выключены.
     LISTING_RULES: '0',
+    // 1.109.0: подтверждение компании (почта на домене, домен) для галочки бренда — в tests/company.test.js.
+    COMPANY_CHECK: '0', CV_WHOIS: '{}',
     ...extraEnv
   };
   // cwd — временная папка, чтобы не подхватить .env боевого сайта.

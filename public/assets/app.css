@@ -5250,3 +5250,30 @@ a.trust-row:hover { background: var(--surface); }
 .shop-review b { color: inherit; }
 .shop-review.is-rejected { background: #FFEAE7; color: #B42318; }
 .shop-review svg { flex: none; margin-top: 1px; }
+/* 1.109.0: подтверждение компании (company.js) */
+.cv-box { display: flex; flex-direction: column; gap: 12px; }
+.cv-head { display: flex; align-items: center; gap: 10px; justify-content: space-between; font-size: 17px; }
+.cv-steps { display: flex; gap: 8px; }
+.cv-steps span { flex: 1; display: flex; flex-direction: column; gap: 6px; font-size: 12.5px; color: var(--muted); }
+.cv-steps span i { height: 4px; border-radius: 2px; background: var(--line); }
+.cv-steps span.done i, .cv-steps span.on i { background: var(--accent-fill); }
+.cv-steps span.on { color: var(--text); font-weight: 700; }
+.cv-p { margin: 0; font-size: 14px; line-height: 1.5; }
+.cv-mail { display: flex; gap: 10px; align-items: flex-end; flex-wrap: wrap; }
+.cv-code { display: flex; flex-direction: column; gap: 10px; font-size: 13.5px; }
+.cv-digits { display: flex; gap: 8px; max-width: 380px; }
+.cv-digits .input { flex: 1; min-width: 0; height: 56px; text-align: center; font-size: 24px; font-weight: 800; padding: 0; }
+.cv-fact { display: flex; gap: 12px; align-items: flex-start; padding: 14px; border-radius: 18px; background: #E6F6EE; color: #1F8E5A; }
+.cv-fact.wait { background: #FFF4E0; color: #8A5A00; }
+.cv-fact > span:last-child { display: flex; flex-direction: column; gap: 3px; }
+.cv-fact > span:last-child > span { color: var(--text-2); font-size: 13.5px; line-height: 1.45; }
+.cv-fi { width: 34px; height: 34px; border-radius: 11px; background: #fff; display: flex; align-items: center; justify-content: center; flex: none; }
+.cv-rec { display: flex; gap: 10px; align-items: center; padding: 12px 14px; border-radius: 14px; background: var(--surface); flex-wrap: wrap; }
+.cv-rec > span { font-weight: 700; font-size: 13px; color: var(--muted); }
+.cv-rec code { flex: 1; min-width: 0; word-break: break-all; font-size: 13.5px; }
+.adm-cv { display: flex; flex-direction: column; gap: 8px; padding: 12px 14px; border-radius: 14px; background: var(--surface); }
+.adm-cv-h { font-size: 14px; }
+.adm-cv-row { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.adm-cv-row > span:first-child { width: 22px; height: 22px; border-radius: 50%; color: #fff; font-weight: 800; font-size: 12px; display: flex; align-items: center; justify-content: center; flex: none; background: #1F8E5A; }
+.adm-cv-row.bad > span:first-child { background: #D23F33; }
+.adm-cv-row small { display: block; color: var(--muted); font-size: 13px; }

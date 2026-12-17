@@ -16,6 +16,7 @@ import { openNotices } from './layout.js';
 import { refreshMe } from './main.js';
 import { renderMyListings } from './mylist.js';
 import { airHero, bindAbout, bindTools, dayMonth, infoCard, navTiles, planPill, toolsBlock, whiteBtn } from './air.js';
+import { renderCompany } from './company.js';
 
 const canPinNow = () => !!(S.user && S.user.shop && (S.user.shop.official || S.user.shop.plan === 'pro'));
 
@@ -415,7 +416,7 @@ export function bizBlock(b, tm) {
   // Шаг 2 — товарный знак с документами: грузится отдельно (renderTmBox), нужен код заявки и список файлов.
   return html`${head}
     ${bizSent ? bizStatus : bizForm}
-    ${bizSent ? html`<div id="tm-box" class="tm-box"><div class="loader"></div></div>` : ''}`;
+    ${bizSent ? html`<div id="cv-box" class="tm-box cv-box"></div><div id="tm-box" class="tm-box"><div class="loader"></div></div>` : ''}`;
 }
 const TM_STATUS = { pending: ['wait', 'На проверке'], rejected: ['bad', 'Нужно исправить'], verified: ['ok', 'Подтверждено'] };
 const fileData = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Не удалось прочитать файл')); r.readAsDataURL(f); });
@@ -494,6 +495,7 @@ export function bindBizForm(reload) {
       try { await api('POST', '/api/me/business', Object.fromEntries(new FormData(f).entries())); toast('Заявка отправлена модератору'); await refreshMe(); reload(); } catch (ex) { toast(ex.message, true); }
     };
   }
+  renderCompany($('#cv-box')); // 1.109.0: почта на домене компании и домен — до заявки на бренд
   renderTmBox(reload).catch((ex) => { const x = $('#tm-box'); if (x) x.innerHTML = String(html`<div class="banner danger">${ex.message}</div>`); });
   $$('[data-biz-del]').forEach((b) => {
     b.onclick = async () => {
