@@ -386,7 +386,7 @@ function pages(d) {
     ['admin-user-shop', `/admin/u/${d.shop.user.id}`, d.admin],
     // 1.16: разделы, характеристики, метро, видео
     ['listing-car', `/l/${d.car}`, null],
-    ['listing-car-video', `/l/${d.car}`, null, '#gvbtn'],
+    ['listing-car-video', `/l/${d.car}`, null, 'video-first'],   // 1.113.0: видео — первым слайдом, само играет без звука
     ['search-transport', '/search?category=transport', null],
     ['search-cars-filters', `/search?category=transport&sub=cars&a_gearbox=${encodeURIComponent('Автомат')}&a_year_min=2015&city=${encodeURIComponent('Москва')}&metro=${encodeURIComponent('Павелецкая')}`, null],
     ['edit-car', `/edit/${d.car}`, d.seller],
@@ -734,10 +734,10 @@ async function main() {
           const pv = await page.textContent('.pt-item[open] [data-pv-t]');
           if (!/^Проверка \S/.test(pv) || pv.includes('{')) errors.push(`пример не подставился: «${pv}»`);
           await page.fill('.pt-item[open] input[name=title]', ''); await page.waitForTimeout(100);
-        } else if (open === '#gvbtn') {
-          await page.click(open);
-          await page.waitForTimeout(300);
-          if (!(await page.$('.gallery-main.is-video video'))) errors.push('видео в галерее не открылось');
+        } else if (open === 'video-first') {
+          // у Chromium из playwright нет кодеков MP4 — тогда на месте видео честная подсказка (.g-video-err)
+          if (!(await page.$('.gallery-main.is-video .g-slide:first-child :is(video[autoplay][muted][loop][playsinline], .g-video-err)'))) errors.push('видео не первым слайдом или без автозапуска без звука');
+          if (await page.$('#gvbtn')) errors.push('лишняя кнопка «Видео» — видео и так первое');
         } else if (open) {
           // 9.12: на телефоне колокольчик — у поиска на главной; 1.110.0: кнопок бывает две (телефон и компьютер) — жмём видимую
           await page.locator(open === '[data-bell]' && kind === 'mobile' ? '[data-bell-m]' : open).locator('visible=true').first().click();
