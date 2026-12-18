@@ -100,17 +100,18 @@ describe('сессия продлевается', () => {
 
     const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
     const token = anna.cookie.split('=')[1];
+    const key = require('node:crypto').createHash('sha256').update(token).digest('hex'); // 1.111.0: в базе — отпечаток ключа
     const day = 24 * 3600 * 1000;
-    db.prepare('UPDATE sessions SET expires_at = ? WHERE token = ?').run(Date.now() + 3 * day, token);
+    db.prepare('UPDATE sessions SET expires_at = ? WHERE token = ?').run(Date.now() + 3 * day, key);
 
     const r = await anna.get('/api/me');
     assert.equal(r.data.user.id, anna.user.id);
     const set = r.headers.get('set-cookie');
     assert.ok(set && set.startsWith(`tg_sid=${token};`), 'та же сессия, новый срок в cookie');
-    const exp = db.prepare('SELECT expires_at FROM sessions WHERE token = ?').get(token).expires_at;
+    const exp = db.prepare('SELECT expires_at FROM sessions WHERE token = ?').get(key).expires_at;
     assert.ok(exp > Date.now() + 29 * day, 'срок — снова 30 дней');
 
-    db.prepare('UPDATE sessions SET expires_at = ? WHERE token = ?').run(Date.now() - 1000, token);
+    db.prepare('UPDATE sessions SET expires_at = ? WHERE token = ?').run(Date.now() - 1000, key);
     assert.equal((await anna.get('/api/me')).data.user, null, 'истёкшая сессия не оживает');
     db.close();
   });

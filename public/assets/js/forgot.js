@@ -111,6 +111,7 @@ const passwordStep = () => html`${steps(3)}${authHead('Новый пароль',
 export async function viewReset(_, q) {
   setTitle('Новый пароль');
   const token = q.get('token') || '';
+  if (token) history.replaceState(history.state, '', location.pathname); // 1.111.0: ключ — из адресной строки (не попадёт в историю, ссылку и счётчик)
   const { valid } = await api('GET', `/api/auth/reset?token=${encodeURIComponent(token)}`);
   if (!valid) {
     authPage('Ссылка устарела', 'Она действует 1 час и срабатывает один раз. Запросите новую — это займёт минуту.',
