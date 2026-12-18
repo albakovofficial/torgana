@@ -146,7 +146,10 @@ export function setFresh(f) {
 const COOKIE_KEY = 'tg_cookie';
 const cookieChoice = () => { try { return localStorage.getItem(COOKIE_KEY) || ''; } catch { return 'necessary'; } };
 let ymOn = false;
-let ymPrev = document.referrer;
+// 1.111.0 (аудит): ключи из писем (сброс пароля, отписка, коды) в адресе не уходят в счётчик
+const SECRET_Q = /^(token|t|code|key|unsub|state|nonce)$/i;
+const safeUrl = (href) => { try { const u = new URL(href, location.origin); [...u.searchParams.keys()].forEach((k) => { if (SECRET_Q.test(k)) u.searchParams.delete(k); }); return u.href; } catch { return location.origin; } };
+let ymPrev = safeUrl(document.referrer || location.origin);
 export function metrikaStart() {
   const id = Number(S.config.metrika);
   if (!id || ymOn || cookieChoice() !== 'all') return;
@@ -156,7 +159,7 @@ export function metrikaStart() {
   const sc = document.createElement('script');
   sc.async = true; sc.src = 'https://mc.yandex.ru/metrika/tag.js';
   document.head.appendChild(sc);
-  window.ym(id, 'init', { defer: true, clickmap: true, trackLinks: true, accurateTrackBounce: true, webvisor: false });
+  window.ym(id, 'init', { defer: true, clickmap: true, trackLinks: true, accurateTrackBounce: true, webvisor: false, url: safeUrl(location.href), referrer: ymPrev });
 }
 // Цель Метрики (1.74.2): signup — регистрация по почте, listing_published — новое объявление отправлено.
 // Цели заведены в счётчике (Метрика → Цели → «Целевое событие»); без согласия на cookie ничего не уходит.
@@ -166,8 +169,8 @@ export function metrikaGoal(name) {
 // Просмотр страницы — после каждого перехода внутри сайта.
 export function metrikaHit() {
   if (!ymOn) return;
-  window.ym(Number(S.config.metrika), 'hit', location.href, { title: document.title, referer: ymPrev });
-  ymPrev = location.href;
+  window.ym(Number(S.config.metrika), 'hit', safeUrl(location.href), { title: document.title, referer: ymPrev });
+  ymPrev = safeUrl(location.href);
 }
 export function cookieBar(force = false) {
   if (!Number(S.config.metrika) || (cookieChoice() && !force) || $('.cookie-bar')) return;

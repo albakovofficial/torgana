@@ -33,10 +33,12 @@ const LISTING_TTL = Number(process.env.LISTING_TTL_MS) || 30 * 24 * 3600 * 1000;
 
 fs.mkdirSync(UPLOAD_DIR, { recursive: true });
 const db = openDb(path.join(DATA_DIR, 'torgana.db'));
+require('./lib/auth').hashOldSessions(db); // 1.111.0: в базе — только отпечатки ключей сессий
 // Модерация только у адресов из ADMIN_EMAIL: убранный из списка адрес теряет доступ при перезапуске сайта.
 if (ADMIN_EMAILS.length) {
   const removed = db.prepare(`UPDATE users SET is_admin = 0 WHERE is_admin = 1 AND email NOT IN (${ADMIN_EMAILS.map(() => '?').join(',')})`).run(...ADMIN_EMAILS);
-  db.prepare(`UPDATE users SET is_admin = 1 WHERE is_admin = 0 AND email IN (${ADMIN_EMAILS.map(() => '?').join(',')})`).run(...ADMIN_EMAILS);
+  // 1.111.0: права модератора — только аккаунту с подтверждённой почтой (иначе адрес мог бы занять кто-то другой)
+  db.prepare(`UPDATE users SET is_admin = 1 WHERE is_admin = 0 AND email_verified = 1 AND email IN (${ADMIN_EMAILS.map(() => '?').join(',')})`).run(...ADMIN_EMAILS);
   if (removed.changes) console.log(`Модерация снята у аккаунтов, которых нет в ADMIN_EMAIL: ${removed.changes}`);
 }
 const mailer = createMailer({
