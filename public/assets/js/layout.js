@@ -4,6 +4,7 @@ import { MARK, MARK_VB, P, ic, logo } from './icons.js';
 import { openModal } from './ui.js';
 import { openMenu } from './profile.js';
 import { firstMedal } from './badges.js';
+import { loadNews, paintNews } from './news.js';
 
 // 1.48.0: оформление — как на устройстве, светлое или тёмное (выбор хранится на этом устройстве; до отрисовки его ставит theme.js).
 export const THEMES = [['auto', 'auto', 'Как на устройстве', 'Само переключится вместе с телефоном или компьютером'], ['light', 'sun', 'Светлое', 'Всегда светлое'], ['dark', 'moon', 'Тёмное', 'Бережёт глаза вечером']];
@@ -68,13 +69,26 @@ function noticeDay(ts) {
   if (d.toDateString() === y.toDateString()) return 'Вчера';
   return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(d.getFullYear() !== t.getFullYear() ? { year: 'numeric' } : {}) });
 }
+// 1.112.0: две капсулы — «Мои» (уведомления) и «Торгана» (новости, lib/news.js); на «Торгане» точка, пока есть непрочитанное.
 export async function openNotices() {
-  openModal(String(html`<div class="nt-top"><h2>Уведомления</h2><button type="button" class="icon-btn" data-x aria-label="Закрыть">${ic('close', 20, 2)}</button></div><div class="nt-body" id="nt-body"><div class="loader"></div></div>`), async (m, close) => {
+  openModal(String(html`<div class="nt-top"><h2>Уведомления</h2><button type="button" class="icon-btn" data-x aria-label="Закрыть">${ic('close', 20, 2)}</button></div>
+    <div class="nt-caps" role="tablist" aria-label="Что показать"><button type="button" role="tab" class="on" aria-selected="true" data-nt="mine">Мои<i class="nt-n" hidden></i></button><button type="button" role="tab" aria-selected="false" data-nt="news">Торгана<i class="nt-dot" hidden></i></button></div>
+    <div class="nt-body" id="nt-body"><div class="loader"></div></div><div class="nt-body" id="nw-body" hidden><div class="loader"></div></div>`), async (m, close) => {
     m.classList.add('drawer', 'nt-drawer'); m.parentElement.classList.add('drawer-back'); m.setAttribute('aria-label', 'Уведомления');
     $('[data-x]', m).onclick = close;
     m.addEventListener('click', (e) => { if (e.target.closest('a[href]')) close(); });
+    const newsP = loadNews();
+    let newsPainted = false;
+    const show = async (k) => {
+      $$('[data-nt]', m).forEach((b) => { const on = b.dataset.nt === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
+      $('#nt-body', m).hidden = k !== 'mine'; $('#nw-body', m).hidden = k !== 'news';
+      if (k === 'news' && !newsPainted) { newsPainted = true; paintNews($('#nw-body', m), await newsP); $('.nt-dot', m).hidden = true; }
+    };
+    $$('[data-nt]', m).forEach((b) => { b.onclick = () => show(b.dataset.nt); });
+    newsP.then((nd) => { if (nd.fresh && !newsPainted) $('.nt-dot', m).hidden = false; });
     let d;
     try { d = await api('GET', '/api/notices'); } catch (e) { $('#nt-body', m).innerHTML = String(html`<p class="muted">${e.message}</p>`); return; }
+    if (d.unread) { const n = $('.nt-n', m); n.textContent = d.unread; n.hidden = false; }
     const groups = [];
     d.items.forEach((n) => { const k = noticeDay(n.at); const g = groups[groups.length - 1]; if (g && g[0] === k) g[1].push(n); else groups.push([k, [n]]); });
     $('#nt-body', m).innerHTML = String(d.items.length ? html`${groups.map(([day, list]) => html`<div class="nt-day">${day}</div>

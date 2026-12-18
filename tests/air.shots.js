@@ -57,7 +57,7 @@ const { startServer, registerUser, publish } = require('./helpers');
           if (act === 'pmenu') { await pg.click(dev === 'phone' ? '[data-menu-p]' : '[data-menu]'); await pg.waitForTimeout(700); }
           if (act === 'more') { await pg.click('[data-air-more]'); await pg.waitForTimeout(500); }
           if (act === 'menu') { await pg.click(dev === 'phone' ? '.bn [href="/menu"], [data-menu-open], .bn-menu' : '[data-menu]').catch(() => {}); await pg.waitForTimeout(700); }
-          if (act === 'cats') { await pg.click('.hb-cats [data-cat=""]'); await pg.waitForTimeout(500); }
+          if (act === 'cats') { await pg.click('.hb-shelves [data-cat=""]'); await pg.waitForTimeout(500); }
           await pg.screenshot({ path: path.join(out, `${dev}-${scheme}-${name}.png`), fullPage: !act });
           if (errs.length) console.log(dev, scheme, name, errs);
           await ctx.close();

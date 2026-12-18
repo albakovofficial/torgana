@@ -1,5 +1,5 @@
 // Главная: лента, разделы, свежие объявления; страница «Избранное».
-import { $, $$, S, api, app, catName, cpath, html, plural, raw } from './core.js';
+import { $, $$, S, api, app, catName, cpath, html, raw } from './core.js';
 import { pageCover } from './cover.js';
 import { catIc, ic } from './icons.js';
 import { toast } from './ui.js';
@@ -64,7 +64,18 @@ export async function adRow(box, params, cls = '', note = '') {
 const TABS = [['', 'Для вас'], ['near', 'Рядом'], ['new', 'Новые'], ['free', 'Даром']];
 const CAT_TONE = { transport: 'blue', realty: 'teal', jobs: 'yellow', services: 'purple', electronics: 'gray', personal: 'red',
   home: 'green', hobby: 'blue', collectibles: 'purple', animals: 'yellow', business: 'gray' };
-const catTile = (id, name, on, href) => html`<a class="cat-pill hb-cat ${on ? 'on' : ''}" data-cat="${id}" href="${href}" ${on ? raw('aria-current="true"') : ''}><span class="tile-ic t-${id ? CAT_TONE[id] || 'blue' : 'blue'}" aria-hidden="true">${id ? catIc(id, 24) : ic('grid', 22, 2)}</span><span>${name}</span></a>`;
+// 18.12 «На полке»: разделы серыми плитками с объёмной картинкой (свои 3D-рендеры в /assets/cats) — предмет стоит на плитке
+// и выглядывает за её верх, название снизу. Телефон: 7 разделов и «Все» сеткой 4×2, «Все» раскрывает остальные; компьютер — все в две строки.
+const CAT_SHORT = { realty: 'Жильё', electronics: 'Техника', personal: 'Вещи', home: 'Для дома', hobby: 'Хобби', collectibles: 'Коллекции', business: 'Бизнес' };
+const CAT_PIC = { transport: [300, 175], realty: [290, 300], jobs: [300, 213], services: [300, 219], electronics: [299, 265], personal: [300, 204],
+  home: [300, 196], hobby: [300, 184], collectibles: [300, 203], animals: [300, 157], business: [300, 220], all: [300, 185] };
+const shelfPic = (id) => {
+  const k = id || 'all'; const d = CAT_PIC[k];
+  return d ? html`<img src="/assets/cats/${k}.webp" alt="" width="${d[0]}" height="${d[1]}" decoding="async">`
+    : html`<span class="tile-ic t-${CAT_TONE[id] || 'blue'}">${catIc(id, 24)}</span>`; // раздел без картинки — прежний значок
+};
+const shelf = (id, name, on, href, cls = '') => html`<a class="hb-shelf ${cls} ${on ? 'on' : ''}" data-cat="${id}" href="${href}" title="${name}" ${on ? raw('aria-current="true"') : ''}><span class="hs-pic" aria-hidden="true">${shelfPic(id)}</span><span class="hs-name">${CAT_SHORT[id] ? html`<span class="hs-full">${name}</span><span class="hs-short">${CAT_SHORT[id]}</span>` : name}</span></a>`;
+const HOME_CATS = 7; // на телефоне в свёрнутом виде
 const noSeller = (i) => ({ ...i, seller: null });
 
 export async function viewHome() {
@@ -86,10 +97,9 @@ export async function viewHome() {
       </form>
       ${S.user ? html`<button type="button" class="icon-btn m-bell" data-bell-m aria-label="Уведомления">${ic('bell', 22, 1.8)}<span class="badge ${S.notices ? '' : 'hidden'}" data-notices>${S.notices || 0}</span></button>` : ''}
       <div class="hb-tabs" role="tablist" aria-label="Подборки">${TABS.map(([k, t]) => html`<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab ? 'true' : 'false'}" class="${k === tab ? 'on' : ''}">${t}</button>`)}</div>
-      <div class="cat-rail"><button type="button" class="cat-arrow prev" data-cat-scroll="-1" aria-label="Назад">${ic('left', 18, 2.2)}</button>
-        <div class="hb-all-head"><b>Все категории</b><span>${S.config.categories.length} ${plural(S.config.categories.length, 'раздел', 'раздела', 'разделов')}</span></div>
-        <nav class="cat-pills hb-cats" aria-label="Категории">${catTile('', 'Все', !cat, `/search${S.city ? `?city=${encodeURIComponent(S.city)}` : ''}`)}${S.config.categories.map((c) => catTile(c.id, c.name, c.id === cat, cpath(c.id, S.city)))}<button type="button" class="cat-pill hb-cat hb-fold" data-cat-fold><span class="tile-ic" aria-hidden="true">${ic('up', 22, 2.4)}</span><span>Свернуть</span></button></nav>
-        <button type="button" class="cat-arrow next" data-cat-scroll="1" aria-label="Дальше">${ic('right', 18, 2.2)}</button></div>
+      <div class="hb-rail ${cat && S.config.categories.findIndex((c) => c.id === cat) >= HOME_CATS ? 'open' : ''}">
+        <nav class="hb-shelves" aria-label="Категории">${S.config.categories.map((c, i) => shelf(c.id, c.name, c.id === cat, cpath(c.id, S.city), i >= HOME_CATS ? 'hs-more' : ''))}${shelf('', 'Все', false, `/search${S.city ? `?city=${encodeURIComponent(S.city)}` : ''}`, 'all')}<button type="button" class="hb-shelf fold" data-cat-fold><span class="hs-pic" aria-hidden="true">${ic('up', 26, 2.4)}</span><span class="hs-name">Свернуть</span></button></nav>
+      </div>
       <a class="hb-sell" href="/new"><span><b>Продайте ненужное</b><small>Бесплатно и за пару минут</small></span><em>${ic('plus', 16, 2.6)}Разместить</em></a>
     </section>
 
@@ -148,33 +158,23 @@ export async function viewHome() {
     setUrl();
     startFeed().catch((ex) => toast(ex.message, true));
   });
-  $('.cat-pills').addEventListener('click', (e) => {
+  const rail = $('.hb-rail');
+  $('.hb-shelves').addEventListener('click', (e) => {
     const a = e.target.closest('[data-cat]');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; // в новой вкладке — обычная страница раздела
     e.preventDefault();
-    // «Все» — раскрыть все разделы сеткой (вариант B), раздел — выбрать и свернуть обратно в ряд.
-    // На широком экране все разделы и так в ряд — раскрывать нечего.
-    if (a.dataset.cat) rail.classList.remove('open'); else if (pills.scrollWidth > pills.clientWidth + 4) rail.classList.add('open');
-    railPaint();
+    // «Все» — раскрыть остальные разделы (на телефоне), раздел — выбрать и свернуть обратно в 4×2.
+    if (a.dataset.cat) rail.classList.remove('open'); else if (matchMedia('(max-width: 900px)').matches) rail.classList.add('open');
     if (a.dataset.cat === cat) return;
     cat = a.dataset.cat;
-    $$('.cat-pill').forEach((x) => { const on = x === a; x.classList.toggle('on', on); if (on) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
-    a.scrollIntoView({ inline: 'nearest', block: 'nearest', behavior: 'smooth' });
+    $$('.hb-shelf[data-cat]').forEach((x) => { const on = !!cat && x === a; x.classList.toggle('on', on); if (on) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
     setUrl();
     startFeed().catch((ex) => toast(ex.message, true));
   });
-  // Стрелки ленты разделов: видны, только когда есть куда листать.
-  const rail = $('.cat-rail'); const pills = $('.cat-pills', rail);
-  $('[data-cat-fold]', rail).onclick = (e) => { e.stopPropagation(); rail.classList.remove('open'); railPaint(); };
-  const railPaint = () => { rail.classList.toggle('can-prev', pills.scrollLeft > 4); rail.classList.toggle('can-next', pills.scrollLeft + pills.clientWidth < pills.scrollWidth - 4); };
-  pills.addEventListener('scroll', railPaint, { passive: true });
-  $$('[data-cat-scroll]', rail).forEach((b) => { b.onclick = () => pills.scrollBy({ left: Number(b.dataset.catScroll) * pills.clientWidth * 0.7 }); });
-  window.addEventListener('resize', railPaint);
-  railPaint();
-  setCleanup(() => { if (feed) feed.stop(); window.removeEventListener('resize', railPaint); });
+  $('[data-cat-fold]', rail).onclick = (e) => { e.stopPropagation(); rail.classList.remove('open'); };
+  setCleanup(() => { if (feed) feed.stop(); });
   if (tab === 'near' && !S.city) tab = '';
   await startFeed();
-  if (cat) $('.cat-pill.on').scrollIntoView({ inline: 'nearest', block: 'nearest' });
 }
 
 // ================= избранное =================
