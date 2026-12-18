@@ -6,7 +6,7 @@ import { photoViewer } from './photos.js';
 import { grid, statSource } from './cards.js';
 import { followBtn, offerModal, reviewCard } from './messages.js';
 import { chatDraft } from './chat-view.js';
-import { go, render, requireAuth, setTitle } from './router.js';
+import { go, render, requireAuth, setCleanup, setTitle } from './router.js';
 import { deleteListing } from './editor.js';
 import { BOOST, boostBusy, boostCard, boostOn, boostPrices, promoCard } from './boost.js';
 import { boostModal } from './boost-modal.js';
@@ -26,11 +26,12 @@ export async function viewListing(id) {
   if (location.pathname !== lpath(l)) history.replaceState(history.state, '', lpath(l) + location.search); // адрес с названием
   let idx = 0;
   const photos = l.photos;
-  // Галерея: фото, затем видео (если есть).
-  const media = [...photos.map((src) => ({ src })), ...(l.video ? [{ src: l.video, video: true }] : [])];
-  const vIdx = l.video ? media.length - 1 : -1;
+  // Галерея: 1.113.0 — видео первым (если есть), затем фото. Владелец 18.12: «авто воспроизведение только когда откроют
+  // публикацию» — в ленте видео не играет, здесь включается само: без звука, по кругу; звук и полный экран — в его кнопках.
+  const media = [...(l.video ? [{ src: l.video, video: true }] : []), ...photos.map((src) => ({ src }))];
+  const vIdx = l.video ? 0 : -1;
   const mediaEl = (m) => (m.video
-    ? html`<video class="g-video" src="${m.src}#t=0.1" controls playsinline preload="metadata"></video>`
+    ? html`<video class="g-video" src="${m.src}" ${photos[0] ? raw(`poster="${photos[0]}"`) : ''} autoplay muted loop playsinline controls preload="auto" aria-label="Видео объявления"></video>`
     : html`<span class="g-ph" style="--ph:url('${m.src}')" aria-hidden="true"></span><img class="g-img" src="${m.src}" alt="${l.title}" draggable="false">`);
   const station = l.metro ? html`<span class="metro"><i style="--mline:${l.metro.color || '#C9C9C4'}"></i>${l.metro.name}</span>` : '';
   const marketChip = market ? ({
@@ -210,7 +211,7 @@ export async function viewListing(id) {
     const prev = idx;
     idx = (i + media.length) % media.length;
     place();
-    if (prev !== idx) { const pv = $$('.g-slide video')[0]; if (pv && !pv.paused) pv.pause(); }
+    if (prev !== idx) { const pv = $('.g-slide video'); if (pv) { if (idx === vIdx) pv.play().catch(() => {}); else if (!pv.paused) pv.pause(); } }
     $$('.g-slide').forEach((sl, j) => { if (j === idx) sl.removeAttribute('aria-hidden'); else sl.setAttribute('aria-hidden', 'true'); });
     const th = $$('.thumb')[idx]; if (th) th.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
     const c = $('#gcount'); if (c) c.textContent = `${idx + 1} из ${media.length}`;
@@ -218,7 +219,18 @@ export async function viewListing(id) {
     $('#gallery').classList.toggle('is-video', idx === vIdx);
     $$('.thumb').forEach((t, j) => t.classList.toggle('on', j === idx));
   };
-  if (vIdx === 0) $('#gallery').classList.add('is-video');
+  if (vIdx === 0) {
+    $('#gallery').classList.add('is-video');
+    const v = $('.g-slide video');
+    // Свернули вкладку — пауза, вернулись на видео — играет дальше.
+    const vis = () => { if (document.hidden || idx !== vIdx) v.pause(); else v.play().catch(() => {}); };
+    document.addEventListener('visibilitychange', vis);
+    setCleanup(() => document.removeEventListener('visibilitychange', vis));
+    // Браузер не умеет этот формат (например, HEVC с iPhone в старом Chrome) — честно сказать и дать скачать.
+    v.addEventListener('error', () => {
+      v.parentElement.innerHTML = String(html`<div class="g-video-err">${ic('play', 26, 0)}<b>Видео не открывается в этом браузере</b><span>Откройте объявление в приложении Торгана или в Safari</span><a class="btn btn-soft btn-sm" href="${l.video}" download>Скачать видео</a></div>`);
+    }, { once: true });
+  }
   // Нажатие на фото — просмотр на весь экран внутри Торганы (видео играет на месте).
   const photoList = media.filter((m) => !m.video).map((m) => m.src);
   let dragged = false;
@@ -233,7 +245,9 @@ export async function viewListing(id) {
   const g = $('#gallery');
   let sw = null;
   g.addEventListener('touchstart', (e) => {
-    if (media.length < 2 || e.touches.length > 1 || e.target.closest('video, .gallery-nav, .g-video-btn')) { sw = null; return; }
+    // По видео тоже листается, кроме полосы его кнопок внизу (перемотка, звук).
+    const onVideoBar = e.target.closest('video') && e.touches[0].clientY > e.target.getBoundingClientRect().bottom - 64;
+    if (media.length < 2 || e.touches.length > 1 || onVideoBar || e.target.closest('.gallery-nav, .g-video-btn')) { sw = null; return; }
     const t = e.touches[0]; sw = { x: t.clientX, y: t.clientY, t: Date.now(), dx: 0, axis: '' }; dragged = false;
   }, { passive: true });
   g.addEventListener('touchmove', (e) => {
