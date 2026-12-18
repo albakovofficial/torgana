@@ -655,16 +655,16 @@ async function main() {
           if (!(await page.$('#preview .card.is-xl .b-tag'))) errors.push('превью без XL и метки');
           if (!/128 ₽/.test(await page.textContent('[data-submit] >> visible=true'))) errors.push('на кнопке нет цены продвижения');
         } else if (open === 'cat') {
-          await page.click('.cat-pill[data-cat="transport"]');
+          await page.click('.hb-shelf[data-cat="transport"]');
           await page.waitForTimeout(700);
           if (!/\/\?cat=transport$/.test(page.url())) errors.push(`адрес не сменился: ${page.url()}`);
-          if (!/Транспорт/.test(await page.textContent('.cat-pill.on'))) errors.push('капсула не переключилась');
+          if (!/Транспорт/.test(await page.textContent('.hb-shelf.on'))) errors.push('капсула не переключилась');
           if (!/^Транспорт/.test(await page.textContent('#feed-h'))) errors.push('заголовок ленты не сменился');
           if ((await page.$$('#feed .card')).length !== 1) errors.push(`в ленте не только транспорт: ${(await page.$$('#feed .card')).length}`);
-          await page.click('.cat-pill[data-cat=""]');
+          await page.click('.hb-shelf[data-cat=""]');
           await page.waitForTimeout(700);
           if ((await page.$$('#feed .card')).length < 3) errors.push('«Все» не вернули ленту');
-          await page.click('.cat-pill[data-cat="transport"]');
+          await page.click('.hb-shelf[data-cat="transport"]');
           await page.waitForTimeout(600);
         } else if (open === 'map') {
           await page.waitForSelector('.map-state.hidden', { state: 'attached', timeout: 5000 }).catch(() => errors.push('карта не сообщила, что готова'));

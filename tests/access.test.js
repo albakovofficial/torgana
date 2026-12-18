@@ -28,7 +28,8 @@ const PUBLIC = new Set([
   'POST /api/auth/apple/nonce', 'POST /api/auth/apple',
   'GET /api/listings', 'GET /api/listings/map', 'GET /api/listings/:id', 'POST /api/listings/title', 'GET /api/price-hint',
   'GET /api/users/:id', 'GET /api/ads', 'POST /api/stats/ads', 'POST /api/visit', 'POST /api/stats/view', 'POST /api/stats/impressions',
-  'POST /api/pay/yookassa', 'GET /api/payments/:id'
+  'POST /api/pay/yookassa', 'GET /api/payments/:id',
+  'GET /api/news' // 1.112.0: новости Торганы видны всем (у гостя без точки «непрочитано»)
 ]);
 
 const fill = (p) => p.replace(':provider', 'yandex').replace(':slug', 'terms').replace(/:\w+/g, '1');
