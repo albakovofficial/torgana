@@ -133,6 +133,7 @@ h.first = require('./lib/first')({ db, h, alerts: h.alerts, business: h.business
 h.deals = mod('deals', { alerts: h.alerts }); // предложение цены, быстрые ответы, подписки
 h.reputation = mod('reputation', { replyStats: chat.replyStats }); // 1.46.0: репутация вместо отзывов
 h.safety = mod('safety'); // 1.75.0: защита переписки от мошенников и помощь поддержки в чате
+h.news = mod('news'); // 1.112.0: «Что нового» — новости Торганы в колокольчике
 // Копия в облако (Selectel S3), письма владельцу о сбоях, вход в модерацию по коду с нового устройства.
 ops = mod('ops', { mailer, codesOn, root: ROOT, dataDir: DATA_DIR, uploadDir: UPLOAD_DIR, ownerEmail: OWNER_EMAIL, publicUrl: PUBLIC_URL, secureCookies: SECURE_COOKIES,
   deviceCheck: process.env.ADMIN_DEVICE_CHECK !== '0' });
