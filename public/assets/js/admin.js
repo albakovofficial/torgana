@@ -9,6 +9,7 @@ import { verifiedSeal } from './badges.js';
 import { pageCover } from './cover.js';
 import { renderAdsAdmin, renderUsersAdmin } from './admin-users.js';
 import { renderChatsAdmin } from './admin-chats.js';
+import { renderAudienceAdmin } from './admin-audience.js';
 import { batchCard, batchesOf, bindBatches, pendCard, renderInbox } from './admin-inbox.js';
 import { renderLogAdmin, renderModPane, renderRepAdmin, renderSiteAdmin } from './admin-content.js';
 import { renderSupportAdmin } from './admin-support.js';
@@ -71,13 +72,13 @@ export const statusLabel = (l) => (l.status === 'rejected' && l.rejectFinal ? '�
 // Телефон: меню нет — сверху обложка раздела со «‹», на пульте под лентой — разделы списком.
 // [ключ, значок, название, счётчик из /api/admin/stats, подпись на телефоне]
 const NAV = [['home', 'inbox', 'Ждут решения', 'inbox', ''], ['pending', 'tag', 'Объявления', '', 'проверка, жалобы, апелляции, все статусы'],
-  ['users', 'users', 'Люди', '', 'поиск, блокировка, сделки, чаты, поддержка'], ['dash', 'chart', 'Статистика', '', 'сводка и откуда приходят'],
+  ['users', 'users', 'Люди', '', 'поиск, блокировка, сделки, чаты, поддержка'], ['dash', 'chart', 'Статистика', '', 'сводка, посещаемость, откуда приходят'],
   ['settings', 'gear', 'Настройки', '', 'деньги, журнал, почта, приложение']];
 // Вкладки разделов: [ключ, название, счётчик]
 const TABS = {
   pending: [['pending', 'На проверке', 'pending'], ['reports', 'Жалобы', 'reports'], ['appeals', 'Апелляции', 'appeals'], ['active', 'Опубликованные'], ['rejected', 'На исправлении'], ['sold', 'Проданные'], ['archived', 'Снятые']],
   users: [['users', 'Люди'], ['rep', 'Сделки', 'rep'], ['chats', 'Чаты', 'chats'], ['support', 'Поддержка', 'support'], ['biz', 'Бизнес', 'biz']],
-  dash: [['dash', 'Сводка'], ['sources', 'Откуда приходят']],
+  dash: [['dash', 'Сводка'], ['audience', 'Посещаемость'], ['sources', 'Откуда приходят']],
   money: [['payments', 'Платежи'], ['ads', 'Реклама'], ['billing', 'Настройки оплаты']]
 };
 const ADMIN_SETTINGS = [['payments', 'card', 'Деньги', 'Платежи, реклама, настройки оплаты'], ['log', 'list', 'Журнал действий', 'Кто и что сделал в модерации'],
@@ -158,6 +159,7 @@ export async function viewAdmin(_, q) {
     users: () => renderUsersAdmin(box, q),
     biz: () => renderUsersAdmin(box, new URLSearchParams({ f: 'biz' }), 'Проверка бизнеса'),
     apns: () => renderApnsAdmin(box),
+    audience: () => renderAudienceAdmin(box, q),
     sources: () => renderSourcesAdmin(box, q),
     seo: () => renderSeoAdmin(box),
     backup: () => renderBackupAdmin(box),

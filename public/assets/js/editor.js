@@ -161,7 +161,8 @@ export async function viewEditor(id) {
   // 1.70.0: у объявления с вариантами в поле «Цена» — общая цена (variants.base), а не самая низкая из вариантов.
   const basePrice = l && l.variants ? l.variants.base : l ? l.price : null;
   const src = l ? { ...l, price: basePrice, photos: l.photos.map((u) => ({ file: u.split('/').pop(), url: u })), negotiable: basePrice === null } : draft || {};
-  const srcVideo = l ? (l.video ? { file: l.video.split('/').pop().split('#')[0], url: l.video } : null) : (src.video && src.video.file ? src.video : null);
+  // Видео: сохраняем по имени файла (videoFile); video — адрес для показа, после перекодирования это уже не сам файл.
+  const srcVideo = l ? (l.videoFile ? { file: l.videoFile, url: l.video, info: l.videoInfo, duration: (l.videoInfo && l.videoInfo.duration) || 0 } : null) : (src.video && src.video.file ? src.video : null);
   const st = {
     photos: (src.photos || []).filter((p) => p.file),
     category: src.category || '', condition: src.condition || '', priceUnit: src.priceUnit || '',

@@ -9,6 +9,9 @@ import { bindPhotoTools, photoTools } from './admin-photos.js';
 import { stemHits } from './admin-settings.js';
 import { listingVariantsText, priceFrom } from './variants.js';
 import { changesPanel } from './admin-changes.js';
+import { videoPlayer } from './video-player.js';
+// Видео на проверке — тем же плеером, что и в объявлении, но само не включается.
+const mountModVideo = (root, l) => { const box = $('[data-mod-video]', root); if (box) videoPlayer(box, { src: l.video, info: l.videoInfo, poster: (l.videoInfo && l.videoInfo.poster) || '', autoplay: false, loop: false }); };
 
 // ---------- репутация (1.46.0): жалобы по сделкам и подозрительные сделки ----------
 export async function renderRepAdmin(box) {
@@ -147,7 +150,8 @@ function modParts(d) {
   const mtop = html`${photoTools(l, colorOf)}${auto}`;
   const main = html`
         <h1 class="mod-title">${highlight(l.title, words)}</h1>
-        ${l.video ? html`<div class="mod-video"><video src="${l.video}#t=0.1" controls playsinline preload="metadata"></video><span class="muted">${ic('video', 16)}Видео — проверьте так же, как фото: только этот товар, без контактов и ссылок</span></div>` : ''}
+        ${l.video ? html`<div class="mod-video"><div class="mod-video-pl" data-mod-video></div><span class="muted">${ic('video', 16)}Видео — проверьте так же, как фото: только этот товар, без контактов и ссылок</span></div>` : ''}
+        ${!l.video && l.videoInfo ? html`<div class="mod-video"><span class="muted">${ic('video', 16)}${l.videoInfo.state === 'failed' ? 'Видео не удалось обработать — покупатели его не увидят' : 'Видео ещё обрабатывается — обновите страницу через минуту, чтобы его проверить'}</span></div>` : ''}
         <section><h2 class="h2">Описание</h2><p class="desc">${l.description ? highlight(l.description, words) : html`<span class="muted">Описания нет</span>`}</p></section>
         <section><h2 class="h2">Все поля</h2><div class="specs">${specs.map(([k, v]) => html`<div class="spec"><div class="k">${k}</div><div class="v">${v}</div></div>`)}</div></section>
         ${l.rejectReason && l.status === 'rejected' ? html`<div class="banner danger"><strong>${l.rejectFinal ? 'Отклонено насовсем' : 'Что исправить'}:</strong> ${l.rejectReason}</div>` : ''}
@@ -217,6 +221,7 @@ export async function viewAdminListing(id) {
     };
   });
   // После решения — сразу следующее объявление из очереди; после правки фото — это же объявление заново.
+  mountModVideo(app, l);
   bindModActions(app, () => go(nextUrl, true));
   bindPhotoTools(app, () => render());
 }
@@ -230,6 +235,7 @@ export async function renderModPane(el, id, after) {
       <div class="adm-pane-top"><span class="tag ${l.status === 'active' ? 'accent' : l.status === 'rejected' ? 'danger' : ''}">${statusLabel(l)}</span><span class="muted">№ ${l.id}</span><span style="flex:1"></span><a class="btn btn-line btn-sm" href="/admin/l/${l.id}">Открыть целиком</a></div>
       ${changesP}${mtop}${main}${side}</div>
     <div class="adm-pane-bar">${buttons}</div>`);
+  mountModVideo(el, l);
   bindModActions(el, after);
   bindPhotoTools(el, () => renderModPane(el, id, after));
 }

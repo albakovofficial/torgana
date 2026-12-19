@@ -229,6 +229,9 @@ export async function renderBackupAdmin(box) {
         <div class="kv">
           <span>Свободно на диске</span><b class="${disk !== null && disk > 90 ? 'danger-t' : ''}">${sv.disk ? `${fmtBytes(sv.disk.free)} из ${fmtBytes(sv.disk.total)} (занято ${disk}%)` : '—'}</b>
           <span>Копия на самом сервере</span><b>${sv.localBackup ? when(sv.localBackup) : 'нет данных'}</b>
+          ${sv.video ? html`<span>Обработка видео</span><b class="${sv.video.ffmpeg && !sv.video.failed ? '' : 'warn-t'}">${sv.video.ffmpeg
+    ? `ffmpeg ${sv.video.ffmpeg}${sv.video.queue || sv.video.waiting ? ` · в очереди: ${Math.max(sv.video.queue, sv.video.waiting)}` : ''}${sv.video.failed ? ` · не удалось обработать: ${sv.video.failed}` : ''}`
+    : `${sv.video.reason} — видео показываются как загружены${sv.video.waiting ? `, ждут обработки: ${sv.video.waiting}` : ''}. Установите на сервере: sudo apt install -y ffmpeg`}</b>` : ''}
           <span>Ошибок за час / сутки</span><b class="${sv.errorsHour >= 5 ? 'warn-t' : ''}">${sv.errorsHour} / ${sv.errorsDay}</b>
           <span>Письма о сбоях</span><b>${sv.mail ? sv.owner || 'первому модератору' : 'почта не подключена'}</b>
         </div>

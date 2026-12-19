@@ -49,6 +49,8 @@ async function startServer(extraEnv = {}, keepTmp = null) {
     LISTING_RULES: '0',
     // 1.109.0: подтверждение компании (почта на домене, домен) для галочки бренда — в tests/company.test.js.
     COMPANY_CHECK: '0', CV_WHOIS: '{}',
+    // Перекодирование видео (ffmpeg) — в tests/video.test.js; в остальных тестах видео отдаётся как загружено.
+    FFMPEG_PATH: 'off',
     ...extraEnv
   };
   // cwd — временная папка, чтобы не подхватить .env боевого сайта.
