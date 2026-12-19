@@ -66,7 +66,8 @@ export function mountChat(box, { head, top = '', below = '', load, send, safety 
   // 1.57.0: видео и файл (присылают из приложения для iPhone), «изменено» у поправленного сообщения.
   const kb = (n) => (n >= 1048576 ? `${(n / 1048576).toFixed(1).replace('.', ',')} МБ` : `${Math.max(1, Math.round(n / 1024))} КБ`);
   const attachHtml = (m) => html`${m.video ? html`<video class="msg-video" src="${m.video}" controls playsinline preload="metadata"></video>` : ''}${m.file ? html`<a class="msg-file" href="${m.file.url}" target="_blank" rel="noopener" download="${m.file.name}">${ic('download', 20, 2)}<span><b>${m.file.name}</b><small>${kb(m.file.size)}</small></span></a>` : ''}`;
-  const edMark = (m) => html`<span class="msg-ed ${m.editedAt ? '' : 'hidden'}" data-ed>изменено · </span>`; // не .ed — это форма объявления
+  // Время стоит сбоку от пузыря (app.css, .msg .t), места там мало — «изменено» сокращаем.
+  const edMark = (m) => html`<span class="msg-ed ${m.editedAt ? '' : 'hidden'}" data-ed title="Изменено"><span aria-hidden="true">изм. · </span><span class="sr">изменено, </span></span>`; // не .ed — это форма объявления
   const quote = (q) => html`<button type="button" class="msg-q" data-goto="${q.id}"><b>${q.mine ? 'Вы' : reply.other}</b><span>${q.photo ? ic('camera', 13, 2) : ''}${qText(q)}</span></button>`;
   const rpBtn = () => (reply ? html`<button type="button" class="msg-rp" data-rp aria-label="Ответить">${ic('reply', 16, 2.2)}</button>` : '');
   const append = (list) => {
@@ -91,8 +92,8 @@ export function mountChat(box, { head, top = '', below = '', load, send, safety 
       // 1.72.0: автоответ магазина и подпись сотрудника (её видит только магазин)
       const auto = m.auto ? html`<span class="msg-auto">${ic('bolt', 12, 2.4)}Автоответ</span><br>` : '';
       const by = m.by ? html`<span class="msg-by">${ic('users', 12, 2.2)}Ответ: ${m.by} · видно только магазину</span>` : '';
-      out += d2 ? String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${d2.cls} ${can}" data-mid="${m.id}">${q}${d2.body}${tm}${can ? rpBtn() : ''}</div>`)
-        : String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${m.photo ? 'has-photo' : ''} ${q ? 'has-q' : ''} ${can}" data-mid="${m.id}">${q}${auto}${m.photo ? html`<a class="msg-photo" href="${m.photo}" target="_blank" rel="noopener" data-pv-src="${m.photo}" data-pv-group="chat"><img src="${m.photo}" alt="Фото" loading="lazy"></a>` : ''}${attachHtml(m)}<span data-mb>${linked(m.body, m.links)}</span>${tm}${can ? rpBtn() : ''}${by}</div>`);
+      out += d2 ? String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${d2.cls} ${can} ${m.editedAt ? 'msg-edited' : ''}" data-mid="${m.id}">${q}${d2.body}${tm}${can ? rpBtn() : ''}</div>`)
+        : String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${m.photo ? 'has-photo' : ''} ${q ? 'has-q' : ''} ${m.body ? '' : 'no-text'} ${m.editedAt ? 'msg-edited' : ''} ${can}" data-mid="${m.id}">${q}${auto}${m.photo ? html`<a class="msg-photo" href="${m.photo}" target="_blank" rel="noopener" data-pv-src="${m.photo}" data-pv-group="chat"><img src="${m.photo}" alt="Фото" loading="lazy"></a>` : ''}${attachHtml(m)}<span data-mb>${linked(m.body, m.links)}</span>${tm}${can ? rpBtn() : ''}${by}</div>`);
       if (m.risk) out += String(riskCard(m.risk, m.id === actsAt)); // 1.75.0: предупреждение считает сервер
     }
     msgs.insertAdjacentHTML('beforeend', out);
@@ -111,6 +112,7 @@ export function mountChat(box, { head, top = '', below = '', load, send, safety 
     if (!el) return;
     const b = $('[data-mb]', el); if (b) b.innerHTML = String(html`${linked(e.body, e.links)}`);
     const ed = $('[data-ed]', el); if (ed) ed.classList.remove('hidden');
+    el.classList.add('msg-edited'); el.classList.toggle('no-text', !e.body); // под «изм.» рядом с временем нужно больше места
   });
   const poll = async () => { const r = await load(lastId, editsSince); if (r.messages.length) { append(r.messages); if (onActivity) onActivity(); } applyEdits(r.edited); if (r.now) editsSince = r.now; live(r); if (onData) onData(r); return r; };
   let tpSent = 0;

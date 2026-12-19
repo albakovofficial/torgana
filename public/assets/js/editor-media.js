@@ -3,6 +3,7 @@ import { $, $$, S, api, html, raw, subOf } from './core.js';
 import { ic } from './icons.js';
 import { toast } from './ui.js';
 import { resizeImage } from './photos.js';
+import { isHlsUrl } from './video-player.js';
 
 export function mediaPart(ed) {
   const { st, form, l } = ed;
@@ -95,15 +96,27 @@ export function mediaPart(ed) {
         <span class="ed-vadd-t"><b>Добавить видео</b><small>До 60 секунд · MP4 или MOV · до 100 МБ</small></span><span class="ed-vadd-plus">${ic('plus', 18, 2.2)}</span></button>`);
     } else {
       const pct = Math.round((v.progress || 0) * 100);
+      // Только что выбранное видео показываем из памяти браузера; сохранённое раньше — обложкой: после перекодирования
+      // сервер отдаёт его кусками (смотреть — на странице объявления), а пока не перекодировал — файлом как есть.
+      const vs = (v.info && v.info.state) || '';
+      const file = v.local || (v.url && !isHlsUrl(v.url) ? `${v.url}#t=0.1` : '');
+      const pic = file ? html`<video src="${file}" ${v.uploading ? raw('muted') : raw('controls')} playsinline preload="metadata" controlslist="nodownload"></video>`
+        : v.info && v.info.poster ? html`<img src="${v.info.poster}" alt="Кадр из видео">` : html`<span class="ed-video-ph">${ic('video', 26, 1.6)}</span>`;
+      const done = vs === 'processing' ? html`<b>Видео обрабатывается</b><small>Появится в объявлении через минуту</small>`
+        : vs === 'failed' ? html`<b>${ic('warn', 16, 2)}Видео не удалось обработать</b><small>Покупатели его не видят — замените видео</small>`
+          : html`<b>${ic('check', 16, 2.4)}Видео добавлено</b><small>${v.duration ? `${mmss(v.duration)} · ` : ''}покупатели увидят его после фото</small>`;
       box.innerHTML = String(html`<div class="ed-video ${v.uploading ? 'loading' : ''}">
-        <div class="ed-video-pic"><video src="${v.uploading ? v.local : `${v.url}#t=0.1`}" ${v.uploading ? raw('muted') : raw('controls')} playsinline preload="metadata"></video></div>
+        <div class="ed-video-pic">${pic}</div>
         <div class="ed-vinfo">${v.uploading
   ? html`<b>Загружаем видео · <span id="v-pct">${pct}%</span></b><div class="ed-bar-track"><i id="v-bar" style="width:${pct}%"></i></div><small>Можно заполнять дальше — только не закрывайте страницу</small>`
-  : html`<b>${ic('check', 16, 2.4)}Видео добавлено</b><small>${v.duration ? `${mmss(v.duration)} · ` : ''}покупатели увидят его после фото</small>
+  : html`${done}
     <button type="button" class="btn btn-soft btn-sm" data-vpick>Заменить</button>`}</div>
         <button type="button" class="ed-ph-btn rm" data-vrm aria-label="Убрать видео">${ic('close', 15, 2.2)}</button>
       </div>`);
     }
+    // Файл не показывается (черновик пережил перекодирование, или браузер не знает формат) — значок вместо чёрного окна.
+    const pv = $('.ed-video-pic video', box);
+    if (pv) pv.addEventListener('error', () => { pv.outerHTML = String(html`<span class="ed-video-ph">${ic('video', 26, 1.6)}</span>`); }, { once: true });
     $$('[data-vpick]', box).forEach((b) => { b.onclick = () => $('#vfile').click(); });
     const rm = $('[data-vrm]', box);
     if (rm) rm.onclick = () => { if (st.video && st.video.local) URL.revokeObjectURL(st.video.local); st.video = null; renderVideo(); ed.changed(); };
@@ -127,7 +140,7 @@ export function mediaPart(ed) {
         if (r.ready) { v.file = s.file; v.url = r.url; if (r.duration) v.duration = r.duration; break; }
       }
       if (st.video !== v) return;
-      v.uploading = false; URL.revokeObjectURL(local); delete v.local;
+      v.uploading = false; // local оставляем: показываем выбранный файл, пока сервер готовит видео к показу
       renderVideo(); ed.changed();
     } catch (e) {
       if (st.video === v) { st.video = null; renderVideo(); ed.changed(); }

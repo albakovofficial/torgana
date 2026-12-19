@@ -86,7 +86,8 @@ const h = { HttpError, readJson, rateLimit, requireUser, requireAdmin, str, now,
 const mod = (name, deps = {}) => require(`./lib/${name}`)({ route, db, h, ...deps });
 
 h.metro = require('./lib/metro')({ dataDir: DATA_DIR }); // станции метро (справочник hh.ru)
-h.video = mod('video', { dir: UPLOAD_DIR });
+// Видео перекодируется ffmpeg из системы (lib/transcode.js); FFMPEG_PATH=off — не перекодировать.
+h.video = mod('video', { dir: UPLOAD_DIR, ffmpeg: process.env.FFMPEG_PATH, ffprobe: process.env.FFPROBE_PATH, timeout: Number(process.env.VIDEO_TIMEOUT_MS) || undefined, retryMs: Number(process.env.VIDEO_RETRY_MS) || undefined });
 h.attach = mod('attach', { dir: UPLOAD_DIR, video: h.video });
 const uploads = mod('uploads', { dir: UPLOAD_DIR });
 Object.assign(h, { photoUrl: uploads.photoUrl, setAvatar: uploads.setAvatar });
@@ -118,6 +119,7 @@ h.trust = mod('trust', { mailer, dataDir: DATA_DIR }); // «Телефон по�
 h.companyVerify = mod('company-verify', { mailer }); // 1.109.0: почта на домене компании и домен
 h.adminApi = mod('admin', { trust: h.trust }); // сводка, пользователи, журнал, письма модератору
 h.sources = mod('sources'); // откуда пришли люди (1.38)
+h.audience = mod('audience'); // посещаемость: сколько людей заходит за день
 h.oauth = mod('oauth', { auth, secureCookies: SECURE_COOKIES, adminEmails: ADMIN_EMAILS, testBase: process.env.OAUTH_TEST_BASE || '' }); // вход с Apple (приложение)
 h.categoryIds = CATEGORY_IDS;
 // Платные услуги: оплата через ЮKassa, тарифы «Магазин» и «Магазин Про», реклама в ленте, продвижение.
@@ -174,7 +176,9 @@ setInterval(() => {
   uploads.cleanup();
   h.video.cleanup();
   h.attach.cleanup();
+  h.audience.cleanup();
 }, 60 * 60 * 1000).unref();
+h.video.start(Number(process.env.VIDEO_TICK_MS) || undefined);
 h.metro.start();
 ops.start(Number(process.env.OPS_TICK_MS) || undefined);
 mailer.start();

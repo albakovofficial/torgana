@@ -46,3 +46,41 @@ test('модератор отвечает — у пользователя неп
   assert.equal((await anna.get('/api/me')).data.unread, 0);
   assert.equal((await anna.get(`/api/support?after=${msgs[0].id}`)).data.messages.length, 1);
 });
+
+// Строка поддержки в списке переписок — как обычный чат: последнее сообщение, время, число непрочитанных.
+test('список переписок: строка поддержки — последнее сообщение, время, непрочитанные', async () => {
+  const boris = await registerUser(srv.base, { name: 'Борис', email: 'boris@test.local' });
+  const row = async () => (await boris.get('/api/conversations')).data.support;
+  assert.equal(await row(), null, 'сообщений ещё нет — строки с превью нет');
+
+  // Модератор пишет первым (из карточки пользователя) — человек видит это в списке, не заходя в поддержку.
+  const thread = (await admin.post(`/api/admin/users/${boris.user.id}/support`, {})).data.thread;
+  assert.equal(await row(), null, 'пустой диалог — ещё не строка');
+  const t0 = Date.now();
+  await admin.post(`/api/admin/support/${thread}/messages`, { body: 'Здравствуйте! Проверьте, пожалуйста, фото в объявлении.' });
+  await admin.post(`/api/admin/support/${thread}/messages`, { body: 'И цену.' });
+  let s = await row();
+  assert.equal(s.lastBody, 'И цену.');
+  assert.equal(s.unread, 2);
+  assert.equal(s.lastMine, 0, 'последнее — от поддержки');
+  assert.ok(s.updatedAt >= t0 && s.updatedAt <= Date.now());
+  assert.equal((await boris.get('/api/me')).data.unread, 2);
+  assert.equal((await boris.get('/api/conversations')).data.support.unread, 2, 'список переписок сам ничего не читает');
+
+  // Открыл поддержку — прочитано; ответил — «отправлено», модератор открыл — «прочитано».
+  await boris.get('/api/support');
+  s = await row();
+  assert.equal(s.unread, 0);
+  assert.equal(s.lastBody, 'И цену.');
+  await boris.post('/api/support/messages', { body: 'Поправил, спасибо!' });
+  s = await row();
+  assert.equal(s.lastBody, 'Поправил, спасибо!');
+  assert.equal(s.lastMine, 1);
+  assert.equal(s.unread, 0);
+  await admin.get(`/api/admin/support/${thread}`);
+  assert.equal((await row()).lastMine, 2);
+
+  // Чужая поддержка в мой список не попадает.
+  assert.notEqual((await anna.get('/api/conversations')).data.support.lastBody, 'Поправил, спасибо!');
+  assert.equal((await client(srv.base).get('/api/conversations')).status, 401);
+});

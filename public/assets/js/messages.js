@@ -1,5 +1,5 @@
 // Сообщения: список, переписка, торг, быстрые ответы, подписка на продавца, поддержка.
-import { $, $$, NF, S, api, app, ava, hm, html, plural, price, rub, shortWhen } from './core.js';
+import { $, $$, MONTHS, NF, S, api, app, ava, hm, html, plural, price, rub, shortWhen } from './core.js';
 import { P, ic, svg } from './icons.js';
 import { helpSheet, paintHelp } from './chat-safety.js';
 import { chatDraft, mountChat, supportAva, tickMark } from './chat-view.js';
@@ -8,6 +8,16 @@ import { go, requireAuth, setCleanup, setTitle } from './router.js';
 import { bindDeal, dealBar, dealWow, repCard, repLine } from './reputation.js';
 import { nameSeal, verifiedSeal } from './badges.js';
 import { refreshMe } from './main.js';
+
+// Время в строке списка, как в мессенджерах и в приложении: сегодня — «15:17», «вчера», «3 нояб.», давнее — «03.11.25».
+const rowWhen = (ts) => {
+  const d = new Date(ts);
+  const days = Math.round((new Date().setHours(0, 0, 0, 0) - new Date(ts).setHours(0, 0, 0, 0)) / 86400000);
+  if (days <= 0) return hm(ts);
+  if (days === 1) return 'вчера';
+  const mon = MONTHS[d.getMonth()];
+  return days < 300 ? `${d.getDate()} ${mon.length > 3 ? `${mon.slice(0, 3)}.` : mon}` : d.toLocaleDateString('ru-RU', { day: '2-digit', month: '2-digit', year: '2-digit' });
+};
 
 // 1.48.0: заблокировать / разблокировать. Возвращает новое состояние (true — заблокирован) или undefined — передумали.
 export async function blockFlow(user, blocked) {
@@ -25,7 +35,7 @@ export async function blockFlow(user, blocked) {
   } catch (e) { toast(e.message, true); return undefined; }
 }
 // Функция, а не готовая строка: галочка (verifiedSeal) объявлена ниже и у каждой — свои id градиентов.
-const supportName = () => html`Поддержка Торганы<span class="name-seal" title="Официальный аккаунт Торганы">${verifiedSeal(18)}</span>`;
+const supportName = () => html`<span class="support-nm">Поддержка Торганы</span><span class="name-seal" title="Официальный аккаунт Торганы">${verifiedSeal(18)}</span>`;
 const SUPPORT_TOPICS = ['Почему отклонили объявление?', 'Не приходит письмо', 'Подозреваю мошенника', 'Как удалить аккаунт?'];
 
 // ---------- торг: предложение цены ----------
@@ -258,9 +268,10 @@ export async function viewMessages(cid) {
         <div class="inbox-chips" role="tablist" aria-label="Какие переписки">${[['all', 'Все'], ['unread', 'Новые'], ['buy', 'Покупаю'], ['sell', 'Продаю']].map(([k, t]) => html`<button type="button" role="tab" class="chip ${k === 'all' ? 'on' : ''}" data-inbox-f="${k}">${t}${k === 'unread' ? html` <b data-unread-n></b>` : ''}</button>`)}</div></div>
       <a href="/messages/support" class="conv support ${isSupport ? 'on' : ''}" id="support-row">
         ${supportAva(44)}
-        <span class="conv-body"><span class="support-name">${supportName()}</span><span class="conv-sub">Отвечают люди, а не боты</span></span>
-        <span class="badge hidden" id="support-badge"></span>
-        <span class="pin" title="Закреплено">${ic('pushpin', 16)}<span class="sr">Закреплено</span></span>
+        <span class="conv-body">
+          <span class="conv-top"><span class="support-name">${supportName()}</span><span class="conv-when" id="support-when"></span></span>
+          <span class="conv-bot"><span class="conv-sub" id="support-last">Отвечают люди, а не боты</span><span class="badge hidden" id="support-badge"></span><span class="pin" title="Закреплено">${ic('pushpin', 16)}<span class="sr">Закреплено</span></span></span>
+        </span>
       </a>
       <div class="inbox-label">Переписки</div>
       <div id="convs"><div class="loader"></div></div></div>
@@ -270,29 +281,46 @@ export async function viewMessages(cid) {
   // 9.12 (как в приложении): поиск по перепискам и фильтры «Все · Новые · Покупаю · Продаю» — на месте, без запросов.
   // 1.100.0: фильтр — одна полоса из четырёх кнопок на всю ширину («Непрочитанные» → «Новые», счётчик коралловый).
   let all = []; let filter = 'all'; let query = '';
+  let support = null; // строка поддержки с сервера: { lastBody, updatedAt, lastMine, unread } или null — сообщений ещё нет
+  // Открыта сама поддержка — её ответы читаются на глазах, цифру не показываем.
+  const supportUnread = () => (support && !isSupport ? support.unread : 0);
   const shown = () => all.filter((c) => (filter === 'unread' ? c.unread > 0 : filter === 'buy' ? c.role === 'buyer' : filter === 'sell' ? c.role === 'seller' : true)
     && (!query || [c.other && c.other.name, c.title, c.lastBody, c.shop && c.shop.name].some((x) => String(x || '').toLowerCase().includes(query))));
   const loadList = async () => {
-    const { items } = await api('GET', '/api/conversations');
-    all = items;
+    const r = await api('GET', '/api/conversations');
+    all = r.items; support = r.support || null;
     paintList();
   };
   const paintList = () => {
     const box = $('#convs');
     if (!box) return;
-    const un = all.filter((c) => c.unread > 0).length;
+    const un = all.filter((c) => c.unread > 0).length + (supportUnread() ? 1 : 0);
     const n = $('[data-unread-n]'); if (n) n.textContent = un || '';
+    paintSupport();
     const items = shown();
     box.innerHTML = items.length ? String(html`${items.map((c) => html`<div class="conv-sw" data-sw="${c.id}"><button type="button" class="conv-del" data-conv-del="${c.id}" tabindex="-1">${ic('trash', 20, 2)}<span>Удалить</span></button><a href="/messages/${c.id}" class="conv ${c.id === convId ? 'on' : ''}">
         <span class="conv-img">${c.photo ? html`<img src="${c.photo}" alt="" loading="lazy">` : svg(P.image, 22, 1.4)}${ava(c.other, 'xs conv-ava')}</span>
         <span class="conv-body">
-          <span class="conv-top"><span class="conv-name">${c.shop ? html`<span class="conv-shop">${ic('store', 11, 2.4)}${c.shop.name}</span>` : ''}${c.other.name}${c.role === 'seller' ? html` <span class="conv-role">· покупатель</span>` : ''}</span><span class="conv-when">${shortWhen(c.updatedAt)}</span></span>
+          <span class="conv-top"><span class="conv-name">${c.shop ? html`<span class="conv-shop">${ic('store', 11, 2.4)}${c.shop.name}</span>` : ''}${c.other.name}${c.role === 'seller' ? html` <span class="conv-role">· покупатель</span>` : ''}</span><span class="conv-when">${rowWhen(c.updatedAt)}</span></span>
           <span class="conv-title" style="display:block">${c.title} · ${c.status === 'deleted' ? 'объявление удалено' : price(c.price, c.priceUnit)}</span>
           <span class="conv-last" style="display:block">${c.lastMine ? tickMark(c.lastMine === 2) : ''}${c.lastBody || 'Нет сообщений'}</span>
         </span>
         ${c.unread ? html`<span class="badge">${c.unread}</span>` : ''}
       </a></div>`)}`)
+      : filter === 'unread' && !query && supportUnread() ? '' // новое — только от поддержки, она показана выше
       : String(html`<div style="padding:8px 22px 22px" class="muted">${all.length ? 'Ничего не нашлось.' : 'Здесь появятся переписки с продавцами и покупателями.'}</div>`);
+  };
+  // Закреплённая поддержка — как обычный чат: последнее сообщение, время, справа число непрочитанных ответов.
+  // В «Новых» её видно, только когда есть непрочитанное.
+  const paintSupport = () => {
+    const row = $('#support-row');
+    if (!row) return;
+    const un = supportUnread();
+    row.classList.toggle('unread', un > 0);
+    row.classList.toggle('hidden', filter === 'unread' && !un);
+    $('#support-when').textContent = support ? rowWhen(support.updatedAt) : '';
+    $('#support-last').innerHTML = support ? String(html`${support.lastMine ? tickMark(support.lastMine === 2) : ''}${support.lastBody}`) : 'Отвечают люди, а не боты';
+    const b = $('#support-badge'); b.textContent = un; b.classList.toggle('hidden', !un);
   };
   // 9.12 (как в приложении): свайп влево по переписке — «Удалить»; чат пропадает только у меня.
   const delConv = async (id) => {
@@ -307,16 +335,9 @@ export async function viewMessages(cid) {
   swipeRows($('#convs'), delConv);
   { const qi = $('#inbox-q'); if (qi) qi.oninput = () => { query = qi.value.trim().toLowerCase(); paintList(); }; }
   $$('[data-inbox-f]').forEach((b) => { b.onclick = () => { filter = b.dataset.inboxF; $$('[data-inbox-f]').forEach((x) => x.classList.toggle('on', x === b)); paintList(); }; });
-  // Непрочитанные ответы поддержки — счётчик на закреплённом диалоге.
-  const supportBadge = () => {
-    const other = all.reduce((n, c) => n + (c.unread || 0), 0); // по всем перепискам, а не только показанным фильтром
-    const n = Math.max(0, S.unread - other);
-    const b = $('#support-badge'); if (b) { b.textContent = n; b.classList.toggle('hidden', !n || isSupport); }
-  };
 
   await loadList();
-  supportBadge();
-  const listTimer = setInterval(() => loadList().then(supportBadge).catch(() => {}), 15000);
+  const listTimer = setInterval(() => loadList().catch(() => {}), 15000);
   let stopChat = () => {};
   let offersNow = []; // предложения цены в открытом диалоге — для «Своя цена»
   setCleanup(() => { clearInterval(listTimer); stopChat(); });
@@ -329,7 +350,7 @@ export async function viewMessages(cid) {
       send: async (msg) => (await api('POST', '/api/support/messages', msg)).message,
       empty: supportWelcome(),
       placeholder: 'Опишите вопрос…',
-      onActivity: () => refreshMe()
+      onActivity: () => { refreshMe(); loadList().catch(() => {}); } // новое сообщение — сразу и в строке списка
     });
     return;
   }
