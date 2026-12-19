@@ -17,7 +17,7 @@ export DEBIAN_FRONTEND=noninteractive
 
 log "Обновляю систему и ставлю пакеты"
 apt-get update -qq
-apt-get install -y -qq ca-certificates curl git nginx certbot python3-certbot-nginx ufw sqlite3 >/dev/null
+apt-get install -y -qq ca-certificates curl git nginx certbot python3-certbot-nginx ufw sqlite3 ffmpeg >/dev/null
 if ! command -v node >/dev/null || [ "$(node -p 'process.versions.node.split(".")[0]')" -lt 22 ]; then
   curl -fsSL https://deb.nodesource.com/setup_22.x | bash - >/dev/null
   apt-get install -y -qq nodejs >/dev/null

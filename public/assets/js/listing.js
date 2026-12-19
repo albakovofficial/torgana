@@ -15,6 +15,7 @@ import { MY_TAG, atTime, isExpired, shareLink } from './profile.js';
 import { nameSeal, trustBadges } from './badges.js';
 import { mountVariantPicker } from './listing-variants.js';
 import { saleChip, wasPrice } from './sale.js';
+import { videoPlayer } from './video-player.js';
 // Старая цена зачёркнута «от руки» (1.94.0): две неровные линии цвета улыбки рисуются по очереди.
 
 // ================= объявление =================
@@ -28,10 +29,20 @@ export async function viewListing(id) {
   const photos = l.photos;
   // Галерея: 1.113.0 — видео первым (если есть), затем фото. Владелец 18.12: «авто воспроизведение только когда откроют
   // публикацию» — в ленте видео не играет, здесь включается само: без звука, по кругу; звук и полный экран — в его кнопках.
-  const media = [...(l.video ? [{ src: l.video, video: true }] : []), ...photos.map((src) => ({ src }))];
-  const vIdx = l.video ? 0 : -1;
+  // Видео перекодируется на сервере (несколько качеств, кусками — целиком не скачать): l.video — адрес для плеера,
+  // l.videoInfo — состояние, обложка и качества. Пока оно готовится, покупателям слайд не показываем, а владельцу
+  // (только ему приходит l.videoFile) на этом месте — пояснение.
+  const vInfo = l.videoInfo || null;
+  const vWait = !l.video && l.videoFile && vInfo && (vInfo.state === 'processing' || vInfo.state === 'failed') ? vInfo.state : '';
+  const hasVideo = !!(l.video || vWait);
+  const vPoster = (info) => (info && info.poster) || photos[0] || '';
+  const vNote = (state) => (state === 'failed'
+    ? html`<div class="g-video-err">${ic('warn', 28, 1.8)}<b>Видео не удалось обработать</b><span>Покупатели его не видят. Загрузите видео заново — в редактировании объявления</span></div>`
+    : html`<div class="g-video-err"><i class="g-video-wait" aria-hidden="true"></i><b>Видео обрабатывается</b><span>Появится через минуту — страницу обновлять не нужно. Покупатели увидят его, когда будет готово</span></div>`);
+  const media = [...(hasVideo ? [{ video: true }] : []), ...photos.map((src) => ({ src }))];
+  const vIdx = hasVideo ? 0 : -1;
   const mediaEl = (m) => (m.video
-    ? html`<video class="g-video" src="${m.src}" ${photos[0] ? raw(`poster="${photos[0]}"`) : ''} autoplay muted loop playsinline controls preload="auto" aria-label="Видео объявления"></video>`
+    ? html`<div class="g-video" id="gvideo">${vWait ? vNote(vWait) : ''}</div>`
     : html`<span class="g-ph" style="--ph:url('${m.src}')" aria-hidden="true"></span><img class="g-img" src="${m.src}" alt="${l.title}" draggable="false">`);
   const station = l.metro ? html`<span class="metro"><i style="--mline:${l.metro.color || '#C9C9C4'}"></i>${l.metro.name}</span>` : '';
   const marketChip = market ? ({
@@ -156,7 +167,7 @@ export async function viewListing(id) {
       <div class="lb-left">
         <div class="lb-gal">
           ${media.length > 1 ? html`<div class="thumbs">${media.map((m, i) => (m.video
-  ? html`<button class="thumb vthumb ${i === 0 ? 'on' : ''}" data-t="${i}" aria-label="Видео">${photos[0] ? html`<img src="${photos[0]}" alt="" loading="lazy">` : ''}<span>${ic('play', 16, 0)}</span></button>`
+  ? html`<button class="thumb vthumb ${i === 0 ? 'on' : ''}" data-t="${i}" aria-label="Видео">${vPoster(vInfo) ? html`<img src="${vPoster(vInfo)}" alt="" loading="lazy">` : ''}<span>${ic('play', 16, 0)}</span></button>`
   : html`<button class="thumb ${i === 0 ? 'on' : ''}" data-t="${i}" aria-label="Фото ${i + 1}"><img src="${m.src}" alt="" loading="lazy"></button>`))}</div>` : ''}
           <div class="gallery-main" id="gallery">
             <div class="g-media" id="gmedia">${media.length ? html`<div class="g-track" id="gtrack">${media.map((m, k) => html`<div class="g-slide" ${k ? raw('aria-hidden="true"') : ''}>${mediaEl(m)}</div>`)}</div>` : svg(P.image, 56, 1.1)}</div>
@@ -206,12 +217,13 @@ export async function viewListing(id) {
     track.style.transition = anim && !matchMedia('(prefers-reduced-motion: reduce)').matches ? EASE : 'none';
     track.style.transform = px ? `translate3d(calc(${-idx * 100}% + ${px}px), 0, 0)` : `translate3d(${-idx * 100}%, 0, 0)`;
   };
+  let player = null;
   const show = (i) => {
     if (media.length < 2) return;
     const prev = idx;
     idx = (i + media.length) % media.length;
     place();
-    if (prev !== idx) { const pv = $('.g-slide video'); if (pv) { if (idx === vIdx) pv.play().catch(() => {}); else if (!pv.paused) pv.pause(); } }
+    if (prev !== idx && player) { if (idx === vIdx) player.resume(); else player.pause(); }
     $$('.g-slide').forEach((sl, j) => { if (j === idx) sl.removeAttribute('aria-hidden'); else sl.setAttribute('aria-hidden', 'true'); });
     const th = $$('.thumb')[idx]; if (th) th.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
     const c = $('#gcount'); if (c) c.textContent = `${idx + 1} из ${media.length}`;
@@ -221,15 +233,28 @@ export async function viewListing(id) {
   };
   if (vIdx === 0) {
     $('#gallery').classList.add('is-video');
-    const v = $('.g-slide video');
-    // Свернули вкладку — пауза, вернулись на видео — играет дальше.
-    const vis = () => { if (document.hidden || idx !== vIdx) v.pause(); else v.play().catch(() => {}); };
+    // Плеер со своими кнопками (video-player.js): включается сам, без звука и по кругу; ушли со слайда или свернули вкладку — пауза.
+    const mountVideo = (src, info) => {
+      player = videoPlayer($('#gvideo'), { src, info, poster: vPoster(info) });
+      if (document.hidden || idx !== vIdx) player.pause();
+    };
+    if (l.video) mountVideo(l.video, vInfo);
+    const vis = () => { if (!player) return; if (document.hidden || idx !== vIdx) player.pause(); else player.resume(); };
     document.addEventListener('visibilitychange', vis);
-    setCleanup(() => document.removeEventListener('visibilitychange', vis));
-    // Браузер не умеет этот формат (например, HEVC с iPhone в старом Chrome) — честно сказать и дать скачать.
-    v.addEventListener('error', () => {
-      v.parentElement.innerHTML = String(html`<div class="g-video-err">${ic('play', 26, 0)}<b>Видео не открывается в этом браузере</b><span>Откройте объявление в приложении Торгана или в Safari</span><a class="btn btn-soft btn-sm" href="${l.video}" download>Скачать видео</a></div>`);
-    }, { once: true });
+    // Владелец ждёт обработки: спрашиваем сервер раз в несколько секунд и ставим плеер, как только видео готово.
+    let poll = 0; let asked = 0;
+    if (vWait === 'processing') {
+      poll = setInterval(async () => {
+        asked += 1; if (asked >= 75) clearInterval(poll); // пять минут — дальше покажет после обновления страницы
+        try {
+          const x = (await api('GET', `/api/listings/${l.id}`)).listing;
+          if (!$('#gvideo') || player) { clearInterval(poll); return; }
+          if (x.video) { clearInterval(poll); mountVideo(x.video, x.videoInfo); }
+          else if (!x.videoInfo || x.videoInfo.state !== 'processing') { clearInterval(poll); $('#gvideo').innerHTML = String(x.videoInfo ? vNote(x.videoInfo.state) : ''); }
+        } catch { /* нет связи — спросим ещё раз */ }
+      }, 4000);
+    }
+    setCleanup(() => { document.removeEventListener('visibilitychange', vis); clearInterval(poll); if (player) player.destroy(); });
   }
   // Нажатие на фото — просмотр на весь экран внутри Торганы (видео играет на месте).
   const photoList = media.filter((m) => !m.video).map((m) => m.src);
@@ -245,8 +270,8 @@ export async function viewListing(id) {
   const g = $('#gallery');
   let sw = null;
   g.addEventListener('touchstart', (e) => {
-    // По видео тоже листается, кроме полосы его кнопок внизу (перемотка, звук).
-    const onVideoBar = e.target.closest('video') && e.touches[0].clientY > e.target.getBoundingClientRect().bottom - 64;
+    // По видео тоже листается, кроме полосы его кнопок внизу (перемотка, звук, качество).
+    const onVideoBar = !!e.target.closest('.vpl-bar');
     if (media.length < 2 || e.touches.length > 1 || onVideoBar || e.target.closest('.gallery-nav, .g-video-btn')) { sw = null; return; }
     const t = e.touches[0]; sw = { x: t.clientX, y: t.clientY, t: Date.now(), dx: 0, axis: '' }; dragged = false;
   }, { passive: true });

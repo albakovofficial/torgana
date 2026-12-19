@@ -328,6 +328,7 @@ function pages(d) {
     ['admin-biz', '/admin?status=biz', d.admin],
     ['admin-ai', '/admin?status=ai', d.admin],
     ['admin-sources', '/admin?status=sources', d.admin],
+    ['admin-audience', '/admin?status=audience', d.admin], // посещаемость: таблица по дням прокручивается внутри себя
     ['admin-user', `/admin/u/${d.seller.user.id}`, d.admin],
     // 1.45: «Реклама» в модерации — подарки, идущее, бесплатный старт и цены
     ['admin-ads', `/admin?status=ads&u=${d.seller.user.id}`, d.admin],
@@ -735,8 +736,11 @@ async function main() {
           if (!/^Проверка \S/.test(pv) || pv.includes('{')) errors.push(`пример не подставился: «${pv}»`);
           await page.fill('.pt-item[open] input[name=title]', ''); await page.waitForTimeout(100);
         } else if (open === 'video-first') {
-          // у Chromium из playwright нет кодеков MP4 — тогда на месте видео честная подсказка (.g-video-err)
-          if (!(await page.$('.gallery-main.is-video .g-slide:first-child :is(video[autoplay][muted][loop][playsinline], .g-video-err)'))) errors.push('видео не первым слайдом или без автозапуска без звука');
+          // видео — своим плеером (video-player.js): включается само, без звука, по кругу, без кнопок браузера (среди них «Скачать»);
+          // у Chromium из playwright нет кодеков MP4 — тогда в плеере честная подсказка, но сам плеер на месте
+          const pv = await page.evaluate(() => { const x = document.querySelector('.gallery-main.is-video .g-slide:first-child .vpl video'); return x ? x.muted && x.loop && x.playsInline && !x.controls : false; });
+          if (!pv) errors.push('видео не первым слайдом или без автозапуска без звука');
+          if (await page.$('#gallery a[download]')) errors.push('у видео есть ссылка «Скачать»');
           if (await page.$('#gvbtn')) errors.push('лишняя кнопка «Видео» — видео и так первое');
         } else if (open) {
           // 9.12: на телефоне колокольчик — у поиска на главной; 1.110.0: кнопок бывает две (телефон и компьютер) — жмём видимую
