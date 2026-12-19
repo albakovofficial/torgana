@@ -18,6 +18,10 @@ import { saleChip, wasPrice } from './sale.js';
 import { videoPlayer } from './video-player.js';
 // Старая цена зачёркнута «от руки» (1.94.0): две неровные линии цвета улыбки рисуются по очереди.
 
+// Капсула «Написать» на телефоне: в ней только сумма, единица («/ сутки») — второй строкой («за сутки»).
+const DOCK_UNIT = { мес: 'за месяц', шт: 'за штуку' };
+const dockSum = (t) => String(t).split(' / ')[0];
+
 // ================= объявление =================
 export async function viewListing(id) {
   const data = await api('GET', `/api/listings/${id}`);
@@ -202,9 +206,9 @@ export async function viewListing(id) {
       </aside>
     </div>
     ${similar.length ? html`<section class="section"><div class="section-head"><h2>Похожие</h2><a href="${cpath(l.category, l.city)}">Смотреть все</a></div>${grid(similar)}</section>` : ''}
-    ${buyer ? html`<div class="lb-dock"><span class="lb-dock-p"><b data-price>${price(sale ? sale.price : l.price, l.priceUnit)}</b>${l.price && l.bargain ? html`<small>торг уместен</small>` : l.delivery ? html`<small>доставка по России</small>` : ''}</span>
+    ${buyer ? html`<div class="lb-dock"><span class="lb-dock-p"><b data-dock-price>${dockSum(price(sale ? sale.price : l.price, l.priceUnit))}</b>${l.price !== null && l.priceUnit ? html`<i class="lb-dock-u">${DOCK_UNIT[l.priceUnit] || `за ${l.priceUnit}`}</i>` : l.price && l.bargain ? html`<small>торг уместен</small>` : l.delivery ? html`<small>доставка по России</small>` : ''}</span>
       ${l.price && l.bargain ? html`<button class="lb-dock-offer" data-offer aria-label="Предложить свою цену">${ic('tag', 20, 2)}</button>` : ''}
-      <button class="btn btn-accent lb-dock-write" data-write>${ic('chat', 19)}Написать</button></div>` : ''}
+      <button class="btn btn-accent lb-dock-write" data-write aria-label="Написать">${ic('chat', 19)}<span>Написать</span></button></div>` : ''}
   </div>`);
 
   if (l.status === 'active') api('POST', '/api/stats/view', { id: l.id, src: statSource() }).catch(() => {});
@@ -299,11 +303,22 @@ export async function viewListing(id) {
   g.addEventListener('touchcancel', swEnd);
   window.addEventListener('resize', () => place(0, false), { passive: true });
 
+  // Капсула на телефоне: цена не помещается целиком — «Написать» сжимается до иконки, иначе цена упирается в кнопку.
+  const dock = $('.lb-dock');
+  const fitDock = () => {
+    if (!dock) return;
+    const b = $('[data-dock-price]', dock);
+    dock.classList.remove('is-tight');
+    if (b && b.scrollWidth > b.clientWidth) dock.classList.add('is-tight');
+  };
+
   // 1.70.0: цвет и размер — цвет листает галерею к своим фото, размер меняет цену.
   const picker = l.variants ? mountVariantPicker($('#vp'), l, {
     onColor: (src) => { const i = media.findIndex((m) => m.src === src); if (i >= 0) show(i); },
-    onPrice: (t, was) => { $$('[data-price]').forEach((x) => { x.textContent = t; }); if (was) $$('[data-was]').forEach((x) => { x.textContent = was; }); }
+    onPrice: (t, was) => { $$('[data-price]').forEach((x) => { x.textContent = t; }); if (was) $$('[data-was]').forEach((x) => { x.textContent = was; }); const d = $('[data-dock-price]'); if (d) { d.textContent = dockSum(t); fitDock(); } }
   }) : null;
+  if (dock && window.ResizeObserver) new ResizeObserver(fitDock).observe(dock);
+  fitDock();
 
   // 1.48.0: VIN целиком — по кнопке, только вошедшим.
   const vinCopy = (btn) => { btn.onclick = async () => { try { await navigator.clipboard.writeText($('#vin-val').textContent.trim()); toast('VIN скопирован'); } catch { toast('Не удалось скопировать — выделите VIN и скопируйте вручную', true); } }; };
