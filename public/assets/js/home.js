@@ -75,7 +75,7 @@ const shelfPic = (id) => {
     : html`<span class="tile-ic t-${CAT_TONE[id] || 'blue'}">${catIc(id, 24)}</span>`; // раздел без картинки — прежний значок
 };
 const shelf = (id, name, on, href, cls = '') => html`<a class="hb-shelf ${cls} ${on ? 'on' : ''}" data-cat="${id}" href="${href}" title="${name}" ${on ? raw('aria-current="true"') : ''}><span class="hs-pic" aria-hidden="true">${shelfPic(id)}</span><span class="hs-name">${CAT_SHORT[id] ? html`<span class="hs-full">${name}</span><span class="hs-short">${CAT_SHORT[id]}</span>` : name}</span></a>`;
-const HOME_CATS = 7; // на телефоне в свёрнутом виде
+const HOME_CATS = 8; // на телефоне в свёрнутом виде (20.12: 8 разделов, остальные — по стрелке «Ещё N»)
 const noSeller = (i) => ({ ...i, seller: null });
 
 export async function viewHome() {
@@ -98,7 +98,8 @@ export async function viewHome() {
       ${S.user ? html`<button type="button" class="icon-btn m-bell" data-bell-m aria-label="Уведомления">${ic('bell', 22, 1.8)}<span class="badge ${S.notices ? '' : 'hidden'}" data-notices>${S.notices || 0}</span></button>` : ''}
       <div class="hb-tabs" role="tablist" aria-label="Подборки">${TABS.map(([k, t]) => html`<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab ? 'true' : 'false'}" class="${k === tab ? 'on' : ''}">${t}</button>`)}</div>
       <div class="hb-rail ${cat && S.config.categories.findIndex((c) => c.id === cat) >= HOME_CATS ? 'open' : ''}">
-        <nav class="hb-shelves" aria-label="Категории">${S.config.categories.map((c, i) => shelf(c.id, c.name, c.id === cat, cpath(c.id, S.city), i >= HOME_CATS ? 'hs-more' : ''))}${shelf('', 'Все', false, `/search${S.city ? `?city=${encodeURIComponent(S.city)}` : ''}`, 'all')}<button type="button" class="hb-shelf fold" data-cat-fold><span class="hs-pic" aria-hidden="true">${ic('up', 26, 2.4)}</span><span class="hs-name">Свернуть</span></button></nav>
+        <div class="hb-allh"><h2>Все разделы</h2>${S.config.categories.length > HOME_CATS ? html`<button type="button" class="hb-more" data-cat-more aria-expanded="false"><span data-more-t>Ещё ${S.config.categories.length - HOME_CATS}</span>${ic('down', 14, 2.8)}</button>` : ''}</div>
+        <nav class="hb-shelves" aria-label="Категории">${S.config.categories.map((c, i) => shelf(c.id, c.name, c.id === cat, cpath(c.id, S.city), i >= HOME_CATS ? 'hs-more' : ''))}</nav>
       </div>
       <a class="hb-sell" href="/new"><span><b>Продайте ненужное</b><small>Бесплатно и за пару минут</small></span><em>${ic('plus', 16, 2.6)}Разместить</em></a>
     </section>
@@ -163,15 +164,17 @@ export async function viewHome() {
     const a = e.target.closest('[data-cat]');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; // в новой вкладке — обычная страница раздела
     e.preventDefault();
-    // «Все» — раскрыть остальные разделы (на телефоне), раздел — выбрать и свернуть обратно в 4×2.
-    if (a.dataset.cat) rail.classList.remove('open'); else if (matchMedia('(max-width: 900px)').matches) rail.classList.add('open');
     if (a.dataset.cat === cat) return;
     cat = a.dataset.cat;
     $$('.hb-shelf[data-cat]').forEach((x) => { const on = !!cat && x === a; x.classList.toggle('on', on); if (on) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
     setUrl();
     startFeed().catch((ex) => toast(ex.message, true));
   });
-  $('[data-cat-fold]', rail).onclick = (e) => { e.stopPropagation(); rail.classList.remove('open'); };
+  // 20.12: «Все разделы» и стрелка — «Ещё N ⌄» раскрывает остальные разделы на месте, «Свернуть ⌃» — обратно (телефон).
+  const more = $('[data-cat-more]', rail);
+  const paintMore = () => { if (!more) return; const open = rail.classList.contains('open'); more.setAttribute('aria-expanded', String(open)); $('[data-more-t]', more).textContent = open ? 'Свернуть' : `Ещё ${S.config.categories.length - HOME_CATS}`; };
+  if (more) more.onclick = () => { rail.classList.toggle('open'); paintMore(); };
+  paintMore();
   setCleanup(() => { if (feed) feed.stop(); });
   if (tab === 'near' && !S.city) tab = '';
   await startFeed();
