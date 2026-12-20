@@ -172,14 +172,13 @@ export async function viewListing(id) {
         <div class="lb-gal">
           ${media.length > 1 ? html`<div class="thumbs">${media.map((m, i) => (m.video
   ? html`<button class="thumb vthumb ${i === 0 ? 'on' : ''}" data-t="${i}" aria-label="Видео">${vPoster(vInfo) ? html`<img src="${vPoster(vInfo)}" alt="" loading="lazy">` : ''}<span>${ic('play', 16, 0)}</span></button>`
-  : html`<button class="thumb ${i === 0 ? 'on' : ''}" data-t="${i}" aria-label="Фото ${i + 1}"><img src="${m.src}" alt="" loading="lazy"></button>`))}</div>` : ''}
+  : html`<button class="thumb ${i === 0 ? 'on' : ''}" data-t="${i}" aria-label="Фото ${vIdx === 0 ? i : i + 1}"><img src="${m.src}" alt="" loading="lazy"></button>`))}</div>` : ''}
           <div class="gallery-main" id="gallery">
             <div class="g-media" id="gmedia">${media.length ? html`<div class="g-track" id="gtrack">${media.map((m, k) => html`<div class="g-slide" ${k ? raw('aria-hidden="true"') : ''}>${mediaEl(m)}</div>`)}</div>` : svg(P.image, 56, 1.1)}</div>
             ${media.length > 1 ? html`
               <button class="icon-btn white gallery-nav prev" data-g="-1" aria-label="Назад">${ic('left', 20)}</button>
               <button class="icon-btn white gallery-nav next" data-g="1" aria-label="Вперёд">${ic('right', 20)}</button>
               <span class="gallery-count" id="gcount">1 из ${media.length}</span>` : ''}
-            ${vIdx > 0 ? html`<button type="button" class="g-video-btn" id="gvbtn" data-t="${vIdx}">${ic('play', 14, 0)}Видео</button>` : ''}
             ${l.status === 'sold' ? html`<span class="tag dark" style="position:absolute;top:18px;left:18px">Продано</span>` : l.demo ? html`<span class="demo-badge g">Пример</span>` : ''}
           </div>
         </div>
@@ -231,7 +230,6 @@ export async function viewListing(id) {
     $$('.g-slide').forEach((sl, j) => { if (j === idx) sl.removeAttribute('aria-hidden'); else sl.setAttribute('aria-hidden', 'true'); });
     const th = $$('.thumb')[idx]; if (th) th.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' });
     const c = $('#gcount'); if (c) c.textContent = `${idx + 1} из ${media.length}`;
-    const vb = $('#gvbtn'); if (vb) vb.hidden = idx === vIdx;
     $('#gallery').classList.toggle('is-video', idx === vIdx);
     $$('.thumb').forEach((t, j) => t.classList.toggle('on', j === idx));
   };
@@ -276,7 +274,7 @@ export async function viewListing(id) {
   g.addEventListener('touchstart', (e) => {
     // По видео тоже листается, кроме полосы его кнопок внизу (перемотка, звук, качество).
     const onVideoBar = !!e.target.closest('.vpl-bar');
-    if (media.length < 2 || e.touches.length > 1 || onVideoBar || e.target.closest('.gallery-nav, .g-video-btn')) { sw = null; return; }
+    if (media.length < 2 || e.touches.length > 1 || onVideoBar || e.target.closest('.gallery-nav')) { sw = null; return; }
     const t = e.touches[0]; sw = { x: t.clientX, y: t.clientY, t: Date.now(), dx: 0, axis: '' }; dragged = false;
   }, { passive: true });
   g.addEventListener('touchmove', (e) => {
