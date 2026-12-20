@@ -62,7 +62,12 @@ export async function viewListing(id) {
   const tiles = allSpecs.filter((x) => mainKeys.includes(x.key)).sort((a, b) => mainKeys.indexOf(a.key) - mainKeys.indexOf(b.key)).slice(0, 4);
   // 1.107.0: у запчастей номер детали и «Подходит» — отдельной карточкой (номер — с «Скопировать»), не в списке.
   const oem = allSpecs.find((x) => x.key === 'oem'); const fits = allSpecs.find((x) => x.key === 'fits');
-  const rest = allSpecs.filter((x) => !tiles.includes(x) && x !== oem && x !== fits);
+  let rest = allSpecs.filter((x) => !tiles.includes(x) && x !== oem && x !== fits);
+  // 20.12: «Ещё о товаре» с одной-двумя строками смотрелось пусто — короткие значения добираем в ленту главного (до 4),
+  // а если остаётся немного — список одной колонкой на всю ширину.
+  while (tiles.length < 4 && rest.some((x) => String(x.value).length <= 24)) {
+    const x = rest.find((y) => String(y.value).length <= 24); tiles.push(x); rest = rest.filter((y) => y !== x);
+  }
   const a = l.attrs || {};
   const partCard = oem || fits ? html`<div class="part-card">${oem ? html`<div class="vin-row"><span class="vin-ic">${ic('hash', 18, 2)}</span><div class="vin-t"><small>Номер детали</small><b id="oem-val">${oem.value}</b></div>
       <button type="button" class="btn btn-soft btn-sm" data-oem-copy aria-label="Скопировать номер детали">${ic('copy', 15, 2)}<span class="vin-bt">Скопировать</span></button></div>` : ''}
@@ -154,7 +159,7 @@ export async function viewListing(id) {
   const safety = html`<p class="lb-safe">${ic('shield', 18, 2)}<span>Переписывайтесь в чате Торганы. Не переходите в мессенджеры, не называйте коды из СМС и не платите по ссылке.</span></p>`;
   const sellerCard = html`<div class="lb-card lb-seller">
       <a href="/u/${seller.id}" class="lb-who">${ava(seller)}<span><b>${nameSeal(seller.name, seller.badges)}</b>
-        ${repLine(seller.rep, '', { first: seller.badges && seller.badges.first, who: seller.name, kind: seller.badges && seller.badges.shop ? 'shop' : '' })}</span></a>
+        ${repLine(seller.rep, '', { shop: !!(seller.badges && seller.badges.shop) })}</span></a>
       ${seller.badges && (seller.badges.phone || seller.badges.biz) ? html`<span class="pf-badges">${trustBadges(seller.badges)}</span>` : ''}
       <a class="lb-all" href="/u/${seller.id}">Все объявления продавца <span>${seller.activeCount}</span></a>
       ${l.isOwner ? '' : html`<div class="seller-follow">${followBtn(seller.id, seller.following)}<span class="muted"><b data-followers>${NF.format(seller.followers || 0)}</b> ${plural(seller.followers || 0, 'подписчик', 'подписчика', 'подписчиков')}</span></div>`}
@@ -187,7 +192,7 @@ export async function viewListing(id) {
         ${ribbon}
         ${partCard}${vin}
         ${l.description ? html`<section class="lb-card"><h2 class="h2">Описание</h2><p class="desc">${l.description}</p></section>` : ''}
-        ${rest.length ? html`<section class="lb-card"><h2 class="h2">Ещё о товаре <small>${specPath.join(', ').toLowerCase()}</small></h2>${kv(rest)}</section>` : ''}
+        ${rest.length ? html`<section class="lb-card"><h2 class="h2">Ещё о товаре <small>${specPath.join(', ').toLowerCase()}</small></h2>${rest.length <= 3 ? html`<div class="kv-one">${kv(rest)}</div>` : kv(rest)}</section>` : ''}
         <div class="lb-m lb-mseller">${sellerCard}${safety}${buyer ? html`<button type="button" class="lb-report" data-report>${ic('warn', 16, 2)}Пожаловаться на объявление</button>` : ''}</div>
       </div>
       <aside class="lb-side">

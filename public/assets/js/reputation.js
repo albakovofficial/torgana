@@ -3,7 +3,7 @@ import { $, $$, NF, api, dateShort, html, plural, raw } from './core.js';
 import { ic } from './icons.js';
 import { openModal, toast } from './ui.js';
 import { torganaAva } from './chat-view.js';
-import { firstChip, verifiedSeal } from './badges.js';
+import { verifiedSeal } from './badges.js';
 
 // ================= репутация (1.46.0): сделки, а не оценки =================
 // 1.59.0: уровень — объёмная монета: Новичок — бронза с листком, Надёжный — изумруд со щитом, Опытный — золото
@@ -33,10 +33,12 @@ const dealsWord = (n) => `${NF.format(n)}\u00a0${plural(n, 'сделка', 'сд
 // Строка под именем: «● Опытный · 27 сделок». 1.49.0: shop — у магазина без уровня «Новый магазин» вместо «Новичок»;
 // deals: false — без числа сделок (в публичном профиле оно в счётчиках рядом).
 // 1.52.0: first — медаль «Один из первых» (badges.first): стоит в той же строке, справа от уровня.
-export const repLine = (r, href = '', { shop = false, deals = true, first = null, who = '', kind = '' } = {}) => {
+// 20.12 (владелец): «Новичок» и медаль «Один из первых» нигде не показываем — у продавца без уровня строки нет.
+export const repLine = (r, href = '', { shop = false, deals = true } = {}) => {
+  if (r && !r.level && !shop) return '';
   const inner = r ? html`${levelMedal(r.level, 18)}<b>${shop && !r.level ? 'Новый магазин' : r.levelName}</b>${deals && r.deals ? html`<span>·\u00a0${dealsWord(r.deals)}</span>` : ''}` : '';
   const line = !r ? '' : href ? html`<a class="rep-line l${r.level}" href="${href}">${inner}</a>` : html`<span class="rep-line l${r.level}">${inner}</span>`;
-  return first ? html`<span class="rep-row">${line}${firstChip(first, who, kind || (shop ? 'shop' : ''))}</span>` : line;
+  return line;
 };
 const REPLY_TXT = { hour: '~1 ч', hours: '1–3 ч', day: '< суток', days: '1–2 дня' };
 const MARKS = { first: 'Первая сделка', 10: '10 сделок', 50: '50 сделок', 100: '100 сделок', year: 'Год без жалоб' };
@@ -45,7 +47,7 @@ export function repCard(r, compact = false) {
   if (!r) return '';
   const tags = compact ? r.tags.slice(0, 2) : r.tags;
   return html`<div class="rep ${compact ? 'compact' : ''}">
-    ${compact ? '' : html`<div class="rep-head">${levelMedal(r.level, 40)}<span><b>${r.levelName}</b><small>${r.newbie ? 'сделок пока мало' : 'за 12 месяцев'}</small></span>
+    ${compact ? '' : html`<div class="rep-head">${levelMedal(r.level, 40)}<span><b>${r.level ? r.levelName : 'Уровня пока нет'}</b><small>${r.newbie ? 'появится после первых сделок' : 'за 12 месяцев'}</small></span>
       ${r.buyer ? html`<span class="rep-buyer">${ic('check', 13, 2.6)}Надёжный покупатель</span>` : ''}</div>`}
     ${r.newbie ? '' : html`<div class="rep-nums">
       <span><b>${NF.format(r.deals)}</b>${plural(r.deals, 'сделка', 'сделки', 'сделок')}</span>
@@ -71,7 +73,7 @@ const whyRow = (r, t) => {
 };
 export function repWhy(r) {
   if (!r || !r.why) return '';
-  return html`<section class="rep-why"><h2>Из чего уровень «${r.levelName}»</h2><p class="muted">Всё по фактам за 12 месяцев — так же для всех продавцов</p>
+  return html`<section class="rep-why"><h2>${r.level ? html`Из чего уровень «${r.levelName}»` : 'Что нужно для уровня «Надёжный»'}</h2><p class="muted">Всё по фактам за 12 месяцев — так же для всех продавцов</p>
     <ul>${r.why.map((t) => whyRow(r, t))}</ul>
     ${r.regulars ? html`<div class="rw-note">${ic('repeat', 16, 2.2)}<span><b>${NF.format(r.regulars)} ${plural(r.regulars, 'покупатель вернулся', 'покупателя вернулись', 'покупателей вернулись')}</b> за второй покупкой — повторные покупки тоже в счёт</span></div>` : ''}
   </section>`;
@@ -79,7 +81,6 @@ export function repWhy(r) {
 export const repHowLink = () => html`<a class="rep-how-link" href="/page/deals"><span class="rh-q">${ic('info', 16, 2)}</span><b>Как считается репутация</b>${ic('right', 16, 2.2)}</a>`;
 // 1.59.0: условия — задания уровня (как в lib/reputation.js TASKS).
 const REP_STEPS = [
-  ['Новичок', 'с первого дня'],
   ['Надёжный', 'фото профиля · 5 сделок · 3 комплимента · ответ в течение дня'],
   ['Опытный', '30 сделок · 15 комплиментов · ответ за 1–3 ч · 2 месяца на Торгане'],
   ['Мастер Торганы', '100 сделок · 50 комплиментов · ответ за час · 3 месяца без жалоб']
@@ -94,7 +95,7 @@ export const repTasks = (next) => (next ? html`<section class="rep-tasks">
     })}</ul>
   </section>` : html`<section class="rep-tasks top"><div class="rt-head">${levelMedal(3, 36)}<span><small>Все задания выполнены</small><b>Высший уровень</b></span></div></section>`);
 // Лестница уровней — на странице «Как считается репутация» (/page/deals).
-export const repLevels = () => html`<ol class="rh-levels">${REP_STEPS.map(([name, rule], i) => html`<li>${levelMedal(i, 28)}<span><b>${name}</b><small>${rule}</small></span></li>`)}</ol>`;
+export const repLevels = () => html`<ol class="rh-levels">${REP_STEPS.map(([name, rule], i) => html`<li>${levelMedal(i + 1, 28)}<span><b>${name}</b><small>${rule}</small></span></li>`)}</ol>`;
 
 // 1.77.0: «Мои сделки» на своей странице репутации — какие засчитаны, а какие нет и почему (видит только продавец).
 const DEAL_ST = { counted: ['ok', 'Засчитана'], wait: ['wait', 'Засчитается'], review: ['wait', 'На проверке'], off: ['off', 'Не засчитана'], removed: ['off', 'Снята'] };

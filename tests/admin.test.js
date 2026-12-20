@@ -102,7 +102,7 @@ test('журнал: кто и что сделал, фильтры', async () => 
 
 test('письма модератору: сразу — одним письмом о новом, «не присылать» — тишина', async () => {
   const s = await admin.put('/api/admin/me/notify', { mode: 'instant', kinds: ['pending', 'support'] });
-  assert.deepEqual(s.data, { mode: 'instant', kinds: ['pending', 'support'], push: ['pending', 'sellers', 'waiting', 'appeals', 'reports', 'support', 'biz', 'rep', 'chats', 'pay', 'medals', 'digest', 'ops'] }); // 1.53.0: все виды push (1.75.0 — 13, с «Чатами»)
+  assert.deepEqual(s.data, { mode: 'instant', kinds: ['pending', 'support'], push: ['pending', 'sellers', 'waiting', 'appeals', 'reports', 'support', 'biz', 'rep', 'chats', 'pay', 'digest', 'ops'] }); // 1.53.0: все виды push (1.75.0 — 13, с «Чатами»)
   await new Promise((r) => setTimeout(r, 300));
   await boris.post('/api/listings', { ...base, title: 'Велосипед Stels', price: 12000 });
   await boris.post('/api/support/messages', { body: 'Когда проверят объявление?' });
@@ -197,18 +197,18 @@ describe('push модераторам', () => {
   });
   test.after(async () => { if (process.env.SHOW_PUSH) console.log(JSON.stringify(got('admin', phone).map((x) => [x.title, x.body]), null, 1)); await srv.stop(); apple.close(); });
 
-  test('по умолчанию включены все 13 видов; выключенный «Новые продавцы» — приходит обычное «на проверку»', async () => {
-    assert.equal((await admin.get('/api/admin/me/notify')).data.push.length, 13);
+  test('по умолчанию включены все 12 видов; выключенный «Новые продавцы» — приходит обычное «на проверку»', async () => {
+    assert.equal((await admin.get('/api/admin/me/notify')).data.push.length, 12); // 20.12: без «Медалей»
     const r = await mod.put('/api/admin/me/notify', { push: ['pending', 'appeals'] });
     assert.deepEqual(r.data.push, ['pending', 'appeals']);
   });
 
   let first; let second;
 
-  test('первое объявление — «Новый продавец» с медалью; у кого он выключен — «Новое объявление на проверку»', async () => {
+  test('первое объявление — «Новый продавец»; у кого он выключен — «Новое объявление на проверку»', async () => {
     first = (await anna.post('/api/listings', { title: 'Велосипед горный', category: 'hobby', city: 'Казань', price: '18500' })).data.id;
     const m = await wait('admin', phone, (x) => x.title === 'Новый продавец');
-    assert.match(m.body, /^Анна Смирнова отправила первое объявление «Велосипед горный»\. После одобрения — медаль «Одна из первых»\.\nВ очереди: 1$/);
+    assert.match(m.body, /^Анна Смирнова отправила первое объявление «Велосипед горный»\.\nВ очереди: 1$/);
     assert.equal(m.url, `/admin/l/${first}`);
     await wait('mod', modPhone, (x) => x.title === 'На проверку' && x.body.startsWith('Новое:'));
     await new Promise((r) => setTimeout(r, 300));
@@ -224,10 +224,8 @@ describe('push модераторам', () => {
     assert.equal(got('admin', phone).filter((x) => x.title === 'Долго ждут проверки').length, 1);
   });
 
-  test('медаль № 1 — push модератору; апелляция — push', async () => {
+  test('апелляция — push', async () => {
     await admin.post(`/api/admin/listings/${first}/restore`); // «Одобрить»
-    const m = await wait('admin', phone, (x) => x.title === 'Медаль № 1');
-    assert.equal(m.body, 'Анна Смирнова — «Одна из первых». Осталось 999');
     second = (await anna.post('/api/listings', { title: 'Самокат детский', category: 'hobby', city: 'Казань', price: '2500' })).data.id;
     await admin.post(`/api/admin/listings/${second}/reject`, { reason: 'Добавьте фото товара' });
     assert.equal((await anna.post(`/api/listings/${second}/appeal`, { text: 'Фото есть, посмотрите ещё раз, пожалуйста' })).status, 200);

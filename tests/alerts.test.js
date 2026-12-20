@@ -132,7 +132,7 @@ test('push модератору: новое на проверку и подде�
     for (let t = 0; t < 4000; t += 50) { const hit = mine().find(fn); if (hit) return hit; await new Promise((r) => setTimeout(r, 50)); }
     throw new Error(`push модератору не пришёл; есть: ${mine().map((x) => x.title).join('; ')}`);
   };
-  assert.deepEqual((await admin.get('/api/admin/me/notify')).data.push, ['pending', 'sellers', 'waiting', 'appeals', 'reports', 'support', 'biz', 'rep', 'chats', 'pay', 'medals', 'digest', 'ops']);
+  assert.deepEqual((await admin.get('/api/admin/me/notify')).data.push, ['pending', 'sellers', 'waiting', 'appeals', 'reports', 'support', 'biz', 'rep', 'chats', 'pay', 'digest', 'ops']);
   const id = (await anna.post('/api/listings', { title: 'Комод из дуба', category: 'hobby', city: 'Казань', price: '5000' })).data.id;
   const m = await waitAdm((x) => x.title === 'На проверку');
   assert.match(m.body, /«Комод из дуба» — Анна\nВ очереди: \d+/);
@@ -167,7 +167,7 @@ test('каталог push: каждый ключ отправляется из �
 
 test('тексты push: свой текст и «Стандартный», чужие подстановки — нельзя; пробное — только себе', async () => {
   const list = (await admin.get('/api/admin/push/texts')).data;
-  assert.ok(list.items.length > 40 && list.groups.length === 6 && list.kinds.length === 13);
+  assert.ok(list.items.length > 40 && list.groups.length === 6 && list.kinds.length === 12);
   const rej = list.items.find((x) => x.key === 'rejected');
   assert.deepEqual(rej.vars, ['объявление', 'причина']);
   assert.equal((await boris.get('/api/admin/push/texts')).status, 403);
@@ -183,8 +183,8 @@ test('тексты push: свой текст и «Стандартный», чу
   assert.equal((await admin.post('/api/admin/push/test', { key: 'rejected' })).data.sent, 1);
   const p = await waitPush((x) => x.title === 'Исправьте объявление', 'admin');
   assert.equal(p.url, '/admin?status=notify');
-  assert.equal((await admin.post('/api/admin/push/test', { all: true })).data.sent, 18); // 1.75.0: ещё 2 уведомления о чатах; 1.108.0: «Витрина на проверку»
-  assert.equal(apple.to('admin').length, before + 19);
+  assert.equal((await admin.post('/api/admin/push/test', { all: true })).data.sent, 17); // 1.75.0: ещё 2 уведомления о чатах; 1.108.0: «Витрина на проверку»; 20.12: без «Медаль №»
+  assert.equal(apple.to('admin').length, before + 18);
   assert.equal((await admin.post('/api/admin/push/test', { key: 'нет-такого' })).status, 400);
   // «Стандартный» — пустые поля; настоящее решение модерации идёт с текстом каталога.
   assert.equal((await admin.put('/api/admin/push/texts/rejected', { title: '', body: '' })).data.item.title, '');

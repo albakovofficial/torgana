@@ -59,7 +59,7 @@ export function infoCard({ sh = null, nums = [], rep = null, repHref = '', tail 
     ${nums.length ? html`<div class="air-nums">${nums.map(([n, label, href]) => (href
     ? html`<a class="air-num" href="${href}"><b>${NF.format(n)}</b><span>${label}</span></a>`
     : html`<div class="air-num"><b>${NF.format(n)}</b><span>${label}</span></div>`))}</div>` : ''}
-    ${rep ? html`<a class="air-level l${rep.level}" href="${repHref}">${levelMedal(rep.level, 40)}<b>${sh && !sh.official && !rep.level ? 'Новый магазин' : rep.levelName}</b>${ic('right', 16, 2.4)}</a>` : ''}
+    ${rep && (rep.level || (sh && !sh.official)) ? html`<a class="air-level l${rep.level}" href="${repHref}">${levelMedal(rep.level, 40)}<b>${sh && !sh.official && !rep.level ? 'Новый магазин' : rep.levelName}</b>${ic('right', 16, 2.4)}</a>` : ''}
     ${tail ? html`<span class="air-tail">${tail}</span>` : ''}
   </section>`;
 }
