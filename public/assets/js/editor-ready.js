@@ -93,7 +93,7 @@ export function readyPart(ed) {
       || (rules.on && descLen(b) < rules.minDesc ? `Опишите подробнее — хотя бы ${rules.minDesc} символов: состояние, комплектация, почему продаёте.` : '')
       || (rules.on && !loose(b) && !st.busy && b.photos.length < rules.minPhotos ? `Добавьте хотя бы ${rules.minPhotos} фото — вернитесь к шагу «Фото».` : '')),
     // Раздел ещё не выбран — «Работа» и «Услуги» могут быть и без фото, поэтому на шаге фото проверяем, только когда раздел известен.
-    's-photos': (b) => (st.busy || !b.category ? '' : b.photos.length < needPhotos(b) && rules.on && !loose(b) ? `Добавьте хотя бы ${rules.minPhotos} фото — свои, при дневном свете: общий вид, детали, недостатки.` : ''),
+    's-photos': (b) => (st.busy || !b.category ? '' : b.photos.length < needPhotos(b) && rules.on && !loose(b) ? `Добавьте хотя бы ${rules.minPhotos} фото — свои и качественные: чёткие, светлые, товар целиком и детали.` : ''),
     's-publish': (b) => (b.publishAt !== null && b.publishAt < Date.now() + 5 * 60 * 1000 ? 'Выберите время позже — хотя бы через несколько минут.' : boostErr(st.boost))
   };
   // 1.70.0: объявление с вариантами — цена «от …» по самой дешёвой в наличии, кружки цветов и «S–XL».
