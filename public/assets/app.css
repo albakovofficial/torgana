@@ -5627,7 +5627,7 @@ html[data-path^="/l/"] .lb::before { display: none; }
 .card .card-img { border-radius: calc(var(--r-card) - 8px); }
 @media (max-width: 760px) { .card { border-radius: 24px; padding: 6px 6px 8px; } .card .card-img { border-radius: 18px; } }
 /* Мелкие приподнятые: плашки, кнопки-контуры, поиск, переключатели */
-:where(.chip, .btn-line, .btn-light, .btn-soft, .search, .icon-btn.white, .fav-btn, .menu-pill, .bp-chip, .pick-btn, .ed-cats button, .hb-shelf .hs-pic, .hb-more, .seg a.on, .seg button.on) {
+:where(.chip, .btn-line, .btn-light, .btn-soft, .icon-btn.white, .fav-btn, .menu-pill, .bp-chip, .pick-btn, .ed-cats button, .hb-shelf .hs-pic, .hb-more, .seg a.on, .seg button.on) {
   border-color: transparent !important; box-shadow: var(--raised-sm);
 }
 .btn-soft, .btn-line { background: var(--card); }
@@ -5645,7 +5645,28 @@ html[data-path^="/l/"] .lb::before { display: none; }
 .hb-sell small { color: var(--muted); opacity: 1; }
 .hb-sell em { background: var(--accent-fill); color: #fff; box-shadow: 3px 3px 8px var(--sh-dark), -3px -3px 8px var(--sh-light); }
 /* Разделы на главной — картинка на приподнятой плитке */
-.hb-shelf .hs-pic { background: var(--card); }
 .avatar { background: var(--accent-fill); }
 /* Фон страниц — ровный жемчужный, без голубой подложки сверху */
 body, html[data-path^="/l/"] body { background: var(--bg); }
+/* 20.12, как в приложении (снимки владельца): */
+/* поиск — вдавленное поле, город — приподнятая капсула, кнопка — кобальт */
+.search, .header-search { background: var(--surface); border-color: transparent !important; box-shadow: var(--sunken); }
+.header-search:focus-within { box-shadow: var(--sunken), 0 0 0 2px var(--accent); }
+.hs-city { background: var(--card); box-shadow: var(--raised-sm); color: var(--text); font-weight: 700; }
+.hs-city:hover { background: var(--card); }
+/* вкладки «Для вас · Рядом · Новые · Даром» — вдавленная дорожка, выбранная — приподнятая светлая капсула */
+.hb-tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 4px; padding: 6px; border-radius: 999px; background: var(--surface); box-shadow: var(--sunken); overflow: visible; }
+.hb-tabs button { background: transparent; color: var(--muted); box-shadow: none; }
+.hb-tabs button.on { background: var(--card); color: var(--text); box-shadow: var(--raised-sm); }
+@media (max-width: 900px) { .hb-tabs { margin: 14px 0 0; padding: 5px; } .hb-tabs button { padding: 0 8px; } }
+/* разделы — светлая приподнятая плитка, картинка стоит на ней; выбранный — вдавлен, название кобальтом */
+.hb-shelf { background: var(--card); box-shadow: var(--raised-sm); }
+.hb-shelf:hover { background: var(--card); }
+.hb-shelf.on { box-shadow: var(--sunken); background: var(--surface); }
+.hb-shelf .hs-name { font-weight: 700; }
+/* «Ещё N» — приподнятая капсула */
+.hb-more { background: var(--card); box-shadow: var(--raised-sm); }
+/* фото объявления — во вдавленной рамке, без синей тени */
+.lb-gal .gallery-main { padding: 10px; background: var(--surface); box-shadow: var(--sunken); }
+.lb-gal .gallery-main > * { border-radius: 24px; }
+.lb-gal .thumb.on { outline-color: var(--accent); }
