@@ -3,6 +3,10 @@
 // editor-deal (категория, цена, метро), editor-ready (готовность, советы, черновик).
 import { $, $$, CONDITION_CATS, NF, S, api, app, dateShort, html, raw, rub, subOf, when } from './core.js';
 import { catIc, ic } from './icons.js';
+// 20.12, вариант Б владельца: разделы при подаче — «На полке», как на главной: объёмная картинка стоит на плитке и
+// выглядывает за верх, название снизу; длинные названия — короче, чтобы не рвались посреди слова.
+const CAT_3D = new Set(['transport', 'realty', 'jobs', 'services', 'electronics', 'personal', 'home', 'hobby', 'collectibles', 'animals', 'business']);
+const ED_SHORT = { home: 'Дом и дача', collectibles: 'Коллекции' };
 import { confirmModal, toast } from './ui.js';
 import { go, render, requireAuth, setCleanup, setTitle, viewNotFound } from './router.js';
 import { BOOST, bindBoostPicker, boostBusy, boostOn, boostPay, boostPicker, boostPrices, boostQuote } from './boost.js';
@@ -77,7 +81,7 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
           <input type="file" id="vfile" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" class="sr" tabindex="-1">`)}
         ${step(2, 's-what', 'Что и сколько', '', html`
           <div class="field"><span class="label">Категория</span><div class="ed-cats" role="radiogroup" aria-label="Категория">
-            ${S.config.categories.map((c) => html`<button type="button" role="radio" aria-checked="false" data-cat="${c.id}"><span class="ed-cat-ic ic3d c-${c.id}">${catIc(c.id, 22)}</span><span>${c.name}</span></button>`)}</div></div>
+            ${S.config.categories.map((c) => html`<button type="button" role="radio" aria-checked="false" data-cat="${c.id}" title="${c.name}"><span class="ed-cat-pic" aria-hidden="true">${CAT_3D.has(c.id) ? html`<img src="/assets/cats/${c.id}.webp" alt="" decoding="async">` : html`<span class="ed-cat-ic ic3d c-${c.id}">${catIc(c.id, 22)}</span>`}</span><span class="ed-cat-n">${ED_SHORT[c.id] || c.name}</span></button>`)}</div></div>
           <div class="field hidden" id="sub-field"><span class="label">Раздел</span><div class="ed-subs" id="subs" role="radiogroup" aria-label="Раздел"></div></div>
           <div class="ed-attrs hidden" id="attrs"></div>
           <div class="vr hidden" id="variants"></div>
