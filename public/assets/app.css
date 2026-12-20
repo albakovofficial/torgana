@@ -1535,12 +1535,17 @@ a.rep-line:hover { color: var(--text); text-decoration: underline; }
 .ed-add:hover { border-color: var(--accent); color: var(--accent); background: var(--accent-soft); }
 
 /* категория, состояние, цена */
-.ed-cats { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; }
-.ed-cats button { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 14px 6px 12px; border: 1.5px solid var(--line); border-radius: 18px; background: var(--card); font-size: 13px; font-weight: 600; line-height: 1.2; text-align: center; color: var(--text-2); transition: border-color .15s, background .15s, color .15s; }
-.ed-cats button:hover { border-color: var(--line-2); color: var(--text); }
-.ed-cat-ic { display: grid; place-items: center; width: 44px; height: 44px; border-radius: 14px; background: var(--surface); color: var(--text); transition: background .15s, color .15s; }
-.ed-cats button.on { border-color: var(--accent); background: var(--accent-soft); color: var(--accent); }
-.ed-cats button.on .ed-cat-ic { background: var(--accent-fill); color: #fff; }
+/* 20.12, вариант Б: разделы при подаче — «На полке», как на главной */
+.ed-cats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 10px; row-gap: 30px; padding-top: 28px; }
+.ed-cats button { position: relative; display: block; height: 96px; padding: 0; border: 0; border-radius: 20px; background: var(--surface); color: var(--text); font: inherit; cursor: pointer; transition: background .15s, box-shadow .15s; }
+.ed-cats button:hover { background: var(--surface-2); }
+.ed-cat-pic { position: absolute; left: 0; right: 0; bottom: 28px; height: 90px; display: flex; align-items: flex-end; justify-content: center; pointer-events: none; }
+.ed-cat-pic img { display: block; max-width: 82%; max-height: 100%; width: auto; height: auto; transition: transform .2s ease; }
+.ed-cats button:hover .ed-cat-pic img { transform: translateY(-3px); }
+.ed-cat-pic .ed-cat-ic { margin-bottom: 6px; }
+.ed-cat-n { position: absolute; left: 4px; right: 4px; bottom: 8px; text-align: center; font-size: 13.5px; font-weight: 700; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.ed-cats button.on { background: var(--card); box-shadow: inset 0 0 0 2px var(--text); }
+.ed-cats button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .ed-seg { flex-wrap: wrap; }
 .ed-seg button { height: 42px; padding: 0 16px; border: 1.5px solid var(--line); border-radius: 999px; background: var(--card); font-size: 14px; font-weight: 600; color: var(--text-2); }
 .ed-seg button:hover { color: var(--text); border-color: var(--line-2); }
@@ -1610,10 +1615,10 @@ a.rep-line:hover { color: var(--text); text-decoration: underline; }
   .ed-photos { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
   .ed-photo { border-radius: 14px; }
   .ed-ph-btn { width: 28px; height: 28px; }
-  .ed-cats { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-  .ed-cats button { flex-direction: row; justify-content: flex-start; gap: 10px; padding: 8px 10px; text-align: left; border-radius: 16px; }
-  .ed-cat-ic { width: 36px; height: 36px; border-radius: 11px; }
-  .ed-cat-ic svg { width: 20px; height: 20px; }
+  .ed-cats { grid-template-columns: repeat(3, minmax(0, 1fr)); column-gap: 8px; row-gap: 24px; padding-top: 22px; }
+  .ed-cats button { height: 84px; border-radius: 18px; }
+  .ed-cat-pic { bottom: 26px; height: 76px; }
+  .ed-cat-n { font-size: 12.5px; }
   .ed-money { max-width: none; flex-basis: 100%; }
   .ed-units { flex-wrap: nowrap; overflow-x: auto; margin: 0 -16px; padding: 0 16px; scrollbar-width: none; }
   .ed-units::-webkit-scrollbar { display: none; }
@@ -4574,7 +4579,6 @@ a.trust-row:hover { background: var(--surface); }
 /* ---------- 1.86.1: объёмные значки разделов при подаче объявления (холст, «После — 3D») ---------- */
 .ed-cat-ic.ic3d { width: 44px; height: 44px; border-radius: 14px; color: #fff; }
 .ed-cat-ic.ic3d svg { stroke-width: 2; }
-.ed-cats button.on .ed-cat-ic.ic3d { background: linear-gradient(170deg, var(--c1), var(--c2)); color: #fff; outline: 3px solid color-mix(in srgb, var(--c2) 35%, transparent); outline-offset: 2px; }
 .c-transport { --c1: #6AA8FF; --c2: #2F5BFF; } .c-realty { --c1: #5FE39A; --c2: #14A34A; } .c-jobs { --c1: #FFC45C; --c2: #FF7A1A; }
 .c-services { --c1: #B79CFF; --c2: #7C3AED; } .c-electronics { --c1: #8F9BFF; --c2: #4338CA; } .c-personal { --c1: #FF9C8F; --c2: #F0453A; }
 .c-home { --c1: #5EE0CF; --c2: #0E9F8E; } .c-hobby { --c1: #FFB36B; --c2: #F2711C; } .c-collectibles { --c1: #FFD96B; --c2: #D99A0B; }
@@ -5448,7 +5452,12 @@ html[data-path^="/l/"] .lb::before { display: none; }
 .lb-buy > .own-state { align-self: flex-start; margin-top: -8px; }
 
 /* 18.12 «На полке»: разделы на главной — серые плитки, объёмная картинка стоит на плитке и выглядывает за верх, название снизу.
-   Телефон: 7 разделов и «Все» сеткой 4×2, «Все» раскрывает остальные; компьютер — все разделы в две строки по 6. */
+   Телефон: 8 разделов сеткой 4×2, над ними «Все разделы» и «Ещё N ⌄» — раскрывает остальные (20.12); компьютер — все разделы в две строки по 6. */
+.hb-allh { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+.hb-allh h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
+.hb-more { display: none; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 14px; border: 0; border-radius: 18px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
+.hb-more svg { transition: transform .2s ease; }
+.hb-rail.open .hb-more svg { transform: rotate(180deg); }
 .hb-rail { margin-top: 18px; }
 .hb-shelves { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 12px; row-gap: 34px; padding-top: 30px; }
 .hb-shelf { position: relative; display: block; height: 104px; border: 0; padding: 0; border-radius: 22px; background: var(--surface); color: var(--text); text-decoration: none; font: inherit; cursor: pointer; transition: background .15s; }
@@ -5461,9 +5470,6 @@ html[data-path^="/l/"] .lb::before { display: none; }
 .hb-shelf.on { box-shadow: inset 0 0 0 2px var(--accent); }
 .hb-shelf.on .hs-name { color: var(--accent); }
 .hb-shelf:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
-.hb-shelf.fold { display: none; }
-.hb-shelf.fold .hs-pic { bottom: 34px; height: auto; color: var(--accent); }
-.hb-shelf.fold .hs-name { color: var(--accent); font-weight: 700; }
 .hb-shelf .tile-ic { width: 52px; height: 52px; border-radius: 17px; margin-bottom: 4px; }
 .hb-shelf .tile-ic svg { color: #fff; }
 @media (max-width: 900px) {
@@ -5474,9 +5480,9 @@ html[data-path^="/l/"] .lb::before { display: none; }
   .hb-shelf .hs-pic img { max-width: 86%; }
   .hb-shelf .hs-name { bottom: 8px; font-size: 12.5px; left: 3px; right: 3px; }
   .hb-shelf .hs-full { display: none; } .hb-shelf .hs-short { display: inline; }
+  .hb-more { display: inline-flex; }
+  .hb-allh h2 { font-size: 19px; }
   .hb-rail:not(.open) .hb-shelf.hs-more { display: none; }
-  .hb-rail.open .hb-shelf.all { display: none; }
-  .hb-rail.open .hb-shelf.fold { display: block; }
 }
 
 /* 1.112.0: колокольчик — капсулы «Мои | Торгана» и новости (картинка на всю ширину или просто текст) */
