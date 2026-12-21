@@ -22,7 +22,7 @@ const LEVEL_NAMES = ['Новичок', 'Надёжный', 'Опытный', 'М
 const cardSeller = (s) => {
   const lv = Math.min(Math.max(s.level || 0, 0), 3);
   return html`<span class="card-seller cs2"><span class="cs-row"><span class="cs-ava">${ava(s, 'xs')}<i class="cs-coin">${levelMedal(lv, 12)}</i></span><span class="cs-name">${s.name}</span>${s.shop ? html`<span class="cs-shop" title="Магазин на Торгане">${ic('store', 12, 2.2)}<span class="sr">Магазин</span></span>` : ''}</span>
-    <span class="cs-lv lv-${lv}">${s.shop && !lv ? 'Новый магазин' : LEVEL_NAMES[lv]}</span></span>`;
+    ${lv || s.shop ? html`<span class="cs-lv lv-${lv}">${s.shop && !lv ? 'Новый магазин' : LEVEL_NAMES[lv]}</span>` : ''}</span>`;
 };
 export function card(it) {
   const sale = it.status === 'sold' ? null : it.sale; // 1.95.0: скидка магазина — коралловая цена, старая зачёркнута, «−N%» на фото

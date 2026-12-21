@@ -30,7 +30,7 @@ const listingsText = (l) => {
 const stateText = (x) => (x.waiting ? `ждёт ответа ${ago(x.waitSince)}` : x.closed ? 'закрыто' : 'отвечено');
 const chip = (x) => (x.waiting ? html`<span class="sp-wait ${late(x.waitSince) ? 'late' : ''}">ждёт ${ago(x.waitSince)}</span>`
   : html`<span class="sp-wait ${x.closed ? '' : 'ok'}">${x.closed ? 'закрыто' : 'отвечено'}</span>`);
-const meta = (x) => (x.waiting ? [x.level || 'Новичок', x.biz, ads(x.listings)].filter(Boolean).join(' · ')
+const meta = (x) => (x.waiting ? [x.level, x.biz, ads(x.listings)].filter(Boolean).join(' · ')
   : x.closed ? `закрыто · ${shortWhen(x.updatedAt)}` : `${shortWhen(x.updatedAt)} · закроется само через ${left(x.closesAt)}`);
 
 export async function renderSupportAdmin(box, q) {

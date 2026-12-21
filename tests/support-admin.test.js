@@ -68,6 +68,6 @@ test('поиск по имени, почте и тексту; «Кто пише�
   assert.equal(r.user.last[0].title.length > 0, true);
   assert.equal(r.user.asks, 2, 'два обращения: до ответа и после');
   assert.equal(r.thread.waiting, true);
-  assert.equal(r.user.level, 'Новичок');
+  assert.equal(r.user.level, ''); // 20.12: «Новичок» не показываем
   assert.equal((await anna.get(`/api/admin/support/${a.id}`)).status, 403);
 });
