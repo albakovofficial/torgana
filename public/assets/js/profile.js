@@ -52,7 +52,7 @@ export function idCard(u, stats = []) {
       <div class="pf-ava">${ava(u, 'lg')}<button class="pf-cam" type="button" data-ava-pick aria-label="${u.avatar ? 'Сменить фото профиля' : 'Добавить фото профиля'}">${ic('camera', 15, 2)}</button></div>
       <div class="pf-who-txt">
         <div class="pf-name">${nameSeal(u.name, u.badges)}</div>
-        ${u.rep && !(sh && sh.official) ? repLine(u.rep, '/profile/reputation', { shop: !!sh, first: u.badges && u.badges.first, kind: 'me' }) : ''}
+        ${u.rep && !(sh && sh.official) ? repLine(u.rep, '/profile/reputation', { shop: !!sh }) : ''}
       </div>
       <a class="icon-btn pf-gear" href="/profile/settings" aria-label="Настройки">${ic('gear', 20)}</a>
       <span class="pf-mtools">${html`<button type="button" class="icon-btn" data-bell-p aria-label="Уведомления">${ic('bell', 21, 1.8)}<span class="badge ${S.notices ? '' : 'hidden'}" data-notices>${S.notices || 0}</span></button><button type="button" class="icon-btn" data-menu-p aria-label="Меню">${ic('menu', 21, 2)}</button>`}</span>
@@ -269,9 +269,9 @@ async function renderMyRep(reload) {
     <b>${mine ? 'Вы пожаловались' : 'На вас пожаловались'}: ${x.reason}</b><small>«${x.title}» · ${when(x.at)}${x.note ? ` · ${x.note}` : ''}</small>
     ${x.reply ? html`<small>Ваше объяснение: ${x.reply}</small>` : ''}
     ${x.canReply ? html`<button type="button" class="btn btn-soft btn-sm" data-issue-reply="${x.id}">Объяснить модератору</button>` : ''}</div>`;
-  const reset = d.reset ? html`<section class="rep-reset" role="status"><div class="rr-head"><span class="rr-ic">${ic('warn', 22, 2.2)}</span><span><b>Уровень сброшен до «Новичка»</b><small>до ${dateLong(d.reset.until)}</small></span></div>
+  const reset = d.reset ? html`<section class="rep-reset" role="status"><div class="rr-head"><span class="rr-ic">${ic('warn', 22, 2.2)}</span><span><b>Уровень сброшен</b><small>до ${dateLong(d.reset.until)}</small></span></div>
     <p>${d.reset.note}${d.reset.dropped ? ` Модератор не засчитал ${d.reset.dropped} ${plural(d.reset.dropped, 'сделку', 'сделки', 'сделок')}, а уровень полгода не растёт.` : ' Уровень полгода не растёт.'}</p>
-    <p class="rr-only">${ic('eye', 16, 2)}Видите только вы — покупатели видят просто «Новичок»</p>
+    <p class="rr-only">${ic('eye', 16, 2)}Видите только вы — покупатели уровень не видят</p>
     <div class="rr-acts"><a class="btn btn-soft" href="#my-deals">Какие сделки</a><a class="btn btn-soft" href="/messages/support">Не согласен</a></div></section>` : '';
   $('#box').innerHTML = String(html`<div class="rep-page">
     ${reset}${repCard(d.rep)}${d.reset ? '' : repTasks(d.next)}${repWhy(d.rep)}${repHowLink()}<section class="rep-deals" id="my-deals"></section>

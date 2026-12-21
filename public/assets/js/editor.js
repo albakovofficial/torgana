@@ -10,7 +10,6 @@ const ED_SHORT = { home: 'Дом и дача', collectibles: 'Коллекции
 import { confirmModal, toast } from './ui.js';
 import { go, render, requireAuth, setCleanup, setTitle, viewNotFound } from './router.js';
 import { BOOST, bindBoostPicker, boostBusy, boostOn, boostPay, boostPicker, boostPrices, boostQuote } from './boost.js';
-import { firstMedal, firstName } from './badges.js';
 import { metrikaGoal } from './layout.js';
 import { mediaPart } from './editor-media.js';
 import { attrsPart } from './editor-attrs.js';
@@ -70,7 +69,6 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
       <a class="pf-back" href="${l ? `/l/${l.id}` : '/'}" ${l ? '' : raw('data-ed-back')}>${ic('left', 18, 2)}${l ? 'К объявлению' : 'Назад'}</a>
       <h1>${l ? 'Редактирование' : 'Новое объявление'}</h1>
       <p>${l ? 'После сохранения объявление снова проверит модератор — обычно несколько часов. Пока идёт проверка, его не видно в поиске.' : 'Бесплатно и без лимитов. Каждое объявление проверяет модератор — обычно это несколько часов.'}</p>
-      ${!l && S.first && S.first.left && !(S.user.badges && S.user.badges.first) && !S.user.isOwner ? html`<div class="ed-first">${firstMedal(30)}<span><b>Медаль «${firstName(S.first.form)}»</b> — первой тысяче продавцов, с личным номером. Осталось ${NF.format(S.first.left)}: медаль будет вашей, когда объявление одобрят</span></div>` : ''}
       ${draft ? html`<div class="ed-draft">${ic('refresh', 15, 2.2)}<span>Черновик от ${when(draft.at)}</span><button type="button" id="draft-drop">Сбросить</button></div>` : ''}
     </div>
     <nav class="ed-steps" aria-label="Шаги">${ED_STEPS.map(([sid, t], i) => html`<button type="button" data-step="${i}" aria-controls="${sid}" aria-label="Шаг ${i + 1}: ${t}"><i></i><span>${ic('check', 14, 2.6)}${t}</span></button>`)}</nav>

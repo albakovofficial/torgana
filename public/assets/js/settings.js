@@ -8,7 +8,6 @@ import { blockFlow } from './messages.js';
 import { go, setTitle } from './router.js';
 import { appleGo, verifyModal } from './auth.js';
 import { NOTIFY_ROWS, bindBizForm, bindIdCard, bizBlock, idCard, notifyCell, pickAvatar, removeAvatar } from './profile.js';
-import { firstMedal, firstName } from './badges.js';
 import { refreshMe } from './main.js';
 
 // ================= удаление профиля (1.39) =================
@@ -128,10 +127,7 @@ function renderSettings(sec, reload) {
           <div class="field wide"><label for="s-phone">Телефон</label><input id="s-phone" name="phone" class="input" type="tel" inputmode="tel" maxlength="30" value="${u.phone || ''}" placeholder="+7" autocomplete="tel">${phoneNote}</div>
         </div>
         <div class="set-foot"><span>Имя и фото сразу обновятся во всех ваших объявлениях</span><button type="reset" class="btn btn-soft">Отменить</button><button class="btn btn-accent" type="submit">Сохранить</button></div>
-      </form>
-      ${u.badges && u.badges.first ? html`<div class="set-medal">${firstMedal(46, u.badges.first.no)}<div class="set-medal-t"><b>Медаль № ${u.badges.first.no}</b>
-        <span>Вы в первой тысяче продавцов Торганы — медаль видна в профиле и в ваших объявлениях. Как её подписать:</span>
-        <div class="seg" role="radiogroup" aria-label="Подпись медали">${['m', 'f'].map((v) => html`<button type="button" role="radio" class="${u.badges.first.form === v ? 'on' : ''}" aria-checked="${u.badges.first.form === v ? 'true' : 'false'}" data-medal-form="${v}">${firstName(v)}</button>`)}</div></div></div>` : ''}`,
+      </form>`,
     sn: () => html`${head('Уведомления', 'О чём сообщать и куда. Переключатели сохраняются сразу')}
       <div class="ntf" id="sn">${NOTIFY_ROWS.filter(([, , p]) => p || S.config.mail).map(([t, sub, p, m]) => html`<div class="ntf-row"><b>${t}</b><small>${sub}</small>
         <div class="ntf-sw">${p ? notifyCell(u, p, t, 'Push') : ''}${S.config.mail && m ? notifyCell(u, m, t, 'Почта') : ''}</div></div>`)}</div>
@@ -184,10 +180,6 @@ function renderSettings(sec, reload) {
   }
   if (sec === 'sf') {
     $('[data-ava-set]').onclick = () => pickAvatar(reload);
-    $$('[data-medal-form]').forEach((b) => { b.onclick = async () => {
-      if (b.classList.contains('on')) return;
-      try { S.user = (await api('PATCH', '/api/me', { medalForm: b.dataset.medalForm })).user; toast(`Подпись медали: «${firstName(b.dataset.medalForm)}»`); reload(); } catch (e) { toast(e.message, true); }
-    }; });
     const del = $('[data-ava-del]'); if (del) del.onclick = () => removeAvatar(reload);
     $('#sf').onsubmit = async (e) => {
       e.preventDefault();

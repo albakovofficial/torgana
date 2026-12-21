@@ -2103,6 +2103,8 @@ a.rep-line:hover { color: var(--text); text-decoration: underline; }
 .kv dt { flex: none; max-width: 50%; font-size: 15px; color: var(--muted); }
 .kv dd { margin: 0; min-width: 0; text-align: right; font-size: 15px; font-weight: 600; color: var(--text); display: flex; gap: 2px; }
 @media (max-width: 760px) { .kv { grid-template-columns: 1fr; } .kv > div { padding: 12px 0; } }
+.kv-one .kv { grid-template-columns: 1fr; } /* 20.12: мало строк — одной колонкой на всю ширину */
+.lb-card .kv > div:last-child, .lb-card .kv-one .kv > div:last-child { border-bottom: 0; }
 /* Фото целиком: квадрат карточки не обрезает снимок — по краям мягкий размытый фон из того же фото. */
 .card-img.ph::before, .xl-ph.ph::before, .ml-img.ph::before, .g-ph { content: ''; position: absolute; inset: -10%; background: var(--ph) center / cover no-repeat; filter: blur(22px) saturate(1.15); opacity: .55; pointer-events: none; }
 .card-img.ph img, .xl-ph.ph img, .ml-img.ph img { position: relative; object-fit: contain; }
@@ -3711,39 +3713,6 @@ html.modal-open, html.modal-open body { overflow: hidden; }
   .setx-back { min-height: 44px; margin: -11px 0 3px; }
 }
 
-/* 1.52.0: медаль «Один из первых / Одна из первых» — у уровня репутации; касание или наведение — подсказка с номером */
-.rep-row { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 14px; }
-.rep-row .rep-line { margin: 0; }
-.panel .rep-row { margin: 2px 0; }
-.fm-chip { position: relative; display: inline-flex; align-items: center; gap: 5px; font-size: 14px; color: var(--accent); cursor: pointer; border-radius: 8px; -webkit-tap-highlight-color: transparent; white-space: nowrap; }
-.fm-chip b { font-weight: 800; }
-.fm-chip::after { content: ''; position: absolute; inset: -12px -6px; }
-.fm-chip:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
-@media (hover: hover) { .fm-chip:hover b, .fm-chip[aria-expanded="true"] b { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; } }
-.fmedal { flex: none; overflow: visible; filter: drop-shadow(0 1px 2px rgba(57, 80, 220, .35)); }
-.fmedal.big { filter: drop-shadow(0 3px 5px rgba(57, 80, 220, .35)); }
-.fmedal text { font-family: inherit; }
-.fm-pop { position: absolute; z-index: 65; width: max-content; max-width: min(340px, calc(100vw - 24px)); display: flex; align-items: center; gap: 14px; padding: 14px 18px 14px 14px; border-radius: 20px; background: var(--card); color: var(--text); box-shadow: 0 14px 40px rgba(22, 26, 43, .18), 0 0 0 1px var(--line); animation: fm-in .16s ease-out; }
-.fm-pop::before { content: ''; position: absolute; left: calc(var(--ax, 50%) - 7px); width: 14px; height: 14px; background: var(--card); transform: rotate(45deg); }
-.fm-pop.down::before { top: -7px; box-shadow: -1px -1px 0 var(--line); }
-.fm-pop.up::before { bottom: -7px; box-shadow: 1px 1px 0 var(--line); }
-.fm-pop > span { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
-.fm-pop b { font-size: 15.5px; font-weight: 750; }
-.fm-pop small { font-size: 14px; line-height: 1.45; color: var(--text-2); }
-@keyframes fm-in { from { opacity: 0; transform: translateY(4px); } }
-.fm-pop.up { animation-name: fm-up; }
-@keyframes fm-up { from { opacity: 0; transform: translateY(-4px); } }
-@media (prefers-reduced-motion: reduce) { .fm-pop, .fm-pop.up { animation: none; } }
-.nt-ph.medal { display: grid; place-items: center; border-radius: 14px; background: var(--accent-soft); }
-.set-medal { display: flex; gap: 16px; align-items: flex-start; margin-top: 28px; padding-top: 24px; border-top: 1px solid var(--line); }
-.set-medal-t { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
-.set-medal-t b { font-size: 16px; font-weight: 700; }
-.set-medal-t span { font-size: 14px; line-height: 1.45; color: var(--text-2); }
-.set-medal .seg { width: 100%; max-width: 380px; margin-top: 4px; }
-.set-medal .seg button { flex: 1 1 0; justify-content: center; min-width: 0; padding: 0 10px; }
-@media (max-width: 420px) { .set-medal { gap: 12px; } .set-medal > .fmedal { width: 36px; height: 44px; } }
-.ed-first { display: flex; align-items: center; gap: 12px; margin-top: 16px; padding: 12px 16px 12px 12px; border-radius: 18px; background: var(--accent-soft); font-size: 14px; line-height: 1.45; color: var(--text-2); max-width: 640px; }
-.ed-first b { color: var(--text); font-weight: 700; }
 
 /* 1.54.0: встречная цена — карточка цены продавца в фиолетовом бренда, три действия у того, кому предложили */
 .offer-card.by-seller { border-color: var(--hot); box-shadow: 0 6px 20px rgba(91, 95, 214, .12); }
@@ -5365,7 +5334,7 @@ a.trust-row:hover { background: var(--surface); }
 .lb-card .h2 small { font-size: 13px; font-weight: 500; color: var(--muted); letter-spacing: 0; margin-left: 6px; }
 .lb-card .desc { margin: 0; }
 .lb-card .kv { margin: 0; }
-.lb-ribbon { display: flex; background: var(--card); border-radius: 24px; padding: 16px 0; }
+.lb-ribbon { display: flex; width: 100%; box-sizing: border-box; background: var(--card); border-radius: 24px; padding: 16px 0; }
 .lb-ribbon > div { flex: 1; min-width: 0; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 0 8px; text-align: center; }
 .lb-ribbon > div + div { border-left: 1px solid var(--line); }
 .lb-ribbon b { font-size: 17px; font-weight: 700; letter-spacing: -0.02em; display: inline-flex; align-items: center; gap: 6px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -5419,7 +5388,8 @@ a.trust-row:hover { background: var(--surface); }
   .lb-head .ip-sale { justify-content: center; }
   .lb-head .item-price { font-size: 40px; }
   .lb-head .lb-where, .lb-head .lb-chips { justify-content: center; }
-  .lb-ribbon b { font-size: 15px; letter-spacing: -0.03em; }
+  .lb-ribbon b { font-size: 15px; letter-spacing: -0.03em; white-space: normal; text-overflow: clip; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; line-height: 1.15; } /* 20.12: длинное — в две строки, не обрезается */
+  .lb-ribbon > div { justify-content: center; }
   .lb-ribbon > div { padding: 0 4px; }
   .lb-card { padding: 18px 20px; border-radius: 26px; }
   .lb-mseller { flex-direction: column; gap: 14px; }
