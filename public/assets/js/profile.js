@@ -1,4 +1,4 @@
-// Профиль: карточка, меню, «Мои объявления», своя репутация, статистика, бизнес и товарный знак.
+// Профиль: карточка, меню, «Мои объявления», «Отзывы и сделки», статистика, бизнес и товарный знак.
 import { $, $$, NATIVE, NF, PAY, S, api, app, ava, dateLong, esc, html, nativePost, plural, price, raw, when } from './core.js';
 import { pageCover, tileIc } from './cover.js';
 import { MARK, MARK_VB, P, ic, logo, svg } from './icons.js';
@@ -8,7 +8,7 @@ import { renderHeader, setUnread } from './layout.js';
 import { go, requireAuth, setTitle } from './router.js';
 import { renderFollowing } from './search.js';
 import { verifyModal } from './auth.js';
-import { paintMyDeals } from './reputation.js';
+import { paintMyDeals } from './trades.js';
 import { paintReviews, ratingLine } from './reviews.js';
 import { nameSeal, planBadge, trustBadges, verifiedSeal } from './badges.js';
 import { viewSettings } from './settings.js';
@@ -53,7 +53,7 @@ export function idCard(u, stats = []) {
       <div class="pf-ava">${ava(u, 'lg')}<button class="pf-cam" type="button" data-ava-pick aria-label="${u.avatar ? 'Сменить фото профиля' : 'Добавить фото профиля'}">${ic('camera', 15, 2)}</button></div>
       <div class="pf-who-txt">
         <div class="pf-name">${nameSeal(u.name, u.badges)}</div>
-        ${u.rep && !(sh && sh.official) ? ratingLine(u.rep.rating, { href: '/profile/reputation', empty: true }) : ''}
+        ${u.rep && !(sh && sh.official) ? ratingLine(u.rep.rating, { href: '/profile/reviews', empty: true }) : ''}
       </div>
       <a class="icon-btn pf-gear" href="/profile/settings" aria-label="Настройки">${ic('gear', 20)}</a>
       <span class="pf-mtools">${html`<button type="button" class="icon-btn" data-bell-p aria-label="Уведомления">${ic('bell', 21, 1.8)}<span class="badge ${S.notices ? '' : 'hidden'}" data-notices>${S.notices || 0}</span></button><button type="button" class="icon-btn" data-menu-p aria-label="Меню">${ic('menu', 21, 2)}</button>`}</span>
@@ -112,7 +112,7 @@ export function bindIdCard(again) {
 function navKey() {
   const p = location.pathname;
   if (p === '/profile' || p.startsWith('/profile/listings') || p.startsWith('/profile/stats')) return 'listings';
-  if (p.startsWith('/profile/reputation')) return 'rep';
+  if (p.startsWith('/profile/reviews')) return 'reviews';
   if (p.startsWith('/profile/')) return p.split('/')[2];
   return p;
 }
@@ -183,12 +183,12 @@ export async function shareLink(url, title) {
 }
 
 // /profile (= /profile/listings) — карточка и «Мои объявления»; на компьютере слева ещё меню разделов.
-// Репутация, настройки, статистика — разделы; на телефоне без карточки, со ссылкой «Профиль». Всё меню — в ≡.
+// «Отзывы и сделки», настройки, статистика — разделы; на телефоне без карточки, со ссылкой «Профиль». Всё меню — в ≡.
 export async function viewProfile(section, q) {
   if (!requireAuth()) return;
   if (!section && q.get('tab') === 'settings') { go(`/profile/settings${location.hash}`, true); return; }
   if (section === 'settings') { viewSettings(); return; }
-  if (section === 'reviews') { go('/profile/reputation', true); return; } // 21.12: «Отзывы» живут по адресу /profile/reputation (его знает приложение)
+  if (section === 'reputation') { go(`/profile/reviews${location.hash}`, true); return; } // старые ссылки (до 21.12) — на «Отзывы и сделки»
   const hub = !section || section === 'listings';
   const statId = section && section.startsWith('stats/') ? section.slice(6) : null;
   const bizSub = section && section.startsWith('business') ? section.split('/')[1] || '' : null;
@@ -196,7 +196,7 @@ export async function viewProfile(section, q) {
   // значок и цвет обложки раздела — как в приложении (BizSection.tone)
   const BIZ_COVER = { '': ['store', 'yellow'], shop: ['store', 'blue'], stats: ['chart', 'purple'], staff: ['users', 'green'], replies: ['bolt', 'teal'] };
   const BIZ_TITLE = { '': 'Для бизнеса', shop: 'Настройка витрины', stats: 'Статистика магазина', staff: 'Сотрудники', replies: 'Быстрые ответы' };
-  setTitle(sec === 'business' ? BIZ_TITLE[bizSub] : { stats: 'Статистика', reputation: 'Отзывы и сделки', following: 'Подписки' }[sec] || 'Профиль');
+  setTitle(sec === 'business' ? BIZ_TITLE[bizSub] : { stats: 'Статистика', reviews: 'Отзывы и сделки', following: 'Подписки' }[sec] || 'Профиль');
   const u = S.user;
   const { items } = await api('GET', '/api/my/listings');
   const count = (st) => items.filter((i) => i.status === st).length;
@@ -220,21 +220,21 @@ export async function viewProfile(section, q) {
     ? pageCover({ title: 'Статистика', back: '/profile', icon: 'chart', tone: 'teal', below: seg([['7', '7 дней'], ['30', '30 дней'], ['0', 'Всё время']], days, (v) => `/profile/stats/${statId}?days=${v}`) })
     : sec === 'following'
     ? pageCover({ title: 'Подписки', back: '/profile', icon: 'users', tone: 'purple' })
-    : sec === 'reputation'
+    : sec === 'reviews'
     ? pageCover({ title: 'Отзывы и сделки', back: '/profile', icon: 'star', tone: 'yellow' })
     : '';
   const sh = u.shop;
   const nSold = count('sold');
   const followers = u.followers || 0;
   // 1.100.0 «Воздух»: «Мои объявления» — шапка с обложкой, слева карточка с цифрами и уровнем и плитки разделов,
-  // справа инструменты тарифа и объявления. Разделы (репутация, статистика, бизнес…) — своя шапка, слева те же плитки.
+  // справа инструменты тарифа и объявления. Разделы (отзывы и сделки, статистика, бизнес…) — своя шапка, слева те же плитки.
   app.innerHTML = String(hub ? html`<div class="wrap air air-me">
     ${airHero({ u, sh, name: sh ? sh.name : u.name, chips: planPill(sh), lock: !sh && PAY && !NATIVE, cam: true,
     corner: html`<button type="button" class="air-circ" data-menu-p aria-label="Меню">${ic('menu', 19, 2)}</button>`, // 16.12: на телефоне — ≡ справа, без колокольчика
     actions: html`${whiteBtn('share', 'Поделиться', '', 'data-share-me')}${whiteBtn('edit', sh ? 'Изменить витрину' : 'Изменить профиль', sh ? '/profile/business/shop' : '/profile/settings')}` })}
     <div class="air-cols">
       <aside class="air-side">
-        ${infoCard({ sh, rep: sh && sh.official ? null : u.rep, repHref: '/profile/reputation',
+        ${infoCard({ sh, rep: sh && sh.official ? null : u.rep, repHref: '/profile/reviews',
     nums: [[nActive, plural(nActive, 'активное', 'активных', 'активных'), '/profile?status=active'], [nSold, 'продано', '/profile?status=sold'], [followers, plural(followers, 'подписчик', 'подписчика', 'подписчиков')]],
     tail: u.plan ? html`Тариф «${u.plan.name}» ${u.plan.trial ? 'бесплатно ' : ''}до ${dayMonth(u.plan.until)}${PAY && !NATIVE ? html` · <a href="/business">Продлить</a>` : ''}` : '' })}
         ${navTiles('listings')}
@@ -257,23 +257,23 @@ export async function viewProfile(section, q) {
   if (hub) { bindIdCard(again); bindTools(); bindAbout(); }
   if (sec === 'stats') return renderStats(statId, days);
   if (sec === 'business') return renderBusinessHub(bizSub, bizDays, again);
-  if (sec === 'reputation') return renderMyRep(again);
+  if (sec === 'reviews') return renderMyTrades(again);
   if (sec === 'following') return renderFollowing(again);
   return renderMyListings(items, q.get('status') || 'active', again);
 }
 
 // 1.46.0: свой раздел «Отзывы и сделки» (21.12): отзывы обо мне, мои сделки, жалобы на меня (можно объясниться) и мои жалобы.
 const ISSUE_ST = { open: ['wait', 'У модератора'], confirmed: ['bad', 'Подтверждена'], dismissed: ['ok', 'Не подтвердилась'] };
-async function renderMyRep(reload) {
-  const d = await api('GET', '/api/my/reputation');
-  const row = (x, mine) => html`<div class="rep-issue"><span class="ml-tag ${ISSUE_ST[x.status][0]}"><i></i>${ISSUE_ST[x.status][1]}</span>
+async function renderMyTrades(reload) {
+  const d = await api('GET', '/api/my/trades');
+  const row = (x, mine) => html`<div class="tr-issue"><span class="ml-tag ${ISSUE_ST[x.status][0]}"><i></i>${ISSUE_ST[x.status][1]}</span>
     <b>${mine ? 'Вы пожаловались' : 'На вас пожаловались'}: ${x.reason}</b><small>«${x.title}» · ${when(x.at)}${x.note ? ` · ${x.note}` : ''}</small>
     ${x.reply ? html`<small>Ваше объяснение: ${x.reply}</small>` : ''}
     ${x.canReply ? html`<button type="button" class="btn btn-soft btn-sm" data-issue-reply="${x.id}">Объяснить модератору</button>` : ''}</div>`;
   // 21.12: сверху — отзывы обо мне (с ответом продавца), ниже — мои сделки и жалобы по сделкам.
-  $('#box').innerHTML = String(html`<div class="rep-page">
-    <section id="my-reviews"><div class="loader"></div></section><section class="rep-deals" id="my-deals"></section>
-    ${d.against.length || d.mine.length ? html`<section class="rep-issues"><h2>Жалобы по сделкам</h2>${d.against.map((x) => row(x, false))}${d.mine.map((x) => row(x, true))}</section>` : ''}
+  $('#box').innerHTML = String(html`<div class="tr-page">
+    <section id="my-reviews"><div class="loader"></div></section><section class="tr-deals" id="my-deals"></section>
+    ${d.against.length || d.mine.length ? html`<section class="tr-issues"><h2>Жалобы по сделкам</h2>${d.against.map((x) => row(x, false))}${d.mine.map((x) => row(x, true))}</section>` : ''}
   </div>`);
   paintReviews($('#my-reviews'), S.user.id, { mine: true }).catch(() => {});
   paintMyDeals($('#my-deals')).catch(() => {});

@@ -36,7 +36,7 @@ async function writePicker(u, name, shop = false) {
 
 
 export async function viewUser(id, q) {
-  const tab = q && ['rep', 'reviews'].includes(q.get('tab')) ? 'rep' : 'ads'; // 21.12: вкладка «Отзывы»; rep — старые ссылки
+  const tab = q && ['rep', 'reviews'].includes(q.get('tab')) ? 'reviews' : 'ads'; // 21.12: вкладка «Отзывы»; ?tab=rep — старые ссылки
   const { user: u, sections, pinned } = await api('GET', `/api/users/${id}`);
   setTitle(u.name);
   const own = S.user && S.user.id === u.id;
@@ -60,7 +60,7 @@ export async function viewUser(id, q) {
     nums: [[u.activeCount, 'в продаже', `/u/${u.id}`], [u.soldCount || 0, 'продано'], [followers, numWord(followers, 'подписчик', 'подписчика', 'подписчиков')]] })}
       </aside>
       <section class="air-main">
-        <div class="air-mhead"><h2>${tab === 'rep' ? 'Отзывы' : sh ? 'Витрина' : 'Объявления'}</h2>${tab === 'rep' ? html`<a class="air-pill" href="/u/${u.id}">${ic('left', 16, 2.2)}К объявлениям</a>` : ''}</div>
+        <div class="air-mhead"><h2>${tab === 'reviews' ? 'Отзывы' : sh ? 'Витрина' : 'Объявления'}</h2>${tab === 'reviews' ? html`<a class="air-pill" href="/u/${u.id}">${ic('left', 16, 2.2)}К объявлениям</a>` : ''}</div>
         <div id="box"><div class="loader"></div></div>
       </section>
     </div>

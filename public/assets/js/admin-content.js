@@ -15,29 +15,29 @@ const mountModVideo = (root, l) => { const box = $('[data-mod-video]', root); if
 
 // ---------- сделки и отзывы (1.46.0; 21.12 — отзывы): жалобы по сделкам, подозрительные сделки, отзывы на проверке ----------
 export async function renderRepAdmin(box) {
-  const d = await api('GET', '/api/admin/reputation');
+  const d = await api('GET', '/api/admin/trades');
   const who = (x) => (x ? html`<a href="/admin/u/${x.id}">${x.name}</a> <span class="muted">${x.email}</span>` : '—');
   const stars = (n) => `${'★'.repeat(n)}${'☆'.repeat(5 - n)}`;
   box.innerHTML = String(html`<div class="adm-head"><h1>Сделки и отзывы</h1></div>
-    <section class="panel rep-adm"><h2 class="h2" style="margin:0">Отзывы и ответы на проверке · ${(d.reviews || []).length}</h2>
-      ${(d.reviews || []).length ? d.reviews.map((x) => html`<div class="rep-adm-row">
+    <section class="panel tr-adm"><h2 class="h2" style="margin:0">Отзывы и ответы на проверке · ${(d.reviews || []).length}</h2>
+      ${(d.reviews || []).length ? d.reviews.map((x) => html`<div class="tr-adm-row">
         <b>${x.part === 'reply' ? 'Ответ продавца' : stars(x.stars)}</b><span class="muted">${when(x.at)}</span>
         <span>Покупатель: ${who(x.author)} → продавец: ${who(x.seller)}</span>
         ${x.tags.length ? html`<span class="muted">${x.tags.join(' · ')}</span>` : ''}
         <p>${x.part === 'reply' ? x.reply : x.text}</p>
         <div class="adm-person-act"><button class="btn btn-soft btn-sm" data-rv-ok="${x.id}">Опубликовать</button><button class="btn btn-line btn-sm" data-rv-no="${x.id}">Отклонить</button></div>
       </div>`) : html`<p class="muted" style="margin:0">Всё проверено.</p>`}</section>
-    <section class="panel rep-adm"><h2 class="h2" style="margin:0">Жалобы по сделкам · ${d.issues.length}</h2>
-      ${d.issues.length ? d.issues.map((x) => html`<div class="rep-adm-row">
+    <section class="panel tr-adm"><h2 class="h2" style="margin:0">Жалобы по сделкам · ${d.issues.length}</h2>
+      ${d.issues.length ? d.issues.map((x) => html`<div class="tr-adm-row">
         <b>${x.reason}</b><span class="muted">«${x.title}» · ${when(x.at)}</span>
         <span>От: ${who(x.author)} → на ${x.targetRole === 'seller' ? 'продавца' : 'покупателя'}: ${who(x.target)}</span>
         ${x.text ? html`<p>${x.text}</p>` : ''}
-        ${x.reply ? html`<p class="rep-adm-reply"><b>Объяснение:</b> ${x.reply}</p>` : html`<span class="muted">Вторая сторона ещё не объяснилась</span>`}
+        ${x.reply ? html`<p class="tr-adm-reply"><b>Объяснение:</b> ${x.reply}</p>` : html`<span class="muted">Вторая сторона ещё не объяснилась</span>`}
         <div class="adm-person-act"><button class="btn btn-danger btn-sm" data-is-ok="${x.id}">Подтвердить</button><button class="btn btn-soft btn-sm" data-is-no="${x.id}">Не подтвердилась</button></div>
       </div>`) : html`<p class="muted" style="margin:0">Жалоб нет.</p>`}</section>
-    <section class="panel rep-adm"><h2 class="h2" style="margin:0">Подозрительные сделки · ${d.deals.length}</h2>
+    <section class="panel tr-adm"><h2 class="h2" style="margin:0">Подозрительные сделки · ${d.deals.length}</h2>
       <p class="muted" style="margin:0;font-size:14px">Подтверждены обеими сторонами, но пока не засчитаны.</p>
-      ${d.deals.length ? d.deals.map((x) => html`<div class="rep-adm-row">
+      ${d.deals.length ? d.deals.map((x) => html`<div class="tr-adm-row">
         <b>${x.flagText}</b><span class="muted">«${x.title}» · ${when(x.at)}</span>
         <span>Продавец: ${who(x.seller)} · покупатель: ${who(x.buyer)}</span>
         <div class="adm-person-act"><button class="btn btn-soft btn-sm" data-dl-ok="${x.id}">Засчитать</button><button class="btn btn-line btn-sm" data-dl-no="${x.id}">Не засчитывать</button></div>
@@ -58,7 +58,7 @@ const LOG_TEXT = {
   'biz-verified': 'Подтвердил бизнес', 'biz-rejected': 'Отказал в подтверждении бизнеса', 'support-reply': 'Ответил в поддержке',
   'billing-settings': 'Изменил настройки оплаты', 'billing-prices': 'Изменил цены', 'payment-refund': 'Оформил возврат', 'promo-erid': 'Указал erid и запустил рекламу',
   'promo-stopped': 'Отключил рекламу над поиском', 'plan-stopped': 'Отключил тариф', 'boost-stopped': 'Отключил продвижение', 'user-deactivated': 'Временно удалил профиль', 'user-restored': 'Восстановил профиль', 'user-erased': 'Удалил профиль навсегда', 'seo-settings': 'Изменил настройки поиска и Метрики', 'ads-settings': 'Изменил настройки рекламы', 'shop-cleared': 'Очистил витрину магазина', 'starter-settings': 'Изменил бесплатный старт', 'issue-confirmed': 'Подтвердил жалобу по сделке', 'issue-dismissed': 'Закрыл жалобу по сделке', 'deal-counted': 'Засчитал подозрительную сделку', 'deal-dropped': 'Не засчитал подозрительную сделку', 'tm-verified': 'Выдал галочку бренда', 'shop-approved': 'Одобрил витрину', 'shop-rejected': 'Вернул витрину на исправление', 'tm-rejected': 'Вернул заявку на галочку на исправление', 'tm-doc-viewed': 'Открыл документ заявки на галочку',
-  'rep-reset': 'Скрыл оценку за накрутку', 'rep-reset-undo': 'Вернул оценку', 'review-approved': 'Опубликовал отзыв', 'review-rejected': 'Отклонил отзыв', 'reply-approved': 'Опубликовал ответ на отзыв', 'reply-rejected': 'Отклонил ответ на отзыв', 'chat-joined': 'Подключился к чату', 'chat-closed': 'Завершил разговор в чате', 'chat-spam-approved': 'Снял запрет на новые диалоги', 'chat-spam-dismissed': 'Закрыл дело о рассылке'
+  'fraud-hide': 'Скрыл оценку за накрутку', 'fraud-undo': 'Вернул оценку', 'review-approved': 'Опубликовал отзыв', 'review-rejected': 'Отклонил отзыв', 'reply-approved': 'Опубликовал ответ на отзыв', 'reply-rejected': 'Отклонил ответ на отзыв', 'chat-joined': 'Подключился к чату', 'chat-closed': 'Завершил разговор в чате', 'chat-spam-approved': 'Снял запрет на новые диалоги', 'chat-spam-dismissed': 'Закрыл дело о рассылке'
 };
 const LOG_TONE = { 'promo-erid': 'ok', 'promo-stopped': 'bad', 'plan-stopped': 'bad', 'boost-stopped': 'bad', 'user-deactivated': 'bad', 'user-erased': 'bad', 'user-restored': 'ok', 'shop-cleared': 'bad', 'biz-verified': 'ok', 'biz-rejected': 'bad', 'tm-verified': 'ok', 'tm-rejected': 'bad', 'shop-approved': 'ok', 'shop-rejected': 'bad', rejected: 'bad', 'appeal-denied': 'bad', 'user-blocked': 'bad', approved: 'ok', restored: 'ok', 'appeal-approved': 'ok', 'user-unblocked': 'ok' };
 export function logRow(e) {

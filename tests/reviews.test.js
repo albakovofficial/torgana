@@ -25,7 +25,7 @@ async function dealWith(b, title) {
 const confirm = async (b, cid) => { await b.post(`/api/conversations/${cid}/deal`, { answer: 'yes' }); await seller.post(`/api/conversations/${cid}/deal`, { answer: 'yes' }); };
 const review = (c, cid, body) => c.post(`/api/conversations/${cid}/review`, body);
 const list = async (q = '') => (await client(srv.base).get(`/api/users/${seller.user.id}/reviews${q}`)).data;
-const queue = async () => (await admin.get('/api/admin/reputation')).data.reviews;
+const queue = async () => (await admin.get('/api/admin/trades')).data.reviews;
 
 let c1; let c2;
 test('отзыв — только покупатель и только после сделки; звёзды 1–5, метки по оценке', async () => {
@@ -120,8 +120,8 @@ test('с трёх отзывов — средняя оценка, звёзды �
 });
 
 test('сброс за накрутку прячет оценку, снятие сброса — возвращает', async () => {
-  assert.equal((await admin.post(`/api/admin/users/${seller.user.id}/rep-reset`, { note: 'Сделки со своих аккаунтов' })).status, 200);
+  assert.equal((await admin.post(`/api/admin/users/${seller.user.id}/fraud`, { note: 'Сделки со своих аккаунтов' })).status, 200);
   assert.deepEqual((await list()).summary.avg, null);
-  assert.equal((await admin.post(`/api/admin/users/${seller.user.id}/rep-reset`, { undo: true })).status, 200);
+  assert.equal((await admin.post(`/api/admin/users/${seller.user.id}/fraud`, { undo: true })).status, 200);
   assert.equal((await list()).summary.avg, 4.7);
 });

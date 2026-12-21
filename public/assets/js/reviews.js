@@ -77,13 +77,13 @@ export async function paintReviews(box, userId, { mine = false } = {}) {
   const FILTERS = () => [['', 'Все', sum.n], ['text', 'С текстом', sum.withText], ['low', '4 и ниже', sum.low]];
   const paint = () => {
     box.innerHTML = String(html`<div class="rv-page">
-      ${reset ? html`<section class="rep-reset" role="status"><b>${ic('warn', 18, 2.2)}Оценка скрыта до ${dateShort(reset.until)}</b><p>${reset.note}</p><small>Видите только вы. Покупатели видят «Пока без отзывов».</small></section>` : ''}
+      ${reset ? html`<section class="rv-hidden" role="status"><b>${ic('warn', 18, 2.2)}Оценка скрыта до ${dateShort(reset.until)}</b><p>${reset.note}</p><small>Видите только вы. Покупатели видят «Пока без отзывов».</small></section>` : ''}
       ${summaryBox(sum)}
       ${sum.n ? html`<div class="chips rv-filters" role="tablist">${FILTERS().map(([k, t, n]) => html`<button type="button" role="tab" class="chip ${f === k ? 'on' : ''}" aria-selected="${f === k ? 'true' : 'false'}" data-rvf="${k}">${t}<b>${n}</b></button>`)}</div>` : ''}
       ${items.length ? html`<div class="rv-list">${items.map((r) => reviewItem(r, mine ? r : null))}</div>`
     : html`<div class="empty rv-empty">${ic('star', 28, 2)}<h3>${sum.n ? 'Таких отзывов нет' : 'Пока без отзывов'}</h3><p>${mine ? 'Отзыв оставляет покупатель после сделки, подтверждённой в чате вами обоими.' : 'Отзывы оставляют покупатели после сделки в чате Торганы.'}</p></div>`}
       ${more ? html`<button type="button" class="btn btn-soft btn-block" data-rv-more>Показать ещё</button>` : ''}
-      <a class="rep-how-link" href="/page/deals"><span class="rh-q">${ic('info', 16, 2)}</span><b>Как работают отзывы</b>${ic('right', 16, 2.2)}</a>
+      <a class="rv-how" href="/page/deals"><span class="rv-how-q">${ic('info', 16, 2)}</span><b>Как работают отзывы</b>${ic('right', 16, 2.2)}</a>
     </div>`);
     $$('[data-rvf]', box).forEach((b) => { b.onclick = async () => { f = b.dataset.rvf; await load(); paint(); }; });
     const mb = $('[data-rv-more]', box);

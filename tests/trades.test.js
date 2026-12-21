@@ -46,24 +46,23 @@ test('сделка: только после переписки (по 3 сооб�
   assert.equal(st.confirmed, true);
   assert.equal((await deal(seller, first.cid)).status, 409, 'второй раз — нет');
   const r = await rep(seller);
-  assert.equal(r.deals, 1); assert.equal(r.newbie, true); assert.equal(r.level, 0); assert.deepEqual(r.marks, []);
+  assert.equal(r.deals, 1); assert.equal(r.level, undefined, '21.12: уровней нет'); assert.equal(r.marks, undefined);
   assert.deepEqual(r.rating, { avg: null, n: 0 }, '21.12: оценка по отзывам, пока отзывов нет');
   assert.equal(st.review.can, true, 'покупателю — «Оцените продавца»');
   assert.equal((await seller.get(`/api/conversations/${first.cid}`)).data.deal.review, null, 'продавцу — нет');
 });
 
-// Старые «комплименты» — только для приложения 1.3 и раньше: принимаются, но в профиле больше не показываются.
-test('комплименты (старые приложения): после сделки, до трёх из списка, один раз', async () => {
-  const b = buyers[0];
-  assert.equal((await b.post(`/api/conversations/${first.cid}/praise`, { tags: ['Просто класс'] })).status, 400);
-  assert.equal((await b.post(`/api/conversations/${first.cid}/praise`, { tags: ['Всё как на фото', 'Вежливый', 'Честный торг', 'Быстро отвечает'] })).status, 400);
-  assert.equal((await b.post(`/api/conversations/${first.cid}/praise`, { tags: ['Всё как на фото', 'Вежливый'] })).status, 200);
-  assert.ok((await seller.get('/api/notices')).data.items.some((n) => n.title === 'Отметки о сделке' && /: Всё как на фото · Вежливый$/.test(n.body)), '1.47.2: продавцу — уведомление о комплиментах');
-  assert.equal((await b.post(`/api/conversations/${first.cid}/praise`, { tags: ['Честный торг'] })).status, 409);
-  assert.equal((await seller.post(`/api/conversations/${first.cid}/praise`, { tags: ['Всё как на фото'] })).status, 400, 'покупателю — свои метки');
-  assert.equal((await seller.post(`/api/conversations/${first.cid}/praise`, { tags: ['Пришёл вовремя'] })).status, 200);
-  const r = await rep(seller);
-  assert.deepEqual(r.tags, [], '21.12: все начинают с нуля — комплименты не показываем, метки — только из отзывов');
+// 21.12: комплиментов больше нет — адрес удалён, таблицы в базе нет.
+test('комплиментов нет: ни адреса, ни таблицы', async () => {
+  assert.equal((await buyers[0].post(`/api/conversations/${first.cid}/praise`, { tags: ['Вежливый'] })).status, 404);
+  const { DatabaseSync } = require('node:sqlite');
+  const db = new DatabaseSync(require('node:path').join(srv.tmp, 'data', 'torgana.db'), { readOnly: true });
+  try {
+    assert.deepEqual(db.prepare("SELECT name FROM sqlite_master WHERE name = 'deal_praise'").all(), []);
+    assert.deepEqual(db.prepare("SELECT name FROM pragma_table_info('users') WHERE name IN ('rep_level', 'rep_buyer', 'first_no', 'medal_form') OR name LIKE 'rep_%'").all(), []);
+  } finally { db.close(); }
+  const st = (await buyers[0].get(`/api/conversations/${first.cid}`)).data.deal;
+  assert.equal(st.praised, undefined); assert.equal(st.tags, undefined);
 });
 
 test('1.77.0: повторная покупка у того же продавца засчитывается; встречная сделка — на проверку модератору', async () => {
@@ -80,7 +79,7 @@ test('1.77.0: повторная покупка у того же продавц�
   await say(seller, cid, 3); await say(b, cid, 3);
   await deal(seller, cid); await deal(b, cid);
   assert.equal((await rep(b)).deals, 0);
-  const q = (await admin.get('/api/admin/reputation')).data;
+  const q = (await admin.get('/api/admin/trades')).data;
   const sus = q.deals.find((d) => d.title === 'Гитара');
   assert.ok(sus); assert.equal(sus.flag, 'ring');
   assert.ok((await admin.get('/api/admin/stats')).data.rep >= 1);
@@ -99,9 +98,10 @@ test('21.12: уровней нет; фильтр «Рейтинг от 4,5» —
   const shelf = await publish(seller, admin, { title: 'Ролики', category: 'hobby', city: 'Казань', price: '2000' }); // проданные снялись сами — нужна одна активная
   assert.ok(shelf && await publish(buyers[5], admin, { title: 'Коньки', category: 'hobby', city: 'Казань', price: '1500' }), 'и чужое — у продавца без отзывов');
   let r = await rep(seller);
-  assert.equal(r.deals, 6); assert.equal(r.level, 0); assert.equal(r.levelName, null); assert.equal(r.why, null);
+  assert.equal(r.deals, 6); assert.equal(r.level, undefined); assert.equal(r.why, undefined);
   assert.deepEqual(r.rating, { avg: 5, n: 4 });
-  assert.equal((await seller.get('/api/my/reputation')).data.next, null, 'заданий уровня больше нет');
+  assert.equal((await seller.get('/api/my/trades')).data.next, undefined, 'заданий уровня больше нет');
+  assert.equal((await seller.get('/api/my/reputation')).status, 200, 'старый адрес — для приложения 1.3');
   const all = (await client(srv.base).get('/api/listings?city=Казань')).data.total;
   const good = (await client(srv.base).get('/api/listings?city=Казань&trusted=1')).data;
   assert.ok(good.total > 0 && good.total < all, 'только продавцы с оценкой от 4,5');
@@ -113,12 +113,12 @@ test('21.12: уровней нет; фильтр «Рейтинг от 4,5» —
   assert.equal((await b.post(`/api/conversations/${x.cid}/issue`, { reason: 'Непонятно' })).status, 400);
   assert.equal((await b.post(`/api/conversations/${x.cid}/issue`, { reason: 'Не пришёл на встречу', text: 'Ждал час' })).status, 200);
   assert.equal((await b.post(`/api/conversations/${x.cid}/issue`, { reason: 'Грубость' })).status, 409);
-  const mine = (await seller.get('/api/my/reputation')).data;
+  const mine = (await seller.get('/api/my/trades')).data;
   const iss = mine.against[0];
   assert.equal(iss.canReply, true); assert.equal(iss.text, '', 'текст жалобы второй стороне не показываем');
   assert.equal((await seller.post(`/api/issues/${iss.id}/reply`, { text: 'Я был на месте, писал в чат' })).status, 200);
   assert.equal((await seller.post(`/api/issues/${iss.id}/reply`, { text: 'Ещё раз' })).status, 409);
-  const q = (await admin.get('/api/admin/reputation')).data.issues.find((i) => i.id === iss.id);
+  const q = (await admin.get('/api/admin/trades')).data.issues.find((i) => i.id === iss.id);
   assert.equal(q.reply, 'Я был на месте, писал в чат'); assert.equal(q.text, 'Ждал час');
   assert.equal((await admin.post(`/api/admin/issues/${iss.id}`, { decision: 'confirm' })).status, 400, 'нужно пояснение');
   assert.equal((await admin.post(`/api/admin/issues/${iss.id}`, { decision: 'confirm', reason: 'Подтверждено перепиской' })).status, 200);

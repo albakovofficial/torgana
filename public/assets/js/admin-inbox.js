@@ -163,7 +163,7 @@ export async function renderInbox(box, q) {
   const f = q.get('f') || '';
   const L = (s) => api('GET', `/api/admin/listings?status=${s}`);
   const [chats, rep, support, reports, pending, appeals, biz] = await Promise.all([
-    api('GET', '/api/admin/chats'), api('GET', '/api/admin/reputation'), api('GET', '/api/admin/support'),
+    api('GET', '/api/admin/chats'), api('GET', '/api/admin/trades'), api('GET', '/api/admin/support'),
     L('reports'), L('pending'), L('appeals'), api('GET', '/api/admin/users?f=biz')]);
   const all = tasks({ chats, rep, support, reports, pending, appeals, biz });
   const n = (g) => (g ? all.filter((x) => KIND[x.kind][4] === g).length : all.length);

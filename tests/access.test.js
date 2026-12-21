@@ -74,7 +74,7 @@ test('чужой пользователь: объявления, диалоги,
     ['POST', `/api/listings/${active}/promote`], ['POST', `/api/listings/${draft}/appeal`], ['GET', `/api/my/listings/${active}/stats`],
     ['GET', `/api/conversations/${conv}`], ['POST', `/api/conversations/${conv}/messages`], ['PATCH', `/api/conversations/${conv}/messages/${msg}`],
     ['POST', `/api/conversations/${conv}/typing`], ['POST', `/api/conversations/${conv}/deal`], ['POST', `/api/conversations/${conv}/offer`],
-    ['POST', `/api/conversations/${conv}/issue`], ['POST', `/api/conversations/${conv}/praise`],
+    ['POST', `/api/conversations/${conv}/issue`],
     ['GET', '/api/me/verify-docs/1'], ['DELETE', '/api/me/verify-docs/1'], ['POST', '/api/issues/1/reply']
   ];
   const open = [];

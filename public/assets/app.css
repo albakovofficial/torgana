@@ -945,11 +945,6 @@ a.pf-num:hover { color: var(--text); box-shadow: 0 6px 18px rgba(16, 16, 16, .07
 }
 
 /* ---------- строка репутации, сегменты, причины жалобы ---------- */
-.rep-line { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text); }
-a.rep-line:hover { color: var(--text); text-decoration: underline; }
-.rep-line b { font-weight: 800; }
-.rep-line span { color: var(--muted); }
-.panel .rep-line { margin: 2px 0; }
 .nav-rating { display: inline-flex; align-items: center; gap: 4px; font-size: 13px; font-weight: 700; }
 .ml-note.ok { background: var(--accent-soft); }
 .ml-note.soft { background: var(--surface); }
@@ -1844,8 +1839,8 @@ a.rep-line:hover { color: var(--text); text-decoration: underline; }
 .offer-st.wait { color: var(--text-2); }
 .offer-link { margin-left: auto; padding: 0; border: 0; background: none; font-size: 14px; font-weight: 600; color: var(--muted); text-decoration: underline; text-underline-offset: 3px; }
 .offer-link:hover { color: var(--danger); }
-.offer-link, a.rep-line { position: relative; }
-.offer-link::after, a.rep-line::after { content: ''; position: absolute; inset: -12px -6px; } /* 1.51.2: «Отозвать» и уровень репутации — попасть пальцем легче, вид тот же */
+.offer-link { position: relative; }
+.offer-link::after { content: ''; position: absolute; inset: -12px -6px; } /* 1.51.2: «Отозвать» и уровень репутации — попасть пальцем легче, вид тот же */
 .msg.offer-off .offer-card { border-color: var(--line); box-shadow: none; background: var(--card); }
 .msg.offer-off .offer-k { color: var(--muted); }
 .msg.offer-off .offer-sum b { color: var(--muted); text-decoration: line-through; text-decoration-thickness: 2px; }
@@ -3059,76 +3054,30 @@ body.pv-open { overflow: hidden; }
 .tm-checks { display: grid; gap: 8px; }
 @media (max-width: 520px) { .tm-doc { flex-wrap: wrap; } .tm-file { width: 100%; } }
 
-/* ---------- 1.46.0: репутация вместо отзывов ---------- */
-.medal { flex: none; display: inline-block; vertical-align: middle; overflow: visible; }
-/* 1.59.0: задания до следующего уровня */
-.rep-tasks { display: flex; flex-direction: column; gap: 12px; padding: 18px; border-radius: 24px; background: var(--surface); }
-.rt-head { display: flex; align-items: center; gap: 12px; }
-.rt-head > span { flex: 1; min-width: 0; display: flex; flex-direction: column; }
-.rt-head small { font-size: 12.5px; color: var(--muted); }
-.rt-head b { font-size: 17px; font-weight: 800; }
-.rt-head em { font-style: normal; font-size: 13px; font-weight: 700; color: var(--accent); background: var(--accent-soft); padding: 5px 10px; border-radius: 99px; }
-.rep-tasks ul { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
-.rep-tasks li { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 8px 14px; border-radius: 16px; background: var(--card); font-size: 14.5px; font-weight: 600; }
-.rt-check { flex: none; width: 24px; height: 24px; border-radius: 50%; border: 2px solid var(--line); display: grid; place-items: center; color: #fff; }
-.rep-tasks li > a { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; color: inherit; text-decoration: none; }
-.rep-tasks li > a > svg { flex: none; color: var(--muted); }
-.rep-tasks li:has(> a):hover { box-shadow: inset 0 0 0 1px var(--accent); }
-.rep-tasks li.done .rt-check { border-color: transparent; background: linear-gradient(135deg, #2FBF6A, #0B6B3A); }
-.rep-tasks li.done .rt-text { color: var(--muted); }
-.rt-text { flex: 1; min-width: 0; }
-.rt-prog { flex: none; width: 36px; height: 6px; border-radius: 99px; background: var(--surface); overflow: hidden; }
-.rt-prog i { display: block; height: 100%; border-radius: inherit; background: var(--accent); }
-.rep-tasks li small { flex: none; font-size: 12.5px; font-weight: 700; color: var(--muted); min-width: 34px; text-align: right; }
-.rep { display: flex; flex-direction: column; gap: 14px; padding: 18px; border-radius: 24px; background: var(--surface); }
-.rep.compact { gap: 10px; padding: 14px; border-radius: 20px; }
-.rep-head { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
-.rep-head > span:nth-child(2) { display: flex; flex-direction: column; flex: 1; min-width: 0; }
-.rep-head b { font-size: 18px; font-weight: 800; letter-spacing: -0.02em; }
-.rep.compact .rep-head b { font-size: 16px; }
-.rep-head small { font-size: 13px; color: var(--muted); }
-.rep-buyer { display: inline-flex; align-items: center; gap: 4px; height: 26px; padding: 0 10px; border-radius: 999px; background: var(--accent-soft); color: var(--accent); font-size: 12.5px; font-weight: 700; }
-.rep-nums { display: grid; grid-auto-flow: column; grid-auto-columns: minmax(0, 1fr); gap: 8px; }
-.rep-nums span { display: flex; flex-direction: column; padding: 10px 12px; border-radius: 16px; background: var(--card); font-size: 13px; color: var(--text-2); }
-.rep-nums b { font-size: 22px; font-weight: 800; letter-spacing: -0.03em; color: var(--text); }
-.rep.compact .rep-nums b { font-size: 18px; }
-.rep-nums .bad b { color: var(--danger); }
-.rep-tags, .rep-marks { display: flex; flex-wrap: wrap; gap: 6px; }
-.rep-tags span { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 12px; border-radius: 999px; background: var(--card); font-size: 13.5px; font-weight: 600; }
-.rep-tags b { color: var(--accent); }
-.rep-marks span { display: inline-flex; align-items: center; gap: 5px; height: 28px; padding: 0 10px; border-radius: 999px; background: var(--c-fff6e5); color: var(--c-7a4b08); font-size: 12.5px; font-weight: 700; }
-.rh-q { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--grad); color: #fff; }
+/* ---------- 1.46.0: сделки в чате, «Мои сделки», жалобы по сделке; 21.12 — отзывы о продавце ---------- */
+.rv-hidden { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 24px; background: var(--danger-soft); }
+.rv-hidden b { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.rv-hidden small { font-size: 13px; color: var(--text-2); }
+.rv-hidden p { margin: 0; font-size: 14.5px; line-height: 1.45; }
+.tr-deals:empty { display: none; }
+.tr-deals h2 { margin: 0 0 10px; font-size: 18px; font-weight: 800; }
+.tr-page { display: flex; flex-direction: column; gap: 14px; max-width: 720px; }
+.tr-issues { display: flex; flex-direction: column; gap: 8px; }
+.tr-issues h2 { margin: 6px 0 2px; font-size: 18px; }
+.tr-issue { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border-radius: 18px; border: 1px solid var(--line); font-size: 14px; }
+.tr-issue small { color: var(--muted); }
+.tr-issue .btn { margin-top: 6px; }
+.tr-adm { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+.tr-adm-row { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 18px; background: var(--surface); font-size: 14px; }
+.tr-adm-row p { margin: 4px 0 0; }
+.tr-adm-reply { padding: 8px 12px; border-radius: 12px; background: var(--card); }
+.who-pop { position: absolute; z-index: 20; top: calc(100% + 8px); left: 10px; right: 10px; max-width: 420px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 18px; border-radius: 24px; background: var(--card); box-shadow: var(--shadow-lg), 0 0 0 1px var(--line); }
+.rv-how-q { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--grad); color: #fff; }
+.rv-how { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border-radius: 20px; background: var(--surface); color: var(--text); text-decoration: none; }
+.rv-how b { flex: 1; font-size: 15px; font-weight: 700; }
+.rv-how > svg { color: var(--muted); }
+.rv-how:hover { box-shadow: inset 0 0 0 1px var(--accent); }
 /* 1.77.0: «Из чего уровень», ссылка «Как считается репутация», сброс за накрутку, «Мои сделки» */
-.rep-how-link { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border-radius: 20px; background: var(--surface); color: var(--text); text-decoration: none; }
-.rep-how-link b { flex: 1; font-size: 15px; font-weight: 700; }
-.rep-how-link > svg { color: var(--muted); }
-.rep-how-link:hover { box-shadow: inset 0 0 0 1px var(--accent); }
-.rep-why { padding: 18px; border-radius: 24px; border: 1px solid var(--line); background: var(--card); }
-.rep-why h2 { margin: 0; font-size: 18px; font-weight: 800; }
-.rep-why > p { margin: 3px 0 6px; font-size: 13.5px; }
-.rep-why ul { list-style: none; margin: 0; padding: 0; }
-.rep-why li { display: flex; align-items: flex-start; gap: 12px; padding: 11px 0; border-bottom: 1px solid var(--line); }
-.rep-why li:last-child { border-bottom: 0; }
-.rw-check { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; background: var(--good-soft); color: var(--good); }
-.rw-text { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; padding-top: 3px; }
-.rw-text b { font-size: 15px; font-weight: 600; }
-.rw-text small { font-size: 13px; line-height: 1.38; color: var(--muted); }
-.rep-why em { flex: none; padding-top: 3px; font-style: normal; font-size: 14px; font-weight: 700; }
-.rep-why em small { font-weight: 500; color: var(--muted); }
-.rw-note { display: flex; gap: 9px; margin-top: 10px; padding: 11px 13px; border-radius: 14px; background: var(--accent-soft); font-size: 13px; line-height: 1.4; color: var(--text-2); }
-.rw-note > svg { flex: none; color: var(--accent); }
-.rep-reset { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 24px; background: var(--danger-soft); }
-.rr-head { display: flex; align-items: center; gap: 12px; }
-.rr-head > span:last-child { display: flex; flex-direction: column; gap: 2px; }
-.rr-head b { font-size: 17px; font-weight: 800; }
-.rr-head small { font-size: 13.5px; color: var(--text-2); }
-.rr-ic { flex: none; width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; background: var(--danger); color: #fff; }
-.rep-reset p { margin: 0; font-size: 14.5px; line-height: 1.45; }
-.rep-reset .rr-only { display: flex; gap: 9px; align-items: center; font-size: 13.5px; color: var(--text-2); }
-.rr-acts { display: flex; gap: 10px; }
-.rr-acts .btn { flex: 1; background: var(--card); }
-.rep-deals:empty { display: none; }
-.rep-deals h2 { margin: 0 0 10px; font-size: 18px; font-weight: 800; }
 .md-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
 .md-tabs .chip { flex: none; gap: 6px; }
 .md-tabs .chip b { opacity: .7; }
@@ -3141,22 +3090,6 @@ body.pv-open { overflow: hidden; }
 .md-hint { display: flex; gap: 10px; margin: 14px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--accent-soft); font-size: 13.5px; line-height: 1.4; color: var(--text-2); }
 .md-hint > svg { flex: none; color: var(--accent); }
 .ml-tag.off { color: var(--muted); }
-.rh-levels { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; margin: 0; padding: 0; list-style: none; }
-.rh-levels li { display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 16px; background: var(--surface); }
-.rh-levels li > span { display: flex; flex-direction: column; gap: 3px; }
-.rh-levels b { font-size: 14px; font-weight: 700; color: var(--text); }
-.rh-levels small { font-size: 12.5px; line-height: 1.4; color: var(--muted); }
-@media (max-width: 640px) {
-  .rh-levels { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .rh-levels li { flex-direction: row; align-items: center; gap: 12px; padding: 10px 12px; }
-}
-.rep-page { display: flex; flex-direction: column; gap: 14px; max-width: 720px; }
-.rep-link { display: block; color: inherit; }
-.rep-issues { display: flex; flex-direction: column; gap: 8px; }
-.rep-issues h2 { margin: 6px 0 2px; font-size: 18px; }
-.rep-issue { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border-radius: 18px; border: 1px solid var(--line); font-size: 14px; }
-.rep-issue small { color: var(--muted); }
-.rep-issue .btn { margin-top: 6px; }
 .deal-bar { display: flex; flex-direction: column; gap: 10px; padding: 12px 20px; background: var(--accent-soft); border-bottom: 1px solid var(--line); font-size: 14px; }
 .deal-bar > b { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 15px; }
 .deal-bar > b .muted { font-weight: 500; font-size: 13px; }
@@ -3164,16 +3097,9 @@ body.pv-open { overflow: hidden; }
 .deal-bar .muted { display: inline-flex; align-items: center; gap: 5px; }
 .deal-bar.ask { flex-direction: row; align-items: center; flex-wrap: wrap; justify-content: space-between; }
 .deal-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
-.deal-tags { display: flex; flex-wrap: wrap; gap: 6px; }
-.deal-tags .chip { background: var(--card); }
-.deal-tags .chip.active { background: var(--accent-fill); color: #fff; }
 .deal-problem { margin-left: auto; font-size: 13px; color: var(--danger); }
 .deal-issue { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--text-2); }
-.rep-adm { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
-.rep-adm-row { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 18px; background: var(--surface); font-size: 14px; }
-.rep-adm-row p { margin: 4px 0 0; }
-.rep-adm-reply { padding: 8px 12px; border-radius: 12px; background: var(--card); }
-@media (max-width: 760px) { .deal-bar, .deal-bar.slim { padding: 10px 14px; } .rep-nums b { font-size: 19px; } }
+@media (max-width: 760px) { .deal-bar, .deal-bar.slim { padding: 10px 14px; } }
 
 /* 1.46.0: карточка профиля с тарифом — обложка витрины, тариф, быстрые ссылки (и на телефоне) */
 .pf-card.shop { padding-top: 0; overflow: hidden; background: var(--card); border: 1px solid var(--line); }
@@ -3817,8 +3743,6 @@ html.modal-open, html.modal-open body { overflow: hidden; }
 .ch-st { flex: none; height: 22px; padding: 0 8px; border-radius: 999px; display: inline-flex; align-items: center; background: var(--surface); color: var(--text-2); font-size: 12.5px; font-weight: 700; }
 .ch-st.dark { background: var(--ink); color: var(--on-ink); }
 /* Нажали на имя — карточка репутации под шапкой */
-.rep-pop { position: absolute; z-index: 20; top: calc(100% + 8px); left: 10px; right: 10px; max-width: 420px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 18px; border-radius: 24px; background: var(--card); box-shadow: var(--shadow-lg), 0 0 0 1px var(--line); }
-.rep-pop .rep { align-self: stretch; }
 .rp-safe { display: flex; gap: 10px; margin: 0; padding: 12px; border-radius: 14px; background: var(--surface); font-size: 13px; line-height: 1.45; color: var(--text-2); }
 .rp-safe svg { flex: none; color: var(--accent); }
 .rp-more { display: inline-flex; align-items: center; gap: 4px; font-weight: 650; color: var(--accent); }
@@ -4816,8 +4740,6 @@ a.trust-row:hover { background: var(--surface); }
 .air-num { display: flex; flex-direction: column; align-items: center; gap: 4px; text-align: center; color: inherit; text-decoration: none; }
 .air-num b { font-size: 28px; font-weight: 750; letter-spacing: -0.03em; line-height: 1; }
 .air-num span { font-size: 12.5px; color: var(--muted); }
-.air-level { display: flex; align-items: center; gap: 12px; padding: 12px; border-radius: 18px; background: linear-gradient(135deg, #FFF6E2 0%, #FFEBD0 100%); color: #161A2B; text-decoration: none; }
-.air-level b { flex: 1; font-size: 16px; } .air-level > svg:last-child { color: #8A5300; }
 .air-tail { font-size: 12.5px; color: var(--muted); text-align: center; } .air-tail a { font-weight: 700; text-decoration: none; }
 
 .air-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
@@ -5205,12 +5127,7 @@ a.trust-row:hover { background: var(--surface); }
 .cs2 .cs-row { display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; }
 .cs2 .cs-ava { position: relative; flex: none; display: inline-flex; }
 .cs2 .cs-ava .avatar.xs { width: 20px; height: 20px; }
-.cs2 .cs-coin { position: absolute; right: -4px; bottom: -4px; display: inline-flex; font-style: normal; }
 .cs2 .cs-name { font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.cs-lv { display: inline-flex; align-items: center; height: 20px; padding: 0 8px; border-radius: 10px; font-size: 11.5px; font-weight: 700; --lv: #8A4B22; color: var(--lv); background: color-mix(in srgb, var(--lv) 12%, transparent); }
-.cs-lv.lv-1 { --lv: #13804A; } .cs-lv.lv-2 { --lv: #9A5B05; } .cs-lv.lv-3 { --lv: #5B3DF5; }
-:root[data-theme="dark"] .cs-lv { --lv: #E0A37A; } :root[data-theme="dark"] .cs-lv.lv-1 { --lv: #5FD394; } :root[data-theme="dark"] .cs-lv.lv-2 { --lv: #F2C35B; } :root[data-theme="dark"] .cs-lv.lv-3 { --lv: #A99BFF; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .cs-lv { --lv: #E0A37A; } :root:not([data-theme="light"]) .cs-lv.lv-1 { --lv: #5FD394; } :root:not([data-theme="light"]) .cs-lv.lv-2 { --lv: #F2C35B; } :root:not([data-theme="light"]) .cs-lv.lv-3 { --lv: #A99BFF; } }
 @media (max-width: 760px) {
   .c-pill { left: 8px; bottom: 8px; height: 28px; padding: 0 11px; border-radius: 14px; font-size: 13.5px; max-width: calc(100% - 52px); }
   .c-top { top: 8px; left: 8px; }
@@ -5569,7 +5486,6 @@ a.rv-line:hover b { color: var(--accent); }
 .rv-bad { display: flex; align-items: center; gap: 6px; margin: 0; font-size: 13.5px; color: var(--hot); }
 .rv-all { justify-content: center; gap: 6px; }
 .lb-seller .rv-card { margin-top: 14px; padding-top: 14px; border-top: 1px solid var(--line); }
-.rep-pop .rv-card { margin-bottom: 10px; }
 .rv-page { display: flex; flex-direction: column; gap: 14px; max-width: 720px; }
 .rv-sum { display: flex; align-items: center; gap: 22px; padding: 18px; border-radius: 22px; background: var(--card); border: 1px solid var(--line); }
 .rv-sum-l { display: flex; flex-direction: column; align-items: center; gap: 5px; min-width: 96px; }
@@ -5602,7 +5518,7 @@ a.rv-line:hover b { color: var(--accent); }
 .rv-ask .rv-nm { flex: 1; display: flex; flex-direction: column; min-width: 0; }
 .rv-ask b { font-size: 15px; }
 .rv-ask small { font-size: 13.5px; color: var(--muted); }
-.air-rv { gap: 8px; }
+.air-rv { display: flex; align-items: center; gap: 8px; padding: 12px 14px; border-radius: 18px; text-decoration: none; }
 .air-rv .rv-line { flex: 1; font-size: 15px; }
 .deal-rv { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; }
 .deal-rv.pending { color: var(--muted); }
@@ -5624,8 +5540,8 @@ a.rv-line:hover b { color: var(--accent); }
 .rvf-tags .chip.on { background: var(--accent-fill); border-color: var(--accent-fill); color: #fff; }
 .rvf-hint { margin: 0; font-size: 13px; }
 @media (max-width: 560px) { .rv-sum { gap: 14px; padding: 14px; } .rv-sum-l { min-width: 80px; } .rv-sum-l > b { font-size: 38px; } }
-.air-level.air-rv { background: var(--surface); color: var(--text); }
-.air-level.air-rv > svg:last-child { color: var(--muted); }
+.air-rv { background: var(--surface); color: var(--text); } /* 21.12: оценка по отзывам вместо монеты уровня */
+.air-rv > svg:last-child { color: var(--muted); }
 .rv-ask .avatar, .rvf-who .avatar, .rv-who .avatar { flex: none; }
 .rv-ask small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .air-rv .rv-line b { flex: none; font-size: 15px; }

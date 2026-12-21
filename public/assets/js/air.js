@@ -59,7 +59,7 @@ export function infoCard({ sh = null, nums = [], rep = null, repHref = '', tail 
     ${nums.length ? html`<div class="air-nums">${nums.map(([n, label, href]) => (href
     ? html`<a class="air-num" href="${href}"><b>${NF.format(n)}</b><span>${label}</span></a>`
     : html`<div class="air-num"><b>${NF.format(n)}</b><span>${label}</span></div>`))}</div>` : ''}
-    ${rep ? html`<a class="air-level air-rv" href="${repHref}">${ratingLine(rep.rating, { empty: true })}${ic('right', 16, 2.4)}</a>` : ''}
+    ${rep ? html`<a class="air-rv" href="${repHref}">${ratingLine(rep.rating, { empty: true })}${ic('right', 16, 2.4)}</a>` : ''}
     ${tail ? html`<span class="air-tail">${tail}</span>` : ''}
   </section>`;
 }
@@ -86,8 +86,8 @@ export function navTiles(active = 'listings', { accounts = false } = {}) {
     <span class="air-cap">Продажи</span>
     <div class="air-tiles">
       ${t('listings', '/profile', 'tag', 'blue', 'Мои объявления')}
-      ${t('deals', '/profile/reputation#my-deals', 'list', 'green', 'Мои сделки')}
-      ${t('rep', '/profile/reputation', 'star', 'teal', 'Отзывы')}
+      ${t('deals', '/profile/reviews#my-deals', 'list', 'green', 'Мои сделки')}
+      ${t('reviews', '/profile/reviews', 'star', 'teal', 'Отзывы')}
       ${PAY ? t('business', '/profile/business', 'store', 'yellow', 'Для бизнеса') : ''}
     </div>
     <span class="air-cap">Аккаунт</span>
