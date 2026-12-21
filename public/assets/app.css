@@ -5547,29 +5547,30 @@ a.rv-line:hover b { color: var(--accent); }
 .air-rv .rv-line b { flex: none; font-size: 15px; }
 
 /* ==========================================================================
-   20.12 «Мягкий стиль — жемчуг и кобальт», как в приложении (ветка design/soft приложения).
+   20.12 «Мягкий стиль», как в приложении. 21.12 (владелец): светлая тема — вариант Б, белые карточки на светло-сером
+   (#F5F6F8), тени нейтральные и без светлого отсвета; тёмная тема — прежняя.
    Всё из одного тёплого материала: приподнятое — двумя тенями (тёмная снизу справа, светлая сверху слева),
    вдавленное — внутренними. Кобальт без градиентов, коралловый — только акценты. Края чёткие: вторичный текст ≥ 6:1.
    ========================================================================== */
 :root {
-  --bg: #ECEAE6; --card: #F1EFEB; --surface: #E4E1DB; --surface-2: #DAD6CF; --line: #D6D1C9; --line-2: #C9C3B9;
-  --text: #1C1B19; --text-2: #3E3B37; --muted: #5A5650; --faint: #837E75;
+  --bg: #F5F6F8; --card: #FFFFFF; --surface: #EEF0F3; --surface-2: #E4E7EB; --line: #E4E6EA; --line-2: #D6D9DF;
+  --text: #15171C; --text-2: #3A3E47; --muted: #5E6370; --faint: #8C919C;
   --accent: #2A47C9; --accent-fill: #2A47C9; --accent-soft: #DFE3F3; --accent-soft-2: #CDD4EE; --hot: #E5533D;
   --grad: linear-gradient(180deg, #3654D6 0%, #2A47C9 100%);
-  --grad-soft: linear-gradient(120deg, #E3E5F0 0%, #F1E4DE 100%);
-  --cover: linear-gradient(180deg, #E6E3DE 0%, #ECEAE6 100%);
-  --ink: #1C1B19; --ink-hover: #34322E; --on-ink: #FFFFFF;
-  --msg-out: #DCE1F3; --side: #E8E5E0; --glass: rgba(236, 234, 230, .92);
+  --grad-soft: linear-gradient(120deg, #E8ECF7 0%, #F1F3F7 100%);
+  --cover: linear-gradient(180deg, #EDEFF3 0%, #F5F6F8 100%);
+  --ink: #15171C; --ink-hover: #2A2D35; --on-ink: #FFFFFF;
+  --msg-out: #DCE1F3; --side: #F5F6F8; --glass: rgba(245, 246, 248, .92);
   --danger-soft: #F3E0DA; --warn-soft: #F2E8D6; --good: #237A4A; --good-soft: #DCE9DF;
-  --c-eceefc: #DFE3F3; --c-edf2ff: #E6E8F1; --c-f3f4fd: #E8E6EE; --c-f6f8fe: #EEECE8; --c-f9f8ff: #EEECE8; --c-e4edf8: #E1E3EC; --c-e9f6ff: #E1E5EE; --c-d2e2ff: #CDD4EE;
-  --sh-dark: #BEB8AE; --sh-light: #FFFFFF;
+  --c-eceefc: #DFE3F3; --c-edf2ff: #E6E8F1; --c-f3f4fd: #EEF0F6; --c-f6f8fe: #F3F4F7; --c-f9f8ff: #F3F4F7; --c-e4edf8: #E1E3EC; --c-e9f6ff: #E1E5EE; --c-d2e2ff: #CDD4EE;
+  --sh-dark: rgba(20, 24, 35, .08); --sh-light: rgba(255, 255, 255, 0);
   /* 21.12: тени почти без сдвига вбок — иначе левая карточка ряда кажется светлее правой (как в приложении) */
   --raised: 2px 8px 16px var(--sh-dark), -2px -6px 14px var(--sh-light);
   --raised-sm: 1px 4px 8px var(--sh-dark), -1px -3px 7px var(--sh-light);
   --sunken: inset 3px 3px 7px var(--sh-dark), inset -3px -3px 7px var(--sh-light);
   --shadow: var(--raised); --shadow-lg: 3px 14px 30px var(--sh-dark), -3px -8px 24px var(--sh-light);
   --edge: rgba(0, 0, 0, .05);
-  --bn-fill: rgba(241, 239, 235, .9); --bn-line: rgba(0, 0, 0, .06); --bn-rim: rgba(255, 255, 255, .9); --bn-icon: #2A2925; --bn-shadow: rgba(110, 100, 85, .22);
+  --bn-fill: rgba(255, 255, 255, .92); --bn-line: rgba(0, 0, 0, .06); --bn-rim: rgba(255, 255, 255, .9); --bn-icon: #2A2925; --bn-shadow: rgba(20, 24, 35, .14);
 }
 :root[data-theme="dark"] {
   --bg: #1E1F23; --card: #282A2F; --surface: #1A1B1F; --surface-2: #16171A; --line: #34363D; --line-2: #42454D;
