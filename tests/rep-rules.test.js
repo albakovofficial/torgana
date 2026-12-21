@@ -121,7 +121,7 @@ test('покупатель заблокирован — его сделки сн
   assert.equal((await rep()).deals, before);
 });
 
-test('накрутка: модератор сбрасывает до «Новичка» на 6 месяцев — видно только продавцу', async () => {
+test('накрутка: модератор скрывает оценку на 6 месяцев — причину видит только продавец', async () => {
   assert.equal((await admin.post(`/api/admin/users/${seller.user.id}/rep-reset`, { note: 'ой' })).status, 400, 'нужно пояснение');
   assert.equal((await seller.post(`/api/admin/users/${seller.user.id}/rep-reset`, { note: 'Сделки со своих аккаунтов' })).status, 403);
   assert.equal((await admin.post(`/api/admin/users/${seller.user.id}/rep-reset`, { note: 'Сделки со своих аккаунтов' })).status, 200);
@@ -133,7 +133,7 @@ test('накрутка: модератор сбрасывает до «Нови�
   assert.equal(pub.level, 0);
   assert.equal(pub.why, null);
   assert.equal(pub.reset, undefined, 'покупатели видят просто «Новичок»');
-  assert.ok((await seller.get('/api/notices')).data.items.some((n) => n.title === 'Уровень сброшен'));
+  assert.ok((await seller.get('/api/notices')).data.items.some((n) => n.title === 'Оценка скрыта'));
   assert.equal((await admin.post(`/api/admin/users/${seller.user.id}/rep-reset`, { undo: true })).status, 200);
   assert.equal((await seller.get('/api/my/reputation')).data.reset, null);
 });

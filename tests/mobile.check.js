@@ -714,7 +714,7 @@ async function main() {
         } else if (open === 'taps') {
           // 27.11 (видео владельца: в приложении нажатие на тему не открывало её): касаниями по плиткам — тема открывается,
           // заголовок обложки (его берёт приложение) меняется, «Другие темы» ведут дальше.
-          for (const [sel, title] of [['.help-tile[href="/page/sell"]', 'Как продавать'], ['.help-tiles.sm .help-tile[href="/page/deals"]', 'Сделки и репутация'],
+          for (const [sel, title] of [['.help-tile[href="/page/sell"]', 'Как продавать'], ['.help-tiles.sm .help-tile[href="/page/deals"]', 'Сделки и отзывы'],
             ['.help-tiles.sm .help-tile[href="/page/safety"]', 'Безопасность'], ['.help-tiles.sm .help-tile[href="/page/support"]', 'Поддержка']]) {
             await (vp.hasTouch ? page.tap(sel) : page.click(sel)); await page.waitForTimeout(400);
             const t = await page.$eval('#app .pcover', (c) => c.dataset.title).catch(() => '');
@@ -724,7 +724,7 @@ async function main() {
         } else if (open === 'rep') {
           // 27.11: нажали на имя в шапке переписки — карточка репутации с уровнем, фактами и ссылкой на профиль.
           await page.click('[data-rep]'); await page.waitForTimeout(400);
-          if (!(await page.isVisible('.rep-pop .rep-head'))) errors.push('по имени не открылась карточка репутации');
+          if (!(await page.isVisible('.rep-pop .rv-card'))) errors.push('по имени не открылась карточка репутации');
           if (!(await page.$('.rep-pop a[href^="/u/"]'))) errors.push('в карточке нет ссылки на профиль');
           if (!(await page.$('.chat-head .ch-item'))) errors.push('в шапке переписки нет объявления');
         } else if (open === 'push-texts') {

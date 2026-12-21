@@ -17,6 +17,7 @@ const KIND = {
   spam: ['Рассылка', 'amber', 'megaphone', 'yellow', 'people'],
   report: ['Жалоба', 'amber', 'flag', 'yellow', 'listings'],
   deal: ['Проверить сделку', 'amber', 'handshake', 'yellow', 'people'],
+  review: ['Отзыв', 'blue', 'star', 'yellow', 'people'], // 21.12: отзывы о продавце и ответы продавцов — до публикации
   pending: ['Проверка', 'blue', 'inbox', 'blue', 'listings'],
   appeal: ['Апелляция', 'amber', 'reply', 'yellow', 'listings'],
   biz: ['Бизнес', 'violet', 'shield', 'purple', 'biz']
@@ -47,7 +48,7 @@ function tasks(d) {
   }
   for (const r of d.rep.issues) {
     add('issue', r.at, `«${r.reason}»`, `${r.author ? r.author.name : ''} → на ${ROLE[r.targetRole] || ''} ${r.target ? r.target.name : ''} · «${r.title}»`, [
-      { t: 'Подтвердить', k: 'danger', modal: { title: 'Подтвердить жалобу', hint: 'Коротко — что подтвердилось. Увидят обе стороны; уровень второй стороны снизится на 90 дней.', url: `/api/admin/issues/${r.id}`, extra: { decision: 'confirm' }, okLabel: 'Подтвердить', placeholder: 'Что подтвердилось' } },
+      { t: 'Подтвердить', k: 'danger', modal: { title: 'Подтвердить жалобу', hint: 'Коротко — что подтвердилось. Увидят обе стороны; жалоба будет видна в профиле год.', url: `/api/admin/issues/${r.id}`, extra: { decision: 'confirm' }, okLabel: 'Подтвердить', placeholder: 'Что подтвердилось' } },
       { t: 'Не подтвердилась', k: 'soft', modal: { title: 'Жалоба не подтвердилась', hint: 'Комментарий увидит автор жалобы — можно не писать.', url: `/api/admin/issues/${r.id}`, extra: { decision: 'dismiss' }, okLabel: 'Готово', minText: 0, danger: false, placeholder: 'Комментарий — необязательно' } },
       { t: 'Чат', href: chatUrl(r.conversationId) }
     ], { note: r.text ? `${r.text}${r.reply ? '' : ' — вторая сторона ещё не объяснилась'}` : '', quote: r.reply ? `Ответ: ${r.reply}` : '' });
@@ -69,6 +70,16 @@ function tasks(d) {
       { t: 'Не засчитывать', k: 'soft', post: `/api/admin/deals/${x.id}`, body: { decision: 'drop' }, ok: 'Не засчитана' },
       { t: 'Чат', href: chatUrl(x.conversationId) }
     ], { flag: x.flagText, warn: true });
+  }
+  for (const x of d.rep.reviews || []) {
+    const reply = x.part === 'reply';
+    add('review', x.at, reply ? `Ответ продавца ${x.seller ? x.seller.name : ''}` : `${'★'.repeat(x.stars)}${'☆'.repeat(5 - x.stars)} — о продавце ${x.seller ? x.seller.name : ''}`,
+      reply ? `На отзыв ${x.author ? x.author.name : ''}` : `От ${x.author ? x.author.name : ''}${x.tags.length ? ` · ${x.tags.join(', ')}` : ''}`, [
+        { t: 'Опубликовать', k: 'accent', post: `/api/admin/reviews/${x.id}`, body: { decision: 'ok' }, ok: 'Опубликовано' },
+        { t: 'Отклонить', k: 'soft', modal: { title: reply ? 'Отклонить ответ' : 'Отклонить отзыв', hint: `Причину увидит ${reply ? 'продавец — он сможет ответить снова' : 'автор — он сможет исправить отзыв'}.`, url: `/api/admin/reviews/${x.id}`, extra: { decision: 'reject' }, okLabel: 'Отклонить',
+          reasons: ['Телефон или ссылка в тексте', 'Оскорбления', 'Отзыв о товаре, а не о продавце', 'Не относится к сделке'], placeholder: 'Причина' } },
+        { t: 'Чат', href: chatUrl(x.conversationId) }
+      ], { quote: `«${reply ? x.reply : x.text}»` });
   }
   // 16.12, вариант B: «на проверке» — строкой с цветной полоской и тремя круглыми кнопками (pendCard).
   for (const i of d.pending.items) {

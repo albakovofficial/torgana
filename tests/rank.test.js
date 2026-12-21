@@ -10,7 +10,7 @@ const T = Date.UTC(2026, 11, 13, 12);
 
 function base() {
   const db = new DatabaseSync(':memory:');
-  db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, rep_level INTEGER DEFAULT 0, biz_status TEXT DEFAULT '', avatar TEXT DEFAULT '');
+  db.exec(`CREATE TABLE users (id INTEGER PRIMARY KEY, rv_n INTEGER DEFAULT 0, rv_sum INTEGER DEFAULT 0, biz_status TEXT DEFAULT '', avatar TEXT DEFAULT '');
     CREATE TABLE listings (id INTEGER PRIMARY KEY, user_id INTEGER, created_at INTEGER, title TEXT, description TEXT DEFAULT '', attrs TEXT DEFAULT '{}', good_price INTEGER DEFAULT 0, status TEXT DEFAULT 'active');
     CREATE TABLE uploads (file TEXT, listing_id INTEGER);
     CREATE TABLE boosts (listing_id INTEGER, status TEXT, xl INTEGER DEFAULT 0, frame INTEGER DEFAULT 0, tags TEXT DEFAULT '[]');`);
@@ -27,10 +27,10 @@ test('свежее выше; хорошее объявление надёжно�
   const db = base();
   add(db, 1, 1, 0.1); add(db, 2, 2, 2); add(db, 3, 3, 10);
   assert.deepEqual(order(db), [1, 2, 3]);
-  // Объявление 2 (2 дня): фото, описание, «Хорошая цена», продавец «Опытный» и ИП — выше пустого вчерашнего.
+  // Объявление 2 (2 дня): фото, описание, «Хорошая цена», продавец с оценкой 4,9 и ИП — выше пустого вчерашнего.
   const db2 = base();
   add(db2, 1, 1, 1); add(db2, 2, 2, 2, { desc: 'Отличное состояние, полный комплект, коробка и чек из магазина', good: true });
-  db2.prepare("UPDATE users SET rep_level = 2, biz_status = 'verified', avatar = 'a.jpg' WHERE id = 2").run();
+  db2.prepare("UPDATE users SET rv_n = 10, rv_sum = 49, biz_status = 'verified', avatar = 'a.jpg' WHERE id = 2").run();
   for (let i = 0; i < 3; i++) db2.prepare('INSERT INTO uploads (file, listing_id) VALUES (?, 2)').run(`f${i}`);
   assert.deepEqual(order(db2), [2, 1]);
 });

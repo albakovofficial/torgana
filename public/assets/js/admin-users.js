@@ -3,7 +3,7 @@ import { $, $$, NF, S, api, app, ava, dateLong, dateShort, html, plural, price, 
 import { P, ic, svg } from './icons.js';
 import { confirmModal, openModal, reasonModal, toast } from './ui.js';
 import { go, render, requireAuth, setTitle, viewNotFound } from './router.js';
-import { repLine } from './reputation.js';
+import { ratingLine } from './reviews.js';
 import { MY_STATUS, MY_TAG } from './profile.js';
 import { nameSeal, trustBadges, verifiedSeal } from './badges.js';
 import { eraseModal } from './settings.js';
@@ -25,7 +25,7 @@ function userActions(u, d) {
     <div class="ua-grid">
       <a class="ua-t" href="/u/${u.id}" target="_blank">${tileIc('eye', 'teal', 19)}<span><b>Публичный профиль</b><small>как видят другие</small></span></a>
       ${u.avatar ? tile(`data-ava-remove="${u.id}"`, 'image', 'purple', 'Убрать фото', 'аватар нарушает правила') : ''}
-      ${can ? tile('data-rep-reset', 'warn', 'yellow', u.repReset ? 'Снять сброс' : 'Накрутка', u.repReset ? 'вернуть репутацию' : 'сбросить репутацию') : ''}
+      ${can ? tile('data-rep-reset', 'warn', 'yellow', u.repReset ? 'Снять сброс' : 'Накрутка', u.repReset ? 'вернуть оценку' : 'скрыть оценку') : ''}
       ${can ? tile(`data-block="${u.id}" data-blocked="${u.blocked ? '1' : ''}"`, u.blocked ? 'check' : 'lock', u.blocked ? 'green' : 'red', u.blocked ? 'Разблокировать' : 'Заблокировать', u.blocked ? 'вернуть доступ' : 'с причиной', u.blocked ? '' : 'red') : ''}
     </div>
     ${u.isAdmin ? '' : u.deletedAt ? html`<div class="banner danger"><strong>Профиль удалён навсегда ${when(u.deletedAt)}.</strong> Личные данные стёрты, объявления удалены; платежи сохранены обезличенно.</div>`
@@ -94,7 +94,7 @@ export async function viewAdminUser(id) {
       <div class="adm-person-top">${ava(u, 'xl')}
         <div class="adm-person-txt"><h1>${nameSeal(u.name, { tm: u.trademark && u.trademark.live ? u.trademark : null })}</h1>
           <div class="muted">№ ${u.id}</div>
-          ${u.rep ? repLine(u.rep, `/u/${u.id}?tab=rep`) : ''}
+          ${u.rep ? ratingLine(u.rep.rating, { href: `/u/${u.id}?tab=reviews`, empty: true }) : ''}
           <div class="pf-badges">${userBadges({ ...u, reports: d.reports.against.filter((r) => !r.resolvedAt).length })}${trustBadges({ phone: u.phoneVerified, biz: u.business && u.business.status === 'verified' ? { kind: u.business.kind === 'ip' ? 'ИП' : 'Компания', name: u.business.name } : null })}${S.config.mail && u.emailVerified ? html`<span class="pf-badge ok">${ic('check', 13, 2.4)} Почта подтверждена</span>` : ''}</div>
         </div>
       </div>
@@ -129,7 +129,7 @@ export async function viewAdminUser(id) {
         <div class="adm-person-act"><a class="btn btn-soft btn-sm" href="/u/${u.id}" target="_blank">${ic('store', 16)}Витрина</a><button class="btn btn-line btn-sm" data-shop-clear="${u.id}">Очистить витрину</button></div>` : html`<div class="muted" style="font-size:14px">Витрина не заполнена.</div>`}
         <a href="/admin?status=payments" class="muted" style="font-size:13px;text-decoration:underline">Платежи и возвраты</a></div>` : ''}
       ${svcBrief(u, d.services)}
-      ${u.repReset ? html`<div class="banner danger"><strong>Репутация сброшена до ${dateLong(u.repReset.until)}.</strong> ${u.repReset.note}</div>` : ''}
+      ${u.repReset ? html`<div class="banner danger"><strong>Оценка скрыта за накрутку до ${dateLong(u.repReset.until)}.</strong> ${u.repReset.note}</div>` : ''}
       ${u.blocked ? html`<div class="banner danger"><strong>Заблокирован${u.blockedAt ? ` ${when(u.blockedAt)}` : ''}${blockedBy && blockedBy.admin ? ` · ${blockedBy.admin.name}` : ''}.</strong> ${u.blockReason || 'Причина не указана.'}</div>` : ''}
       <div class="adm-facts">${[
         ['Email', u.email], ['Телефон', u.phone || '—'],
@@ -191,10 +191,10 @@ export async function viewAdminUser(id) {
   if (uRe) uRe.onclick = async () => { if (!(await confirmModal('Восстановить профиль?', 'Профиль снова будет виден. Объявления останутся в архиве — пользователь опубликует их сам.', 'Восстановить'))) return; try { await api('POST', `/api/admin/users/${u.id}/restore`); toast('Профиль восстановлен'); render(); } catch (e) { toast(e.message, true); } };
   const uEr = $('[data-u-erase]');
   if (uEr) uEr.onclick = () => eraseModal(`Удалить профиль ${u.name} навсегда?`, 'Личные данные сотрутся, объявления с фото, избранное и подписки удалятся. Платежи останутся обезличенными для учёта и возвратов. Отменить нельзя.', async (word) => { await api('POST', `/api/admin/users/${u.id}/erase`, { confirm: word }); toast('Профиль удалён навсегда'); render(); });
-  // 1.77.0: накрутка — «Новичок» на 6 месяцев; пояснение увидит продавец у себя (покупатели — просто «Новичок»).
+  // 1.77.0: накрутка — 21.12: оценка по отзывам скрыта на 6 месяцев; пояснение увидит продавец у себя (покупатели — «Пока без отзывов»).
   const rr = $('[data-rep-reset]');
-  if (rr && u.repReset) rr.onclick = async () => { if (!(await confirmModal('Снять сброс репутации?', 'Уровень сразу пересчитается по засчитанным сделкам.', 'Снять'))) return; try { await api('POST', `/api/admin/users/${u.id}/rep-reset`, { undo: true }); toast('Сброс снят'); render(); } catch (e) { toast(e.message, true); } };
-  else if (rr) rr.onclick = () => reasonModal({ title: 'Сбросить уровень репутации?', hint: 'На 6 месяцев уровень не растёт. Сначала не засчитайте накрученные сделки в разделе «Репутация» — их число попадёт в пояснение. Пояснение увидит продавец; покупатели уровень не увидят.', url: `/api/admin/users/${u.id}/rep-reset`, okLabel: 'Сбросить', reasons: ['Сделки со своих аккаунтов', 'Сделки с аккаунтами из одной сети', 'Встречные сделки ради уровня'], placeholder: 'Что нашли — для продавца' });
+  if (rr && u.repReset) rr.onclick = async () => { if (!(await confirmModal('Вернуть оценку?', 'Оценка по отзывам снова будет видна покупателям.', 'Вернуть'))) return; try { await api('POST', `/api/admin/users/${u.id}/rep-reset`, { undo: true }); toast('Сброс снят'); render(); } catch (e) { toast(e.message, true); } };
+  else if (rr) rr.onclick = () => reasonModal({ title: 'Скрыть оценку за накрутку?', hint: 'На 6 месяцев оценка по отзывам скрыта — покупатели увидят «Пока без отзывов». Сначала не засчитайте накрученные сделки в разделе «Сделки и отзывы» — отзывы по ним выпадут из оценки. Пояснение увидит продавец', url: `/api/admin/users/${u.id}/rep-reset`, okLabel: 'Сбросить', reasons: ['Сделки со своих аккаунтов', 'Сделки с аккаунтами из одной сети', 'Встречные сделки ради уровня'], placeholder: 'Что нашли — для продавца' });
   const sc = $('[data-shop-clear]');
   if (sc) sc.onclick = () => reasonModal({ title: 'Очистить витрину', hint: 'Уберём описание, обложку, часы, адрес и сайт. Тариф продолжит действовать. Причину увидит продавец.', url: `/api/admin/users/${u.id}/shop/clear`, okLabel: 'Очистить', reasons: ['Контакты и мессенджеры в описании', 'Оскорбительное или недостоверное содержание', 'Ссылка на подозрительный сайт', 'Чужое фото на обложке'], placeholder: 'Что не так — для продавца' });
   bindModActions(app);

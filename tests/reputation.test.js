@@ -1,10 +1,9 @@
 'use strict';
 
-// 1.46.0: репутация вместо отзывов — сделка подтверждается обеими сторонами, комплименты, жалобы через модератора,
-// уровни, фильтр «Надёжные продавцы» и защита от накрутки.
+// 1.46.0: сделка подтверждается обеими сторонами, жалобы через модератора, защита от накрутки.
+// 21.12: уровни убраны — вместо них отзывы о продавце (tests/reviews.test.js); фильтр «Рейтинг от 4,5».
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
 const { startServer, registerUser, publish, client } = require('./helpers');
 
 let srv; let admin; let seller; const buyers = [];
@@ -47,10 +46,14 @@ test('сделка: только после переписки (по 3 сооб�
   assert.equal(st.confirmed, true);
   assert.equal((await deal(seller, first.cid)).status, 409, 'второй раз — нет');
   const r = await rep(seller);
-  assert.equal(r.deals, 1); assert.equal(r.newbie, true); assert.equal(r.level, 0); assert.deepEqual(r.marks, ['first']);
+  assert.equal(r.deals, 1); assert.equal(r.newbie, true); assert.equal(r.level, 0); assert.deepEqual(r.marks, []);
+  assert.deepEqual(r.rating, { avg: null, n: 0 }, '21.12: оценка по отзывам, пока отзывов нет');
+  assert.equal(st.review.can, true, 'покупателю — «Оцените продавца»');
+  assert.equal((await seller.get(`/api/conversations/${first.cid}`)).data.deal.review, null, 'продавцу — нет');
 });
 
-test('комплименты: после сделки, до трёх из списка, один раз', async () => {
+// Старые «комплименты» — только для приложения 1.3 и раньше: принимаются, но в профиле больше не показываются.
+test('комплименты (старые приложения): после сделки, до трёх из списка, один раз', async () => {
   const b = buyers[0];
   assert.equal((await b.post(`/api/conversations/${first.cid}/praise`, { tags: ['Просто класс'] })).status, 400);
   assert.equal((await b.post(`/api/conversations/${first.cid}/praise`, { tags: ['Всё как на фото', 'Вежливый', 'Честный торг', 'Быстро отвечает'] })).status, 400);
@@ -60,8 +63,7 @@ test('комплименты: после сделки, до трёх из спи
   assert.equal((await seller.post(`/api/conversations/${first.cid}/praise`, { tags: ['Всё как на фото'] })).status, 400, 'покупателю — свои метки');
   assert.equal((await seller.post(`/api/conversations/${first.cid}/praise`, { tags: ['Пришёл вовремя'] })).status, 200);
   const r = await rep(seller);
-  assert.deepEqual(r.tags.map((t) => t.tag).sort(), ['Вежливый', 'Всё как на фото']);
-  assert.equal((await rep(b)).buyerTags[0].tag, 'Пришёл вовремя');
+  assert.deepEqual(r.tags, [], '21.12: все начинают с нуля — комплименты не показываем, метки — только из отзывов');
 });
 
 test('1.77.0: повторная покупка у того же продавца засчитывается; встречная сделка — на проверку модератору', async () => {
@@ -87,37 +89,24 @@ test('1.77.0: повторная покупка у того же продавц�
   assert.equal((await rep(b)).deals, 0);
 });
 
-test('уровень «Надёжный» — задания: телефон, фото, 5 сделок, 3 комплимента, ответ; фильтр «Надёжные продавцы»; подтверждённая жалоба — уровень ниже', async () => {
-  let last;
+test('21.12: уровней нет; фильтр «Рейтинг от 4,5» — по отзывам; подтверждённая жалоба видна в профиле', async () => {
   for (const b of buyers.slice(1, 5)) {
     const x = await chat(b, `Товар для ${b.user.name}`);
     await say(b, x.cid, 3); await say(seller, x.cid, 3);
     await deal(b, x.cid); await deal(seller, x.cid);
-    last = { b, cid: x.cid };
+    assert.equal((await b.post(`/api/conversations/${x.cid}/review`, { stars: 5, tags: ['Вежливый'] })).status, 200);
   }
   const shelf = await publish(seller, admin, { title: 'Ролики', category: 'hobby', city: 'Казань', price: '2000' }); // проданные снялись сами — нужна одна активная
-  assert.ok(shelf && await publish(buyers[5], admin, { title: 'Коньки', category: 'hobby', city: 'Казань', price: '1500' }), 'и чужое — у продавца без уровня');
-  // 1.59.0: сделок хватает, но фото и третьего комплимента нет (1.79.0: без задания «телефон») — уровня ещё нет, задания видны на своей странице.
-  assert.equal((await rep(seller)).level, 0);
-  const my = (await seller.get('/api/my/reputation')).data;
-  assert.equal(my.next.name, 'Надёжный');
-  assert.deepEqual(my.next.tasks.map((t) => [t.key, t.done]), [['photo', false], ['deals', true], ['praise', false], ['reply', true]]);
-  assert.equal(my.next.tasks[1].have, 5); assert.equal(my.next.tasks[1].need, 5);
-  assert.equal(my.next.tasks[2].have, 2); assert.equal(my.next.tasks[2].need, 3);
-  assert.equal((await last.b.post(`/api/conversations/${last.cid}/praise`, { tags: ['Быстро отвечает'] })).status, 200);
-  const { DatabaseSync } = require('node:sqlite');
-  const xdb = new DatabaseSync(require('node:path').join(srv.tmp, 'data', 'torgana.db'));
-  xdb.prepare('UPDATE users SET avatar = ? WHERE id = ?').run('ava.jpg', seller.user.id);
-  xdb.close();
+  assert.ok(shelf && await publish(buyers[5], admin, { title: 'Коньки', category: 'hobby', city: 'Казань', price: '1500' }), 'и чужое — у продавца без отзывов');
   let r = await rep(seller);
-  assert.equal(r.deals, 6); assert.equal(r.level, 1); assert.equal(r.levelName, 'Надёжный'); assert.equal(r.newbie, false);
-  assert.deepEqual(r.why.map((t) => [t.key, t.done]), [['photo', true], ['deals', true], ['praise', true], ['reply', true]], '1.77.0: «Из чего уровень» — всем');
-  assert.ok((await seller.get('/api/notices')).data.items.some((n) => n.title === 'Новый уровень' && n.body.startsWith('«Надёжный»')), '1.47.2: уведомление о новом уровне');
+  assert.equal(r.deals, 6); assert.equal(r.level, 0); assert.equal(r.levelName, null); assert.equal(r.why, null);
+  assert.deepEqual(r.rating, { avg: 5, n: 4 });
+  assert.equal((await seller.get('/api/my/reputation')).data.next, null, 'заданий уровня больше нет');
   const all = (await client(srv.base).get('/api/listings?city=Казань')).data.total;
-  const trusted = (await client(srv.base).get('/api/listings?city=Казань&trusted=1')).data;
-  assert.ok(trusted.total > 0 && trusted.total < all, 'только продавцы с уровнем');
-  assert.ok(trusted.items.every((i) => i.seller.id === seller.user.id && i.seller.level === 1));
-  // Жалоба: видит модератор, вторая сторона объясняется один раз, подтверждение снижает уровень.
+  const good = (await client(srv.base).get('/api/listings?city=Казань&trusted=1')).data;
+  assert.ok(good.total > 0 && good.total < all, 'только продавцы с оценкой от 4,5');
+  assert.ok(good.items.every((i) => i.seller.id === seller.user.id && i.seller.rating.avg === 5));
+  // Жалоба: видит модератор, вторая сторона объясняется один раз, подтверждённая — в профиле.
   const b = buyers[5];
   const x = await chat(b, 'Велосипед');
   await say(b, x.cid, 1); await say(seller, x.cid, 1);
@@ -134,27 +123,6 @@ test('уровень «Надёжный» — задания: телефон, ф
   assert.equal((await admin.post(`/api/admin/issues/${iss.id}`, { decision: 'confirm' })).status, 400, 'нужно пояснение');
   assert.equal((await admin.post(`/api/admin/issues/${iss.id}`, { decision: 'confirm', reason: 'Подтверждено перепиской' })).status, 200);
   r = await rep(seller);
-  assert.equal(r.complaints, 1); assert.equal(r.level, 0, 'на уровень ниже');
-  assert.equal((await client(srv.base).get('/api/listings?city=Казань&trusted=1')).data.total, 0);
+  assert.equal(r.complaints, 1);
   assert.ok((await seller.get('/api/notices')).data.items.some((n) => n.title === 'Жалоба на вас принята'));
-});
-
-// 1.47.2: отзывы удалены целиком — ни API, ни оценки в профиле, ни таблиц и настроек в базе.
-test('отзывов нет: ни API, ни оценки в профиле, ни таблиц в базе', async () => {
-  const sid = seller.user.id;
-  assert.equal((await buyers[0].post('/api/reviews', { conversationId: first.cid, rating: 5, received: true, text: 'Всё отлично, спасибо!' })).status, 404);
-  assert.equal((await client(srv.base).get(`/api/users/${sid}/reviews`)).status, 404);
-  assert.equal((await seller.get('/api/my/reviews')).status, 404);
-  assert.equal((await admin.get('/api/admin/reviews')).status, 404);
-  const pub = (await client(srv.base).get(`/api/users/${sid}`)).data.user;
-  assert.equal(pub.rating, undefined);
-  assert.ok(pub.rep);
-  assert.equal((await seller.get('/api/me')).data.user.rating, undefined);
-  assert.equal((await admin.get('/api/admin/stats')).data.reviews, undefined);
-  const { DatabaseSync } = require('node:sqlite');
-  const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'), { readOnly: true });
-  try {
-    assert.deepEqual(db.prepare("SELECT name FROM sqlite_master WHERE name LIKE '%review%' AND name NOT LIKE '%deals%'").all(), []);
-    assert.deepEqual(db.prepare("SELECT name FROM pragma_table_info('users') WHERE name LIKE '%review%'").all(), []);
-  } finally { db.close(); }
 });

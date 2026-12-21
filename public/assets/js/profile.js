@@ -8,7 +8,8 @@ import { renderHeader, setUnread } from './layout.js';
 import { go, requireAuth, setTitle } from './router.js';
 import { renderFollowing } from './search.js';
 import { verifyModal } from './auth.js';
-import { paintMyDeals, repCard, repHowLink, repLine, repTasks, repWhy } from './reputation.js';
+import { paintMyDeals } from './reputation.js';
+import { paintReviews, ratingLine } from './reviews.js';
 import { nameSeal, planBadge, trustBadges, verifiedSeal } from './badges.js';
 import { viewSettings } from './settings.js';
 import { renderBusinessHub } from './business.js';
@@ -52,7 +53,7 @@ export function idCard(u, stats = []) {
       <div class="pf-ava">${ava(u, 'lg')}<button class="pf-cam" type="button" data-ava-pick aria-label="${u.avatar ? 'Сменить фото профиля' : 'Добавить фото профиля'}">${ic('camera', 15, 2)}</button></div>
       <div class="pf-who-txt">
         <div class="pf-name">${nameSeal(u.name, u.badges)}</div>
-        ${u.rep && !(sh && sh.official) ? repLine(u.rep, '/profile/reputation', { shop: !!sh }) : ''}
+        ${u.rep && !(sh && sh.official) ? ratingLine(u.rep.rating, { href: '/profile/reputation', empty: true }) : ''}
       </div>
       <a class="icon-btn pf-gear" href="/profile/settings" aria-label="Настройки">${ic('gear', 20)}</a>
       <span class="pf-mtools">${html`<button type="button" class="icon-btn" data-bell-p aria-label="Уведомления">${ic('bell', 21, 1.8)}<span class="badge ${S.notices ? '' : 'hidden'}" data-notices>${S.notices || 0}</span></button><button type="button" class="icon-btn" data-menu-p aria-label="Меню">${ic('menu', 21, 2)}</button>`}</span>
@@ -187,7 +188,7 @@ export async function viewProfile(section, q) {
   if (!requireAuth()) return;
   if (!section && q.get('tab') === 'settings') { go(`/profile/settings${location.hash}`, true); return; }
   if (section === 'settings') { viewSettings(); return; }
-  if (section === 'reviews') { go('/profile/reputation', true); return; } // 1.47.2: отзывов нет, старые ссылки — на репутацию
+  if (section === 'reviews') { go('/profile/reputation', true); return; } // 21.12: «Отзывы» живут по адресу /profile/reputation (его знает приложение)
   const hub = !section || section === 'listings';
   const statId = section && section.startsWith('stats/') ? section.slice(6) : null;
   const bizSub = section && section.startsWith('business') ? section.split('/')[1] || '' : null;
@@ -195,7 +196,7 @@ export async function viewProfile(section, q) {
   // значок и цвет обложки раздела — как в приложении (BizSection.tone)
   const BIZ_COVER = { '': ['store', 'yellow'], shop: ['store', 'blue'], stats: ['chart', 'purple'], staff: ['users', 'green'], replies: ['bolt', 'teal'] };
   const BIZ_TITLE = { '': 'Для бизнеса', shop: 'Настройка витрины', stats: 'Статистика магазина', staff: 'Сотрудники', replies: 'Быстрые ответы' };
-  setTitle(sec === 'business' ? BIZ_TITLE[bizSub] : { stats: 'Статистика', reputation: 'Репутация', following: 'Подписки' }[sec] || 'Профиль');
+  setTitle(sec === 'business' ? BIZ_TITLE[bizSub] : { stats: 'Статистика', reputation: 'Отзывы и сделки', following: 'Подписки' }[sec] || 'Профиль');
   const u = S.user;
   const { items } = await api('GET', '/api/my/listings');
   const count = (st) => items.filter((i) => i.status === st).length;
@@ -220,7 +221,7 @@ export async function viewProfile(section, q) {
     : sec === 'following'
     ? pageCover({ title: 'Подписки', back: '/profile', icon: 'users', tone: 'purple' })
     : sec === 'reputation'
-    ? pageCover({ title: 'Репутация', back: '/profile', icon: 'handshake', tone: 'yellow' })
+    ? pageCover({ title: 'Отзывы и сделки', back: '/profile', icon: 'star', tone: 'yellow' })
     : '';
   const sh = u.shop;
   const nSold = count('sold');
@@ -261,7 +262,7 @@ export async function viewProfile(section, q) {
   return renderMyListings(items, q.get('status') || 'active', again);
 }
 
-// 1.46.0: своя репутация — как её видят другие, жалобы на меня (можно объясниться) и мои жалобы.
+// 1.46.0: свой раздел «Отзывы и сделки» (21.12): отзывы обо мне, мои сделки, жалобы на меня (можно объясниться) и мои жалобы.
 const ISSUE_ST = { open: ['wait', 'У модератора'], confirmed: ['bad', 'Подтверждена'], dismissed: ['ok', 'Не подтвердилась'] };
 async function renderMyRep(reload) {
   const d = await api('GET', '/api/my/reputation');
@@ -269,14 +270,12 @@ async function renderMyRep(reload) {
     <b>${mine ? 'Вы пожаловались' : 'На вас пожаловались'}: ${x.reason}</b><small>«${x.title}» · ${when(x.at)}${x.note ? ` · ${x.note}` : ''}</small>
     ${x.reply ? html`<small>Ваше объяснение: ${x.reply}</small>` : ''}
     ${x.canReply ? html`<button type="button" class="btn btn-soft btn-sm" data-issue-reply="${x.id}">Объяснить модератору</button>` : ''}</div>`;
-  const reset = d.reset ? html`<section class="rep-reset" role="status"><div class="rr-head"><span class="rr-ic">${ic('warn', 22, 2.2)}</span><span><b>Уровень сброшен</b><small>до ${dateLong(d.reset.until)}</small></span></div>
-    <p>${d.reset.note}${d.reset.dropped ? ` Модератор не засчитал ${d.reset.dropped} ${plural(d.reset.dropped, 'сделку', 'сделки', 'сделок')}, а уровень полгода не растёт.` : ' Уровень полгода не растёт.'}</p>
-    <p class="rr-only">${ic('eye', 16, 2)}Видите только вы — покупатели уровень не видят</p>
-    <div class="rr-acts"><a class="btn btn-soft" href="#my-deals">Какие сделки</a><a class="btn btn-soft" href="/messages/support">Не согласен</a></div></section>` : '';
+  // 21.12: сверху — отзывы обо мне (с ответом продавца), ниже — мои сделки и жалобы по сделкам.
   $('#box').innerHTML = String(html`<div class="rep-page">
-    ${reset}${repCard(d.rep)}${d.reset ? '' : repTasks(d.next)}${repWhy(d.rep)}${repHowLink()}<section class="rep-deals" id="my-deals"></section>
+    <section id="my-reviews"><div class="loader"></div></section><section class="rep-deals" id="my-deals"></section>
     ${d.against.length || d.mine.length ? html`<section class="rep-issues"><h2>Жалобы по сделкам</h2>${d.against.map((x) => row(x, false))}${d.mine.map((x) => row(x, true))}</section>` : ''}
   </div>`);
+  paintReviews($('#my-reviews'), S.user.id, { mine: true }).catch(() => {});
   paintMyDeals($('#my-deals')).catch(() => {});
   $$('[data-issue-reply]').forEach((b) => {
     b.onclick = () => openModal(String(html`<h2>Ваше объяснение</h2><p class="muted" style="margin:0 0 12px">Увидит только модератор. Ответить можно один раз.</p>
@@ -373,7 +372,7 @@ async function renderStats(id, days) {
 export const NOTIFY_ROWS = [
   ['Сообщения', 'Чаты с покупателями и продавцами, ответы поддержки. Письмо — если не прочитали за 5 минут', 'pushMessages', 'notifyMessages'],
   ['Мои объявления', 'Проверка модератором, апелляции, срок публикации', 'pushModeration', 'notifyModeration'],
-  ['Сделки и репутация', 'Подтверждение сделок, отметки, уровень, жалобы', 'pushDeals', null],
+  ['Сделки и отзывы', 'Подтверждение сделок, отзывы, жалобы', 'pushDeals', null],
   ['Бизнес и оплата', 'Оплаты и возвраты, тариф, продвижение, проверка бизнеса', 'pushMoney', null],
   ['Подписки', 'Новые объявления продавцов, на которых вы подписаны', 'pushSearches', null],
   ['Снижение цены', 'Подешевело то, что у вас в избранном', 'pushPrices', null],

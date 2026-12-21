@@ -133,7 +133,8 @@ h.sale = mod('sale'); // 1.95.0: скидки магазинов
 h.blocks = mod('blocks'); // 1.48.0: чёрный список
 h.first = require('./lib/first')({ db, h, alerts: h.alerts, business: h.business }); // 1.52.0: медаль «Один из первых»
 h.deals = mod('deals', { alerts: h.alerts }); // предложение цены, быстрые ответы, подписки
-h.reputation = mod('reputation', { replyStats: chat.replyStats }); // 1.46.0: репутация вместо отзывов
+h.reputation = mod('reputation', { replyStats: chat.replyStats }); // 1.46.0: сделки и жалобы по сделке
+h.reviews = mod('reviews'); // 21.12: отзывы о продавце вместо уровней
 h.safety = mod('safety'); // 1.75.0: защита переписки от мошенников и помощь поддержки в чате
 h.news = mod('news'); // 1.112.0: «Что нового» — новости Торганы в колокольчике
 // Копия в облако (Selectel S3), письма владельцу о сбоях, вход в модерацию по коду с нового устройства.

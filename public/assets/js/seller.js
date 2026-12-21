@@ -8,7 +8,7 @@ import { grid } from './cards.js';
 import { blockFlow } from './messages.js';
 import { go, setCleanup, setTitle } from './router.js';
 import { listingFeed } from './home.js';
-import { repCard, repHowLink, repWhy } from './reputation.js';
+import { paintReviews } from './reviews.js';
 import { shareLink } from './profile.js';
 import { airHero, bindAbout, capsMenu, followChip, infoCard, moreBtn, numWord, planPill, sinceLine, whiteBtn, writeBtn } from './air.js';
 
@@ -36,7 +36,7 @@ async function writePicker(u, name, shop = false) {
 
 
 export async function viewUser(id, q) {
-  const tab = q && ['rep', 'reviews'].includes(q.get('tab')) ? 'rep' : 'ads'; // reviews — старые ссылки
+  const tab = q && ['rep', 'reviews'].includes(q.get('tab')) ? 'rep' : 'ads'; // 21.12: вкладка «Отзывы»; rep — старые ссылки
   const { user: u, sections, pinned } = await api('GET', `/api/users/${id}`);
   setTitle(u.name);
   const own = S.user && S.user.id === u.id;
@@ -56,11 +56,11 @@ export async function viewUser(id, q) {
     <div id="pub-block"></div>
     <div class="air-cols">
       <aside class="air-side">
-        ${infoCard({ sh, rep: sh && sh.official ? null : u.rep, repHref: `/u/${u.id}?tab=rep`, tail: sinceLine(u.joinedAt),
+        ${infoCard({ sh, rep: sh && sh.official ? null : u.rep, repHref: `/u/${u.id}?tab=reviews`, tail: sinceLine(u.joinedAt),
     nums: [[u.activeCount, 'в продаже', `/u/${u.id}`], [u.soldCount || 0, 'продано'], [followers, numWord(followers, 'подписчик', 'подписчика', 'подписчиков')]] })}
       </aside>
       <section class="air-main">
-        <div class="air-mhead"><h2>${tab === 'rep' ? 'Репутация' : sh ? 'Витрина' : 'Объявления'}</h2>${tab === 'rep' ? html`<a class="air-pill" href="/u/${u.id}">${ic('left', 16, 2.2)}К объявлениям</a>` : ''}</div>
+        <div class="air-mhead"><h2>${tab === 'rep' ? 'Отзывы' : sh ? 'Витрина' : 'Объявления'}</h2>${tab === 'rep' ? html`<a class="air-pill" href="/u/${u.id}">${ic('left', 16, 2.2)}К объявлениям</a>` : ''}</div>
         <div id="box"><div class="loader"></div></div>
       </section>
     </div>
@@ -91,7 +91,7 @@ export async function viewUser(id, q) {
       { icon: 'ban', label: block === 'me' ? 'Убрать из чёрного списка' : 'В чёрный список', run: async () => { const r = await blockFlow(u, block === 'me'); if (r !== undefined) { block = r ? 'me' : null; paintPubBlock(); } } }] : []
   });
   if (tab === 'ads') return renderPubAds(u, sections, pinned);
-  $('#box').innerHTML = String(html`<div class="rep-page">${repCard(u.rep)}${repWhy(u.rep)}${repHowLink()}</div>`);
+  await paintReviews($('#box'), u.id);
 }
 
 // 1.49.0: объявления продавца — лентой с «Показать ещё». У магазина: закреплённые («Магазин Про»), поиск,

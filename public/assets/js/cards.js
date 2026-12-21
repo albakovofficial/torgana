@@ -3,7 +3,7 @@ import { $, $$, NF, PAY, S, api, app, ava, esc, html, lpath, raw, shortWhen } fr
 import { P, ic, svg } from './icons.js';
 import { openModal, toast } from './ui.js';
 import { go } from './router.js';
-import { levelMedal } from './reputation.js';
+import { ratingLine } from './reviews.js';
 import { cardVariants, priceFrom } from './variants.js';
 import { saleBadge, wasPrice } from './sale.js';
 
@@ -17,13 +17,9 @@ document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="
 // it.boost — продвижение в ленте (lib/boost.js): XL — на две ячейки (на телефоне — во всю ширину) с ещё двумя фото
 // и началом описания, рамка — синяя обводка в цвет Торганы, tags — метки на фото. Подписи «Продвигается» на карточке нет (1.43.1).
 const boostImg = (src, cls = '', extra = '') => html`<span class="xl-ph ${cls}${src ? ' ph' : ''}"${src ? raw(` style="--ph:url('${esc(src)}')"`) : ''}>${src ? html`<img src="${src}" alt="" loading="lazy">` : svg(P.image, 28, 1.2)}${extra}</span>`;
-// 16.12, карточка C (способ 1): аватар с монетой уровня и имя (у магазина — значок), ниже — уровень капсулой в цвет монеты.
-const LEVEL_NAMES = ['Новичок', 'Надёжный', 'Опытный', 'Мастер Торганы'];
-const cardSeller = (s) => {
-  const lv = Math.min(Math.max(s.level || 0, 0), 3);
-  return html`<span class="card-seller cs2"><span class="cs-row"><span class="cs-ava">${ava(s, 'xs')}<i class="cs-coin">${levelMedal(lv, 12)}</i></span><span class="cs-name">${s.name}</span>${s.shop ? html`<span class="cs-shop" title="Магазин на Торгане">${ic('store', 12, 2.2)}<span class="sr">Магазин</span></span>` : ''}</span>
-    ${lv || s.shop ? html`<span class="cs-lv lv-${lv}">${s.shop && !lv ? 'Новый магазин' : LEVEL_NAMES[lv]}</span>` : ''}</span>`;
-};
+// 16.12, карточка C: аватар и имя (у магазина — значок). 21.12: под именем — оценка по отзывам вместо уровня.
+const cardSeller = (s) => html`<span class="card-seller cs2"><span class="cs-row"><span class="cs-ava">${ava(s, 'xs')}</span><span class="cs-name">${s.name}</span>${s.shop ? html`<span class="cs-shop" title="Магазин на Торгане">${ic('store', 12, 2.2)}<span class="sr">Магазин</span></span>` : ''}</span>
+    ${ratingLine(s.rating)}</span>`;
 export function card(it) {
   const sale = it.status === 'sold' ? null : it.sale; // 1.95.0: скидка магазина — коралловая цена, старая зачёркнута, «−N%» на фото
   const cut = (p) => (sale && p !== null && p !== undefined ? Math.round(p * (100 - sale.pct) / 100) : p);

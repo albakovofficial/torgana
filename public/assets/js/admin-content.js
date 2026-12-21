@@ -13,11 +13,20 @@ import { videoPlayer } from './video-player.js';
 // Видео на проверке — тем же плеером, что и в объявлении, но само не включается.
 const mountModVideo = (root, l) => { const box = $('[data-mod-video]', root); if (box) videoPlayer(box, { src: l.video, info: l.videoInfo, poster: (l.videoInfo && l.videoInfo.poster) || '', autoplay: false, loop: false }); };
 
-// ---------- репутация (1.46.0): жалобы по сделкам и подозрительные сделки ----------
+// ---------- сделки и отзывы (1.46.0; 21.12 — отзывы): жалобы по сделкам, подозрительные сделки, отзывы на проверке ----------
 export async function renderRepAdmin(box) {
   const d = await api('GET', '/api/admin/reputation');
   const who = (x) => (x ? html`<a href="/admin/u/${x.id}">${x.name}</a> <span class="muted">${x.email}</span>` : '—');
-  box.innerHTML = String(html`<div class="adm-head"><h1>Репутация</h1></div>
+  const stars = (n) => `${'★'.repeat(n)}${'☆'.repeat(5 - n)}`;
+  box.innerHTML = String(html`<div class="adm-head"><h1>Сделки и отзывы</h1></div>
+    <section class="panel rep-adm"><h2 class="h2" style="margin:0">Отзывы и ответы на проверке · ${(d.reviews || []).length}</h2>
+      ${(d.reviews || []).length ? d.reviews.map((x) => html`<div class="rep-adm-row">
+        <b>${x.part === 'reply' ? 'Ответ продавца' : stars(x.stars)}</b><span class="muted">${when(x.at)}</span>
+        <span>Покупатель: ${who(x.author)} → продавец: ${who(x.seller)}</span>
+        ${x.tags.length ? html`<span class="muted">${x.tags.join(' · ')}</span>` : ''}
+        <p>${x.part === 'reply' ? x.reply : x.text}</p>
+        <div class="adm-person-act"><button class="btn btn-soft btn-sm" data-rv-ok="${x.id}">Опубликовать</button><button class="btn btn-line btn-sm" data-rv-no="${x.id}">Отклонить</button></div>
+      </div>`) : html`<p class="muted" style="margin:0">Всё проверено.</p>`}</section>
     <section class="panel rep-adm"><h2 class="h2" style="margin:0">Жалобы по сделкам · ${d.issues.length}</h2>
       ${d.issues.length ? d.issues.map((x) => html`<div class="rep-adm-row">
         <b>${x.reason}</b><span class="muted">«${x.title}» · ${when(x.at)}</span>
@@ -34,8 +43,10 @@ export async function renderRepAdmin(box) {
         <div class="adm-person-act"><button class="btn btn-soft btn-sm" data-dl-ok="${x.id}">Засчитать</button><button class="btn btn-line btn-sm" data-dl-no="${x.id}">Не засчитывать</button></div>
       </div>`) : html`<p class="muted" style="margin:0">Подозрительных нет.</p>`}</section>`);
   const post = async (url, body, msg) => { try { await api('POST', url, body); toast(msg); render(); } catch (e) { toast(e.message, true); } };
-  $$('[data-is-ok]', box).forEach((b) => { b.onclick = () => reasonModal({ title: 'Подтвердить жалобу', hint: 'Увидят обе стороны. Жалоба появится в профиле и на 90 дней снизит уровень.', url: `/api/admin/issues/${b.dataset.isOk}`, okLabel: 'Подтвердить', extra: { decision: 'confirm' }, reasons: ['Подтверждено перепиской', 'Подтверждено фото', 'Повторные жалобы на одно и то же'], placeholder: 'Что подтвердилось' }); });
+  $$('[data-is-ok]', box).forEach((b) => { b.onclick = () => reasonModal({ title: 'Подтвердить жалобу', hint: 'Увидят обе стороны. Жалоба появится в профиле на год.', url: `/api/admin/issues/${b.dataset.isOk}`, okLabel: 'Подтвердить', extra: { decision: 'confirm' }, reasons: ['Подтверждено перепиской', 'Подтверждено фото', 'Повторные жалобы на одно и то же'], placeholder: 'Что подтвердилось' }); });
   $$('[data-is-no]', box).forEach((b) => { b.onclick = () => post(`/api/admin/issues/${b.dataset.isNo}`, { decision: 'dismiss' }, 'Жалоба закрыта'); });
+  $$('[data-rv-ok]', box).forEach((b) => { b.onclick = () => post(`/api/admin/reviews/${b.dataset.rvOk}`, { decision: 'ok' }, 'Опубликовано'); });
+  $$('[data-rv-no]', box).forEach((b) => { b.onclick = () => reasonModal({ title: 'Отклонить', hint: 'Причину увидит автор — он сможет исправить.', url: `/api/admin/reviews/${b.dataset.rvNo}`, okLabel: 'Отклонить', extra: { decision: 'reject' }, reasons: ['Телефон или ссылка в тексте', 'Оскорбления', 'Отзыв о товаре, а не о продавце', 'Не относится к сделке'], placeholder: 'Причина' }); });
   $$('[data-dl-ok]', box).forEach((b) => { b.onclick = () => post(`/api/admin/deals/${b.dataset.dlOk}`, { decision: 'count' }, 'Сделка засчитана'); });
   $$('[data-dl-no]', box).forEach((b) => { b.onclick = () => post(`/api/admin/deals/${b.dataset.dlNo}`, { decision: 'drop' }, 'Не засчитана'); });
 }
@@ -47,7 +58,7 @@ const LOG_TEXT = {
   'biz-verified': 'Подтвердил бизнес', 'biz-rejected': 'Отказал в подтверждении бизнеса', 'support-reply': 'Ответил в поддержке',
   'billing-settings': 'Изменил настройки оплаты', 'billing-prices': 'Изменил цены', 'payment-refund': 'Оформил возврат', 'promo-erid': 'Указал erid и запустил рекламу',
   'promo-stopped': 'Отключил рекламу над поиском', 'plan-stopped': 'Отключил тариф', 'boost-stopped': 'Отключил продвижение', 'user-deactivated': 'Временно удалил профиль', 'user-restored': 'Восстановил профиль', 'user-erased': 'Удалил профиль навсегда', 'seo-settings': 'Изменил настройки поиска и Метрики', 'ads-settings': 'Изменил настройки рекламы', 'shop-cleared': 'Очистил витрину магазина', 'starter-settings': 'Изменил бесплатный старт', 'issue-confirmed': 'Подтвердил жалобу по сделке', 'issue-dismissed': 'Закрыл жалобу по сделке', 'deal-counted': 'Засчитал подозрительную сделку', 'deal-dropped': 'Не засчитал подозрительную сделку', 'tm-verified': 'Выдал галочку бренда', 'shop-approved': 'Одобрил витрину', 'shop-rejected': 'Вернул витрину на исправление', 'tm-rejected': 'Вернул заявку на галочку на исправление', 'tm-doc-viewed': 'Открыл документ заявки на галочку',
-  'rep-reset': 'Сбросил репутацию за накрутку', 'rep-reset-undo': 'Снял сброс репутации', 'chat-joined': 'Подключился к чату', 'chat-closed': 'Завершил разговор в чате', 'chat-spam-approved': 'Снял запрет на новые диалоги', 'chat-spam-dismissed': 'Закрыл дело о рассылке'
+  'rep-reset': 'Скрыл оценку за накрутку', 'rep-reset-undo': 'Вернул оценку', 'review-approved': 'Опубликовал отзыв', 'review-rejected': 'Отклонил отзыв', 'reply-approved': 'Опубликовал ответ на отзыв', 'reply-rejected': 'Отклонил ответ на отзыв', 'chat-joined': 'Подключился к чату', 'chat-closed': 'Завершил разговор в чате', 'chat-spam-approved': 'Снял запрет на новые диалоги', 'chat-spam-dismissed': 'Закрыл дело о рассылке'
 };
 const LOG_TONE = { 'promo-erid': 'ok', 'promo-stopped': 'bad', 'plan-stopped': 'bad', 'boost-stopped': 'bad', 'user-deactivated': 'bad', 'user-erased': 'bad', 'user-restored': 'ok', 'shop-cleared': 'bad', 'biz-verified': 'ok', 'biz-rejected': 'bad', 'tm-verified': 'ok', 'tm-rejected': 'bad', 'shop-approved': 'ok', 'shop-rejected': 'bad', rejected: 'bad', 'appeal-denied': 'bad', 'user-blocked': 'bad', approved: 'ok', restored: 'ok', 'appeal-approved': 'ok', 'user-unblocked': 'ok' };
 export function logRow(e) {
