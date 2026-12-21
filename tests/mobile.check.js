@@ -662,9 +662,9 @@ async function main() {
           if (!/Транспорт/.test(await page.textContent('.hb-shelf.on'))) errors.push('капсула не переключилась');
           if (!/^Транспорт/.test(await page.textContent('#feed-h'))) errors.push('заголовок ленты не сменился');
           if ((await page.$$('#feed .card')).length !== 1) errors.push(`в ленте не только транспорт: ${(await page.$$('#feed .card')).length}`);
-          await page.click('.hb-shelf[data-cat=""]');
-          await page.waitForTimeout(700);
-          if ((await page.$$('#feed .card')).length < 3) errors.push('«Все» не вернули ленту');
+          await page.goto(page.url().replace(/\?cat=transport$/, '')); // 1.116.0: плитки «Все» нет — общая лента по адресу главной
+          await page.waitForTimeout(1200);
+          if ((await page.$$('#feed .card')).length < 3) errors.push('главная не вернула ленту');
           await page.click('.hb-shelf[data-cat="transport"]');
           await page.waitForTimeout(600);
         } else if (open === 'map') {
