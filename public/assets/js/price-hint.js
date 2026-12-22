@@ -1,5 +1,6 @@
 // 1.108.0: подсказка цены при подаче (холст 17.12) — шкала похожих: обычная цена (lo–hi), середина и цена продавца,
-// под ней — оценка цены. Сервер: GET /api/price-hint → { hint, count, lo, hi } (от пяти похожих). Цену можно ставить любую.
+// под ней — оценка цены. Сервер: GET /api/price-hint → { hint, count, sold, lo, hi } (от пяти похожих; 23.12 — и проданные
+// за полгода, они весят вдвое). Цену можно ставить любую.
 import { NF, html, plural } from './core.js';
 
 const rub = (n) => `${NF.format(n)} ₽`;
@@ -27,7 +28,7 @@ export function hintHtml(h, price) {
   const s = scaleOf(h);
   const v = verdict(h, price);
   return String(html`<div class="ph" data-tone="${v.tone}">
-    <span class="ph-top">Похожие на Торгане — ${h.count} ${plural(h.count, 'объявление', 'объявления', 'объявлений')}</span>
+    <span class="ph-top">Похожие на Торгане — ${h.count} ${plural(h.count, 'объявление', 'объявления', 'объявлений')}${h.sold ? `, из них ${h.sold} ${plural(h.sold, 'продано', 'продано', 'продано')}` : ''}</span>
     <span class="ph-scale" aria-hidden="true"><span class="ph-band" style="left: ${s.band[0].toFixed(1)}%; width: ${(s.band[1] - s.band[0]).toFixed(1)}%"></span>
       <span class="ph-mid" style="left: ${s.pos(h.hint).toFixed(1)}%"></span>${price ? html`<span class="ph-dot" style="left: ${s.pos(price).toFixed(1)}%"></span>` : ''}</span>
     <span class="ph-legend"><span>${NF.format(h.lo)}</span><b>обычно ${NF.format(h.hint)}</b><span>${NF.format(h.hi)}</span></span>

@@ -42,27 +42,32 @@ async function page() {
 // На телефоне шаги листают кнопки нижней панели: «Далее» и «На проверку»/«Сохранить».
 const next = (p) => p.click('#dock-next');
 const send = (p) => p.click('#dock-send');
+// 23.12: пять шагов, как в приложении: раздел → фото → характеристики → цена и описание → проверка.
+// Выбрали подраздел — редактор сам переходит к фото.
+const pick = async (p, cat, sub) => { await p.click(`[data-cat="${cat}"]`); await p.click(`#subs [data-sub="${sub}"]`); await p.locator('#s-photos.cur').waitFor(); };
+const at = (p, sid) => p.locator(`#${sid}.cur`).waitFor();
 const listing = async (id) => (await seller.get(`/api/listings/${id}`)).data.listing;
 const idFromUrl = (p) => Number(/\/l\/(\d+)/.exec(p.url())[1]);
 
-test('новое объявление: два фото и видео, раздел, цена, город, описание — уходит на проверку', async () => {
+test('новое объявление: раздел, два фото и видео, характеристики, цена, город, описание — уходит на проверку', async () => {
   const p = await page();
   await p.goto(`${srv.base}/new`);
+  await pick(p, 'hobby', 'books');
   await p.setInputFiles('#file', [PHOTO, PHOTO2]);
   await p.waitForFunction(() => document.querySelectorAll('#photos img').length >= 2);
   await p.setInputFiles('#vfile', { name: 'clip.mp4', mimeType: 'video/mp4', buffer: mp4(5) });
   await p.waitForFunction(() => !document.querySelector('#video-slot .ed-video.uploading, #photos .ed-video.uploading'), null, { timeout: 15000 });
-  await next(p);
-  await p.click('[data-cat="hobby"]');
-  await p.click('[data-sub="books"]');
+  await next(p); await at(p, 's-specs');
   await p.fill('#at-bookTitle', 'Собрание сочинений');
   await p.fill('#at-author', 'Антон Чехов');
   await p.waitForFunction(() => /Собрание сочинений/.test(document.querySelector('#auto-title').textContent));
+  await next(p); await at(p, 's-price');
   await p.fill('#price', '3500');
   await p.fill('#city', 'Казань');
   await p.press('#city', 'Escape');
   await p.fill('#desc', 'Двенадцать томов, издание 1985 года, все в хорошем состоянии.');
-  await next(p);
+  await next(p); await at(p, 's-publish');
+  assert.deepEqual(await p.locator('#rv-check li.bad').allTextContents(), [], 'на «Проверке» нет незаполненного обязательного');
   await send(p);
   await p.waitForURL(/\/l\/\d+/);
   const l = await listing(idFromUrl(p));
@@ -74,81 +79,101 @@ test('новое объявление: два фото и видео, разде
   assert.equal(l.status, 'pending');
   assert.equal(l.photos.length, 2);
   assert.ok(l.video, 'видео прикрепилось');
+  assert.equal((await seller.get('/api/my/draft')).data.draft, null, 'после отправки черновика нет');
   assert.deepEqual(p.errors, []);
   await p.context().close();
 });
 
-test('машина: характеристики, название собирается само, VIN', async () => {
+test('машина: раздел по словам, характеристики, название собирается само, VIN', async () => {
   const p = await page();
   await p.goto(`${srv.base}/new`);
+  await p.fill('#cat-q', 'продаю машину');
+  await p.locator('.ed-guess.best').waitFor();
+  assert.match(await p.textContent('.ed-guess.best'), /Автомобили/);
+  await p.click('.ed-guess.best');
+  await at(p, 's-photos');
   await p.setInputFiles('#file', PHOTO);
   await p.waitForFunction(() => document.querySelectorAll('#photos img').length >= 1);
-  await next(p);
-  await p.click('[data-cat="transport"]');
-  await p.click('[data-sub="cars"]');
+  await next(p); await at(p, 's-specs');
   await p.click('[data-field="brand"] [data-av="Kia"]');
   await p.fill('#at-model', 'Rio');
   await p.fill('#at-year', '2017');
   await p.fill('#at-mileage', '90000');
   await p.click('[data-field="gearbox"] [data-av="Автомат"]');
   await p.waitForFunction(() => /Kia Rio/.test(document.querySelector('#auto-title').textContent));
+  await p.click('#ed-more > summary');
+  await p.fill('#vin', 'хта 2190001234567 8'); // русская раскладка и пробелы — поле само приводит к виду VIN
+  await next(p); await at(p, 's-price');
   await p.fill('#price', '950000');
   await p.fill('#city', 'Москва');
   await p.press('#city', 'Escape');
-  await p.click('#ed-more > summary');
-  await p.fill('#vin', 'хта 2190001234567 8'); // русская раскладка и пробелы — поле само приводит к виду VIN
   await next(p);
   await send(p);
   await p.waitForURL(/\/l\/\d+/);
   const l = await listing(idFromUrl(p));
-  assert.equal(l.title, 'Kia Rio · 2017 · автомат');
+  assert.equal(l.title.replace(/\s/g, ' '), 'Kia Rio · 2017 · автомат');
   assert.equal(l.attrs.mileage, 90000);
   assert.equal(l.vin, 'XTA21900012345678');
   assert.deepEqual(p.errors, []);
   await p.context().close();
 });
 
-test('без раздела и названия дальше не пускает и показывает, что заполнить', async () => {
+test('без раздела дальше не пускает и показывает, что заполнить', async () => {
   const p = await page();
   await p.goto(`${srv.base}/new`);
-  await p.setInputFiles('#file', PHOTO);
-  await p.waitForFunction(() => document.querySelectorAll('#photos img').length >= 1);
-  await next(p);
-  await next(p); // на шаге «Что и сколько» ничего не выбрано
-  await assert.doesNotReject(p.locator('#s-what .ed-err:not([hidden])').waitFor({ timeout: 3000 }));
-  assert.match(await p.textContent('#s-what .ed-err'), /\S/);
+  await next(p); // на шаге «Что продаёте?» ничего не выбрано
+  await assert.doesNotReject(p.locator('#s-cat .ed-err:not([hidden])').waitFor({ timeout: 3000 }));
+  assert.match(await p.textContent('#s-cat .ed-err'), /раздел/i);
+  assert.equal(await p.locator('#s-cat.cur').count(), 1);
   await p.context().close();
 });
 
-test('черновик: после перезагрузки страница возвращает введённое; «Сбросить» — чистая форма', async () => {
+test('черновик на сервере: после перезагрузки страница возвращает введённое и шаг; «Сбросить» — чистая форма', async () => {
   const p = await page();
   await p.goto(`${srv.base}/new`);
+  await pick(p, 'hobby', 'music');
   await p.setInputFiles('#file', PHOTO);
   await p.waitForFunction(() => document.querySelectorAll('#photos img').length >= 1);
-  await next(p);
-  await p.click('[data-cat="hobby"]');
-  await p.click('[data-sub="music"]');
+  await next(p); await at(p, 's-specs');
   await p.click('[data-field="instrument"] [data-av="Гитара"]');
   await p.fill('#at-model', 'Yamaha F310');
-  await p.waitForFunction(() => { try { return /Yamaha/.test(localStorage.getItem('tg_draft') || ''); } catch { return false; } }, null, { timeout: 5000 });
+  for (let k = 0; k < 50; k++) { const d = (await seller.get('/api/my/draft')).data.draft; if (d && d.attrs && d.attrs.model === 'Yamaha F310') break; await new Promise((r) => setTimeout(r, 150)); }
+  const d = (await seller.get('/api/my/draft')).data.draft;
+  assert.equal(d.attrs.model, 'Yamaha F310'); assert.equal(d.step, 2); assert.equal(d.source, 'web');
   await p.reload();
   await p.waitForSelector('#draft-drop');
+  await at(p, 's-specs');
   assert.equal(await p.inputValue('#at-model'), 'Yamaha F310');
   await p.click('#draft-drop');
-  await p.waitForFunction(() => !document.querySelector('#draft-drop') && !document.querySelector('#at-model'));
+  await p.waitForFunction(() => !document.querySelector('#draft-drop') && document.querySelector('#s-cat.cur'));
+  assert.equal((await seller.get('/api/my/draft')).data.draft, null);
   await p.context().close();
 });
 
-test('правка: поля заполнены, новая цена сохраняется, объявление снова на проверке', async () => {
+test('черновик с iPhone открывается на сайте с тем же шагом', async () => {
+  await seller.put('/api/my/draft', { source: 'ios', draft: { category: 'hobby', subcategory: 'music', attrs: { instrument: 'Гитара', model: 'Cort AD810' }, city: 'Казань', price: '9000', step: 3 } });
+  const p = await page();
+  await p.goto(`${srv.base}/new`);
+  await p.waitForSelector('#draft-drop');
+  assert.match(await p.textContent('.ed-draft'), /с iPhone/);
+  await at(p, 's-price');
+  assert.equal((await p.inputValue('#price')).replace(/\s/g, ''), '9000');
+  await p.click('#draft-drop');
+  await p.waitForFunction(() => !document.querySelector('#draft-drop'));
+  await p.context().close();
+});
+
+test('правка: открывается на «Проверке», новая цена сохраняется, объявление снова на проверке', async () => {
   const id = (await seller.post('/api/listings', { title: 'Велосипед Stels Navigator', category: 'hobby', subcategory: 'bikes', attrs: { bikeType: 'Горный' }, city: 'Казань', price: '15000', description: 'Почти новый' })).data.id;
   const p = await page();
   await p.goto(`${srv.base}/edit/${id}`);
-  await p.locator('#dock-next').waitFor();
-  await next(p);
+  await at(p, 's-publish');
   // Своё название старого объявления — до правки; в правке поля «Название» нет, оно собирается из характеристик.
   assert.equal(await p.locator('#title').count(), 0);
+  await p.click('[data-step="2"]'); await at(p, 's-specs');
   await p.fill('#at-model', 'Stels Navigator 500');
   await p.waitForFunction(() => /Stels Navigator 500/.test(document.querySelector('#auto-title').textContent));
+  await p.click('[data-step="3"]'); await at(p, 's-price');
   await p.fill('#price', '13000');
   await send(p);
   await p.waitForURL(new RegExp(`/l/${id}`));

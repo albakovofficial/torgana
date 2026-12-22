@@ -1,5 +1,6 @@
 // Поиск: фильтры, выдача, объявления на карте.
 import { $, $$, NF, S, api, app, attrNum, attrText, ava, catName, hasMetro, html, metroOf, plural, price, raw, rub, subName, subOf, subsOf } from './core.js';
+import { bindShelfMore, subShelf } from './subshelf.js';
 import { ic } from './icons.js';
 import { slugify } from './rules.js';
 import { attrChoice, bindAttrChoices, toast } from './ui.js';
@@ -63,7 +64,7 @@ export async function viewSearch(_, q, sec = null) {
   const without = (...keys) => { const p = { ...params, ...(category ? { category } : {}) }; keys.forEach((k) => delete p[k]); if (keys.includes('sub')) Object.keys(p).filter((k) => k.startsWith('a_')).forEach((k) => delete p[k]); return `/search?${new URLSearchParams(p)}`; };
   const activeChips = [];
   if (sub) {
-    activeChips.push([subName(sub), without('sub')]);
+    // подраздел виден в «Подразделах» — отдельной плашкой «убрать» его не дублируем
     for (const f of subOf(sub).fields) {
       if (f.type === 'select' && params[`a_${f.key}`]) activeChips.push([attrText(f, params[`a_${f.key}`]) || params[`a_${f.key}`], without(`a_${f.key}`)]);
       const lo = params[`a_${f.key}_min`]; const hi = params[`a_${f.key}_max`]; const u = f.unit ? ` ${f.unit}` : '';
@@ -71,7 +72,8 @@ export async function viewSearch(_, q, sec = null) {
     }
   }
   if (params.metro) activeChips.push([`м. ${params.metro}`, without('metro')]);
-  const subChips = category && !sub ? subsOf(category) : [];
+  // 23.12: подразделы — блоком «Подразделы» плашками (subshelf.js), выбранный подсвечен; раньше строка листалась вбок
+  const shelfSubs = category ? subsOf(category) : [];
   const onMap = S.config.maps && params.view === 'map';
   const nFilters = ['category', 'city', 'min', 'max', 'delivery', 'bargain', 'exchange', 'trusted', 'metro'].filter((k) => params[k]).length + (sub ? 1 : 0) + Object.keys(params).filter((k) => k.startsWith('a_') && params[k]).length;
   app.innerHTML = String(html`<form class="wrap m-searchbar" id="m-searchbar" role="search"><a href="/" class="pc-back" data-m-sback aria-label="Назад">${ic('left', 20, 2.2)}</a>
@@ -112,7 +114,7 @@ export async function viewSearch(_, q, sec = null) {
           ${S.config.maps ? html`<nav class="seg view-sw" aria-label="Вид">${[['', 'Список', 'list'], ['map', 'Карта', 'pin']].map(([v, t, i]) => html`<a href="/search?${new URLSearchParams(Object.entries({ ...params, view: v }).filter(([, x]) => x))}" class="${(params.view === 'map') === (v === 'map') ? 'on' : ''}" ${(params.view === 'map') === (v === 'map') ? raw('aria-current="page"') : ''} aria-label="${t}">${ic(i, 17, 2)}<span>${t}</span></a>`)}</nav>` : ''}
         </div>
       </div>
-      ${subChips.length ? html`<nav class="sub-chips" aria-label="Разделы">${subChips.map((x) => html`<a class="chip" href="/search?${new URLSearchParams({ ...params, category, sub: x.id })}">${x.name}</a>`)}</nav>` : ''}
+      ${shelfSubs.length ? subShelf({ cat: { id: category, name: catName(category) }, subs: shelfSubs, selected: sub, first: window.matchMedia('(min-width: 900px)').matches ? 9 : 5, hrefOf: (id) => (id ? `/search?${new URLSearchParams({ ...Object.fromEntries(Object.entries(params).filter(([k]) => !k.startsWith('a_'))), category, sub: id })}` : without('sub')) }) : ''}
       ${activeChips.length ? html`<div class="active-chips">${activeChips.map(([t, href]) => html`<a class="chip on" href="${href}" aria-label="Убрать: ${t}">${t}${ic('close', 14, 2.2)}</a>`)}</div>` : ''}
       <div class="understood" id="understood"></div>
       <div id="results">${skeletonGrid(9)}</div>
@@ -151,6 +153,7 @@ export async function viewSearch(_, q, sec = null) {
     (k) => { const i = $(`#f-extra input[name="a_${k}"]`); return i ? i.value : ''; },
     (k, v) => { const i = $(`#f-extra input[name="a_${k}"]`); if (i) { i.value = v || ''; i.dispatchEvent(new Event('change', { bubbles: true })); } }, { filter: true });
   renderExtra(category, sub);
+  { const cx = $('.cx-sec'); if (cx) bindShelfMore(cx); }
   $('#f-cat').onchange = (e) => renderExtra(e.target.value, '');
   // Метро — когда в городе есть метро (справочник hh.ru).
   const renderMetro = async () => {
