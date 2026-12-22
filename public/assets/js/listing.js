@@ -10,7 +10,7 @@ import { go, render, requireAuth, setCleanup, setTitle } from './router.js';
 import { deleteListing } from './editor.js';
 import { BOOST, boostBusy, boostCard, boostOn, boostPrices, promoCard } from './boost.js';
 import { boostModal } from './boost-modal.js';
-import { repCard, repLine } from './reputation.js';
+import { ratingCard, ratingLine } from './reviews.js';
 import { MY_TAG, atTime, isExpired, shareLink } from './profile.js';
 import { nameSeal, trustBadges } from './badges.js';
 import { mountVariantPicker } from './listing-variants.js';
@@ -159,11 +159,11 @@ export async function viewListing(id) {
   const safety = html`<p class="lb-safe">${ic('shield', 18, 2)}<span>Переписывайтесь в чате Торганы. Не переходите в мессенджеры, не называйте коды из СМС и не платите по ссылке.</span></p>`;
   const sellerCard = html`<div class="lb-card lb-seller">
       <a href="/u/${seller.id}" class="lb-who">${ava(seller)}<span><b>${nameSeal(seller.name, seller.badges)}</b>
-        ${repLine(seller.rep, '', { shop: !!(seller.badges && seller.badges.shop) })}</span></a>
+        ${seller.rep ? ratingLine(seller.rep.rating, { empty: true }) : ''}</span></a>
       ${seller.badges && (seller.badges.phone || seller.badges.biz) ? html`<span class="pf-badges">${trustBadges(seller.badges)}</span>` : ''}
       <a class="lb-all" href="/u/${seller.id}">Все объявления продавца <span>${seller.activeCount}</span></a>
       ${l.isOwner ? '' : html`<div class="seller-follow">${followBtn(seller.id, seller.following)}<span class="muted"><b data-followers>${NF.format(seller.followers || 0)}</b> ${plural(seller.followers || 0, 'подписчик', 'подписчика', 'подписчиков')}</span></div>`}
-      ${seller.rep && !seller.rep.newbie ? html`<a class="rep-link" href="/u/${seller.id}?tab=rep">${repCard(seller.rep, true)}</a>` : ''}
+      ${seller.rep ? ratingCard(seller.rep, { compact: true, href: `/u/${seller.id}?tab=reviews` }) : ''}
     </div>`;
   const ribbon = tiles.length ? html`<div class="lb-ribbon n${tiles.length}">${tiles.map((x) => html`<div><b>${specVal(x)}</b><small>${x.label.toLowerCase()}</small></div>`)}</div>` : '';
   const buyActs = buyer ? html`<div class="lb-acts"><button class="btn btn-accent btn-lg btn-block" data-write>${ic('chat', 20)}<span>Написать продавцу</span></button>

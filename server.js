@@ -62,7 +62,7 @@ const SECURITY_HEADERS = require('./lib/headers')({ publicUrl: PUBLIC_URL });
 let ops = null; // lib/ops.js — подключается ниже; до него ошибки только в журнал
 const api = require('./lib/router')({
   db, trustProxy: process.env.TRUST_PROXY === '1', headers: SECURITY_HEADERS, onError: (e) => ops && ops.onError(e),
-  onUser: (id, ip) => h.reputation && h.reputation.seen(id, ip) // 1.77.0: сеть аккаунта — для проверки сделок
+  onUser: (id, ip) => h.trades && h.trades.seen(id, ip) // 1.77.0: сеть аккаунта — для проверки сделок
 });
 const { route } = api;
 
@@ -131,9 +131,10 @@ h.promo = mod('promo', { billing: h.billing, business: h.business, stats: h.stat
 h.boost = mod('boost', { billing: h.billing }); // XL-карточка, рамка, метки на фото (1.21.0)
 h.sale = mod('sale'); // 1.95.0: скидки магазинов
 h.blocks = mod('blocks'); // 1.48.0: чёрный список
-h.first = require('./lib/first')({ db, h, alerts: h.alerts, business: h.business }); // 1.52.0: медаль «Один из первых»
+require('./lib/gender').dropMedal(db); // 21.12: медали «Один из первых» больше нет — убрать её колонки
 h.deals = mod('deals', { alerts: h.alerts }); // предложение цены, быстрые ответы, подписки
-h.reputation = mod('reputation', { replyStats: chat.replyStats }); // 1.46.0: репутация вместо отзывов
+h.trades = mod('trades', { replyStats: chat.replyStats }); // 1.46.0: сделки в чате и жалобы по сделке
+h.reviews = mod('reviews'); // 21.12: отзывы о продавце вместо уровней
 h.safety = mod('safety'); // 1.75.0: защита переписки от мошенников и помощь поддержки в чате
 h.news = mod('news'); // 1.112.0: «Что нового» — новости Торганы в колокольчике
 // Копия в облако (Selectel S3), письма владельцу о сбоях, вход в модерацию по коду с нового устройства.

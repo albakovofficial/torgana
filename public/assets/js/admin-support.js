@@ -30,7 +30,7 @@ const listingsText = (l) => {
 const stateText = (x) => (x.waiting ? `ждёт ответа ${ago(x.waitSince)}` : x.closed ? 'закрыто' : 'отвечено');
 const chip = (x) => (x.waiting ? html`<span class="sp-wait ${late(x.waitSince) ? 'late' : ''}">ждёт ${ago(x.waitSince)}</span>`
   : html`<span class="sp-wait ${x.closed ? '' : 'ok'}">${x.closed ? 'закрыто' : 'отвечено'}</span>`);
-const meta = (x) => (x.waiting ? [x.level, x.biz, ads(x.listings)].filter(Boolean).join(' · ')
+const meta = (x) => (x.waiting ? [x.rating, x.biz, ads(x.listings)].filter(Boolean).join(' · ')
   : x.closed ? `закрыто · ${shortWhen(x.updatedAt)}` : `${shortWhen(x.updatedAt)} · закроется само через ${left(x.closesAt)}`);
 
 export async function renderSupportAdmin(box, q) {
@@ -97,7 +97,7 @@ export async function renderSupportAdmin(box, q) {
   const card = () => html`<div class="sp-card">
       <div class="sp-ch">${ava(u)}<div><b>${u.name}</b><span>На Торгане с ${since(u.since)}${u.city ? ` · ${u.city}` : ''}</span></div></div>
       <div class="sp-badges">
-        ${u.level ? html`<span class="sp-b ok">${u.level}${u.deals ? ` · ${u.deals} ${plural(u.deals, 'сделка', 'сделки', 'сделок')}` : ''}</span>` : ''}
+        ${u.rating ? html`<span class="sp-b ok">${u.rating}${u.deals ? ` · ${u.deals} ${plural(u.deals, 'сделка', 'сделки', 'сделок')}` : ''}</span>` : ''}
         <span class="sp-b ${u.phoneVerified ? 'ok' : ''}">Телефон ${u.phoneVerified ? 'подтверждён' : 'не подтверждён'}</span>
         <span class="sp-b ${u.plan ? 'pro' : ''}">${u.plan || 'Без тарифа'}</span>
         ${u.biz ? html`<span class="sp-b ok">${u.biz}</span>` : ''}

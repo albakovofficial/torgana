@@ -7,6 +7,7 @@ import { card, grid, skeletonGrid } from './cards.js';
 import { backTo, rememberFeed, requireAuth, setCleanup, setTitle } from './router.js';
 import { searchParams } from './search.js';
 import { openNotices } from './layout.js';
+import { reviewAsk } from './reviews.js';
 
 // ================= главная =================
 // Лента объявлений в box: первая страница, дальше — кнопка «Показать ещё» в .more после box
@@ -110,11 +111,13 @@ export async function viewHome() {
     </section>
 
     <section class="wrap home-feed">
+      ${S.user ? html`<div id="rv-ask"></div>` : ''}
       <div class="section-head"><h2 id="feed-h"></h2></div>
       <div id="feed" class="feed">${skeletonGrid(15)}</div>
       <div class="more hidden"></div>
     </section>`);
   { const mb = $('[data-bell-m]'); if (mb) mb.onclick = openNotices; } // колокольчик у поиска — на телефоне вместо шапки
+  if (S.user) reviewAsk($('#rv-ask')); // 21.12: «Оцените продавца» — сделка без отзыва
   let feed = null;
   // «Рядом с вами»: свежие в выбранном городе — только на «Для вас», без раздела и когда город выбран.
   const paintNear = async () => {

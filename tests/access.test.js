@@ -27,7 +27,7 @@ const PUBLIC = new Set([
   'POST /api/auth/reset', 'POST /api/auth/verify', 'POST /api/auth/code', 'POST /api/auth/code/resend', 'POST /api/unsubscribe',
   'POST /api/auth/apple/nonce', 'POST /api/auth/apple',
   'GET /api/listings', 'GET /api/listings/map', 'GET /api/listings/:id', 'POST /api/listings/title', 'GET /api/price-hint',
-  'GET /api/users/:id', 'GET /api/ads', 'POST /api/stats/ads', 'POST /api/visit', 'POST /api/stats/view', 'POST /api/stats/impressions',
+  'GET /api/users/:id', 'GET /api/users/:id/reviews', 'GET /api/ads', 'POST /api/stats/ads', 'POST /api/visit', 'POST /api/stats/view', 'POST /api/stats/impressions',
   'POST /api/pay/yookassa', 'GET /api/payments/:id',
   'GET /api/news' // 1.112.0: новости Торганы видны всем (у гостя без точки «непрочитано»)
 ]);
@@ -74,7 +74,7 @@ test('чужой пользователь: объявления, диалоги,
     ['POST', `/api/listings/${active}/promote`], ['POST', `/api/listings/${draft}/appeal`], ['GET', `/api/my/listings/${active}/stats`],
     ['GET', `/api/conversations/${conv}`], ['POST', `/api/conversations/${conv}/messages`], ['PATCH', `/api/conversations/${conv}/messages/${msg}`],
     ['POST', `/api/conversations/${conv}/typing`], ['POST', `/api/conversations/${conv}/deal`], ['POST', `/api/conversations/${conv}/offer`],
-    ['POST', `/api/conversations/${conv}/issue`], ['POST', `/api/conversations/${conv}/praise`],
+    ['POST', `/api/conversations/${conv}/issue`],
     ['GET', '/api/me/verify-docs/1'], ['DELETE', '/api/me/verify-docs/1'], ['POST', '/api/issues/1/reply']
   ];
   const open = [];

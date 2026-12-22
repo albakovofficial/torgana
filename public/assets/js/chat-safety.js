@@ -51,7 +51,7 @@ export const supportMsg = (m, ava, time) => html`<div class="msg-sup-row" data-m
 /** Состояние чата: метка в шапке, полоса «Поддержка скоро подключится». Закрытый чат рисует paintComposer. */
 export function paintHelp(chatEl, st) {
   const pill = $('[data-help-pill]', chatEl);
-  chatEl.classList.toggle('has-help', !!st.help); // метка — на месте строки репутации
+  chatEl.classList.toggle('has-help', !!st.help); // метка — на месте строки с оценкой
   if (pill) {
     pill.className = `help-pill ${st.help || 'hidden'}`;
     pill.innerHTML = st.help === 'in' ? String(html`${ic('shield', 12, 2.6)}В чате поддержка`) : st.help === 'wait' ? String(html`${ic('clock', 12, 2.6)}Ждём поддержку`) : '';

@@ -214,7 +214,7 @@ async function seed(base, browser, srv) {
     await b.post(`/api/conversations/${dc}/deal`, { answer: 'yes' });
     await seller.post(`/api/conversations/${dc}/deal`, { answer: 'yes' });
     // 1.47.2: у последнего — без комплиментов: на его экране «Сделка состоялась» кнопка «Отметить, что понравилось»
-    if (b === shop) wowConv = dc; else await b.post(`/api/conversations/${dc}/praise`, { tags: ['Всё как на фото', 'Быстро отвечает'] });
+    if (b === shop) wowConv = dc; else await b.post(`/api/conversations/${dc}/review`, { stars: 5, tags: ['Всё как на фото', 'Быстро отвечает'] }); // 21.12: отзыв вместо комплиментов
   }
   // 1.46: жалоба по сделке — в модерации «Репутация»
   await critic.post(`/api/conversations/${c2}/issue`, { reason: 'Не пришёл на встречу', text: 'Ждал у метро полчаса' });
@@ -296,8 +296,8 @@ function pages(d) {
     ['profile-listings', '/profile/listings', d.seller],
     ['profile-rejected', '/profile/listings?status=rejected', d.seller],
     ['settings', '/profile/settings', d.seller],
-    ['reputation', '/profile/reputation', d.seller], // 1.46: репутация
-    ['reputation-old-link', '/profile/reviews', d.seller], // 1.47.2: старая ссылка ведёт на репутацию
+    ['reviews-mine', '/profile/reviews', d.seller], // 21.12: «Отзывы и сделки»
+    ['reviews-old-link', '/profile/reputation', d.seller], // старая ссылка ведёт на «Отзывы и сделки»
     ['user-rep', `/u/${d.seller.user.id}?tab=rep`, null],
     ['chat-deal', `/messages/${d.convReview}`, d.buyer],
     ['chat-deal-wow', `/messages/${d.wowConv}`, d.shop], // 1.47.2: экран «Сделка состоялась»
@@ -662,9 +662,9 @@ async function main() {
           if (!/Транспорт/.test(await page.textContent('.hb-shelf.on'))) errors.push('капсула не переключилась');
           if (!/^Транспорт/.test(await page.textContent('#feed-h'))) errors.push('заголовок ленты не сменился');
           if ((await page.$$('#feed .card')).length !== 1) errors.push(`в ленте не только транспорт: ${(await page.$$('#feed .card')).length}`);
-          await page.click('.hb-shelf[data-cat=""]');
-          await page.waitForTimeout(700);
-          if ((await page.$$('#feed .card')).length < 3) errors.push('«Все» не вернули ленту');
+          await page.goto(page.url().replace(/\?cat=transport$/, '')); // 1.116.0: плитки «Все» нет — общая лента по адресу главной
+          await page.waitForTimeout(1200);
+          if ((await page.$$('#feed .card')).length < 3) errors.push('главная не вернула ленту');
           await page.click('.hb-shelf[data-cat="transport"]');
           await page.waitForTimeout(600);
         } else if (open === 'map') {
@@ -714,7 +714,7 @@ async function main() {
         } else if (open === 'taps') {
           // 27.11 (видео владельца: в приложении нажатие на тему не открывало её): касаниями по плиткам — тема открывается,
           // заголовок обложки (его берёт приложение) меняется, «Другие темы» ведут дальше.
-          for (const [sel, title] of [['.help-tile[href="/page/sell"]', 'Как продавать'], ['.help-tiles.sm .help-tile[href="/page/deals"]', 'Сделки и репутация'],
+          for (const [sel, title] of [['.help-tile[href="/page/sell"]', 'Как продавать'], ['.help-tiles.sm .help-tile[href="/page/deals"]', 'Сделки и отзывы'],
             ['.help-tiles.sm .help-tile[href="/page/safety"]', 'Безопасность'], ['.help-tiles.sm .help-tile[href="/page/support"]', 'Поддержка']]) {
             await (vp.hasTouch ? page.tap(sel) : page.click(sel)); await page.waitForTimeout(400);
             const t = await page.$eval('#app .pcover', (c) => c.dataset.title).catch(() => '');
@@ -723,9 +723,9 @@ async function main() {
           if (await page.isVisible('.pc-row')) errors.push('в приложении видна строка обложки — её рисует приложение');
         } else if (open === 'rep') {
           // 27.11: нажали на имя в шапке переписки — карточка репутации с уровнем, фактами и ссылкой на профиль.
-          await page.click('[data-rep]'); await page.waitForTimeout(400);
-          if (!(await page.isVisible('.rep-pop .rep-head'))) errors.push('по имени не открылась карточка репутации');
-          if (!(await page.$('.rep-pop a[href^="/u/"]'))) errors.push('в карточке нет ссылки на профиль');
+          await page.click('[data-who]'); await page.waitForTimeout(400);
+          if (!(await page.isVisible('.who-pop .rv-card'))) errors.push('по имени не открылась карточка репутации');
+          if (!(await page.$('.who-pop a[href^="/u/"]'))) errors.push('в карточке нет ссылки на профиль');
           if (!(await page.$('.chat-head .ch-item'))) errors.push('в шапке переписки нет объявления');
         } else if (open === 'push-texts') {
           // 1.66.0: тексты push — раскрыли первый, вставили подстановку, пример обновился; лишних «‹» нет.

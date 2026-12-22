@@ -4,7 +4,7 @@
 import { NF, PAY, S, ava, esc, html, plural, raw } from './core.js';
 import { ic } from './icons.js';
 import { tileIc } from './cover.js';
-import { levelMedal } from './reputation.js';
+import { ratingLine } from './reviews.js';
 import { nameSeal } from './badges.js';
 
 const MONTHS = ['января', 'февраля', 'марта', 'апреля', 'мая', 'июня', 'июля', 'августа', 'сентября', 'октября', 'ноября', 'декабря'];
@@ -44,7 +44,7 @@ export function airHero({ u, sh, name, chips = '', actions = '', corner = '', lo
   </section>`;
 }
 
-// Карточка слева: «О магазине» (описание, адрес и часы, сайт), три числа, уровень, строка под ним.
+// Карточка слева: «О магазине» (описание, адрес и часы, сайт), три числа, оценка по отзывам (21.12), строка под ним.
 export function infoCard({ sh = null, nums = [], rep = null, repHref = '', tail = '' }) {
   const about = sh && (sh.about || sh.address || sh.hours || sh.delivery || sh.site) ? html`<div class="air-about">
       <span class="air-cap">${sh.official ? 'О Торгане' : 'О магазине'}</span>
@@ -59,7 +59,7 @@ export function infoCard({ sh = null, nums = [], rep = null, repHref = '', tail 
     ${nums.length ? html`<div class="air-nums">${nums.map(([n, label, href]) => (href
     ? html`<a class="air-num" href="${href}"><b>${NF.format(n)}</b><span>${label}</span></a>`
     : html`<div class="air-num"><b>${NF.format(n)}</b><span>${label}</span></div>`))}</div>` : ''}
-    ${rep && (rep.level || (sh && !sh.official)) ? html`<a class="air-level l${rep.level}" href="${repHref}">${levelMedal(rep.level, 40)}<b>${sh && !sh.official && !rep.level ? 'Новый магазин' : rep.levelName}</b>${ic('right', 16, 2.4)}</a>` : ''}
+    ${rep ? html`<a class="air-rv" href="${repHref}">${ratingLine(rep.rating, { empty: true })}${ic('right', 16, 2.4)}</a>` : ''}
     ${tail ? html`<span class="air-tail">${tail}</span>` : ''}
   </section>`;
 }
@@ -86,8 +86,8 @@ export function navTiles(active = 'listings', { accounts = false } = {}) {
     <span class="air-cap">Продажи</span>
     <div class="air-tiles">
       ${t('listings', '/profile', 'tag', 'blue', 'Мои объявления')}
-      ${t('deals', '/profile/reputation#my-deals', 'list', 'green', 'Мои сделки')}
-      ${t('rep', '/profile/reputation', 'badge', 'teal', 'Репутация')}
+      ${t('deals', '/profile/reviews#my-deals', 'list', 'green', 'Мои сделки')}
+      ${t('reviews', '/profile/reviews', 'star', 'teal', 'Отзывы')}
       ${PAY ? t('business', '/profile/business', 'store', 'yellow', 'Для бизнеса') : ''}
     </div>
     <span class="air-cap">Аккаунт</span>

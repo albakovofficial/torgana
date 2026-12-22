@@ -1,5 +1,5 @@
 'use strict';
-// 1.77.0: правила зачёта сделки на боевых значениях (lib/rep-check.js): объявление висело 48 часов, 2 часа от первого
+// 1.77.0: правила зачёта сделки на боевых значениях (lib/trade-check.js): объявление висело 48 часов, 2 часа от первого
 // сообщения, одна сеть — модератору, товар продан («Продано» / минус штука), одна сделка на «одну вещь», повторные
 // покупки и новые покупатели — в счёт, удалённый или заблокированный покупатель — сделка снята, сброс за накрутку.
 const { test, before, after } = require('node:test');
@@ -121,21 +121,19 @@ test('покупатель заблокирован — его сделки сн
   assert.equal((await rep()).deals, before);
 });
 
-test('накрутка: модератор сбрасывает до «Новичка» на 6 месяцев — видно только продавцу', async () => {
-  assert.equal((await admin.post(`/api/admin/users/${seller.user.id}/rep-reset`, { note: 'ой' })).status, 400, 'нужно пояснение');
-  assert.equal((await seller.post(`/api/admin/users/${seller.user.id}/rep-reset`, { note: 'Сделки со своих аккаунтов' })).status, 403);
-  assert.equal((await admin.post(`/api/admin/users/${seller.user.id}/rep-reset`, { note: 'Сделки со своих аккаунтов' })).status, 200);
-  const my = (await seller.get('/api/my/reputation')).data;
+test('накрутка: модератор скрывает оценку на 6 месяцев — причину видит только продавец', async () => {
+  assert.equal((await admin.post(`/api/admin/users/${seller.user.id}/fraud`, { note: 'ой' })).status, 400, 'нужно пояснение');
+  assert.equal((await seller.post(`/api/admin/users/${seller.user.id}/fraud`, { note: 'Сделки со своих аккаунтов' })).status, 403);
+  assert.equal((await admin.post(`/api/admin/users/${seller.user.id}/fraud`, { note: 'Сделки со своих аккаунтов' })).status, 200);
+  const my = (await seller.get('/api/my/trades')).data;
   assert.equal(my.reset.note, 'Сделки со своих аккаунтов');
   assert.ok(my.reset.until > Date.now() + 170 * 24 * H);
-  assert.equal(my.next, null);
   const pub = await rep();
-  assert.equal(pub.level, 0);
-  assert.equal(pub.why, null);
-  assert.equal(pub.reset, undefined, 'покупатели видят просто «Новичок»');
-  assert.ok((await seller.get('/api/notices')).data.items.some((n) => n.title === 'Уровень сброшен'));
-  assert.equal((await admin.post(`/api/admin/users/${seller.user.id}/rep-reset`, { undo: true })).status, 200);
-  assert.equal((await seller.get('/api/my/reputation')).data.reset, null);
+  assert.equal(pub.reset, undefined, 'причину видит только продавец');
+  assert.deepEqual(pub.rating, { avg: null, n: 0 }, 'покупатели видят «Пока без отзывов»');
+  assert.ok((await seller.get('/api/notices')).data.items.some((n) => n.title === 'Оценка скрыта'));
+  assert.equal((await admin.post(`/api/admin/users/${seller.user.id}/fraud`, { undo: true })).status, 200);
+  assert.equal((await seller.get('/api/my/trades')).data.reset, null);
 });
 
 test('сделки одного покупателя с пятью разными продавцами за сутки — модератору', async () => {
@@ -173,7 +171,7 @@ test('одна сеть: продавец и покупатель заходят
     const d = (await sel.get('/api/my/deals')).data.items[0];
     assert.equal(d.status, 'review');
     assert.match(d.reason, /из той же сети/);
-    const q = (await adm.get('/api/admin/reputation')).data.deals[0];
+    const q = (await adm.get('/api/admin/trades')).data.deals[0];
     assert.equal(q.flag, 'net');
     assert.equal(q.flagText, 'Продавец и покупатель — из одной сети');
     assert.equal((await adm.post(`/api/admin/deals/${q.id}`, { decision: 'count' })).status, 200);
