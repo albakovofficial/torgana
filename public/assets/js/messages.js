@@ -5,7 +5,8 @@ import { helpSheet, paintHelp } from './chat-safety.js';
 import { chatDraft, mountChat, supportAva, tickMark } from './chat-view.js';
 import { confirmModal, openModal, pickList, toast } from './ui.js';
 import { go, requireAuth, setCleanup, setTitle } from './router.js';
-import { bindDeal, dealBar, dealWow, repCard, repLine } from './reputation.js';
+import { bindDeal, dealBar, dealWow } from './trades.js';
+import { ratingCard, ratingLine } from './reviews.js';
 import { nameSeal, verifiedSeal } from './badges.js';
 import { refreshMe } from './main.js';
 
@@ -198,15 +199,15 @@ const supportWelcome = () => html`<div class="msg in support-hello">
     Никогда не сообщайте пароль и коды из СМС — мы их не спрашиваем.
     <span class="chat-quick">${SUPPORT_TOPICS.map((t) => html`<button type="button" class="chip" data-topic="${t}">${t}</button>`)}</span></div>`;
 
-// 27.11: нажали на имя в шапке — карточка репутации собеседника (вместо колонки справа): уровень за 12 месяцев,
+// 27.11: нажали на имя в шапке — карточка собеседника (вместо колонки справа): 21.12 — оценка по отзывам,
 // «Телефон подтверждён», сделки / ответ / жалобы, комплименты, напоминание о безопасности, ссылка на профиль.
 async function repPopover(btn, o, role) {
   const head = btn.closest('.chat-head');
-  const old = $('.rep-pop', head);
+  const old = $('.who-pop', head);
   if (old) { old.remove(); btn.setAttribute('aria-expanded', 'false'); return; }
   const { user } = await api('GET', `/api/users/${o.id}`);
-  head.insertAdjacentHTML('beforeend', String(html`<div class="rep-pop" role="dialog" aria-label="Репутация: ${o.name}">
-    ${repCard(user.rep)}
+  head.insertAdjacentHTML('beforeend', String(html`<div class="who-pop" role="dialog" aria-label="Отзывы и сделки: ${o.name}">
+    ${ratingCard(user.rep, { compact: true, href: `/u/${o.id}?tab=reviews` })}
     ${user.badges && user.badges.phone ? html`<span class="pf-badge ok">${ic('check', 13, 2.4)} Телефон подтверждён</span>` : ''}
     <p class="rp-safe">${ic('shield', 18)}<span>${role === 'buyer' ? 'Не переходите в мессенджеры и не вносите предоплату — общайтесь здесь.' : 'Не называйте коды из СМС и не переходите по ссылкам «для получения оплаты».'}</span></p>
     <a class="rp-more" href="/u/${o.id}">Профиль и все объявления${ic('right', 16, 2.2)}</a>
@@ -364,9 +365,9 @@ export async function viewMessages(cid) {
   stopChat = mountChat(chatEl, {
     // 27.11 («1+5 · аватар справа»): имя (нажатие — карточка репутации), под ним уровень или «печатает…», ⋮, аватар;
     // ниже — объявление: фото, название, цена или статус.
-    head: html`<button type="button" class="ch-who" data-rep aria-haspopup="dialog" aria-expanded="false">
+    head: html`<button type="button" class="ch-who" data-who aria-haspopup="dialog" aria-expanded="false">
         <b class="ch-name">${nameSeal(other.name, other.badges)}</b>
-        <span class="ch-rep">${staffShop ? `Чат магазина «${staffShop.name}» · покупатель` : other.rep ? repLine(other.rep) : role === 'buyer' ? 'Продавец' : 'Покупатель'}</span>
+        <span class="ch-rep">${staffShop ? `Чат магазина «${staffShop.name}» · покупатель` : other.rep && String(ratingLine(other.rep.rating)) ? ratingLine(other.rep.rating) : role === 'buyer' ? 'Продавец' : 'Покупатель'}</span>
         <span class="help-pill hidden" data-help-pill></span>
         <span class="ch-typ"><span class="ct-dots" aria-hidden="true"><i></i><i></i><i></i></span>печатает…</span></button>
       <button type="button" class="icon-btn chat-more" data-chat-more aria-label="Ещё" aria-haspopup="menu">${ic('more', 20)}</button>
@@ -389,8 +390,9 @@ export async function viewMessages(cid) {
         if (!slot || JSON.stringify(st) === slot.dataset.state) return;
         slot.dataset.state = JSON.stringify(st);
         slot.innerHTML = String(dealBar(st));
-        bindDeal(slot, convId, async () => { const x = await api('GET', `/api/conversations/${convId}?after=999999999`); slot.dataset.state = ''; paintDeal(x.deal); });
-        dealWow(convId, st, slot);
+        bindDeal(slot, convId, async () => { const x = await api('GET', `/api/conversations/${convId}?after=999999999`); slot.dataset.state = ''; paintDeal(x.deal); }, other);
+        // 21.12: из баннера «Оцените продавца» — сразу форма отзыва
+        if (location.hash === '#review' && st && st.review && st.review.can) { history.replaceState(null, '', location.pathname); const b = $('[data-review]', slot); if (b) b.click(); } else dealWow(convId, st, slot);
       };
       paintDeal(r.deal);
       return r;
@@ -435,9 +437,9 @@ export async function viewMessages(cid) {
   paintBlock();
   paintHelp(chatEl, safe);
   chatEl.addEventListener('click', async (e) => {
-    const pop = $('.rep-pop', chatEl); // карточка репутации закрывается нажатием мимо неё
-    if (pop && !e.target.closest('.rep-pop, [data-rep]')) { pop.remove(); $('[data-rep]', chatEl).setAttribute('aria-expanded', 'false'); }
-    const rb = e.target.closest('[data-rep]');
+    const pop = $('.who-pop', chatEl); // карточка собеседника закрывается нажатием мимо неё
+    if (pop && !e.target.closest('.who-pop, [data-who]')) { pop.remove(); $('[data-who]', chatEl).setAttribute('aria-expanded', 'false'); }
+    const rb = e.target.closest('[data-who]');
     if (rb) { repPopover(rb, other, role).catch((ex) => toast(ex.message, true)); return; }
     const mb = e.target.closest('[data-chat-more]');
     if (mb) {

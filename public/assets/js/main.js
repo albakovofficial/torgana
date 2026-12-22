@@ -16,7 +16,7 @@ import './boost.js';
 import './editor.js';
 import './auth.js';
 import './messages.js';
-import './reputation.js';
+import './trades.js';
 import './profile.js';
 import './badges.js';
 import './settings.js';
