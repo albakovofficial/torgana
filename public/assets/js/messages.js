@@ -147,9 +147,10 @@ function paintOffers(root, offers, role, readOnly = false) {
 
 // ---------- быстрые ответы продавца ----------
 let qrMax = 12; // сколько шаблонов можно (сервер: 12, с тарифом магазина — 30)
-function repliesModal(items, done) {
+function repliesModal(items, done, place = '') {
   let list = [...items];
   openModal(String(html`<h2>Быстрые ответы</h2><p class="muted" style="margin:0 0 14px">Появляются над полем сообщения — нажмите, чтобы вставить, поправьте и отправьте.</p>
+    <label class="qr-place"><span>Место встречи</span><input id="qr-place" class="input" maxlength="200" placeholder="Например: м. Курская, выход к ТЦ «Атриум»" value="${place}"></label>
     <div class="qr-list" id="qr-list"></div>
     <div class="qr-add"><label class="sr" for="qr-new">Новый ответ</label><input id="qr-new" class="input" maxlength="300" placeholder="Например: Отправлю СДЭКом в день оплаты"><button type="button" class="btn btn-dark" data-qr-add>${ic('plus', 18, 2.2)}<span class="sr">Добавить</span></button></div>
     <div class="modal-actions"><button class="btn btn-line" data-qr-reset>Вернуть стандартные</button><span style="flex:1"></span><button class="btn btn-soft" data-x>Отмена</button><button class="btn btn-dark" data-ok>Сохранить</button></div>`), (m, close) => {
@@ -163,10 +164,11 @@ function repliesModal(items, done) {
     $('[data-qr-add]', m).onclick = add;
     $('#qr-new', m).onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); add(); } };
     $('[data-x]', m).onclick = close;
-    $('[data-qr-reset]', m).onclick = async () => { try { const r = await api('PUT', '/api/my/replies', { reset: true }); close(); done(r.items, r.max); toast('Вернули стандартные ответы'); } catch (e) { toast(e.message, true); } };
+    const placeVal = () => $('#qr-place', m).value.trim();
+    $('[data-qr-reset]', m).onclick = async () => { try { const r = await api('PUT', '/api/my/replies', { reset: true, place: placeVal() }); close(); done(r.items, r.max, r.place); toast('Вернули стандартные ответы'); } catch (e) { toast(e.message, true); } };
     $('[data-ok]', m).onclick = async () => {
       const pending = $('#qr-new', m).value.trim(); if (pending) list.push(pending);
-      try { const r = await api('PUT', '/api/my/replies', { items: list }); close(); done(r.items, r.max); toast('Ответы сохранены'); } catch (e) { toast(e.message, true); }
+      try { const r = await api('PUT', '/api/my/replies', { items: list, place: placeVal() }); close(); done(r.items, r.max, r.place); toast('Ответы сохранены'); } catch (e) { toast(e.message, true); }
     };
   });
 }
@@ -174,7 +176,9 @@ function repliesModal(items, done) {
 const buyerAsks = (l) => ['Здравствуйте! Ещё актуально?', 'Где и когда можно посмотреть?',
   ...(l.price && l.bargain ? ['Торг возможен?'] : []), ...(l.delivery ? ['Отправите по России?'] : []), 'Пришлёте ещё фото?'];
 // readOnly — сотрудник магазина (1.72.0): шаблоны магазина только вставляет, правит владелец.
-const repliesRow = (items, readOnly = false) => html`${items.map((t) => html`<button type="button" class="chip" data-topic="${t}" title="${t}">${t.length > 42 ? `${t.slice(0, 40)}…` : t}</button>`)}${readOnly ? '' : html`<button type="button" class="chip qr-edit" data-qr-edit>${ic('edit', 15, 2)}${items.length ? 'Шаблоны' : 'Добавить шаблон'}</button>`}`;
+// 23.12: «Место встречи» — первой плашкой, если продавец его указал.
+const meetText = (place) => `Встретиться можно здесь: ${place}`;
+const repliesRow = (items, readOnly = false, place = '') => html`${place ? html`<button type="button" class="chip qr-place-chip" data-topic="${meetText(place)}" title="${meetText(place)}">${ic('pin', 15, 2)}Место встречи</button>` : ''}${items.map((t) => html`<button type="button" class="chip" data-topic="${t}" title="${t}">${t.length > 42 ? `${t.slice(0, 40)}…` : t}</button>`)}${readOnly ? '' : html`<button type="button" class="chip qr-edit" data-qr-edit>${ic('edit', 15, 2)}${items.length ? 'Шаблоны' : 'Добавить шаблон'}</button>`}`;
 
 // ---------- подписка на продавца ----------
 const followLabel = (on) => html`${ic(on ? 'check' : 'bell', 18, 2.2)}<span>${on ? 'Вы подписаны' : 'Подписаться'}</span>`;
@@ -486,9 +490,9 @@ export async function viewMessages(cid) {
       offerModal({ listingPrice: l.price, title: l.title, onSubmit: async (sum) => { await api('POST', `/api/conversations/${convId}/offer`, { price: sum }); await stopChat.poll(); loadList().catch(() => {}); toast('Предложение отправлено продавцу'); } });
       return;
     }
-    if (e.target.closest('[data-qr-edit]')) repliesModal(qrItems, paintReplies);
+    if (e.target.closest('[data-qr-edit]')) repliesModal(qrItems, paintReplies, qrPlace);
   });
-  let qrItems = [];
-  const paintReplies = (items, max) => { qrItems = items; if (max) qrMax = max; const row = $('[data-replies]', chatEl); if (row) row.innerHTML = String(repliesRow(items, !!staffShop)); };
-  if (role === 'seller') api('GET', `/api/my/replies${staffShop ? `?shop=${staffShop.id}` : ''}`).then((r) => paintReplies(r.items, r.max)).catch(() => {});
+  let qrItems = []; let qrPlace = '';
+  const paintReplies = (items, max, place) => { qrItems = items; if (max) qrMax = max; if (place !== undefined) qrPlace = place || ''; const row = $('[data-replies]', chatEl); if (row) row.innerHTML = String(repliesRow(items, !!staffShop, qrPlace)); };
+  if (role === 'seller') api('GET', `/api/my/replies${staffShop ? `?shop=${staffShop.id}` : ''}`).then((r) => paintReplies(r.items, r.max, r.place)).catch(() => {});
 }

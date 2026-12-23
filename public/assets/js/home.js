@@ -1,5 +1,5 @@
 // Главная: лента, разделы, свежие объявления; страница «Избранное».
-import { $, $$, S, api, app, catName, cpath, html, raw } from './core.js';
+import { $, $$, S, api, app, catName, cpath, html, raw, subName, subsOf } from './core.js';
 import { pageCover } from './cover.js';
 import { catIc, ic } from './icons.js';
 import { toast } from './ui.js';
@@ -8,6 +8,7 @@ import { backTo, rememberFeed, requireAuth, setCleanup, setTitle } from './route
 import { searchParams } from './search.js';
 import { openNotices } from './layout.js';
 import { reviewAsk } from './reviews.js';
+import { bindShelfMore, subShelf } from './subshelf.js';
 
 // ================= главная =================
 // Лента объявлений в box: первая страница, дальше — кнопка «Показать ещё» в .more после box
@@ -86,6 +87,9 @@ export async function viewHome() {
   let cat = sp.get('cat') || '';
   if (!S.config.categories.some((c) => c.id === cat)) cat = '';
   let tab = TABS.some(([k]) => k === sp.get('tab')) ? sp.get('tab') : '';
+  // 23.12: подраздел с полки (/?cat=…&sub=…); полка открыта — пока не закрыли крестиком или повторным нажатием на плитку
+  let sub = cat && subsOf(cat).some((x) => x.id === sp.get('sub')) ? sp.get('sub') : '';
+  let shelfOpen = !!sub;
   app.innerHTML = String(html`
     <section class="wrap home-top hb">
       <h1 class="sr">Торгана — объявления по всей России</h1>
@@ -134,10 +138,10 @@ export async function viewHome() {
   const startFeed = () => {
     if (feed) feed.stop();
     $$('.ads-row.feed').forEach((x) => x.remove());
-    const name = cat ? catName(cat) : '';
+    const name = sub ? subName(sub) : cat ? catName(cat) : '';
     const where = S.city ? ` · ${S.city}` : '';
     $('#feed-h').textContent = name ? `${name}${where}` : tab === 'new' ? `Новые${where}` : tab === 'free' ? `Даром${where}` : tab === 'near' ? `Рядом · ${S.city}` : 'Для вас';
-    const params = { ...(S.city ? { city: S.city } : {}), ...(cat ? { category: cat } : {}), ...(tab === 'new' || tab === 'near' ? { sort: 'new' } : {}), ...(tab === 'free' ? { max: 0 } : {}) };
+    const params = { ...(S.city ? { city: S.city } : {}), ...(cat ? { category: cat } : {}), ...(sub ? { sub } : {}), ...(tab === 'new' || tab === 'near' ? { sort: 'new' } : {}), ...(tab === 'free' ? { max: 0 } : {}) };
     const box = $('#feed');
     box.innerHTML = String(skeletonGrid(cat ? 9 : 15));
     paintNear();
@@ -151,7 +155,7 @@ export async function viewHome() {
     // ряд «Реклама» встаёт над лентой — ждём его, чтобы «Назад» вернул на то же место
     return feed.first.then(() => adRow(box, params, 'feed', S.city ? `в городе ${S.city}` : '').catch(() => {}));
   };
-  const setUrl = () => { const q = new URLSearchParams(); if (cat) q.set('cat', cat); if (tab) q.set('tab', tab); history.replaceState(history.state, '', q.toString() ? `/?${q}` : '/'); };
+  const setUrl = () => { const q = new URLSearchParams(); if (cat) q.set('cat', cat); if (sub) q.set('sub', sub); if (tab) q.set('tab', tab); history.replaceState(history.state, '', q.toString() ? `/?${q}` : '/'); };
   $('.hb-tabs').addEventListener('click', (e) => {
     const b = e.target.closest('[data-tab]');
     if (!b || b.dataset.tab === tab) return;
@@ -163,22 +167,50 @@ export async function viewHome() {
     startFeed().catch((ex) => toast(ex.message, true));
   });
   const rail = $('.hb-rail');
-  $('.hb-shelves').addEventListener('click', (e) => {
+  // 23.12 «Полка раскрывается»: полка подразделов — под рядом плитки выбранного раздела (на всю ширину сетки).
+  const shelves = $('.hb-shelves');
+  const paintShelf = () => {
+    const old = $('.cx-home', shelves); if (old) old.remove();
+    const t = cat && $(`.hb-shelf[data-cat="${cat}"]`, shelves);
+    const subs = cat ? subsOf(cat) : [];
+    if (!shelfOpen || !t || !t.offsetParent || !subs.length) return;
+    const row = $$('.hb-shelf', shelves).filter((x) => x.offsetParent && Math.abs(x.offsetTop - t.offsetTop) < 4);
+    row[row.length - 1].insertAdjacentHTML('afterend', String(subShelf({ cat: { id: cat, name: catName(cat) }, subs, selected: sub, home: true })));
+    const box = $('.cx-home', shelves);
+    box.style.setProperty('--cx-x', `${t.offsetLeft + t.offsetWidth / 2 - box.offsetLeft}px`);
+    bindShelfMore(box);
+  };
+  shelves.addEventListener('click', (e) => {
+    if (e.target.closest('[data-cx-close]')) { shelfOpen = false; paintShelf(); return; }
+    const sb = e.target.closest('[data-sub]');
+    if (sb) {
+      if (sb.dataset.sub === sub) return;
+      sub = sb.dataset.sub;
+      $$('.cx-home .cx-i', shelves).forEach((x) => { const on = x.dataset.sub === sub; x.classList.toggle('on', on); x.setAttribute('aria-pressed', String(on)); });
+      setUrl();
+      startFeed().catch((ex) => toast(ex.message, true));
+      return;
+    }
     const a = e.target.closest('[data-cat]');
     if (!a || e.metaKey || e.ctrlKey || e.shiftKey || e.button) return; // в новой вкладке — обычная страница раздела
     e.preventDefault();
-    if (a.dataset.cat === cat) return;
-    cat = a.dataset.cat;
+    if (a.dataset.cat === cat) { shelfOpen = !shelfOpen; paintShelf(); return; }   // тот же раздел — полку открыть или свернуть
+    cat = a.dataset.cat; sub = ''; shelfOpen = true;
     $$('.hb-shelf[data-cat]').forEach((x) => { const on = !!cat && x === a; x.classList.toggle('on', on); if (on) x.setAttribute('aria-current', 'true'); else x.removeAttribute('aria-current'); });
+    paintShelf();
     setUrl();
     startFeed().catch((ex) => toast(ex.message, true));
   });
+  let rz = 0;
+  const onResize = () => { cancelAnimationFrame(rz); rz = requestAnimationFrame(paintShelf); };
+  window.addEventListener('resize', onResize);
   // 20.12: «Все разделы» и стрелка — «Ещё N ⌄» раскрывает остальные разделы на месте, «Свернуть ⌃» — обратно (телефон).
   const more = $('[data-cat-more]', rail);
   const paintMore = () => { if (!more) return; const open = rail.classList.contains('open'); more.setAttribute('aria-expanded', String(open)); $('[data-more-t]', more).textContent = open ? 'Свернуть' : `Ещё ${S.config.categories.length - HOME_CATS}`; };
-  if (more) more.onclick = () => { rail.classList.toggle('open'); paintMore(); };
+  if (more) more.onclick = () => { rail.classList.toggle('open'); paintMore(); paintShelf(); };
   paintMore();
-  setCleanup(() => { if (feed) feed.stop(); });
+  paintShelf();
+  setCleanup(() => { if (feed) feed.stop(); window.removeEventListener('resize', onResize); });
   if (tab === 'near' && !S.city) tab = '';
   await startFeed();
 }

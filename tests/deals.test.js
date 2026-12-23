@@ -80,12 +80,20 @@ test('быстрые ответы: готовые по умолчанию, св�
   assert.ok(r.data.items.length >= 4);
   r = await seller.put('/api/my/replies', { items: ['Да, в наличии', '  ', 'Да, в наличии', 'Самовывоз — м. Кремлёвская'] });
   assert.deepEqual(r.data.items, ['Да, в наличии', 'Самовывоз — м. Кремлёвская']);
-  assert.deepEqual((await seller.get('/api/my/replies')).data, { items: ['Да, в наличии', 'Самовывоз — м. Кремлёвская'], custom: true, max: 12 });
+  assert.deepEqual((await seller.get('/api/my/replies')).data, { items: ['Да, в наличии', 'Самовывоз — м. Кремлёвская'], custom: true, max: 12, place: '' });
   assert.equal((await seller.put('/api/my/replies', { items: Array.from({ length: 13 }, (_, i) => `ответ ${i}`) })).status, 400);
   r = await seller.put('/api/my/replies', { items: [] });
-  assert.deepEqual(r.data, { items: [], custom: true, max: 12 }, 'можно убрать все');
+  assert.deepEqual(r.data, { items: [], custom: true, max: 12, place: '' }, 'можно убрать все');
   r = await seller.put('/api/my/replies', { reset: true });
   assert.equal(r.data.custom, false);
+  // 23.12: место встречи — отдельно от списка; можно сохранить одно его, сброс шаблонов место не трогает
+  r = await seller.put('/api/my/replies', { place: '  м. Курская, выход к ТЦ  ' });
+  assert.equal(r.status, 200);
+  assert.equal(r.data.place, 'м. Курская, выход к ТЦ');
+  assert.equal(r.data.custom, false);
+  r = await seller.put('/api/my/replies', { reset: true });
+  assert.equal(r.data.place, 'м. Курская, выход к ТЦ');
+  assert.equal((await seller.put('/api/my/replies', { place: '' })).data.place, '');
 });
 
 test('подписка: счётчик, лента новых объявлений, отписка', async () => {
