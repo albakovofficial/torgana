@@ -109,7 +109,6 @@ export async function viewSearch(_, q, sec = null) {
     </aside>
     <section class="results ${landing ? 'sp-landing' : ''}">
       ${landing ? top.html : ''}
-      ${landing && shelfSubs.length ? shelfHTML : ''}
       ${landing ? top.after : ''}
       <div class="results-head">
         ${landing ? '' : html`<div class="rh-title"><h1>${title}</h1><div class="muted" id="count">&nbsp;</div></div>`}

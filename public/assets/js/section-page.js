@@ -1,18 +1,10 @@
 // Страница раздела (23.12, вариант А — выбор владельца): плитка на главной открывает /c/<раздел>. Сверху — шапка
 // с картинкой и числом объявлений, «Быстрый подбор» (поля — из /api/config sectionPicks, lib/section-picks.js, общие
-// с приложением), подразделы полкой, подборки и ниже — лента раздела (обычный поиск, search.js).
+// с приложением; там же все подразделы — полки на странице нет) и ниже — лента раздела (обычный поиск, search.js).
+// Подборок нет (23.12, владелец): они повторяли сортировку и фильтры и отодвигали объявления вниз.
 import { $, $$, NF, S, api, catName, html, plural, raw, subOf, subsOf } from './core.js';
-import { ic } from './icons.js';
 
-const PICKS = {
-  near: (city) => (city ? ['pin', 'Рядом', `в городе ${city}`, { city }] : null),
-  new: () => ['clock', 'Новые', 'сначала свежие', { sort: 'new' }],
-  delivery: () => ['truck', 'С доставкой', 'по всей России', { delivery: '1' }],
-  trusted: () => ['star', 'Рейтинг 4,5+', 'надёжные продавцы', { trusted: '1' }],
-  bargain: () => ['tag', 'Торг уместен', 'можно договориться', { bargain: '1' }]
-};
-
-const cfgOf = (cat) => (S.config.sectionPicks || {})[cat] || { fields: [{ type: 'sub', label: 'Что ищете' }, { type: 'max', label: 'Цена до' }], picks: ['new'] };
+const cfgOf = (cat) => (S.config.sectionPicks || {})[cat] || { fields: [{ type: 'sub', label: 'Что ищете' }, { type: 'max', label: 'Цена до' }] };
 const fieldOf = (sub, key) => ((subOf(sub) || { fields: [] }).fields || []).find((f) => f.key === key);
 
 // Состояние подбора → параметры поиска (те же, что у фильтров: sub, min, max, a_<ключ>, a_<ключ>_min).
@@ -47,12 +39,10 @@ function fieldsHTML(cat, st) {
   });
 }
 
-// Верх страницы раздела: шапка, «Быстрый подбор», место под полку подразделов (её рисует search.js) и подборки.
+// Верх страницы раздела: шапка и «Быстрый подбор».
 export function sectionTop(cat, city) {
   const cfg = cfgOf(cat);
   const st = { sub: (cfg.tabs && cfg.tabs[0][1]) || (cfg.fields.find((f) => f.type === 'sub') || {}).def || '' };
-  const picks = cfg.picks.map((k) => PICKS[k] && PICKS[k](city)).filter(Boolean);
-  const base = { category: cat, ...(city ? { city } : {}) };
   return {
     st,
     html: html`<div class="sp-hero"><div><h1 id="sec-h1">${catName(cat)}${city ? ` · ${city}` : ''}</h1><small><span id="count">&nbsp;</span> · ${city || 'Вся Россия'}</small></div>
@@ -63,8 +53,7 @@ export function sectionTop(cat, city) {
         <div class="sp-fs" id="sp-fs">${fieldsHTML(cat, st)}</div>
         <button type="submit" class="btn btn-dark btn-block sp-go" id="sp-go">Показать объявления</button>
       </form>`,
-    after: picks.length ? html`<div class="sp-h">Подборки</div><div class="sp-sel">${picks.map(([icon, t, s, q]) => html`<a href="/search?${new URLSearchParams({ ...base, ...q })}"><i>${ic(icon, 20, 2)}</i><b>${t}</b><small>${s}</small></a>`)}</div>
-      <div class="sp-h sp-all">Все объявления</div>` : html`<div class="sp-h sp-all">Все объявления</div>`
+    after: html`<div class="sp-h sp-all">Все объявления</div>`
   };
 }
 
@@ -90,15 +79,18 @@ export function bindSection(cat, city, st, goSearch) {
         if (el.tagName === 'INPUT' && el.value !== v) el.value = v;
         if (st[k] === v) return;
         st[k] = v;
-        if (k === 'sub') { cfgOf(cat).fields.filter((f) => f.type === 'attr' || f.type === 'attrMin').forEach((f) => { st[f.key] = ''; }); repaint(); } else count();
+        if (k === 'sub') { cfgOf(cat).fields.filter((f) => f.type === 'attr' || f.type === 'attrMin').forEach((f) => { st[f.key] = ''; }); paintTabs(); repaint(); } else count();
       };
     });
   };
+  // Вкладка горит, когда выбран её подраздел (выбрали в «Что ищете» другой — ни одна не горит).
+  const paintTabs = () => $$('[data-tab]', form).forEach((x) => { const on = x.dataset.tab === st.sub; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
   $$('[data-tab]', form).forEach((b) => {
     b.onclick = () => {
       if (st.sub === b.dataset.tab) return;
       st.sub = b.dataset.tab;
-      $$('[data-tab]', form).forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
+      cfgOf(cat).fields.filter((f) => f.type === 'attr' || f.type === 'attrMin').forEach((f) => { st[f.key] = ''; });
+      paintTabs();
       repaint();
     };
   });
