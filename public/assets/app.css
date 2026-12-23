@@ -5811,3 +5811,32 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .af-apple { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 52px; border: 0; border-radius: 26px; background: #000; color: #fff; font: inherit; font-size: 15.5px; font-weight: 750; cursor: pointer; }
 @media (min-width: 900px) { .af { padding-top: 24px; } }
 @media (prefers-reduced-motion: reduce) { .af *, .af *::before, .af *::after { transition-duration: .01s !important; animation-duration: .01s !important; } }
+/* 23.12 (вариант А): страница раздела — шапка, «Быстрый подбор», подборки (section-page.js) */
+.sp-hero { display: flex; align-items: center; gap: 14px; margin: 4px 0 14px; padding: 16px 16px 16px 20px; border-radius: 26px; background: var(--card); box-shadow: var(--raised-sm); }
+.sp-hero > div { flex: 1; min-width: 0; }
+.sp-hero h1 { margin: 0; font-size: 26px; font-weight: 850; letter-spacing: -.02em; color: var(--text); }
+.sp-hero small { display: block; margin-top: 3px; font-size: 13.5px; font-weight: 650; color: var(--muted); }
+.sp-hero img { width: 92px; height: auto; flex: none; }
+.sp-qp { margin: 0 0 18px; padding: 16px; border-radius: 26px; background: var(--card); box-shadow: var(--raised-sm); }
+.sp-qp h2 { margin: 0 0 12px 4px; font-size: 17px; font-weight: 800; color: var(--text); }
+.sp-seg { display: flex; gap: 4px; padding: 4px; margin-bottom: 10px; border-radius: 16px; background: var(--surface); box-shadow: var(--sunken); }
+.sp-seg button { flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 8px; border: 0; border-radius: 12px; background: none; font: inherit; font-size: 13.5px; font-weight: 750; color: var(--muted); cursor: pointer; white-space: nowrap; }
+.sp-seg button.on { background: var(--card); color: var(--text); box-shadow: var(--raised-sm); }
+.sp-fs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.sp-fs .sp-f:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+.sp-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.sp-f label { margin-left: 4px; font-size: 12px; font-weight: 700; color: var(--faint); }
+.sp-go { margin-top: 12px; height: 52px; border-radius: 26px; font-size: 16px; font-weight: 800; }
+.sp-h { margin: 22px 4px 10px; font-size: 19px; font-weight: 850; color: var(--text); }
+.sp-sel { display: flex; gap: 10px; overflow-x: auto; margin: 0 -16px; padding: 2px 16px 8px; scrollbar-width: none; }
+.sp-sel::-webkit-scrollbar { display: none; }
+.sp-sel a { flex: none; width: 140px; padding: 14px; border-radius: 22px; background: var(--card); box-shadow: var(--raised-sm); color: var(--text); text-decoration: none; }
+.sp-sel i { display: grid; place-items: center; width: 38px; height: 38px; margin-bottom: 10px; border-radius: 12px; background: var(--surface); color: var(--accent); }
+.sp-sel b { display: block; font-size: 14.5px; font-weight: 800; }
+.sp-sel small { display: block; margin-top: 2px; font-size: 12.5px; font-weight: 600; color: var(--muted); }
+.sp-landing .results-head { margin-top: 0; }
+@media (min-width: 900px) {
+  .sp-fs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
+  .sp-fs .sp-f:first-child:nth-last-child(odd) { grid-column: auto; }
+  .sp-sel { margin: 0; padding: 2px 2px 8px; overflow: visible; flex-wrap: wrap; }
+}
