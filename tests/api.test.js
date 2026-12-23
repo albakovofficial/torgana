@@ -299,6 +299,16 @@ describe('поиск', () => {
     assert.equal(r.status, 200);
     assert.ok(r.data.hint > 0);
     assert.ok(r.data.lo <= r.data.hint && r.data.hint <= r.data.hi, 'шкала: lo ≤ обычно ≤ hi');
+    // 23.12: проданные за полгода тоже в счёт и весят вдвое — середина сдвигается к цене сделок
+    assert.equal(r.data.sold, 0);
+    const sold = [];
+    for (const p of [20000, 21000]) sold.push(await publish(buyer, admin, listing({ title: `Детская коляска Cybex ${p}`, price: String(p) })));
+    for (const id of sold) assert.equal((await buyer.patch(`/api/listings/${id}`, { status: 'sold' })).status, 200);
+    const r2 = await guest.get(`/api/price-hint?${new URLSearchParams({ category: 'personal', title: 'Детская коляска' })}`);
+    assert.equal(r2.data.count, r.data.count + 2);
+    assert.equal(r2.data.sold, 2);
+    assert.ok(r2.data.hint > r.data.hint, 'проданные дороже — середина выше');
+    for (const id of sold) assert.equal((await buyer.del(`/api/listings/${id}`)).status, 200);   // не мешать поиску ниже
   });
 });
 

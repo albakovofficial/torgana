@@ -1,5 +1,6 @@
 // Редактор объявления: раздел и характеристики, название из характеристик, VIN, подсказки «что написать».
-import { $, $$, NF, api, html, subOf, subsOf } from './core.js';
+import { $, $$, NF, S, api, html, subOf, subsOf } from './core.js';
+import { bindShelfMore, subShelf } from './subshelf.js';
 import { ic } from './icons.js';
 import { vinNorm, vinOk } from './rules.js';
 import { attrChoice, bindAttrChoices } from './ui.js';
@@ -21,11 +22,14 @@ export const descTips = (cat, sub) => (['cars', 'moto', 'trucks', 'water'].inclu
 export function attrsPart(ed) {
   const { st } = ed;
   // ---------- раздел и характеристики ----------
+  // 23.12 (пункт 11): подразделы — полкой, как на главной и в приложении (subshelf.js). Выбрали на первом шаге — сразу «Фото».
   const renderSubs = () => {
     const subs = subsOf(st.category);
+    const cat = S.config.categories.find((c) => c.id === st.category);
     $('#sub-field').classList.toggle('hidden', !subs.length);
-    $('#subs').innerHTML = String(html`${subs.map((x) => html`<button type="button" role="radio" class="chip ${x.id === st.sub ? 'on' : ''}" aria-checked="${x.id === st.sub ? 'true' : 'false'}" data-sub="${x.id}">${x.name}</button>`)}`);
-    $$('[data-sub]').forEach((b) => { b.onclick = () => setSub(b.dataset.sub); });
+    $('#subs').innerHTML = subs.length ? String(subShelf({ cat, subs, selected: st.sub, editor: true })) : '';
+    const shelf = $('#subs .cx'); if (shelf) bindShelfMore(shelf);
+    $$('#subs [data-sub]').forEach((b) => { b.onclick = () => { setSub(b.dataset.sub); if (st.step === 0) setTimeout(() => ed.goStep(1, true), 160); }; });
   };
   const fmtAttrInput = (f, v) => (v === undefined || v === null || v === '' ? '' : f.max >= 100000 ? NF.format(Number(v)) : String(v).replace('.', ','));
   // Главные характеристики (req) — на шаге «Что и сколько», остальные — в «Ещё по желанию» на последнем шаге.

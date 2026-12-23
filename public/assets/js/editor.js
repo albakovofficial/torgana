@@ -16,6 +16,7 @@ import { attrsPart } from './editor-attrs.js';
 import { dealPart } from './editor-deal.js';
 import { variantsPart, varsFrom } from './editor-variants.js';
 import { ED_STEPS, draftDrop, draftLoad, readyPart } from './editor-ready.js';
+import { catPart } from './editor-cat.js';
 
 // Отпечаток фото (dHash, 64 бита): одинаковые снимки дают почти одинаковый отпечаток даже после пересжатия.
 // Нужен модератору — подсказать, что фото уже есть у другого продавца.
@@ -59,7 +60,7 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
   const atDay = mskDay(at0 || tomorrow10);
   const atClock = new Date((at0 || tomorrow10) + MSK).toISOString().slice(11, 16);
   const busyBoost = boostBusy(l && l.boost);
-  const step = (n, sid, title, sub, body) => html`<section class="ed-step" id="${sid}"><div class="ed-step-h"><span class="ed-kick">Шаг ${n} из ${ED_STEPS.length}</span><h2>${title}</h2>${sub ? html`<p>${sub}</p>` : ''}</div><div class="ed-err" role="alert" hidden></div>${body}
+  const step = (n, sid, title, sub, body) => html`<section class="ed-step" id="${sid}"><div class="ed-step-h"><span class="ed-kick">Шаг ${n} из ${ED_STEPS.length} · ${ED_STEPS[n - 1][1]}</span><h2>${title}</h2>${sub ? html`<p>${sub}</p>` : ''}</div><div class="ed-err" role="alert" hidden></div>${body}
     <div class="ed-nav">${n > 1 ? html`<button type="button" class="btn btn-soft" data-prev>${ic('left', 18, 2)}Назад</button>` : html`<span></span>`}${n < ED_STEPS.length
   ? html`<button type="button" class="btn btn-dark" data-next>Далее${ic('right', 18, 2)}</button>`
   : html`<button type="button" class="btn btn-accent" data-submit>${sendLabel}</button>`}</div></section>`;
@@ -69,23 +70,35 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
       <a class="pf-back" href="${l ? `/l/${l.id}` : '/'}" ${l ? '' : raw('data-ed-back')}>${ic('left', 18, 2)}${l ? 'К объявлению' : 'Назад'}</a>
       <h1>${l ? 'Редактирование' : 'Новое объявление'}</h1>
       <p>${l ? 'После сохранения объявление снова проверит модератор — обычно несколько часов. Пока идёт проверка, его не видно в поиске.' : 'Бесплатно и без лимитов. Каждое объявление проверяет модератор — обычно это несколько часов.'}</p>
-      ${draft ? html`<div class="ed-draft">${ic('refresh', 15, 2.2)}<span>Черновик от ${when(draft.at)}</span><button type="button" id="draft-drop">Сбросить</button></div>` : ''}
+      ${draft ? html`<div class="ed-draft">${ic('refresh', 15, 2.2)}<span>${draft.source === 'ios' ? 'Черновик с iPhone' : 'Черновик'} от ${when(draft.at)}</span><button type="button" id="draft-drop">Сбросить</button></div>` : ''}
     </div>
     <nav class="ed-steps" aria-label="Шаги">${ED_STEPS.map(([sid, t], i) => html`<button type="button" data-step="${i}" aria-controls="${sid}" aria-label="Шаг ${i + 1}: ${t}"><i></i><span>${ic('check', 14, 2.6)}${t}</span></button>`)}</nav>
     <div class="ed-grid">
       <form id="ed" class="ed-form" novalidate>
-        ${step(1, 's-photos', 'Фото и видео', rules.on ? `От ${rules.minPhotos} до 10 фото (с несколькими цветами — до 20) и одно видео до минуты. Первое фото — обложка в поиске.` : 'До 10 фото (с несколькими цветами — до 20) и одно видео до минуты. Первое фото — обложка в поиске.', html`${rules.on ? html`<p class="ed-good">${ic('camera', 16, 2)}<span><b>Качественные фото</b> — чёткие и светлые, лучше при дневном свете: товар целиком, детали, недостатки. Тёмные, размытые и чужие фото модератор не пропустит.</span></p>` : ''}<div id="photos"></div>
+        ${step(1, 's-cat', 'Что продаёте?', 'Напишите пару слов — подскажем раздел. Или выберите сами.', html`
+          <div class="ed-q"><label class="sr" for="cat-q">Что продаёте</label>${ic('search', 19, 2.2)}<input id="cat-q" class="input" autocomplete="off" enterkeyhint="search" placeholder="Например: айфон, диван, няня"><button type="button" class="ed-q-x hidden" id="cat-q-x" aria-label="Стереть">${ic('close', 15, 2.4)}</button></div>
+          <div class="ed-found hidden" id="cat-found" aria-live="polite"></div>
+          <div class="ed-lbl" id="cat-lbl">Или выберите раздел</div>
+          <div class="ed-cats-w"><div class="ed-cats" role="radiogroup" aria-label="Категория">
+            ${S.config.categories.map((c) => html`<button type="button" role="radio" aria-checked="false" data-cat="${c.id}" title="${c.name}"><span class="ed-cat-pic" aria-hidden="true">${CAT_3D.has(c.id) ? html`<img src="/assets/cats/${c.id}.webp" alt="" decoding="async">` : html`<span class="ed-cat-ic ic3d c-${c.id}">${catIc(c.id, 22)}</span>`}</span><span class="ed-cat-n">${ED_SHORT[c.id] || c.name}</span></button>`)}</div></div>
+          <div class="hidden" id="sub-field"><div id="subs"></div></div>`)}
+        ${step(2, 's-photos', 'Фото и видео', rules.on ? `От ${rules.minPhotos} до 10 фото (с несколькими цветами — до 20) и одно видео до минуты. Первое фото — обложка в поиске.` : 'До 10 фото (с несколькими цветами — до 20) и одно видео до минуты. Первое фото — обложка в поиске.', html`${rules.on ? html`<p class="ed-good">${ic('camera', 16, 2)}<span><b>Качественные фото</b> — чёткие и светлые, лучше при дневном свете: товар целиком, детали, недостатки. Тёмные, размытые и чужие фото модератор не пропустит.</span></p>` : ''}<div id="photos"></div>
           <input type="file" id="file" accept="image/jpeg,image/png,image/webp" multiple class="sr" tabindex="-1">
           <input type="file" id="vfile" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" class="sr" tabindex="-1">`)}
-        ${step(2, 's-what', 'Что и сколько', '', html`
-          <div class="field"><span class="label">Категория</span><div class="ed-cats" role="radiogroup" aria-label="Категория">
-            ${S.config.categories.map((c) => html`<button type="button" role="radio" aria-checked="false" data-cat="${c.id}" title="${c.name}"><span class="ed-cat-pic" aria-hidden="true">${CAT_3D.has(c.id) ? html`<img src="/assets/cats/${c.id}.webp" alt="" decoding="async">` : html`<span class="ed-cat-ic ic3d c-${c.id}">${catIc(c.id, 22)}</span>`}</span><span class="ed-cat-n">${ED_SHORT[c.id] || c.name}</span></button>`)}</div></div>
-          <div class="field hidden" id="sub-field"><span class="label">Раздел</span><div class="ed-subs" id="subs" role="radiogroup" aria-label="Раздел"></div></div>
+        ${step(3, 's-specs', 'Характеристики', 'Главное о товаре — по этим полям покупатели ищут в фильтрах.', html`
           <div class="ed-attrs hidden" id="attrs"></div>
           <div class="vr hidden" id="variants"></div>
           <div class="ed-autot hidden" id="auto-title" aria-live="polite"></div>
           <div class="field hidden" id="cond-field"><span class="label">Состояние</span><div class="ed-seg" role="radiogroup" aria-label="Состояние">
             ${[['new', 'Новое'], ['used', 'Б/у'], ['', 'Не указывать']].map(([v, t]) => html`<button type="button" role="radio" data-cond="${v}">${t}</button>`)}</div></div>
+          <details class="ed-more" id="ed-more"><summary><span class="em-ic">${ic('sparkle', 20, 1.9)}</span><span class="eb-t"><b>Дополнительно</b><small id="more-sub">характеристики, VIN, видео — по желанию</small></span><span class="em-open">${ic('down', 18, 2)}</span></summary>
+            <div class="ed-more-in">
+              <div class="ed-attrs hidden" id="attrs-more"></div>
+              <div id="vin-slot"></div>
+              <div id="video-slot"></div>
+            </div>
+          </details>`)}
+        ${step(4, 's-price', 'Цена и описание', 'Подскажем цену по похожим объявлениям.', html`
           <div class="field ed-price"><label class="label" for="price">Цена</label>
           <div class="ed-money"><label class="sr" for="price">Цена в рублях</label><input id="price" name="price" class="input" inputmode="numeric" autocomplete="off" placeholder="0" value="${src.price !== null && src.price !== undefined && src.price !== '' ? NF.format(Number(String(src.price).replace(/\D/g, ''))) : ''}"><span>₽</span></div>
           ${units.length > 1 ? html`<div class="ed-seg ed-units" role="radiogroup" aria-label="За что цена">${units.map((u) => html`<button type="button" role="radio" data-unit="${u}">${UNIT_LABEL[u] || `за ${u}`}</button>`)}</div>` : ''}
@@ -99,23 +112,17 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
           </div>
           <div class="field"><label for="city">Город</label>
             <div class="ed-icon-input">${ic('pin', 18)}<input id="city" name="city" class="input" data-cities autocomplete="off" value="${src.city || S.city || ''}" placeholder="Начните вводить город"></div></div>
+          <div class="ed-where2">
+          <div class="field hidden" id="metro-field"><label for="metro">Метро</label>
+            <select id="metro" name="metro" class="select"><option value="">Не указывать</option></select></div>
+          <div class="field"><label for="district">Район <small class="muted">— по желанию</small></label>
+            <input id="district" name="district" class="input" maxlength="60" autocomplete="off" placeholder="Например: Центральный" value="${src.district || ''}"></div>
+          </div>
           <div class="field"><label for="desc">Описание ${rules.on ? html`<small class="muted">— от ${rules.minDesc} символов</small>` : html`<small class="muted">— по желанию</small>`}</label>
           <div class="ed-tips" id="desc-tips" aria-label="Что написать"></div>
-          <div class="ed-input"><label for="desc" class="sr">Описание</label><textarea id="desc" name="description" class="textarea" maxlength="4000" placeholder="Состояние, комплектация, причина продажи, особенности">${src.description || ''}</textarea><span class="ed-count" id="desc-count"></span></div></div>
-          <details class="ed-more" id="ed-more"><summary><span class="em-ic">${ic('sparkle', 20, 1.9)}</span><span class="eb-t"><b>Дополнительно</b><small id="more-sub">метро, район, характеристики, видео — по желанию</small></span><span class="em-open">${ic('down', 18, 2)}</span></summary>
-            <div class="ed-more-in">
-          <div class="ed-where2">
-            <div class="field hidden" id="metro-field"><label for="metro">Метро</label>
-              <select id="metro" name="metro" class="select"><option value="">Не указывать</option></select></div>
-            <div class="field"><label for="district">Район <small class="muted">— по желанию</small></label>
-              <input id="district" name="district" class="input" maxlength="60" autocomplete="off" placeholder="Например: Центральный" value="${src.district || ''}"></div>
-          </div>
-              <div class="ed-attrs hidden" id="attrs-more"></div>
-              <div id="vin-slot"></div>
-              <div id="video-slot"></div>
-            </div>
-          </details>`)}
-        ${step(3, 's-publish', 'Проверьте и отправьте', l && l.status === 'active' && l.expiresAt ? `Так увидят покупатели · опубликовано до ${dateShort(l.expiresAt)}` : 'Так увидят покупатели · 30 дней бесплатно', html`
+          <div class="ed-input"><label for="desc" class="sr">Описание</label><textarea id="desc" name="description" class="textarea" maxlength="4000" placeholder="Состояние, комплектация, причина продажи, особенности">${src.description || ''}</textarea><span class="ed-count" id="desc-count"></span></div></div>`)}
+        ${step(5, 's-publish', 'Проверка', l && l.status === 'active' && l.expiresAt ? `Так увидят покупатели · опубликовано до ${dateShort(l.expiresAt)}` : 'Так увидят покупатели · 30 дней бесплатно', html`
+          <ul class="rvc" id="rv-check"></ul>
           <div class="ed-advice hidden" id="advice"></div>
           <div class="rv" id="review"></div>
           ${canSchedule ? html`<fieldset class="ed-when"><legend class="sr">Когда опубликовать</legend>
@@ -159,7 +166,7 @@ export async function viewEditor(id) {
     l = data.listing;
   }
   setTitle(l ? 'Редактирование' : 'Новое объявление');
-  const draft = l ? null : draftLoad();
+  const draft = l ? null : await draftLoad();
   // 1.70.0: у объявления с вариантами в поле «Цена» — общая цена (variants.base), а не самая низкая из вариантов.
   const basePrice = l && l.variants ? l.variants.base : l ? l.price : null;
   const src = l ? { ...l, price: basePrice, photos: l.photos.map((u) => ({ file: u.split('/').pop(), url: u })), negotiable: basePrice === null } : draft || {};
@@ -170,7 +177,8 @@ export async function viewEditor(id) {
     category: src.category || '', condition: src.condition || '', priceUnit: src.priceUnit || '',
     sub: src.subcategory || '', attrs: { ...(src.attrs || {}) }, vars: varsFrom(src), video: srcVideo,
     negotiable: !!src.negotiable, busy: 0, tried: false, vin: src.vin || '',
-    step: Math.min(Math.max(Number(src.step) || 0, 0), ED_STEPS.length - 1)
+    // Правка своего объявления открывается на «Проверке» — как в приложении: видно всё сразу.
+    step: l ? ED_STEPS.length - 1 : Math.min(Math.max(Number(src.step) || 0, 0), ED_STEPS.length - 1)
   };
   const sendLabel = l ? 'Сохранить' : 'Отправить на проверку';
   // Время публикации выбирают, пока объявление ещё не опубликовано.
@@ -183,7 +191,7 @@ export async function viewEditor(id) {
   const form = $('#ed');
   // Части редактора общаются через ed: каждая добавляет в него свои функции, вызовы — ed.имя() в момент вызова.
   const ed = { st, l, src, form, sendLabel };
-  Object.assign(ed, mediaPart(ed), attrsPart(ed), variantsPart(ed), dealPart(ed), readyPart(ed));
+  Object.assign(ed, mediaPart(ed), attrsPart(ed), variantsPart(ed), dealPart(ed), readyPart(ed), catPart(ed));
 
   // Не form.when: у элементов в браузерах появился свой метод when() (Observable API).
   const laterOn = () => canSchedule && !!$('input[name="pub-when"][value="later"]:checked');
@@ -230,7 +238,7 @@ export async function viewEditor(id) {
   { const eb = $('[data-ed-back]'); if (eb) eb.onclick = (e) => { if (S.from) { e.preventDefault(); history.back(); } }; }
   $$('[data-step]').forEach((b) => { b.onclick = () => goStep(Number(b.dataset.step), true); });
   const dd = $('#draft-drop');
-  if (dd) dd.onclick = () => { draftDrop(); render(); };
+  if (dd) dd.onclick = async () => { await draftDrop(); render(); };
   ed.goStep = goStep;
 
   // ---------- отправка ----------
@@ -273,7 +281,7 @@ export async function viewEditor(id) {
   if (canBoost) bindBoostPicker($('#s-publish'), st.boost, ed.changed);
   ed.bindVariants();
   ed.renderPhotos(); ed.renderVideo(); ed.loadMetro();
-  if (src.district || src.metro || st.video || st.vin || (subOf(st.sub) || { fields: [] }).fields.some((f) => !f.req && st.attrs[f.key] !== undefined)) $('#ed-more').open = true;
+  if (st.video || st.vin || (subOf(st.sub) || { fields: [] }).fields.some((f) => !f.req && st.attrs[f.key] !== undefined)) $('#ed-more').open = true;
   goStep(st.step);
   if (l) ed.fetchHint();
 }

@@ -1865,6 +1865,9 @@ a.pf-num:hover { color: var(--text); box-shadow: 0 6px 18px rgba(16, 16, 16, .07
 .qr-item span { flex: 1; min-width: 0; overflow-wrap: anywhere; }
 .qr-empty { padding: 18px; border-radius: 16px; background: var(--surface); text-align: center; color: var(--muted); font-size: 14px; }
 .qr-add { display: flex; gap: 8px; margin-top: 12px; }
+/* 23.12: место встречи — над списком шаблонов; в чате — первой плашкой со значком */
+.qr-place { display: flex; flex-direction: column; gap: 6px; margin: 0 0 14px; font-size: 13px; font-weight: 700; color: var(--muted); }
+.qr-place-chip svg { color: var(--accent); }
 .qr-add .input { flex: 1; }
 .qr-add .btn { flex: none; width: 52px; padding: 0; }
 .seller-follow { display: flex; flex-direction: column; gap: 8px; }
@@ -2720,8 +2723,8 @@ body.pv-open { overflow: hidden; }
   .ed-boost .bp-opt { display: flex; padding: 10px 12px; }
 }
 
-/* 1.36.0: подача в три шага — «Фото», «Что и сколько», «Отправка» */
-.ed-steps { grid-template-columns: repeat(3, minmax(0, 1fr)); }
+/* 23.12: подача в пять шагов, как в приложении 2.0 — раздел, фото, характеристики, цена и описание, проверка */
+.ed-steps { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 .ed-price { gap: 10px; }
 .ed-deal { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; }
 .ed-deal .ed-opt { flex-direction: row; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 16px; }
@@ -5654,3 +5657,73 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .air-rv { background: var(--surface); box-shadow: var(--sunken); }
 .rv-filters .chip { box-shadow: var(--raised-sm); border: 0; }
 .rv-filters .chip.on, .rvf-tags .chip.on { background: var(--accent-fill); box-shadow: none; }
+
+/* 23.12 «Полка раскрывается» — подразделы плашками (subshelf.js), как в приложении 2.0 */
+.cx { position: relative; padding: 14px 14px 16px; border-radius: 26px; background: var(--surface); box-shadow: var(--sunken); }
+.cx-home { grid-column: 1 / -1; margin: 6px 0 4px; animation: cx-in .28s ease-out; }
+.cx-home::before { content: ''; position: absolute; top: -8px; left: var(--cx-x, 50%); width: 16px; height: 16px; margin-left: -8px; background: var(--surface); border-radius: 3px 0 0 0; transform: rotate(45deg); }
+@keyframes cx-in { from { opacity: 0; transform: translateY(-6px) scale(.985); } to { opacity: 1; transform: none; } }
+.cx-h { display: flex; align-items: center; gap: 12px; padding: 2px 2px 12px; }
+.cx-h img { width: 52px; height: auto; }
+.cx-h div { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.cx-h b { font-size: 18px; font-weight: 800; letter-spacing: -.01em; color: var(--text); }
+.cx-sec .cx-h b { font-size: 16px; }
+.cx-h small { font-size: 13px; color: var(--muted); font-weight: 600; }
+.cx-x { width: 36px; height: 36px; flex: none; border: 0; border-radius: 50%; background: var(--card); box-shadow: var(--raised-sm); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.cx-g { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+.cx-i { min-height: 50px; padding: 8px 12px 8px 14px; border: 0; border-radius: 16px; background: var(--card); box-shadow: var(--raised-sm); color: var(--text); font: inherit; font-size: 14px; line-height: 1.22; font-weight: 650; text-align: left; display: flex; align-items: center; justify-content: space-between; gap: 6px; text-decoration: none; cursor: pointer; }
+.cx-i.all { background: var(--accent-fill); color: #fff; }
+.cx-i.on:not(.all) { background: var(--surface); box-shadow: var(--sunken); color: var(--accent); }
+.cx-i.all:not(.on) { background: var(--card); color: var(--accent); }
+.cx-extra { display: none; }
+.cx-open .cx-extra { display: flex; }
+.cx-more { margin: 12px auto 0; height: 38px; padding: 0 18px; border: 0; border-radius: 19px; background: var(--card); box-shadow: var(--raised-sm); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+.cx-open .cx-more svg { transform: rotate(180deg); }
+.cx-sec { margin: 14px 0 6px; }
+@media (min-width: 900px) {
+  .cx { padding: 18px 20px 20px; }
+  .cx-g { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 10px; }
+  .cx-sec .cx-g { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+  .cx-home .cx-extra { display: flex; }
+  .cx-home .cx-more { display: none; }
+}
+
+/* 23.12 (пункт 11): шаг «Что продаёте?» — поиск раздела по словам, плитки, полка подразделов; на «Проверке» — список, что готово */
+.ed-q { position: relative; display: flex; align-items: center; gap: 10px; height: 56px; padding: 0 8px 0 20px; border-radius: 28px; background: var(--surface); box-shadow: var(--sunken); color: var(--faint); }
+.ed-q .input { flex: 1; min-width: 0; height: 100%; padding: 0; border: 0; background: none; box-shadow: none; font-size: 17px; font-weight: 650; color: var(--text); }
+.ed-q .input:focus { outline: none; }
+.ed-q:focus-within { box-shadow: var(--sunken), inset 0 0 0 2px var(--text); }
+.ed-q-x { width: 36px; height: 36px; flex: none; border: 0; border-radius: 50%; background: var(--card); box-shadow: var(--raised-sm); color: var(--muted); display: grid; place-items: center; cursor: pointer; }
+.ed-lbl { margin: 20px 0 8px 4px; font-size: 13px; font-weight: 750; color: var(--muted); }
+.ed-found .ed-lbl { margin-top: 18px; }
+.ed-found-l { border-radius: 22px; background: var(--card); box-shadow: var(--raised-sm); overflow: hidden; }
+.ed-guess { width: 100%; display: flex; align-items: center; gap: 12px; padding: 10px 14px 10px 12px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.ed-guess + .ed-guess { border-top: 1px solid var(--line); }
+.ed-guess img { width: 40px; height: auto; flex: none; }
+.ed-guess span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.ed-guess b { font-size: 16px; font-weight: 750; }
+.ed-guess small { font-size: 13px; font-weight: 600; color: var(--muted); }
+.ed-guess > svg { color: var(--faint); flex: none; }
+.ed-guess.best b { color: var(--accent); }
+.ed-guess:hover { background: var(--surface); }
+.ed-cats-w .ed-cats { padding-top: 22px; }
+#sub-field { margin-top: 18px; }
+.cx-ed { margin: 0; }
+.cx-ed .cx-h { padding-bottom: 10px; }
+@media (min-width: 900px) { .cx-ed .cx-g { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
+.rvc { list-style: none; margin: 0; padding: 0; border-radius: 22px; background: var(--card); box-shadow: var(--raised-sm); overflow: hidden; }
+.rvc li + li { border-top: 1px solid var(--line); }
+.rvc button { width: 100%; min-height: 50px; display: flex; align-items: center; gap: 12px; padding: 8px 14px; border: 0; background: none; color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.rvc-ic { width: 26px; height: 26px; flex: none; border-radius: 50%; display: grid; place-items: center; }
+.rvc b { font-size: 15px; font-weight: 700; }
+.rvc small { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 13px; font-weight: 600; color: var(--muted); }
+.rvc .ok small, .rvc .ok b { color: var(--text); }
+.rvc .ok .rvc-ic { background: rgba(31, 157, 85, .14); color: #1f9d55; }
+.rvc .bad .rvc-ic { background: rgba(214, 54, 54, .13); color: #d63636; }
+.rvc .bad small { color: #d63636; }
+.rvc .soft .rvc-ic { background: rgba(214, 140, 20, .15); color: #c27c0e; }
+.rvc .soft small { color: #b0700c; }
+.rvc .ok button { cursor: default; }
+.rvc-go { margin-left: auto; flex: none; display: inline-flex; align-items: center; gap: 2px; font-size: 13.5px; font-weight: 750; color: var(--accent); }
+.rvc .ok b + small, .rvc li:not(.ok) b { flex: none; }
+.rvc li.ok b { flex: 1; }

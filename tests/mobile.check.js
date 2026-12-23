@@ -10,6 +10,19 @@ const http = require('node:http');
 const { chromium } = require('playwright');
 const { startServer, registerUser, client, fakeS3, publish } = require('./helpers');
 
+// 23.12: черновик подачи на сервере (/api/my/draft) с нужным шагом — так новое объявление открывается сразу на шаге N.
+async function newDraft(page, step) {
+  if (!/\/new$/.test(page.url())) return false;
+  await page.evaluate(async (st) => {
+    await fetch('/api/my/draft', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: 'web', draft: {
+      category: 'hobby', subcategory: 'bikes', attrs: { bikeType: 'Горный', model: 'Stels Navigator 500' }, city: 'Казань', price: '15000',
+      description: 'Почти новый, катался одно лето. Тормоза дисковые, вилка с амортизатором.', step: st } }) });
+  }, step);
+  await page.reload({ waitUntil: 'networkidle' });
+  await page.waitForTimeout(400);
+  return true;
+}
+
 const SHOTS = path.join(__dirname, 'screenshots');
 // UI_WIDTHS=320,390,768,1440 — проверить на других ширинах (до 430 — телефон, до 1024 — планшет, шире — компьютер).
 const VIEWPORTS = process.env.UI_WIDTHS
@@ -414,9 +427,9 @@ function pages(d) {
     ['settings-city', '/profile/settings#s-city', d.buyer],
     ['user-own', `/u/${d.seller.user.id}`, d.seller],
     // 1.20: подача по шагам, торг и обмен, публикация в выбранное время
-    ['new-step-price', '/new', d.seller, 'step:1'],
-    ['new-step-publish', '/new', d.seller, 'step:2'],
-    ['edit-step-publish', `/edit/${d.ids[0]}`, d.seller, 'step:2'],
+    ['new-step-price', '/new', d.seller, 'step:3'],
+    ['new-step-publish', '/new', d.seller, 'step:4'],
+    ['edit-step-publish', `/edit/${d.ids[0]}`, d.seller, 'step:4'],
     ['my-scheduled', '/profile?status=scheduled', d.seller],
     ['listing-scheduled', `/l/${d.scheduled}`, d.seller],
     ['search-exchange', '/search?exchange=1', null],
@@ -428,15 +441,15 @@ function pages(d) {
     // 1.38.1: вернулся с ЮKassa во встроенном Safari без входа; у автора — «Продвигается» с остатком срока
     ['pay-boost-guest', `/pay/${d.boostPay}`, null],
     ['listing-boosted', `/l/${d.car}`, d.seller],
-    ['new-step-publish-boost', '/new', d.seller, 'step:2:boost'],
+    ['new-step-publish-boost', '/new', d.seller, 'step:4:boost'],
     // 1.36: «Ещё по желанию» на шаге «Отправка» — метро, район, необязательные характеристики, видео
     ['edit-step-more', `/edit/${d.ids[2]}`, d.seller, 'step:2:more'],
-    ['edit-step-review', `/edit/${d.ids[2]}`, d.seller, 'step:2'],
+    ['edit-step-review', `/edit/${d.ids[2]}`, d.seller, 'step:4'],
     // 1.22: характеристики чипсами, выбор из списка (метро, сортировка), карточка автора, уведомления
-    ['edit-car-attrs', `/edit/${d.car}`, d.seller, 'step:1'],
-    ['edit-sofa-attrs', `/edit/${d.ids[4]}`, d.seller, 'step:1'],
-    ['pick-metro', `/edit/${d.ids[2]}`, d.seller, 'pick:1:#metro'],
-    ['pick-brand', `/edit/${d.car}`, d.seller, 'pick:1:[data-field="brand"] [data-av-more]'],
+    ['edit-car-attrs', `/edit/${d.car}`, d.seller, 'step:2'],
+    ['edit-sofa-attrs', `/edit/${d.ids[4]}`, d.seller, 'step:2'],
+    ['pick-metro', `/edit/${d.ids[2]}`, d.seller, 'pick:3:#metro'],
+    ['pick-brand', `/edit/${d.car}`, d.seller, 'pick:2:[data-field="brand"] [data-av-more]'],
     ['pick-sort', '/search?category=transport', null, 'pick::#sort'],
     ['listing-owner', `/l/${d.ids[0]}`, d.seller],
     ['listing-owner-car', `/l/${d.car}`, d.seller],
@@ -538,9 +551,9 @@ async function main() {
           await page.keyboard.type('12');
           if ((await page.$$('.code-box')).length !== 6) errors.push('нет шести клеток для кода');
         } else if (open === 'submit') {
-          // Пустая форма: «Далее» с фото на «Что продаёте», ещё раз «Далее» — шаг подсвечивается и не пускает дальше.
-          for (let k = 0; k < 2; k++) { await page.click('[data-next] >> visible=true'); await page.waitForTimeout(300); }
-          if (!(await page.$('.ed-step.cur.bad#s-what'))) errors.push('ошибки шага не подсветились');
+          // Пустая форма: «Далее» на шаге «Что продаёте?» без раздела — шаг подсвечивается и не пускает дальше.
+          await page.click('[data-next] >> visible=true'); await page.waitForTimeout(300);
+          if (!(await page.$('.ed-step.cur.bad#s-cat'))) errors.push('ошибки шага не подсветились');
         } else if (open && open.startsWith('pick:')) {
           // Красивый выбор вместо системного списка: pick:<шаг формы>:<select или кнопка>.
           const [, stepNo, sel] = open.match(/^pick:(\d*):(.*)$/);
@@ -636,17 +649,16 @@ async function main() {
             if (await page.isVisible('.adm-cover')) errors.push('на компьютере видна обложка с «‹» — слева и так меню');
           }
         } else if (open === 'step:2:more') {
-          await page.click('[data-step="1"]');
+          await page.click('[data-step="2"]');
           await page.waitForTimeout(300);
           await page.evaluate(() => { document.querySelector('#ed-more').open = true; });
           await page.waitForTimeout(200);
-          if (!(await page.$('#ed-more #district'))) errors.push('нет «Дополнительно»');
+          if (!(await page.$('#ed-more #attrs-more'))) errors.push('нет «Дополнительно»');
           await page.$eval('#ed-more', (e) => e.scrollIntoView({ block: 'start' }));
           await page.waitForTimeout(300);
-        } else if (open === 'step:2:boost') {
+        } else if (open === 'step:4:boost') {
           // Продвижение при подаче: XL и метки, одна метка выбрана — цена на кнопке, превью с XL.
-          await page.click('[data-step="2"]');
-          await page.waitForTimeout(300);
+          await newDraft(page, 4);
           await page.click('#ed-boost summary'); // продвижение свёрнуто в одну строку
           await page.waitForTimeout(150);
           await page.click('.bp-opt:has([data-bk="xl"])');
@@ -708,7 +720,8 @@ async function main() {
             if (!/^2 из/.test(await page.textContent('#gcount'))) errors.push('свайп не перелистнул фото');
           }
         } else if (/^step:\d$/.test(open || '')) {
-          await page.click(`[data-step="${open.slice(5)}"]`);
+          // Новое объявление пустое — дальше первого шага не пускает; шаг открываем через черновик (он помнит шаг).
+          if (!(await newDraft(page, Number(open.slice(5))))) await page.click(`[data-step="${open.slice(5)}"]`);
           await page.waitForTimeout(400);
           if (!(await page.$(`.ed-step.cur`))) errors.push('шаг не открылся');
         } else if (open === 'taps') {
