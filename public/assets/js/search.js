@@ -1,6 +1,7 @@
 // Поиск: фильтры, выдача, объявления на карте.
 import { $, $$, NF, S, api, app, attrNum, attrText, ava, catName, hasMetro, html, metroOf, plural, price, raw, rub, subName, subOf, subsOf } from './core.js';
 import { bindShelfMore, subShelf } from './subshelf.js';
+import { bindSection, sectionTop } from './section-page.js';
 import { ic } from './icons.js';
 import { slugify } from './rules.js';
 import { attrChoice, bindAttrChoices, toast } from './ui.js';
@@ -75,6 +76,10 @@ export async function viewSearch(_, q, sec = null) {
   // 23.12: подразделы — блоком «Подразделы» плашками (subshelf.js), выбранный подсвечен; раньше строка листалась вбок
   const shelfSubs = category ? subsOf(category) : [];
   const onMap = S.config.maps && params.view === 'map';
+  // 23.12 (вариант А): /c/<раздел> без подраздела — страница раздела: шапка, «Быстрый подбор», подборки, ниже лента.
+  const landing = !!(sec && !sec.sub && category && !params.q);
+  const shelfHTML = shelfSubs.length ? subShelf({ cat: { id: category, name: catName(category) }, subs: shelfSubs, selected: sub, first: window.matchMedia('(min-width: 900px)').matches ? 9 : 5, hrefOf: (id) => (id ? `/search?${new URLSearchParams({ ...Object.fromEntries(Object.entries(params).filter(([k]) => !k.startsWith('a_'))), category, sub: id })}` : without('sub')) }) : '';
+  const top = landing ? sectionTop(category, sec.city || '') : null;
   const nFilters = ['category', 'city', 'min', 'max', 'delivery', 'bargain', 'exchange', 'trusted', 'metro'].filter((k) => params[k]).length + (sub ? 1 : 0) + Object.keys(params).filter((k) => k.startsWith('a_') && params[k]).length;
   app.innerHTML = String(html`<form class="wrap m-searchbar" id="m-searchbar" role="search"><a href="/" class="pc-back" data-m-sback aria-label="Назад">${ic('left', 20, 2.2)}</a>
     <label class="inbox-q"><span class="sr">Поиск по объявлениям</span>${ic('search', 17, 2)}<input type="search" name="q" value="${params.q || ''}" placeholder="Поиск по объявлениям" enterkeyhint="search" autocomplete="off"><button type="submit" class="hs-go" aria-label="Найти">${ic('search', 16, 2.2)}</button></label></form>
@@ -102,9 +107,12 @@ export async function viewSearch(_, q, sec = null) {
         <a href="/search${params.q ? `?q=${encodeURIComponent(params.q)}` : ''}" class="btn btn-soft btn-block">Сбросить</a></div>
       </form>
     </aside>
-    <section class="results">
+    <section class="results ${landing ? 'sp-landing' : ''}">
+      ${landing ? top.html : ''}
+      ${landing && shelfSubs.length ? shelfHTML : ''}
+      ${landing ? top.after : ''}
       <div class="results-head">
-        <div class="rh-title"><h1>${title}</h1><div class="muted" id="count">&nbsp;</div></div>
+        ${landing ? '' : html`<div class="rh-title"><h1>${title}</h1><div class="muted" id="count">&nbsp;</div></div>`}
         <div class="rh-tools">
           <button type="button" class="rh-filters" id="filters-open" aria-controls="filter-form" aria-expanded="false">${ic('sliders', 17, 2)}<span>Фильтры</span>${nFilters ? html`<span class="f-count">${nFilters}</span>` : ''}</button>
           <label class="sr" for="sort">Сортировка</label>
@@ -114,7 +122,7 @@ export async function viewSearch(_, q, sec = null) {
           ${S.config.maps ? html`<nav class="seg view-sw" aria-label="Вид">${[['', 'Список', 'list'], ['map', 'Карта', 'pin']].map(([v, t, i]) => html`<a href="/search?${new URLSearchParams(Object.entries({ ...params, view: v }).filter(([, x]) => x))}" class="${(params.view === 'map') === (v === 'map') ? 'on' : ''}" ${(params.view === 'map') === (v === 'map') ? raw('aria-current="page"') : ''} aria-label="${t}">${ic(i, 17, 2)}<span>${t}</span></a>`)}</nav>` : ''}
         </div>
       </div>
-      ${shelfSubs.length ? subShelf({ cat: { id: category, name: catName(category) }, subs: shelfSubs, selected: sub, first: window.matchMedia('(min-width: 900px)').matches ? 9 : 5, hrefOf: (id) => (id ? `/search?${new URLSearchParams({ ...Object.fromEntries(Object.entries(params).filter(([k]) => !k.startsWith('a_'))), category, sub: id })}` : without('sub')) }) : ''}
+      ${!landing && shelfSubs.length ? shelfHTML : ''}
       ${activeChips.length ? html`<div class="active-chips">${activeChips.map(([t, href]) => html`<a class="chip on" href="${href}" aria-label="Убрать: ${t}">${t}${ic('close', 14, 2.2)}</a>`)}</div>` : ''}
       <div class="understood" id="understood"></div>
       <div id="results">${skeletonGrid(9)}</div>
@@ -154,6 +162,7 @@ export async function viewSearch(_, q, sec = null) {
     (k, v) => { const i = $(`#f-extra input[name="a_${k}"]`); if (i) { i.value = v || ''; i.dispatchEvent(new Event('change', { bubbles: true })); } }, { filter: true });
   renderExtra(category, sub);
   { const cx = $('.cx-sec'); if (cx) bindShelfMore(cx); }
+  if (landing) bindSection(category, sec.city || '', top.st, (p) => go(`/search?${new URLSearchParams(p)}`));
   $('#f-cat').onchange = (e) => renderExtra(e.target.value, '');
   // Метро — когда в городе есть метро (справочник hh.ru).
   const renderMetro = async () => {
