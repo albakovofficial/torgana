@@ -190,15 +190,3 @@ export function pwField(input, mode = 'login') {
     reset() { busy = false; wrap.classList.remove('won', 'ok', 'gather', 'bad'); draw(); }
   };
 }
-
-// Подпись кнопки сменяется: старая уезжает вверх и тает, новая въезжает снизу. spin — со спиннером.
-export function swapLabel(btn, text, spin = false) {
-  if (!btn.querySelector('.bl')) btn.innerHTML = `<span class="bl">${btn.innerHTML}</span>`;
-  const old = btn.querySelector('.bl:not(.out)');
-  const neo = document.createElement('span');
-  neo.className = 'bl in';
-  neo.innerHTML = String(html`${spin ? html`<span class="bl-spin" aria-hidden="true"></span>` : ''}${text}`);
-  btn.appendChild(neo);
-  if (old) { old.classList.add('out'); setTimeout(() => old.remove(), 300); }
-  requestAnimationFrame(() => requestAnimationFrame(() => neo.classList.remove('in')));
-}
