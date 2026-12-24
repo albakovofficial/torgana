@@ -1,0 +1,11 @@
+# Картинки новостей: сцена (news/<id>.png) на мягком фоне → <куда>/<id>.webp, 1200×667 (в карточке 9:5).
+import sys, os, glob
+import numpy as np
+from PIL import Image
+BG = {'sections': ((236, 241, 251), (214, 224, 246)), 'update': ((226, 233, 251), (199, 213, 246)), 'draft': ((250, 240, 226), (243, 222, 192)), 'reviews': ((227, 243, 240), (190, 223, 217))}
+here = os.path.dirname(os.path.abspath(__file__))
+for f in sorted(glob.glob(here + '/news/*.png')):
+    n = os.path.basename(f)[:-4]; im = Image.open(f).convert('RGBA'); w, h = im.size
+    y, x = np.mgrid[0:h, 0:w]; t = np.clip((x / w * .35 + y / h * .65), 0, 1)[..., None]
+    a, b = (np.array(c, float) for c in BG[n]); bg = Image.fromarray((a * (1 - t) + b * t).astype('uint8')).convert('RGBA')
+    bg.alpha_composite(im); o = os.path.join(sys.argv[1], n + '.webp'); bg.convert('RGB').save(o, quality=86, method=6); print(o, os.path.getsize(o) // 1024, 'КБ')
