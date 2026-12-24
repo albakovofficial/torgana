@@ -1,5 +1,5 @@
 // Нижнее меню на телефоне (1.83.0, холст «Торгана — меню и код из письма», версия 3; 1.87.0 — движение по видео
-// владельца, сверено кадр в кадр): открытый раздел — синий шарик над стеклянной панелью, под ним плавный вырез.
+// владельца, сверено кадр в кадр): открытый раздел — синий шарик над панелью, под ним плавный вырез.
 // При переходе значок в шарике сразу гаснет, пустой шарик с вырезом быстро и мягко (≈0,1–0,2 с, без перелёта)
 // едет к новой иконке, по прибытии в нём «распускается» новый значок с лёгким перелётом. Иконка, с которой шарик
 // уехал, проявляется в панели; та, к которой он подъезжает, гаснет под ним. Без сплющивания и поворотов.
@@ -9,6 +9,9 @@ import { ic } from './icons.js';
 
 const H = 64; // высота панели
 const D = 38; // глубина выреза
+// 24.12 (владелец: «закрепим эту плашку»): панель прижата к низу экрана на всю ширину и сплошная.
+const BAR = H + 60; // продолжается под нижний отступ iPhone
+const R = 0; // углы прямые: у крайних иконок вырез доходит до самого края
 const m = { x: null, from: 0, to: 0, t0: 0, dur: 0, depth: 0, dFrom: 0, dTo: 0, pop: -1, raf: 0 };
 const reduce = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const outCubic = (t) => 1 - Math.pow(1 - t, 3);
@@ -40,15 +43,6 @@ function paint(now = performance.now()) {
     $('.bn-mask rect', svg).setAttribute('width', w);
     $('.bn-notch', svg).setAttribute('d', notchPath(x, d, a));
     $('.bn-edge', svg).setAttribute('d', edgePath(x, d, a));
-  }
-  // Матовое стекло под панелью: снаружи — скруглённая панель, внутри — «всё, кроме выреза». Два clip-path
-  // пересекаются, поэтому у крайних иконок вырез не выходит за край панели (раньше там проступал кусок стекла).
-  const glass = $('.bn-glass', nav);
-  if (glass) {
-    const R = H / 2;
-    glass.style.clipPath = `path('M${R} 0H${w - R}A${R} ${R} 0 0 1 ${w - R} ${H}H${R}A${R} ${R} 0 0 1 ${R} 0Z')`;
-    const inner = glass.firstElementChild;
-    if (inner) inner.style.clipPath = `path(evenodd, 'M-80 -10H${w + 80}V${H + 10}H-80Z M${x - a} 0C${x - a + 24} 0 ${x - 31} ${d} ${x} ${d}C${x + 31} ${d} ${x + a - 24} 0 ${x + a} 0Z')`;
   }
   const bub = $('.bn-bubble', nav);
   if (bub) {
@@ -113,14 +107,13 @@ export function renderBottomNav() {
   const cur = items.find((i) => i.on);
   const glyph = (i, size, w) => (i.me ? i.me : i.icon === 'plus' ? ic('plusCircle', size, w) : ic(i.icon, size, w));
   nav.innerHTML = String(html`
-    <span class="bn-glass" aria-hidden="true"><i></i></span>
     <svg class="bn-shape" aria-hidden="true" height="${H}" preserveAspectRatio="none">
       <defs>
-        <mask class="bn-mask" id="bn-mask"><rect x="0" y="0" height="${H}" rx="${H / 2}" fill="#fff"/><path class="bn-notch" fill="#000"/></mask>
-        <clipPath class="bn-clip" id="bn-clip"><rect x="0" y="0" height="${H}" rx="${H / 2}"/></clipPath>
+        <mask class="bn-mask" id="bn-mask"><rect x="0" y="0" height="${BAR}" rx="${R}" fill="#fff"/><path class="bn-notch" fill="#000"/></mask>
+        <clipPath class="bn-clip" id="bn-clip"><rect x="0" y="0" height="${BAR}" rx="${R}"/></clipPath>
       </defs>
-      <rect class="bn-bg" x=".5" y=".5" height="${H - 1}" rx="${H / 2 - 0.5}" mask="url(#bn-mask)"/>
-      <rect class="bn-rim" x="1.5" y="1.5" height="${H - 3}" rx="${H / 2 - 1.5}" mask="url(#bn-mask)"/>
+      <rect class="bn-bg" x=".5" y=".5" height="${BAR - 1}" mask="url(#bn-mask)"/>
+      <rect class="bn-rim" x="1.5" y="1.5" height="${BAR - 3}" mask="url(#bn-mask)"/>
       <path class="bn-edge" fill="none" clip-path="url(#bn-clip)"/>
     </svg>
     ${items.map((i) => html`<a href="${i.href}" class="bn-item ${i.on ? 'on' : ''}" aria-label="${i.label}"${i.on ? raw(' aria-current="page"') : ''}><span class="bn-i">${glyph(i, 23, 1.7)}${i.badge ? html`<span class="badge ${S.unread ? '' : 'hidden'}" data-unread>${S.unread}</span>` : ''}</span></a>`)}

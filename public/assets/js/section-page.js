@@ -38,10 +38,14 @@ function tilesHTML(params, category, sub, d) {
   const subs = subsOf(category).map((s) => ({ ...s, n: d ? (info.get(s.id) || {}).n || 0 : null, photo: (info.get(s.id) || {}).photo || '' }));
   if (d) subs.sort((a, b) => (b.n > 0) - (a.n > 0)); // пустые — в конце, порядок остальных прежний
   const base = { ...without(params, (k) => k === 'sub' || isAttr(k)), category };
-  const tile = (id, name, n, pic, title) => html`<a class="sc-t ${id === sub ? 'on' : ''} ${n === 0 && id && id !== sub ? 'nil' : ''}" href="${sectionHref({ ...base, sub: id })}" data-sub="${id}" title="${title}" ${id === sub ? raw('aria-current="true"') : ''}>
+  const tile = (id, name, n, pic, title) => html`<a class="sc-t ${id === sub ? 'on' : ''} ${n === 0 && id && id !== sub ? 'nil' : ''}" href="${sectionHref({ ...base, sub: id })}" data-sub="${id}" title="${title}" style="--w:${10 + name.length}" ${id === sub ? raw('aria-current="true"') : ''}>
     <span class="sc-p">${pic}</span><b>${name}</b><small>${n === null ? raw('&nbsp;') : NF.format(n)}</small></a>`;
-  return html`${tile('', 'Все', d ? d.total : null, html`<img class="c3" src="/assets/cats/${category}.webp" alt="" decoding="async">`, `Все: ${catName(category)}`)}
-    ${subs.map((s) => tile(s.id, SHORT[s.id] || s.name, s.n, SUB_3D.has(s.id) ? html`<img src="/assets/subs/${s.id}.webp" alt="" decoding="async">` : subIc(s.id, category, 44), s.name))}`;
+  const all = [tile('', 'Все', d ? d.total : null, html`<img class="c3" src="/assets/cats/${category}.webp" alt="" decoding="async">`, `Все: ${catName(category)}`),
+    ...subs.map((s) => tile(s.id, SHORT[s.id] || s.name, s.n, SUB_3D.has(s.id) ? html`<img src="/assets/subs/${s.id}.webp" alt="" decoding="async">` : subIc(s.id, category, 44), s.name))];
+  // На компьютере — ряды поровну, не больше 6 в ряду; ширина плитки по длине названия, ряд заполнен до края. На телефоне — одна строка.
+  const rows = Math.ceil(all.length / 6); const out = [];
+  for (let k = 0, at = 0; k < rows; k++) { const n = Math.ceil((all.length - at) / (rows - k)); out.push(all.slice(at, at + n)); at += n; }
+  return html`${out.map((r) => html`<div class="sc-row">${r}</div>`)}`;
 }
 
 // ---------- кнопки-фильтры ----------

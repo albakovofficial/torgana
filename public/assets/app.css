@@ -2374,9 +2374,6 @@ body.pv-open { overflow: hidden; }
    Синий шарик с тонким светлым кольцом над стеклянной панелью со светлой кромкой, под шариком плавный вырез (navbar.js). */
 @media (max-width: 900px) {
   .bottom-nav { left: 12px; right: 12px; height: 64px; padding: 0 14px; background: none; border: 0; box-shadow: none; overflow: visible; justify-content: space-between; }
-  .bn-glass { position: absolute; left: 0; top: 0; width: 100%; height: 64px; pointer-events: none; }
-  /* 1.94.0 (выбор владельца 14.12): матовая, совсем чуть-чуть прозрачная */
-  .bn-glass > i { position: absolute; inset: 0; -webkit-backdrop-filter: blur(34px) saturate(1.15); backdrop-filter: blur(34px) saturate(1.15); }
   .bn-shape { position: absolute; left: 0; top: 0; width: 100%; height: 64px; overflow: visible; pointer-events: none; filter: drop-shadow(0 10px 24px var(--bn-shadow)); }
   .bn-bg { fill: var(--bn-fill); stroke: var(--bn-line); }
   .bn-rim { fill: none; stroke: var(--bn-rim); stroke-width: 1.5; }
@@ -5314,7 +5311,7 @@ a.trust-row:hover { background: var(--surface); }
   .lb-card { padding: 18px 20px; border-radius: 26px; }
   .lb-mseller { flex-direction: column; gap: 14px; }
   .lb .section { margin-bottom: 96px; }
-  .lb-dock { display: flex; position: fixed; left: 12px; right: 12px; bottom: calc(92px + env(safe-area-inset-bottom)); z-index: 39; align-items: center; gap: 10px; height: 66px; padding: 0 6px 0 20px;
+  .lb-dock { display: flex; position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 39; align-items: center; gap: 10px; height: 66px; padding: 0 6px 0 20px;
     border-radius: 33px; background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 12px 34px rgba(18, 21, 34, .12); }
   .lb-dock-p { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .lb-dock-p b { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -5815,9 +5812,10 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .sc-head h1 { margin: 0; font-size: 34px; font-weight: 850; letter-spacing: -.02em; line-height: 1.1; color: var(--text); overflow-wrap: anywhere; }
 .sc-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; color: var(--muted); font-size: 15px; }
 .sc-city { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 650; cursor: pointer; }
-.sc-tiles { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(186px, 1fr)); gap: 10px; margin: 20px 0 22px; }
+.sc-tiles { position: relative; display: flex; flex-direction: column; gap: 10px; margin: 20px 0 22px; }
+.sc-row { display: flex; gap: 10px; }
 /* широкая плитка: название слева вверху, предмет справа внизу и уходит за край */
-.sc-t { position: relative; min-width: 0; height: 112px; padding: 13px 16px; display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; border-radius: 24px; background: var(--card); box-shadow: var(--raised-sm); color: var(--text); }
+.sc-t { position: relative; flex: var(--w, 16) 1 0; min-width: 0; height: 112px; padding: 13px 16px; display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; border-radius: 24px; background: var(--card); box-shadow: var(--raised-sm); color: var(--text); }
 .sc-t b { position: relative; z-index: 1; max-width: 100%; font-size: 15.5px; font-weight: 700; line-height: 1.2; }
 .sc-t small { position: relative; z-index: 1; order: 2; margin-top: 3px; font-size: 13px; color: var(--muted); }
 .sc-p { position: absolute; right: -10px; bottom: -8px; width: 122px; height: 88px; display: flex; align-items: flex-end; justify-content: flex-end; color: var(--faint); transition: transform .2s ease; }
@@ -5848,7 +5846,8 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
   /* оба ряда листаются вбок до самого края экрана */
   .sc-tiles, .sc-bar .rh-tools { display: flex; flex-wrap: nowrap; margin-inline: -20px; padding-inline: 20px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
   .sc-tiles::-webkit-scrollbar, .sc-bar .rh-tools::-webkit-scrollbar { display: none; }
-  .sc-tiles { gap: 8px; margin-block: 10px 6px; padding-block: 6px 10px; }
+  .sc-row { display: contents; }
+  .sc-tiles { flex-direction: row; gap: 8px; margin-block: 10px 6px; padding-block: 6px 10px; }
   .sc-t { flex: 0 0 140px; height: 96px; padding: 11px 13px; border-radius: 20px; }
   .sc-t b { font-size: 14px; }
   .sc-t small { font-size: 12.5px; margin-top: 1px; }
@@ -5859,17 +5858,28 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
   .sc-bar .pick-btn { flex: none; }
 }
 /* 24.12: разделы на главной — те же широкие плитки, что на странице раздела: название слева вверху, предмет справа внизу за край */
-.hb-shelves { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding-top: 14px; }
-.hb-shelf { height: 112px; border-radius: 24px; overflow: hidden; }
+.hb-shelves { display: block; padding-top: 14px; }
+.hb-rows { display: flex; flex-direction: column; gap: 10px; }
+.hb-line { display: flex; gap: 10px; }
+.hb-shelf { flex: var(--w, 16) 1 0; min-width: 0; height: 112px; border-radius: 24px; overflow: hidden; }
 .hb-shelf .hs-pic { left: auto; right: -10px; bottom: -8px; width: 122px; height: 86px; justify-content: flex-end; transition: transform .2s ease; }
 .hb-shelf .hs-pic img { max-width: 100%; }
 .hb-shelf:hover .hs-pic { transform: translate(-3px, -3px); }
 .hb-shelf:hover .hs-pic img { transform: none; }
 .hb-shelf .hs-name { left: 16px; right: 12px; top: 13px; bottom: auto; text-align: left; font-size: 15.5px; font-weight: 700; line-height: 1.2; white-space: normal; }
 @media (max-width: 900px) {
-  .hb-shelves { grid-template-columns: repeat(var(--hb-cols, 6), 140px); gap: 8px; padding-top: 12px; }
-  .hb-shelf { height: 92px; border-radius: 20px; }
+  .hb-shelves { padding: 12px 0 10px; }
+  .hb-rows { width: max-content; gap: 8px; padding: 0 20px; }
+  .hb-line { width: 850px; gap: 8px; }
+  .hb-shelf { flex-grow: var(--wm, 16); height: 92px; border-radius: 20px; }
   .hb-shelf .hs-pic { width: 96px; height: 64px; right: -8px; bottom: -6px; }
   .hb-shelf .hs-pic img { max-width: 100%; }
   .hb-shelf .hs-name { left: 13px; right: 8px; top: 11px; bottom: auto; font-size: 14px; }
+}
+/* 24.12 (владелец): нижняя панель закреплена — прижата к низу на всю ширину, сплошная */
+@media (max-width: 900px) {
+  .bottom-nav { left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0px); padding: 0 30px; }
+  .bn-bg { fill: var(--card); }
+  .bn-rim { display: none; }
+  .bn-shape { filter: drop-shadow(0 -4px 14px var(--bn-shadow)); }
 }
