@@ -1714,7 +1714,7 @@ a.pf-num:hover { color: var(--text); box-shadow: 0 6px 18px rgba(16, 16, 16, .07
 .cookie-bar p a { color: var(--accent); text-decoration: underline; }
 .cb-act { flex: none; display: flex; gap: 8px; }
 @media (max-width: 760px) {
-  .cookie-bar { flex-wrap: wrap; bottom: calc(100px + env(safe-area-inset-bottom, 0px)); padding: 14px; gap: 12px; }
+  .cookie-bar { flex-wrap: wrap; bottom: calc(100px + var(--bn-b)); padding: 14px; gap: 12px; }
   .cb-ic { display: none; }
   .cb-act { width: 100%; }
   .cb-act .btn { flex: 1; }
@@ -5077,7 +5077,7 @@ a.trust-row:hover { background: var(--surface); }
   .mod-b .mod-tabs button.on { background: var(--card); color: var(--text); box-shadow: 0 2px 8px rgba(22, 26, 43, .1); }
   .mod-b .mod-pane:not(.on) { display: none; }
   .mod-b .mod-side .mod-actions.has-bar { display: none; }
-  .mod-b .mod-mbar { display: block; position: sticky; bottom: calc(env(safe-area-inset-bottom, 0px) + 84px); z-index: 5; margin: 16px -12px 0; padding: 10px 12px; border-radius: 26px; background: color-mix(in srgb, var(--card) 92%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 -6px 24px rgba(22, 26, 43, .1); }
+  .mod-b .mod-mbar { display: block; position: sticky; bottom: calc(var(--bn-b) + 96px); z-index: 5; margin: 16px -12px 0; padding: 10px 12px; border-radius: 26px; background: color-mix(in srgb, var(--card) 92%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 -6px 24px rgba(22, 26, 43, .1); }
 }
 :root[data-theme="dark"] .ip-c.no, :root[data-theme="dark"] .md-no { background: #3A2023; color: #FF8A80; }
 :root[data-theme="dark"] .ip-c.fix, :root[data-theme="dark"] .md-fix { background: #3A2E1A; color: #F2B45C; }
@@ -5311,7 +5311,7 @@ a.trust-row:hover { background: var(--surface); }
   .lb-card { padding: 18px 20px; border-radius: 26px; }
   .lb-mseller { flex-direction: column; gap: 14px; }
   .lb .section { margin-bottom: 96px; }
-  .lb-dock { display: flex; position: fixed; left: 12px; right: 12px; bottom: calc(80px + env(safe-area-inset-bottom)); z-index: 39; align-items: center; gap: 10px; height: 66px; padding: 0 6px 0 20px;
+  .lb-dock { display: flex; position: fixed; left: 12px; right: 12px; bottom: calc(96px + var(--bn-b)); z-index: 39; align-items: center; gap: 10px; height: 66px; padding: 0 6px 0 20px;
     border-radius: 33px; background: rgba(255, 255, 255, .92); -webkit-backdrop-filter: blur(20px); backdrop-filter: blur(20px); box-shadow: 0 12px 34px rgba(18, 21, 34, .12); }
   .lb-dock-p { flex: 1; min-width: 0; display: flex; flex-direction: column; }
   .lb-dock-p b { font-size: 20px; font-weight: 800; letter-spacing: -0.03em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -5876,9 +5876,11 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
   .hb-shelf .hs-pic img { max-width: 100%; }
   .hb-shelf .hs-name { left: 13px; right: 8px; top: 11px; bottom: auto; font-size: 14px; }
 }
-/* 24.12 (владелец): нижняя панель закреплена — прижата к низу на всю ширину, сплошная */
+/* 24.12 (владелец): нижняя панель закреплена — прижата к низу на всю ширину, сплошная; «пониже» — заходит на 18px в полосу «Домой»
+   (без полосы — на 6px за край). --bn-b — низ панели, от него считают место те, кто стоит над ней. */
+:root { --bn-b: max(-6px, env(safe-area-inset-bottom, 0px) - 18px); }
 @media (max-width: 900px) {
-  .bottom-nav { left: 0; right: 0; bottom: env(safe-area-inset-bottom, 0px); padding: 0 30px; }
+  .bottom-nav { left: 0; right: 0; bottom: var(--bn-b); padding: 0 30px; }
   .bn-bg { fill: var(--card); }
   .bn-rim { display: none; }
   .bn-shape { filter: drop-shadow(0 -4px 14px var(--bn-shadow)); }
