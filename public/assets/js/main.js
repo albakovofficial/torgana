@@ -25,7 +25,8 @@ import './pages.js';
 import { $, NATIVE, S, api, app, html } from './core.js';
 import { ic } from './icons.js';
 import { toast } from './ui.js';
-import { cookieBar, metrikaStart, renderBottomNav, renderFooter, renderHeader, setFresh, setNotices, setUnread } from './layout.js';
+import { renderFooter } from './footer.js';
+import { cookieBar, metrikaStart, renderBottomNav, renderHeader, setFresh, setNotices, setUnread } from './layout.js';
 import { render } from './router.js';
 import { payPending } from './business.js';
 
