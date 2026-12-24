@@ -76,7 +76,6 @@ const shelfPic = (id) => {
     : html`<span class="tile-ic t-${CAT_TONE[id] || 'blue'}">${catIc(id, 24)}</span>`; // раздел без картинки — прежний значок
 };
 const shelf = (id, name, on, href, cls = '') => html`<a class="hb-shelf ${cls} ${on ? 'on' : ''}" data-cat="${id}" href="${href}" title="${name}" ${on ? raw('aria-current="true"') : ''}><span class="hs-pic" aria-hidden="true">${shelfPic(id)}</span><span class="hs-name">${CAT_SHORT[id] ? html`<span class="hs-full">${name}</span><span class="hs-short">${CAT_SHORT[id]}</span>` : name}</span></a>`;
-const HOME_CATS = 8; // на телефоне в свёрнутом виде (20.12: 8 разделов, остальные — по стрелке «Ещё N»)
 const noSeller = (i) => ({ ...i, seller: null });
 
 export async function viewHome() {
@@ -101,9 +100,9 @@ export async function viewHome() {
       </form>
       ${S.user ? html`<button type="button" class="icon-btn m-bell" data-bell-m aria-label="Уведомления">${ic('bell', 22, 1.8)}<span class="badge ${S.notices ? '' : 'hidden'}" data-notices>${S.notices || 0}</span></button>` : ''}
       <div class="hb-tabs" role="tablist" aria-label="Подборки">${TABS.map(([k, t]) => html`<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab ? 'true' : 'false'}" class="${k === tab ? 'on' : ''}">${t}</button>`)}</div>
-      <div class="hb-rail ${cat && S.config.categories.findIndex((c) => c.id === cat) >= HOME_CATS ? 'open' : ''}">
-        <div class="hb-allh"><h2>Все разделы</h2>${S.config.categories.length > HOME_CATS ? html`<button type="button" class="hb-more" data-cat-more aria-expanded="false"><span data-more-t>Ещё ${S.config.categories.length - HOME_CATS}</span>${ic('down', 14, 2.8)}</button>` : ''}</div>
-        <nav class="hb-shelves" aria-label="Категории">${S.config.categories.map((c, i) => shelf(c.id, c.name, c.id === cat, cpath(c.id, S.city), i >= HOME_CATS ? 'hs-more' : ''))}</nav>
+      <div class="hb-rail">
+        <div class="hb-allh"><h2>Все разделы</h2></div>
+        <nav class="hb-shelves" aria-label="Категории" style="--hb-cols:${Math.ceil(S.config.categories.length / 2)}">${S.config.categories.map((c) => shelf(c.id, c.name, c.id === cat, cpath(c.id, S.city)))}</nav>
       </div>
       <a class="hb-sell" href="/new"><span><b>Продайте ненужное</b><small>Бесплатно и за пару минут</small></span><em>${ic('plus', 16, 2.6)}Разместить</em></a>
     </section>
@@ -165,12 +164,9 @@ export async function viewHome() {
     setUrl();
     startFeed().catch((ex) => toast(ex.message, true));
   });
-  const rail = $('.hb-rail');
-  // 20.12: «Все разделы» и стрелка — «Ещё N ⌄» раскрывает остальные разделы на месте, «Свернуть ⌃» — обратно (телефон).
-  const more = $('[data-cat-more]', rail);
-  const paintMore = () => { if (!more) return; const open = rail.classList.contains('open'); more.setAttribute('aria-expanded', String(open)); $('[data-more-t]', more).textContent = open ? 'Свернуть' : `Ещё ${S.config.categories.length - HOME_CATS}`; };
-  if (more) more.onclick = () => { rail.classList.toggle('open'); paintMore(); };
-  paintMore();
+  // 24.12 (владелец): на телефоне разделы — в две строки, остальные свайпом вправо (раньше кнопка «Ещё N»).
+  // Выбранный раздел за краем — сразу прокручиваем к нему.
+  { const box = $('.hb-shelves'); const on = box && $('.hb-shelf.on', box); if (on && on.offsetLeft + on.offsetWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - 20; }
   setCleanup(() => { if (feed) feed.stop(); });
   if (tab === 'near' && !S.city) tab = '';
   await startFeed();

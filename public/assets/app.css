@@ -5342,12 +5342,10 @@ html[data-path^="/l/"] .lb::before { display: none; }
 .lb-buy > .own-state { align-self: flex-start; margin-top: -8px; }
 
 /* 18.12 «На полке»: разделы на главной — серые плитки, объёмная картинка стоит на плитке и выглядывает за верх, название снизу.
-   Телефон: 8 разделов сеткой 4×2, над ними «Все разделы» и «Ещё N ⌄» — раскрывает остальные (20.12); компьютер — все разделы в две строки по 6. */
+   Телефон: две строки, видно четыре столбца и край пятого, остальные — свайпом вправо (24.12, владелец; раньше «Ещё N ⌄»);
+   компьютер — все разделы в две строки по 6. */
 .hb-allh { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
 .hb-allh h2 { margin: 0; font-size: 20px; font-weight: 800; letter-spacing: -0.01em; }
-.hb-more { display: none; align-items: center; gap: 6px; height: 36px; padding: 0 12px 0 14px; border: 0; border-radius: 18px; background: var(--surface); color: var(--text); font: inherit; font-size: 14px; font-weight: 700; cursor: pointer; }
-.hb-more svg { transition: transform .2s ease; }
-.hb-rail.open .hb-more svg { transform: rotate(180deg); }
 .hb-rail { margin-top: 18px; }
 .hb-shelves { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); column-gap: 12px; row-gap: 34px; padding-top: 30px; }
 .hb-shelf { position: relative; display: block; height: 104px; border: 0; padding: 0; border-radius: 22px; background: var(--surface); color: var(--text); text-decoration: none; font: inherit; cursor: pointer; transition: background .15s; }
@@ -5364,15 +5362,16 @@ html[data-path^="/l/"] .lb::before { display: none; }
 .hb-shelf .tile-ic svg { color: #fff; }
 @media (max-width: 900px) {
   .hb-rail { margin-top: 10px; }
-  .hb-shelves { grid-template-columns: repeat(4, minmax(0, 1fr)); column-gap: 8px; row-gap: 26px; padding-top: 22px; }
+  .hb-shelves { grid-template-columns: repeat(var(--hb-cols, 6), min(calc((100vw - 64px) / 4.35), 120px)); column-gap: 8px; row-gap: 26px;
+    margin: 0 -20px; padding: 22px 20px 10px; overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x proximity; scroll-padding: 0 20px; scrollbar-width: none; }
+  .hb-shelves::-webkit-scrollbar { display: none; }
+  .hb-shelf { scroll-snap-align: start; }
   .hb-shelf { height: 78px; border-radius: 20px; }
   .hb-shelf .hs-pic { bottom: 26px; height: 66px; }
   .hb-shelf .hs-pic img { max-width: 86%; }
   .hb-shelf .hs-name { bottom: 8px; font-size: 12.5px; left: 3px; right: 3px; }
   .hb-shelf .hs-full { display: none; } .hb-shelf .hs-short { display: inline; }
-  .hb-more { display: inline-flex; }
   .hb-allh h2 { font-size: 19px; }
-  .hb-rail:not(.open) .hb-shelf.hs-more { display: none; }
 }
 
 /* 1.112.0: колокольчик — капсулы «Мои | Торгана» и новости (картинка на всю ширину или просто текст) */
@@ -5610,7 +5609,7 @@ a.rv-line:hover b { color: var(--accent); }
 .card .card-img { border-radius: calc(var(--r-card) - 8px); }
 @media (max-width: 760px) { .card { border-radius: 24px; padding: 6px 6px 8px; } .card .card-img { border-radius: 18px; } }
 /* Мелкие приподнятые: плашки, кнопки-контуры, поиск, переключатели */
-:where(.chip, .btn-line, .btn-light, .btn-soft, .icon-btn.white, .fav-btn, .menu-pill, .bp-chip, .pick-btn, .ed-cats button, .hb-more, .seg a.on, .seg button.on) {
+:where(.chip, .btn-line, .btn-light, .btn-soft, .icon-btn.white, .fav-btn, .menu-pill, .bp-chip, .pick-btn, .ed-cats button, .seg a.on, .seg button.on) {
   border-color: transparent !important; box-shadow: var(--raised-sm);
 }
 .btn-soft, .btn-line { background: var(--card); }
@@ -5648,7 +5647,6 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .hb-shelf.on { box-shadow: var(--sunken); background: var(--surface); }
 .hb-shelf .hs-name { font-weight: 700; }
 /* «Ещё N» — приподнятая капсула */
-.hb-more { background: var(--card); box-shadow: var(--raised-sm); }
 /* фото объявления — во вдавленной рамке, без синей тени */
 .lb-gal .gallery-main { padding: 10px; background: var(--surface); box-shadow: var(--sunken); }
 .lb-gal .gallery-main > * { border-radius: 24px; }
