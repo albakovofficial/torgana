@@ -38,7 +38,7 @@ function tilesHTML(params, category, sub, d) {
   const base = { ...without(params, (k) => k === 'sub' || isAttr(k)), category };
   const tile = (id, name, n, pic, title) => html`<a class="sc-t ${id === sub ? 'on' : ''} " href="${sectionHref({ ...base, sub: id })}" data-sub="${id}" title="${title}" style="--w:${10 + name.length}" ${id === sub ? raw('aria-current="true"') : ''}>
     <span class="sc-p">${pic}</span><b>${name}</b><small>${n === null ? raw('&nbsp;') : NF.format(n)}</small></a>`;
-  const all = [tile('', 'Все', d ? d.total : null, html`<img src="/assets/pics/all.webp" alt="" decoding="async">`, `Все: ${catName(category)}`),
+  const all = [tile('', 'Все', d ? d.total : null, html`<img src="/assets/pics/cat-${category}.webp" alt="" decoding="async">`, `Все: ${catName(category)}`),
     ...subs.map((s) => tile(s.id, SHORT[s.id] || s.name, s.n, html`<img src="/assets/pics/${s.id}.webp" alt="" decoding="async">`, s.name))];
   // На компьютере — ряды поровну, не больше 6 в ряду; ширина плитки по длине названия, ряд заполнен до края. На телефоне — одна строка.
   const rows = Math.ceil(all.length / 6); const out = [];

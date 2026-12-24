@@ -1,11 +1,11 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-export const C = { blue: '#2563f5', navy: '#3a3d49', dark: '#23252c', white: '#f4f6fb', red: '#ff5d50', yellow: '#ffd21f', orange: '#ff8a2b', green: '#5fce86', teal: '#25cdb4', violet: '#8c5cff', steel: '#c3c9d6', sky: '#8fc4ff', brown: '#b5713c', sand: '#f3c98b' };
+export const C = { blue: '#5b7fd6', navy: '#4d5263', dark: '#373a45', white: '#f1f3f8', red: '#e0796f', yellow: '#ecc863', orange: '#e59f68', green: '#8cc4a0', teal: '#68bdb0', violet: '#9a86d3', steel: '#c3c9d5', sky: '#a9c9ec', brown: '#b48a68', sand: '#ecd0a6' }; // 24.12, владелец: «3D, но не слишком яркие»
 const FLAT = { white: '#e6ebf6', steel: '#b3bccd', sky: '#a9d0ff' }; // на белой плитке белое чуть темнее, чтобы не терялось
 export const cfg = { flat: false };
 const ramp = () => { const t = new THREE.DataTexture(new Uint8Array([120, 200, 255]), 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
-const mat = (c, o = {}) => cfg.flat ? new THREE.MeshToonMaterial({ color: FLAT[c] || C[c] || c, gradientMap: ramp(), ...o }) : new THREE.MeshPhysicalMaterial({ color: C[c] || c, roughness: .28, metalness: 0, clearcoat: .8, clearcoatRoughness: .25, ...o });
+const mat = (c, o = {}) => cfg.flat ? new THREE.MeshToonMaterial({ color: FLAT[c] || C[c] || c, gradientMap: ramp(), ...o }) : new THREE.MeshPhysicalMaterial({ color: C[c] || c, roughness: .42, metalness: 0, clearcoat: .45, clearcoatRoughness: .25, ...o });
 export const K = (g) => {
   const add = (geo, c, [x, y, z] = [0, 0, 0], [a, b, d] = [0, 0, 0], o) => { const m = new THREE.Mesh(geo, mat(c, o)); m.position.set(x, y, z); m.rotation.set(a, b, d); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   const lathe = (r, h, e, n = 64) => { e = Math.min(e, h / 2, r); const p = [new THREE.Vector2(0, -h / 2)]; for (let i = 0; i <= 8; i++) { const t = -Math.PI / 2 + i / 8 * Math.PI / 2; p.push(new THREE.Vector2(r - e + Math.cos(t) * e, -h / 2 + e + Math.sin(t) * e)); } for (let i = 0; i <= 8; i++) { const t = i / 8 * Math.PI / 2; p.push(new THREE.Vector2(r - e + Math.cos(t) * e, h / 2 - e + Math.sin(t) * e)); } p.push(new THREE.Vector2(0, h / 2)); return new THREE.LatheGeometry(p, n); };

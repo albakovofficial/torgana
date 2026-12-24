@@ -1,6 +1,6 @@
-// Картинки разделов и подразделов (public/assets/pics/*.webp), плоские: npm i three@0.170 playwright, затем FLAT=1 node render.mjs [id …] → flat/<id>.png
-// (без FLAT — объёмные, в out/). Модели — m1.js, m2.js, m3.js, models.js; детали и свет — kit.js. Готовое: обрезать по контуру, 360×270, webp.
-// cat-<раздел>.webp — копии: cars, houses, vacancies, repair, laptops, men, furniture, bikes, coins, dogs, commercial.
+// Картинки подразделов (public/assets/pics/<id>.webp), объёмные, приглушённая палитра C в kit.js: npm i three@0.170 playwright, затем
+// node render.mjs [id …] → out/<id>.png (FLAT=1 — плоские, в flat/). Модели — m1.js, m2.js, m3.js, models.js. Готовое: обрезать по контуру, 360×270, webp.
+// cat-<раздел>.webp — прежние картинки главной, приглушённые: насыщенность 0,7, цвет ×0,89 + 27.
 import http from 'http'; import fs from 'fs'; import path from 'path'; import { createRequire } from 'module';
 const { chromium } = createRequire(import.meta.url)('playwright');
 const D = path.dirname(new URL(import.meta.url).pathname); const OUT = D + (process.env.FLAT ? '/flat' : '/out'); const html = `<script type="importmap">{"imports":{"three":"/node_modules/three/build/three.module.js","three/addons/":"/node_modules/three/examples/jsm/"}}</script><script type="module">import{render,cfg}from'/kit.js';import{M}from'/models.js';cfg.flat=location.search==='?flat';window.go=(id)=>render(M[id]);window.ids=Object.keys(M);</script>`;
