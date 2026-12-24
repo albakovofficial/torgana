@@ -5847,8 +5847,8 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
   .sc-tiles::-webkit-scrollbar, .sc-bar .rh-tools::-webkit-scrollbar { display: none; }
   .sc-row { display: contents; }
   .sc-tiles { flex-direction: row; gap: 8px; margin-block: 10px 6px; padding-block: 6px 10px; }
-  .sc-t { flex: 0 0 132px; height: 88px; padding: 10px 12px; border-radius: 19px; }
-  .sc-t b { font-size: 14px; }
+  .sc-t { flex: 0 0 auto; min-width: 124px; height: 88px; padding: 10px 12px; border-radius: 19px; }
+  .sc-t b { font-size: 14px; white-space: nowrap; }
   .sc-p { width: 92px; height: 54px; right: 6px; bottom: 5px; }
   .sc-bar { margin-bottom: 8px; }
   .sc-bar .rh-tools { gap: 8px; padding-block: 4px 10px; }
