@@ -15,9 +15,12 @@ test('число на плитке = числу в ленте подраздел
     assert.equal(t.total, (await c.get(`/api/listings?category=electronics${f}&limit=1`)).data.total);
     for (const s of t.subs) assert.equal(s.n, (await c.get(`/api/listings?category=electronics&sub=${s.id}${f}&limit=1`)).data.total, s.id + f);
   }
-  const all = (await c.get('/api/sections/tiles?category=electronics')).data;
-  assert.ok(all.subs.find((x) => x.id === 'phones').photo.startsWith('/uploads/'));
-  assert.equal(all.subs.find((x) => x.id === 'office').photo, '');
 });
 
 test('неизвестный раздел — 404', async () => { assert.equal((await client(srv.base).get('/api/sections/tiles?category=nope')).status, 404); });
+
+test('у каждого подраздела есть картинка для плитки', () => {
+  const fs = require('node:fs'); const path = require('node:path');
+  const { SUBCATS } = require('../lib/taxonomy');
+  for (const x of Object.values(SUBCATS).flat()) assert.ok(fs.existsSync(path.join(__dirname, '../public/assets/subs', `${x.id}.webp`)), `нет /assets/subs/${x.id}.webp (tools/icons3d)`);
+});
