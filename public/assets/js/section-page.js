@@ -1,11 +1,10 @@
 // Страница раздела (24.12, вариант А — выбор владельца; раньше был «Быстрый подбор» с кнопкой «Показать»).
-// Сверху — название и число, под ним все подразделы плитками (фото, название, сколько объявлений), под плитками одна строка
+// Сверху — название и число, под ним все подразделы плитками (название, сколько объявлений, картинка /assets/subs/<id>.webp), под плитками одна строка
 // кнопок: «Фильтры», цена, главные характеристики выбранного подраздела, доставка, сортировка. Ниже сразу лента.
 // Всё живёт в адресе (/c/<раздел>/<подраздел>/<город> или /search?…): нажали — лента перечиталась, «Назад» возвращает.
 import { $, $$, NF, S, api, attrNum, attrText, catName, cpath, html, raw, subName, subOf, subsOf } from './core.js';
 import { ic } from './icons.js';
 import { slugify } from './rules.js';
-import { subIc } from './sub-icons.js';
 import { cityModal, pickList } from './ui.js';
 
 const MAX_ATTRS = 4; // сколько характеристик выносим в строку; остальные — в «Фильтрах»
@@ -34,13 +33,17 @@ let last = { cat: '', d: null }; // прошлые числа: при смене
 let scroll = { cat: '', x: 0 };
 function tilesHTML(params, category, sub, d) {
   const info = new Map(((d && d.subs) || []).map((x) => [x.id, x]));
-  const subs = subsOf(category).map((s) => ({ ...s, n: d ? (info.get(s.id) || {}).n || 0 : null, photo: (info.get(s.id) || {}).photo || '' }));
+  const subs = subsOf(category).map((s) => ({ ...s, n: d ? (info.get(s.id) || {}).n || 0 : null }));
   if (d) subs.sort((a, b) => (b.n > 0) - (a.n > 0)); // пустые — в конце, порядок остальных прежний
   const base = { ...without(params, (k) => k === 'sub' || isAttr(k)), category };
-  const tile = (id, name, n, pic, title) => html`<a class="sc-t ${id === sub ? 'on' : ''} ${n === 0 && id && id !== sub ? 'nil' : ''}" href="${sectionHref({ ...base, sub: id })}" data-sub="${id}" title="${title}" ${id === sub ? raw('aria-current="true"') : ''}>
+  const tile = (id, name, n, pic, title) => html`<a class="sc-t ${id === sub ? 'on' : ''} " href="${sectionHref({ ...base, sub: id })}" data-sub="${id}" title="${title}" style="--w:${10 + name.length}" ${id === sub ? raw('aria-current="true"') : ''}>
     <span class="sc-p">${pic}</span><b>${name}</b><small>${n === null ? raw('&nbsp;') : NF.format(n)}</small></a>`;
-  return html`${tile('', 'Все', d ? d.total : null, html`<img class="c3" src="/assets/cats/${category}.webp" alt="" decoding="async">`, `Все: ${catName(category)}`)}
-    ${subs.map((s) => tile(s.id, SHORT[s.id] || s.name, s.n, s.photo ? html`<img src="${s.photo}" alt="" loading="lazy" decoding="async">` : subIc(s.id, category), s.name))}`;
+  const all = [tile('', 'Все', d ? d.total : null, html`<img class="c3" src="/assets/cats/${category}.webp" alt="" decoding="async">`, `Все: ${catName(category)}`),
+    ...subs.map((s) => tile(s.id, SHORT[s.id] || s.name, s.n, html`<img src="/assets/subs/${s.id}.webp" alt="" decoding="async">`, s.name))];
+  // На компьютере — ряды поровну, не больше 6 в ряду; ширина плитки по длине названия, ряд заполнен до края. На телефоне — одна строка.
+  const rows = Math.ceil(all.length / 6); const out = [];
+  for (let k = 0, at = 0; k < rows; k++) { const n = Math.ceil((all.length - at) / (rows - k)); out.push(all.slice(at, at + n)); at += n; }
+  return html`${out.map((r) => html`<div class="sc-row">${r}</div>`)}`;
 }
 
 // ---------- кнопки-фильтры ----------
