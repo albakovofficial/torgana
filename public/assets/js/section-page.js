@@ -9,6 +9,7 @@ import { subIc } from './sub-icons.js';
 import { cityModal, pickList } from './ui.js';
 
 const MAX_ATTRS = 4; // сколько характеристик выносим в строку; остальные — в «Фильтрах»
+const SUB_3D = new Set(['cars', 'moto', 'trucks', 'water', 'parts']); // объёмные картинки /assets/subs/<id>.webp
 const NO_DELIVERY = new Set(['realty', 'jobs', 'services']);
 // Короткие названия, чтобы плитка не разъезжалась.
 const SHORT = { moto: 'Мото', trucks: 'Грузовики', water: 'Водный', parts: 'Запчасти', flats: 'Купить квартиру', flats_rent: 'Снять квартиру', houses: 'Дома и дачи', land: 'Участки', garages: 'Гаражи',
@@ -40,7 +41,7 @@ function tilesHTML(params, category, sub, d) {
   const tile = (id, name, n, pic, title) => html`<a class="sc-t ${id === sub ? 'on' : ''} ${n === 0 && id && id !== sub ? 'nil' : ''}" href="${sectionHref({ ...base, sub: id })}" data-sub="${id}" title="${title}" ${id === sub ? raw('aria-current="true"') : ''}>
     <span class="sc-p">${pic}</span><b>${name}</b><small>${n === null ? raw('&nbsp;') : NF.format(n)}</small></a>`;
   return html`${tile('', 'Все', d ? d.total : null, html`<img class="c3" src="/assets/cats/${category}.webp" alt="" decoding="async">`, `Все: ${catName(category)}`)}
-    ${subs.map((s) => tile(s.id, SHORT[s.id] || s.name, s.n, s.photo ? html`<img src="${s.photo}" alt="" loading="lazy" decoding="async">` : subIc(s.id, category), s.name))}`;
+    ${subs.map((s) => tile(s.id, SHORT[s.id] || s.name, s.n, SUB_3D.has(s.id) ? html`<img src="/assets/subs/${s.id}.webp" alt="" decoding="async">` : subIc(s.id, category, 44), s.name))}`;
 }
 
 // ---------- кнопки-фильтры ----------

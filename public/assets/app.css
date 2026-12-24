@@ -5815,19 +5815,18 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .sc-head h1 { margin: 0; font-size: 34px; font-weight: 850; letter-spacing: -.02em; line-height: 1.1; color: var(--text); overflow-wrap: anywhere; }
 .sc-sub { display: flex; align-items: center; flex-wrap: wrap; gap: 4px 12px; margin-top: 8px; color: var(--muted); font-size: 15px; }
 .sc-city { display: inline-flex; align-items: center; gap: 5px; min-height: 32px; padding: 0; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 650; cursor: pointer; }
-.sc-tiles { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 18px 12px; margin: 22px 0 22px; }
-.sc-t { min-width: 0; display: flex; flex-direction: column; align-items: center; text-align: center; color: var(--text); }
-.sc-p { width: 100%; height: 88px; margin-bottom: 8px; display: grid; place-items: center; overflow: hidden; border-radius: 20px; background: var(--card); box-shadow: var(--raised-sm); color: var(--accent); transition: box-shadow .15s; }
-.sc-p img { width: 100%; height: 100%; object-fit: cover; }
-.sc-p img.c3 { width: 76px; height: 62px; object-fit: contain; }
-.sc-t b { max-width: 100%; font-size: 13.5px; font-weight: 700; line-height: 1.2; overflow-wrap: anywhere; }
-.sc-t small { margin-top: 2px; font-size: 13px; color: var(--muted); }
+.sc-tiles { position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(186px, 1fr)); gap: 10px; margin: 20px 0 22px; }
+/* широкая плитка: название слева вверху, предмет справа внизу и уходит за край */
+.sc-t { position: relative; min-width: 0; height: 112px; padding: 13px 16px; display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; border-radius: 24px; background: var(--card); box-shadow: var(--raised-sm); color: var(--text); }
+.sc-t b { position: relative; z-index: 1; max-width: 100%; font-size: 15.5px; font-weight: 700; line-height: 1.2; }
+.sc-t small { position: relative; z-index: 1; order: 2; margin-top: 3px; font-size: 13px; color: var(--muted); }
+.sc-p { position: absolute; right: -10px; bottom: -8px; width: 122px; height: 88px; display: flex; align-items: flex-end; justify-content: flex-end; color: var(--faint); transition: transform .2s ease; }
+.sc-p img { max-width: 100%; max-height: 100%; }
+.sc-p svg { margin: 0 24px 22px 0; }
+.sc-t:hover .sc-p { transform: translate(-3px, -3px); }
 .sc-t:hover b, .sc-t.on b, .sc-t.on small { color: var(--accent); }
-.sc-t.on .sc-p { box-shadow: 0 0 0 2.5px var(--accent); }
-.sc-t.nil .sc-p { box-shadow: none; background: var(--surface); color: var(--faint); }
-.sc-t.nil b { color: var(--muted); font-weight: 600; }
-.sc-t:focus-visible { outline: none; }
-.sc-t:focus-visible .sc-p { box-shadow: 0 0 0 4px var(--accent-soft), 0 0 0 2.5px var(--accent); }
+.sc-t.on { box-shadow: inset 0 0 0 2.5px var(--accent); }
+.sc-t:focus-visible { outline: none; box-shadow: inset 0 0 0 2.5px var(--accent), 0 0 0 4px var(--accent-soft); }
 .sc-bar .rh-tools { flex-wrap: wrap; }
 .sc-c { flex: none; display: inline-flex; align-items: center; gap: 7px; height: 44px; padding: 0 16px; border: 0; border-radius: 999px; background: var(--card); box-shadow: var(--raised-sm); color: var(--text); font: inherit; font-size: 15px; font-weight: 650; white-space: nowrap; cursor: pointer; }
 .sc-c > svg:last-child:not(:first-child) { color: var(--muted); }
@@ -5849,12 +5848,11 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
   /* оба ряда листаются вбок до самого края экрана */
   .sc-tiles, .sc-bar .rh-tools { display: flex; flex-wrap: nowrap; margin-inline: -20px; padding-inline: 20px; overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; }
   .sc-tiles::-webkit-scrollbar, .sc-bar .rh-tools::-webkit-scrollbar { display: none; }
-  .sc-tiles { gap: 10px; margin-block: 10px 6px; padding-block: 6px 8px; }
-  .sc-t { flex: 0 0 88px; }
-  .sc-p { height: 74px; border-radius: 18px; margin-bottom: 6px; }
-  .sc-p img.c3 { width: 62px; height: 50px; }
-  .sc-t b { font-size: 12.5px; }
-  .sc-t small { font-size: 12px; margin-top: 1px; }
+  .sc-tiles { gap: 8px; margin-block: 10px 6px; padding-block: 6px 10px; }
+  .sc-t { flex: 0 0 140px; height: 96px; padding: 11px 13px; border-radius: 20px; }
+  .sc-t b { font-size: 14px; }
+  .sc-t small { font-size: 12.5px; margin-top: 1px; }
+  .sc-p { width: 96px; height: 66px; right: -8px; bottom: -6px; }
   .sc-bar { margin-bottom: 8px; }
   .sc-bar .rh-tools { gap: 8px; padding-block: 4px 10px; }
   .sc-c, .sc-bar .rh-filters, .sc-bar .pick-btn { height: 40px; padding: 0 13px; font-size: 14px; }
