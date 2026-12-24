@@ -95,7 +95,7 @@ test('коды Вебмастера, Search Console и счётчик Метри
   assert.match(csp, /script-src 'self' https:\/\/mc\.yandex\.ru/);
 });
 
-test('1.33: разделы второго уровня, страницы помощи, главная, карта сайта, данные для блока «О разделе»', async () => {
+test('1.33: разделы второго уровня, страницы помощи, главная, карта сайта, данные раздела', async () => {
   const cars = await publish(seller, admin, { title: 'Toyota Camry 2.5', category: 'transport', subcategory: 'cars', attrs: { brand: 'Toyota', model: 'Camry', year: 2018, mileage: 86500, gearbox: 'Автомат' }, city: 'Москва', price: 2350000, description: 'Один владелец, обслуживание у дилера.' });
   // объявление: характеристики в заголовке и описании, марка и свойства в разметке, путь через раздел
   const l = await page(`/l/${cars}`);
@@ -122,7 +122,7 @@ test('1.33: разделы второго уровня, страницы пом�
   assert.match(home.html, /"@type":"Organization"/);
   assert.match(home.html, /"@type":"WebSite"/);
   assert.match(home.html, /href="\/c\/transport\/cars"/);
-  // данные для блока «О разделе»
+  // данные раздела
   const info = (await client(srv.base).get('/api/sections/info?category=transport&sub=cars&city=Москва')).data;
   assert.equal(info.count, 1);
   assert.equal(info.min, 2350000);
@@ -173,23 +173,13 @@ describe('разделы, 301/410, фид, IndexNow', () => {
   });
   test.after(() => { srv.stop(); fake.close(); });
 
-  test('раздел: заголовок под запрос и «Частые вопросы» о покупках на Торгане — на сайте и в разметке', async () => {
+  test('раздел: заголовок под запрос; «Частых вопросов» нет ни в странице, ни в разметке (блок «О разделе» убран 24.12)', async () => {
     const info = (await client(srv.base).get('/api/sections/info?category=electronics&sub=phones&city=Казань')).data;
-    const q = Object.fromEntries(info.faq.map((x) => [x.q, x.a]));
-    assert.deepEqual(Object.keys(q), ['Можно ли купить с доставкой?', 'Можно ли торговаться?', 'Как связаться с продавцом?', 'Как понять, что продавцу можно доверять?', 'Объявления проверяются?', 'Как не пропустить снижение цены?', 'Сколько стоит разместить объявление?', 'Как купить безопасно?']);
-    assert.match(q['Можно ли торговаться?'], /^Да\. Предложите свою цену/);
-    assert.ok(!Object.values(q).some((x) => /\d/.test(x)), 'общими словами, без чисел раздела');
-    // у вакансий — свои вопросы
-    const jobs = await publish(seller, admin, { title: 'Курьер', category: 'jobs', subcategory: 'vacancies', attrs: { schedule: 'Сменный' }, city: 'Казань', price: 60000, description: 'Работа курьером.' });
-    assert.ok(jobs); assert.ok((await client(srv.base).get('/api/sections/info?category=jobs')).data.faq.some((x) => x.q === 'Вакансии проверяются?'));
+    assert.equal(info.count, 3);
     const p = await page('/c/electronics/phones/kazan');
     assert.match(p.html, /<title>Купить телефон в Казани — 3 объявления от 10\s000 ₽ \| Торгана<\/title>/);
-    assert.match(p.html, /<h2>Частые вопросы<\/h2><h3>Можно ли купить с доставкой\?<\/h3>/);
-    const ld = [...p.html.matchAll(/<script type="application\/ld\+json">(.+?)<\/script>/g)].map((m) => JSON.parse(m[1]));
-    const faq = ld.find((x) => x['@type'] === 'FAQPage');
-    assert.equal(faq.mainEntity.length, info.faq.length, 'разметка совпадает с тем, что видно на сайте');
-    // без объявлений — вопросов нет
-    assert.deepEqual((await client(srv.base).get('/api/sections/info?category=animals')).data.faq, []);
+    assert.equal(info.title, 'Купить телефон в Казани — 3 объявления от 10\u00a0000 ₽ | Торгана');
+    assert.ok(!/Частые вопросы|FAQPage/.test(p.html));
   });
 
   test('объявление: 301 на адрес с названием (с параметрами), 410 для удалённого, Product — только с ценой', async () => {

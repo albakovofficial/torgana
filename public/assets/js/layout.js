@@ -102,45 +102,6 @@ export async function openNotices() {
 // 1.83.0: нижнее меню с шариком и вырезом — navbar.js.
 export { renderBottomNav } from './navbar.js';
 
-// Подвал: знак и кнопка поддержки, разделы (на телефоне раскрываются), контакты, © с реквизитами оператора, документы. Последняя колонка FOOTER_COLS — документы (их же показывает меню ≡).
-export const FOOTER_COLS = [
-  ['Покупателям', [['/page/search', 'Как искать'], ['/page/safety', 'Безопасность'], ['/favorites', 'Избранное']]],
-  ['Продавцам', [['/new', 'Разместить объявление'], ['/page/sell', 'Как продавать'], ...(PAY ? [['/business', 'Для бизнеса']] : []), ['/page/rules', 'Правила площадки']]],
-  ['Помощь', [['/page/help', 'Помощь и безопасность'], ['/page/support', 'Поддержка'], ['/page/contacts', 'Реквизиты и контакты']]],
-  ['Документы', [['/page/terms', 'Пользовательское соглашение'], ['/page/privacy', 'Конфиденциальность'], ['/page/consent', 'Согласие на обработку данных']]]
-];
-const FOOTER_NARROW = '(max-width: 760px)';
-export function renderFooter() {
-  const op = S.config.operator;
-  const mail = S.config.supportEmail;
-  const cols = FOOTER_COLS.slice(0, -1);
-  const docs = FOOTER_COLS[FOOTER_COLS.length - 1][1];
-  const footer = $('#footer');
-  // 1.30 (вариант 2): светло-серая плита; слева знак и разделы, справа белая карточка «Нужна помощь?».
-  footer.innerHTML = String(html`<div class="wrap">
-    <div class="f-main">
-      <div class="f-grid">
-        <div class="f-brand">${logo()}<p class="f-tag"><b>Найдётся всё — и все</b>Объявления по всей России — бесплатно и с проверкой модератора</p></div>
-        ${cols.map(([t, ls]) => html`<details class="fcol" open><summary><h4>${t}</h4>${ic('down', 18, 2)}</summary><ul>${ls.map(([href, label]) => html`<li><a href="${href}">${label}</a></li>`)}</ul></details>`)}
-      </div>
-      <div class="f-help">
-        <div class="f-help-h"><span class="f-help-ic">${ic('headset', 20)}</span><b>Нужна помощь?</b></div>
-        <p>Отвечают модераторы, а не бот.${mail ? ' Можно и на почту.' : ''}</p>
-        <a class="btn btn-accent btn-block" href="/messages/support">Написать в поддержку</a>
-        ${mail ? html`<a class="f-mail" href="mailto:${mail}">${mail}</a>` : ''}
-      </div>
-    </div>
-    <div class="f-bottom"><div class="f-copy"><b>© ${new Date().getFullYear()} Торгана</b>${op ? html`<span>${op.name}, ИНН ${op.inn}, ОГРНИП ${op.ogrnip}</span>` : ''}</div>
-      <nav class="f-docs" aria-label="Документы">${docs.map(([href, label]) => html`<a href="${href}">${label}</a>`)}${Number(S.config.metrika) ? html`<a href="#" data-cookie-settings>Настройки cookie</a>` : ''}</nav></div>
-  </div>`);
-  // На телефоне разделы свёрнуты, на компьютере всегда открыты.
-  const narrow = window.matchMedia(FOOTER_NARROW).matches;
-  $$('details.fcol', footer).forEach((d) => {
-    if (narrow) d.open = false;
-    $('summary', d).onclick = (e) => { if (!window.matchMedia(FOOTER_NARROW).matches) e.preventDefault(); };
-  });
-}
-
 export function setUnread(n) {
   S.unread = n;
   appBadge();
@@ -207,5 +168,4 @@ document.addEventListener('click', (e) => { if (e.target.closest('[data-cookie-s
 
 // Разделы аккаунта и «Выйти» — одно меню для левой колонки профиля (на компьютере) и для панели ≡ (full).
 // В панели вместо пункта «Настройки» — все группы настроек, публичный профиль и помощь.
-export const FOOTER_LABEL = Object.fromEntries(FOOTER_COLS.flatMap((c) => c[1]));
 export const HELP_LINKS = [['/page/help', 'info'], ['/page/safety', 'shield'], ['/page/rules', 'flag'], ...(PAY ? [['/business', 'store']] : [])];
