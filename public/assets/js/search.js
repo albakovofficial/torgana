@@ -18,7 +18,7 @@ const SORTS = [['', 'Рекомендуемые', 'Свежие и подход�
   ['new', 'Сначала новые', 'По времени публикации, без продвижения'], ['cheap', 'Дешевле', 'Сначала низкая цена, без продвижения'],
   ['expensive', 'Дороже', 'Сначала высокая цена, без продвижения']];
 // Страницы разделов (как в lib/seo.js): /c/:категория, /c/:категория/:раздел, /c/:категория/:город,
-// /c/:категория/:раздел/:город. Внутри — обычный поиск и внизу блок «О разделе».
+// /c/:категория/:раздел/:город. Внутри — обычный поиск.
 export function viewCategory(part) {
   const [cat, a, b] = part.split('/');
   const sub = a && subsOf(cat).some((x) => x.id === a) ? a : '';
@@ -27,33 +27,6 @@ export function viewCategory(part) {
   if (!S.config.categories.some((c) => c.id === cat) || (citySlug && !city) || (!sub && b)) { viewNotFound(); return undefined; }
   return viewSearch(null, new URLSearchParams({ category: cat, ...(sub ? { sub } : {}), ...(city ? { city } : {}) }), { category: cat, sub, city });
 }
-// Блок «О разделе»: числа, города и соседние разделы — с сервера (/api/sections/info), из настоящих объявлений.
-// Сумма для примера запроса — в том виде, который понимает поиск (lib/search.js: «2 млн», «800к»; дроби он не разбирает).
-const shortSum = (n) => (n >= 1e6 ? `${Math.max(1, Math.round(n / 1e6))} млн` : n >= 1000 ? `${Math.round(n / 1000)}к` : String(n));
-function secAbout(d) {
-  const tile = (icon, tone, v, t) => html`<div class="sa-tile"><span class="bz-ic ${tone}">${ic(icon, 19, 1.9)}</span><span><b>${v}</b><span>${t}</span></span></div>`;
-  const priced = d.count && d.min !== null && d.max !== null;
-  const word = (d.name.split(/[ ,—]+/)[0] || '').toLowerCase();
-  const example = priced && d.max > 0 ? `${word} до ${shortSum(Math.max(d.min, Math.round((d.min + d.max) / 2 / 1000) * 1000))}` : word;
-  return html`<div class="sa-main">
-      <span class="bz-label">О разделе</span><h2>${d.h1} на Торгане</h2>
-      <div class="sa-tiles">${tile('list', 'green', NF.format(d.count), plural(d.count, 'объявление', 'объявления', 'объявлений'))}${priced ? (d.min === d.max ? tile('tag', 'blue', rub(d.min), 'цена') : html`${tile('down', 'blue', rub(d.min), 'самая низкая цена')}${tile('trend', 'amber', rub(d.max), 'самая высокая')}`) : ''}</div>
-      <p>Все объявления прошли проверку модератором. Ищите обычными словами и уточняйте фильтрами: ${d.fields.length ? d.fields.join(', ') : 'раздел, город, цена и доставка'}.</p>
-      ${example ? html`<form class="sa-search" data-search role="search"><span>${ic('search', 18)}</span><label class="sr" for="sa-q">Поиск</label><input id="sa-q" name="q" type="search" placeholder="Например: ${example}" autocomplete="off" enterkeyhint="search"><button class="btn btn-accent btn-sm" type="submit">Найти</button></form>` : ''}
-      <a class="sa-safe" href="/page/safety"><span>${ic('shield', 18)}</span><span class="sa-safe-t">Договаривайтесь в чате Торганы и не вносите предоплату незнакомым продавцам.<b>Как покупать безопасно ›</b></span></a>
-    </div>
-    <div class="sa-side">
-      ${d.cities.length ? html`<div class="sa-h"><span class="bz-ic green sm">${ic('pin', 16, 2)}</span><b>${d.name} в других городах</b></div>
-      <div class="sa-chips">${d.cities.map((c) => html`<a href="${c.path}">${c.name}${c.n ? html`<span>${NF.format(c.n)}</span>` : ''}</a>`)}</div>` : ''}
-      ${d.subs.length ? html`<div class="sa-h"><span class="bz-ic violet sm">${ic('list', 16, 2)}</span><b>${d.sub ? `Рядом в разделе «${d.catName}»` : 'Разделы'}</b></div>
-      <div class="sa-links">${d.subs.map((x) => html`<a href="${x.path}"><span>${x.label}</span>${x.n ? html`<em>${NF.format(x.n)}</em>` : ''}${ic('right', 16, 2)}</a>`)}</div>` : ''}
-    </div>
-    ${d.faq && d.faq.length ? html`<div class="sa-faq">
-      <div class="sa-h"><span class="bz-ic blue sm">${ic('info', 16, 2)}</span><b>Частые вопросы</b></div>
-      <div class="sa-qs">${d.faq.map((x, i) => html`<details class="sa-q" ${i < 2 ? raw('open') : ''}><summary><span>${x.q}</span>${ic('down', 18, 2)}</summary><p>${x.a}</p></details>`)}</div>
-    </div>` : ''}`;
-}
-
 export async function viewSearch(_, q, sec = null) {
   const params = Object.fromEntries(q.entries());
   const sub = subOf(params.sub) ? params.sub : '';
@@ -117,16 +90,10 @@ export async function viewSearch(_, q, sec = null) {
       <div class="understood" id="understood"></div>
       <div id="results">${skeletonGrid(9)}</div>
       <div class="more hidden"></div>
-      ${sec ? html`<section class="sec-about" id="sec-about" aria-label="О разделе"></section>` : ''}
     </section>
   </div>`);
-  if (sec) {
-    api('GET', `/api/sections/info?${new URLSearchParams(sec)}`).then((d) => {
-      const box = $('#sec-about'); if (!box) return;
-      box.innerHTML = String(secAbout(d));
-      document.title = d.title || `${d.h1} — Торгана`; // тот же заголовок, что отдаёт сервер (lib/seo.js)
-    }).catch(() => {});
-  }
+  // Заголовок вкладки — тот же, что отдаёт сервер поисковикам (lib/seo.js).
+  if (sec) { const at = location.pathname; api('GET', `/api/sections/info?${new URLSearchParams(sec)}`).then((d) => { if (location.pathname === at) document.title = d.title; }).catch(() => {}); }
 
   const ff = $('#filter-form');
   // Раздел и характеристики зависят от категории и раздела — перестраиваем без перезагрузки.

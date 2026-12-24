@@ -10,16 +10,25 @@ import { openNotices } from './layout.js';
 import { reviewAsk } from './reviews.js';
 
 // ================= главная =================
-// Лента объявлений в box: первая страница, дальше — кнопка «Показать ещё» в .more после box
-// или (auto) сама при прокрутке. Возвращает функцию остановки для cleanup.
-// map — как показать карточку (например, без строки продавца в его же профиле).
-export function listingFeed(box, params, { limit = 24, empty, onFirst, auto = false, map = null }) {
+// Лента объявлений в box: первая страница — четыре полных ряда (на телефоне шесть), дальше только по кнопке
+// «Показать ещё» в .more после box (24.12, владелец: чтобы все доходили до подвала; бесконечной ленты нет).
+// Возвращает функцию остановки для cleanup. map — как показать карточку (например, без продавца в его же профиле).
+const pageSize = (box) => {
+  const g = $('.grid', box);
+  const cols = g ? getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
+  return !cols ? 24 : cols <= 2 ? 12 : cols * 4;
+};
+export function listingFeed(box, params, { empty, onFirst, map = null }) {
   const more = box.nextElementSibling;
-  let offset = 0; let total = Infinity; let busy = false; let io = null; let dead = false;
+  const limit = pageSize(box);
+  let offset = 0; let total = Infinity; let busy = false; let dead = false;
   const want = backTo && backTo.n > limit ? Math.min(backTo.n, 60) : limit; // «Назад»: сразу столько, сколько видели (сервер отдаёт до 60 за раз)
+  more.classList.add('hidden');
+  more.innerHTML = '<button class="btn btn-soft btn-lg" type="button">Показать ещё</button>';
+  const btn = more.firstChild;
   const load = async () => {
     if (busy || dead || offset >= total) return;
-    busy = true;
+    busy = true; btn.disabled = true; btn.textContent = 'Загружаем…';
     try {
       const data = await api('GET', `/api/listings?${new URLSearchParams({ ...params, limit: offset ? limit : want, offset })}`);
       if (!box.isConnected || dead) return; // ленту уже сменили (другая категория на главной)
@@ -33,18 +42,10 @@ export function listingFeed(box, params, { limit = 24, empty, onFirst, auto = fa
       offset += data.items.length; rememberFeed(offset);
       total = data.items.length ? data.total : offset;
       more.classList.toggle('hidden', offset >= total);
-      if (io && offset < total) { io.unobserve(more); io.observe(more); } // экран ещё не заполнен — грузим дальше
-    } catch (e) { if (!offset) throw e; toast(e.message, true); } finally { busy = false; } // первая страница — ошибку покажет роутер
+    } catch (e) { if (!offset) throw e; toast(e.message, true); } finally { busy = false; btn.disabled = false; btn.textContent = 'Показать ещё'; } // первая страница — ошибку покажет роутер
   };
-  if (auto && 'IntersectionObserver' in window) {
-    more.innerHTML = '<div class="loader"></div>';
-    io = new IntersectionObserver((es) => { if (es[0].isIntersecting) load(); }, { rootMargin: '800px 0px' });
-    io.observe(more);
-  } else {
-    more.innerHTML = '<button class="btn btn-soft btn-lg" type="button">Показать ещё</button>';
-    more.firstChild.onclick = load;
-  }
-  return { first: load(), stop: () => { dead = true; if (io) io.disconnect(); } };
+  btn.onclick = load;
+  return { first: load(), stop: () => { dead = true; } };
 }
 
 // Блок «Реклама» над лентой или выдачей: один ряд — столько карточек, сколько колонок у сетки под ним.
@@ -138,8 +139,7 @@ export async function viewHome() {
     box.innerHTML = String(skeletonGrid(cat ? 9 : 15));
     paintNear();
     feed = listingFeed(box, params, {
-      limit: 30,
-      auto: true, // 16.12, карточка C: продавец с уровнем — и в ленте главной (в ряду «Рядом» — без него, там узкие карточки)
+      // 16.12, карточка C: продавец — и в ленте главной (в ряду «Рядом» — без него, там узкие карточки)
       empty: cat ? html`<div class="empty"><h3>В разделе «${name}» пока пусто${where}</h3><p>Станьте первым — разместить объявление бесплатно.</p><a class="btn btn-dark" href="/new">Разместить объявление</a></div>`
         : tab === 'free' ? html`<div class="empty"><h3>Даром пока ничего нет${where}</h3><p>Отдаёте что-то бесплатно? Поставьте цену 0 ₽ — объявление появится здесь.</p><a class="btn btn-dark" href="/new">Отдать даром</a></div>`
           : html`<div class="empty"><h3>${S.city ? `В городе ${S.city} пока нет объявлений` : 'Здесь появятся первые объявления'}</h3><p>Разместите своё — это бесплатно и займёт пару минут.</p><a class="btn btn-dark" href="/new">Разместить объявление</a></div>`
