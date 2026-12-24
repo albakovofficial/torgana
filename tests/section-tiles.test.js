@@ -22,5 +22,5 @@ test('неизвестный раздел — 404', async () => { assert.equal((
 test('у каждого подраздела есть картинка для плитки', () => {
   const fs = require('node:fs'); const path = require('node:path');
   const { SUBCATS } = require('../lib/taxonomy');
-  for (const x of Object.values(SUBCATS).flat()) assert.ok(fs.existsSync(path.join(__dirname, '../public/assets/subs', `${x.id}.webp`)), `нет /assets/subs/${x.id}.webp (tools/icons3d)`);
+  for (const x of Object.values(SUBCATS).flat()) assert.ok(fs.existsSync(path.join(__dirname, '../public/assets/pics', `${x.id}.webp`)), `нет /assets/pics/${x.id}.webp (tools/icons3d)`);
 });

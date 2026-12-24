@@ -1,6 +1,7 @@
 const P = Math.PI;
 import { A } from './m1.js'; import { B } from './m2.js'; import { D } from './m3.js';
 export const M = { ...A, ...B, ...D,
+  all: (k) => { for (const [x, y, c] of [[-.75, 2.25, 'blue'], [.75, 2.25, 'orange'], [-.75, .75, 'teal'], [.75, .75, 'red']]) k.box(1.3, 1.3, .8, c, [x, y, 0], [0, 0, 0], .36); },
   cars: (k) => { // седан
     k.ext((s) => { s.moveTo(-2, .1); s.lineTo(-2.02, .55); s.quadraticCurveTo(-1.95, .8, -1.55, .84); s.lineTo(1.7, .86); s.quadraticCurveTo(2, .84, 2, .5); s.lineTo(1.98, .1); s.closePath(); }, 1.7, 'red', [0, .25, 0], [0, 0, 0], .13);
     k.ext((s) => { s.moveTo(-1.05, 0); s.lineTo(-.5, .62); s.quadraticCurveTo(-.4, .7, -.2, .7); s.lineTo(.75, .7); s.quadraticCurveTo(.95, .7, 1.05, .6); s.lineTo(1.5, 0); s.closePath(); }, 1.5, 'navy', [0, 1.1, 0], [0, 0, 0], .1);
