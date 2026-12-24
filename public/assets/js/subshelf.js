@@ -25,7 +25,7 @@ export function subShelf({ cat, subs, selected = '', home = false, hrefOf = null
   };
   const more = subs.length > first + 1 ? html`<button type="button" class="cx-more" data-cx-more aria-expanded="false"><span>Ещё ${subs.length - first}</span>${ic('down', 13, 2.8)}</button>` : '';
   const head = home
-    ? html`<div class="cx-h"><img src="/assets/cats/${cat.id}.webp" alt="" width="52" height="40" decoding="async"><div><b>${cat.name}</b><small>${subs.length} ${plural(subs.length, 'подраздел', 'подраздела', 'подразделов')}</small></div>
+    ? html`<div class="cx-h"><img src="/assets/pics/cat-${cat.id}.webp" alt="" width="52" height="40" decoding="async"><div><b>${cat.name}</b><small>${subs.length} ${plural(subs.length, 'подраздел', 'подраздела', 'подразделов')}</small></div>
         <button type="button" class="cx-x" data-cx-close aria-label="Свернуть подразделы">${ic('close', 16, 2.4)}</button></div>`
     : html`<div class="cx-h"><b>${editor ? `Раздел в «${cat.name}»` : 'Подразделы'}</b></div>`;
   return html`<div class="cx ${home ? 'cx-home' : 'cx-sec'} ${editor ? 'cx-ed' : ''}">${head}<div class="cx-g">${editor ? '' : item('', allName(cat.id), -1)}${subs.map((s, i) => item(s.id, s.name, i))}</div>${more}</div>`;
