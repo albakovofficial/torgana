@@ -75,7 +75,8 @@ const shelfPic = (id) => {
   return d ? html`<img src="/assets/cats/${k}.webp" alt="" width="${d[0]}" height="${d[1]}" decoding="async">`
     : html`<span class="tile-ic t-${CAT_TONE[id] || 'blue'}">${catIc(id, 24)}</span>`; // раздел без картинки — прежний значок
 };
-const shelf = (id, name, on, href, cls = '') => html`<a class="hb-shelf ${cls} ${on ? 'on' : ''}" data-cat="${id}" href="${href}" title="${name}" ${on ? raw('aria-current="true"') : ''}><span class="hs-pic" aria-hidden="true">${shelfPic(id)}</span><span class="hs-name">${CAT_SHORT[id] ? html`<span class="hs-full">${name}</span><span class="hs-short">${CAT_SHORT[id]}</span>` : name}</span></a>`;
+// Ширина плитки — по длине названия (--w на компьютере, --wm на телефоне: там короткие имена), строки всегда заполнены.
+const shelf = (id, name, on, href, cls = '') => html`<a class="hb-shelf ${cls} ${on ? 'on' : ''}" style="--w:${10 + name.length};--wm:${9 + (CAT_SHORT[id] || name).length}" data-cat="${id}" href="${href}" title="${name}" ${on ? raw('aria-current="true"') : ''}><span class="hs-pic" aria-hidden="true">${shelfPic(id)}</span><span class="hs-name">${CAT_SHORT[id] ? html`<span class="hs-full">${name}</span><span class="hs-short">${CAT_SHORT[id]}</span>` : name}</span></a>`;
 const noSeller = (i) => ({ ...i, seller: null });
 
 export async function viewHome() {
@@ -88,6 +89,8 @@ export async function viewHome() {
   // 23.12 (вариант А, выбор владельца): плитка раздела открывает страницу раздела (/c/…: подбор, подразделы, подборки, лента).
   // Старые ссылки /?cat=…&sub=… по-прежнему показывают ленту раздела здесь.
   const sub = cat && subsOf(cat).some((x) => x.id === sp.get('sub')) ? sp.get('sub') : '';
+  const half = Math.ceil(S.config.categories.length / 2);
+  const halves = [S.config.categories.slice(0, half), S.config.categories.slice(half)];
   app.innerHTML = String(html`
     <section class="wrap home-top hb">
       <h1 class="sr">Торгана — объявления по всей России</h1>
@@ -102,7 +105,7 @@ export async function viewHome() {
       <div class="hb-tabs" role="tablist" aria-label="Подборки">${TABS.map(([k, t]) => html`<button type="button" role="tab" data-tab="${k}" aria-selected="${k === tab ? 'true' : 'false'}" class="${k === tab ? 'on' : ''}">${t}</button>`)}</div>
       <div class="hb-rail">
         <div class="hb-allh"><h2>Все разделы</h2></div>
-        <nav class="hb-shelves" aria-label="Категории" style="--hb-cols:${Math.ceil(S.config.categories.length / 2)}">${S.config.categories.map((c) => shelf(c.id, c.name, c.id === cat, cpath(c.id, S.city)))}</nav>
+        <nav class="hb-shelves" aria-label="Категории"><div class="hb-rows">${[0, 1].map((r) => html`<div class="hb-line">${halves[r].map((c) => shelf(c.id, c.name, c.id === cat, cpath(c.id, S.city)))}</div>`)}</div></nav>
       </div>
       <a class="hb-sell" href="/new"><span><b>Продайте ненужное</b><small>Бесплатно и за пару минут</small></span><em>${ic('plus', 16, 2.6)}Разместить</em></a>
     </section>
