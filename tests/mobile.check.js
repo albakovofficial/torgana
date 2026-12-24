@@ -668,12 +668,15 @@ async function main() {
           if (!(await page.$('#preview .card.is-xl .b-tag'))) errors.push('превью без XL и метки');
           if (!/128 ₽/.test(await page.textContent('[data-submit] >> visible=true'))) errors.push('на кнопке нет цены продвижения');
         } else if (open === 'cat') {
-          // 23.12 (вариант А): плитка раздела открывает страницу раздела — шапка, «Быстрый подбор», подборки, лента.
+          // 24.12 (вариант А): плитка раздела открывает страницу раздела — плитки подразделов, строка кнопок-фильтров, лента.
           await page.click('.hb-shelf[data-cat="transport"]');
           await page.waitForTimeout(1200);
           if (!/\/c\/transport/.test(page.url())) errors.push(`плитка не открыла раздел: ${page.url()}`);
-          if (!(await page.$('.sp-hero')) || !(await page.$('#sp-qp'))) errors.push('нет шапки или «Быстрого подбора»');
+          if ((await page.$$('.sc-t')).length !== 6 || !(await page.$('[data-chip="price"]'))) errors.push('нет плиток подразделов или кнопок-фильтров');
           if (!/^Транспорт/.test(await page.textContent('#sec-h1'))) errors.push('заголовок раздела не тот');
+          await page.click('.sc-t[data-sub="cars"]');
+          await page.waitForTimeout(900);
+          if (!/\/c\/transport\/cars/.test(page.url()) || !(await page.$('.sc-t.on[data-sub="cars"]')) || !(await page.$('[data-chip="brand"]'))) errors.push('плитка подраздела не выбралась');
         } else if (open === 'map') {
           await page.waitForSelector('.map-state.hidden', { state: 'attached', timeout: 5000 }).catch(() => errors.push('карта не сообщила, что готова'));
           const fr = page.frames().find((f) => f.url().includes('/map-frame'));
