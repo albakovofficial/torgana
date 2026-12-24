@@ -1,11 +1,11 @@
-# Проверка каждого изменения: синтаксис, сценарии API и вёрстка на телефоне и компьютере.
-# В main и release сливается только то, что прошло эту проверку (pull request main → release тоже проверяется).
+# Полная проверка на GitHub: синтаксис, сценарии API и вёрстка на телефоне и компьютере. 24.12 (владелец: «слишком долгие
+# проверки»): три части идут одновременно, и одно и то же дважды не проверяем — только pull request в main.
+# В release уходит main, который уже проверен. Мелкие правки перед выкладкой — npm run test:fast (около полутора минут).
 name: Проверка
 
 on:
-  push:
-    branches-ignore: [main, release]
   pull_request:
+    branches: [main]
   workflow_dispatch:
 
 concurrency:
@@ -13,34 +13,45 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  check:
+  api:
+    name: Синтаксис и сценарии API
     runs-on: ubuntu-24.04
-    timeout-minutes: 35
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v4
-
       - uses: actions/setup-node@v4
         with:
           node-version: 22
+      - run: node --check server.js && for f in public/assets/js/*.js; do node --check "$f" || exit 1; done
+      - run: npm test
 
-      - name: Синтаксис
-        run: node --check server.js && for f in public/assets/js/*.js; do node --check "$f" || exit 1; done
-
-      - name: Сценарии API
-        run: npm test
-
-      - name: Браузер для проверки вёрстки
+  ui:
+    name: Вёрстка — ${{ matrix.name }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - { name: телефон, kind: mobile, run: node tests/mobile.check.js }
+          - { name: компьютер и подача объявления, kind: desktop, run: node tests/mobile.check.js && node --test tests/editor.check.js }
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Браузер
         run: |
           npm install --no-save --no-package-lock playwright@1.63.0
           npx playwright install --with-deps chromium
-
-      - name: Вёрстка (телефон и компьютер)
-        run: npm run test:ui
-
+      - name: Страницы
+        env:
+          UI_KIND: ${{ matrix.kind }}
+        run: ${{ matrix.run }}
       - name: Скриншоты
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: screenshots
+          name: screenshots-${{ matrix.kind }}
           path: tests/screenshots/
           retention-days: 14
