@@ -5815,14 +5815,13 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .sc-tiles { position: relative; display: flex; flex-direction: column; gap: 10px; margin: 20px 0 22px; }
 .sc-row { display: flex; gap: 10px; }
 /* широкая плитка: название слева вверху, предмет справа внизу, виден целиком */
-.sc-t { position: relative; flex: var(--w, 16) 1 0; min-width: 0; height: 128px; padding: 13px 16px; display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; border-radius: 24px; background: var(--card); box-shadow: var(--raised-sm); color: var(--text); }
+.sc-t { position: relative; flex: var(--w, 16) 1 0; min-width: 0; height: 104px; padding: 12px 15px; display: flex; flex-direction: column; align-items: flex-start; overflow: hidden; border-radius: 24px; background: var(--card); box-shadow: var(--raised-sm); color: var(--text); }
 .sc-t b { position: relative; z-index: 1; max-width: 100%; font-size: 15.5px; font-weight: 700; line-height: 1.2; }
-.sc-t small { position: relative; z-index: 1; order: 2; margin-top: 3px; font-size: 13px; color: var(--muted); }
-.sc-p { position: absolute; right: 10px; bottom: 7px; width: 136px; max-width: calc(100% - 58px); height: 92px; display: flex; align-items: flex-end; justify-content: flex-end; color: var(--faint); transition: transform .2s ease; }
+.sc-p { position: absolute; right: 9px; bottom: 6px; width: 114px; max-width: calc(100% - 40px); height: 70px; display: flex; align-items: flex-end; justify-content: flex-end; color: var(--faint); transition: transform .2s ease; }
 .sc-p img { max-width: 100%; max-height: 100%; }
 .sc-p svg { margin: 0 24px 22px 0; }
 .sc-t:hover .sc-p { transform: translate(-3px, -3px); }
-.sc-t:hover b, .sc-t.on b, .sc-t.on small { color: var(--accent); }
+.sc-t:hover b, .sc-t.on b { color: var(--accent); }
 .sc-t.on::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; box-shadow: inset 0 0 0 2.5px var(--accent); pointer-events: none; }
 .sc-t:focus-visible { outline: none; box-shadow: inset 0 0 0 2.5px var(--accent), 0 0 0 4px var(--accent-soft); }
 .sc-bar .rh-tools { flex-wrap: wrap; }
@@ -5848,10 +5847,9 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
   .sc-tiles::-webkit-scrollbar, .sc-bar .rh-tools::-webkit-scrollbar { display: none; }
   .sc-row { display: contents; }
   .sc-tiles { flex-direction: row; gap: 8px; margin-block: 10px 6px; padding-block: 6px 10px; }
-  .sc-t { flex: 0 0 150px; height: 112px; padding: 11px 13px; border-radius: 20px; }
+  .sc-t { flex: 0 0 132px; height: 88px; padding: 10px 12px; border-radius: 19px; }
   .sc-t b { font-size: 14px; }
-  .sc-t small { font-size: 12.5px; margin-top: 1px; }
-  .sc-p { width: 112px; height: 74px; right: 7px; bottom: 6px; }
+  .sc-p { width: 92px; height: 54px; right: 6px; bottom: 5px; }
   .sc-bar { margin-bottom: 8px; }
   .sc-bar .rh-tools { gap: 8px; padding-block: 4px 10px; }
   .sc-c, .sc-bar .rh-filters, .sc-bar .pick-btn { height: 40px; padding: 0 13px; font-size: 14px; }
