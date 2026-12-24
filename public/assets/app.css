@@ -5600,13 +5600,6 @@ a.rv-line:hover b { color: var(--accent); }
     --bn-fill: rgba(40, 42, 47, .9); --bn-line: rgba(0, 0, 0, .3); --bn-rim: rgba(255, 255, 255, .12); --bn-icon: #F2F0EC; --bn-shadow: rgba(0, 0, 0, .55);
   }
 }
-/* 24.12 (владелец): нижняя панель на телефоне — сплошная, без просвечивающего стекла: сквозь неё не видно ленту */
-@media (max-width: 900px) {
-  .bn-glass { display: none; }
-  .bn-bg { fill: var(--card); }
-  /* и без выреза под шариком: в вырезе тоже просвечивала лента */
-  .bn-notch, .bn-edge { display: none; }
-}
 /* Приподнятые панели и карточки */
 :where(.panel, .lb-card, .ml-card, .set-group, .setx-panel, .ed-panel, .ed-step, .offer-card, .menu-tile, .menu-help, .help-tile, .help-ask,
   .bz-pcard, .bz-mini, .nt-rows, .pt-list, .auth, .modal, .pf-nav, .pf-num, .lb-ribbon, .pub-share, .adm-users, .f-help) {
