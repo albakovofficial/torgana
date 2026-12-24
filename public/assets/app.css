@@ -5381,7 +5381,7 @@ html[data-path^="/l/"] .lb::before { display: none; }
 .nt-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--c-ff5a4e, #FF5A4E); }
 .nt-n[hidden], .nt-dot[hidden] { display: none; }
 .nw-list { display: flex; flex-direction: column; gap: 12px; padding: 4px 6px 6px; }
-.nw-card { border-radius: 24px; background: var(--card); box-shadow: 0 10px 30px rgba(31, 90, 240, .08), 0 1px 2px rgba(18, 21, 34, .05); overflow: hidden; }
+.nw-card { border-radius: 24px; background: var(--card); box-shadow: var(--raised-sm); overflow: hidden; }
 .nw-card img { display: block; width: 100%; aspect-ratio: 9 / 5; object-fit: cover; background: var(--surface); }
 .nw-in { display: flex; flex-direction: column; gap: 6px; padding: 14px 18px 18px; }
 .nw-card.txt .nw-in { padding: 20px 20px 18px; gap: 8px; }
