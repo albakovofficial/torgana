@@ -5823,7 +5823,8 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .sp-seg button { flex: 1 1 auto; min-width: 0; height: 36px; padding: 0 6px; border: 0; border-radius: 12px; background: none; font: inherit; font-size: 13px; font-weight: 750; color: var(--muted); cursor: pointer; white-space: nowrap; }
 .sp-seg button.on { background: var(--card); color: var(--text); box-shadow: var(--raised-sm); }
 .sp-fs { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
-.sp-fs .sp-f:first-child:nth-last-child(odd) { grid-column: 1 / -1; }
+/* 24.12: «Что ищете» — во всю ширину, дальше по два; последнее без пары — тоже во всю ширину */
+.sp-fs .sp-f:first-child, .sp-fs .sp-f:last-child:nth-child(even) { grid-column: 1 / -1; }
 .sp-f { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
 .sp-f label { margin-left: 4px; font-size: 12px; font-weight: 700; color: var(--faint); }
 .sp-go { margin-top: 12px; height: 52px; border-radius: 26px; font-size: 16px; font-weight: 800; }
@@ -5831,5 +5832,5 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .sp-landing .results-head { margin-top: 0; }
 @media (min-width: 900px) {
   .sp-fs { grid-template-columns: repeat(4, minmax(0, 1fr)); }
-  .sp-fs .sp-f:first-child:nth-last-child(odd) { grid-column: auto; }
+  .sp-fs .sp-f:first-child, .sp-fs .sp-f:last-child:nth-child(even) { grid-column: auto; }
   }
