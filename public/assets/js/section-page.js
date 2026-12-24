@@ -1,8 +1,8 @@
 // Страница раздела (24.12, вариант А — выбор владельца; раньше был «Быстрый подбор» с кнопкой «Показать»).
-// Сверху — название и число, под ним все подразделы плитками (название, сколько объявлений, картинка /assets/pics/<id>.webp), под плитками одна строка
+// Сверху — название и город, под ним все подразделы плитками (название, картинка /assets/pics/<id>.webp), под плитками одна строка
 // кнопок: «Фильтры», цена, главные характеристики выбранного подраздела, доставка, сортировка. Ниже сразу лента.
 // Всё живёт в адресе (/c/<раздел>/<подраздел>/<город> или /search?…): нажали — лента перечиталась, «Назад» возвращает.
-import { $, $$, NF, S, api, attrNum, attrText, catName, cpath, html, raw, subName, subOf, subsOf } from './core.js';
+import { $, $$, S, api, attrNum, attrText, catName, cpath, html, raw, subName, subOf, subsOf } from './core.js';
 import { ic } from './icons.js';
 import { slugify } from './rules.js';
 import { cityModal, pickList } from './ui.js';
@@ -36,10 +36,10 @@ function tilesHTML(params, category, sub, d) {
   const subs = subsOf(category).map((s) => ({ ...s, n: d ? (info.get(s.id) || {}).n || 0 : null }));
   if (d) subs.sort((a, b) => (b.n > 0) - (a.n > 0)); // пустые — в конце, порядок остальных прежний
   const base = { ...without(params, (k) => k === 'sub' || isAttr(k)), category };
-  const tile = (id, name, n, pic, title) => html`<a class="sc-t ${id === sub ? 'on' : ''} " href="${sectionHref({ ...base, sub: id })}" data-sub="${id}" title="${title}" style="--w:${10 + name.length}" ${id === sub ? raw('aria-current="true"') : ''}>
-    <span class="sc-p">${pic}</span><b>${name}</b><small>${n === null ? raw('&nbsp;') : NF.format(n)}</small></a>`;
-  const all = [tile('', 'Все', d ? d.total : null, html`<img src="/assets/pics/cat-${category}.webp" alt="" decoding="async">`, `Все: ${catName(category)}`),
-    ...subs.map((s) => tile(s.id, SHORT[s.id] || s.name, s.n, html`<img src="/assets/pics/${s.id}.webp" alt="" decoding="async">`, s.name))];
+  const tile = (id, name, pic, title) => html`<a class="sc-t ${id === sub ? 'on' : ''} " href="${sectionHref({ ...base, sub: id })}" data-sub="${id}" title="${title}" style="--w:${10 + name.length}" ${id === sub ? raw('aria-current="true"') : ''}>
+    <span class="sc-p">${pic}</span><b>${name}</b></a>`;
+  const all = [tile('', 'Все', html`<img src="/assets/pics/cat-${category}.webp" alt="" decoding="async">`, `Все: ${catName(category)}`),
+    ...subs.map((s) => tile(s.id, SHORT[s.id] || s.name, html`<img src="/assets/pics/${s.id}.webp" alt="" decoding="async">`, s.name))];
   // На компьютере — ряды поровну, не больше 6 в ряду; ширина плитки по длине названия, ряд заполнен до края. На телефоне — одна строка.
   const rows = Math.ceil(all.length / 6); const out = [];
   for (let k = 0, at = 0; k < rows; k++) { const n = Math.ceil((all.length - at) / (rows - k)); out.push(all.slice(at, at + n)); at += n; }
@@ -64,7 +64,7 @@ export function sectionTop({ params, category, sub, tools, sort, view }) {
   const crumb = (href, t) => html`<a href="${href}">${t}</a><span aria-hidden="true">›</span>`;
   return html`<nav class="crumbs sc-crumbs" aria-label="Навигация">${crumb('/', 'Главная')}${sub ? crumb(sectionHref({ category, city: params.city }), catName(category)) : ''}<span>${sub ? subName(sub) : catName(category)}</span></nav>
     <div class="sc-head"><div><h1 id="sec-h1">${name}</h1>
-      <div class="sc-sub"><span id="count">&nbsp;</span><button type="button" class="sc-city" id="sc-city">${ic('pin', 15, 2)}${params.city || 'Вся Россия'}${ic('down', 13, 2.6)}</button></div></div>${view}</div>
+      <div class="sc-sub"><span id="count" class="sr">&nbsp;</span><button type="button" class="sc-city" id="sc-city">${ic('pin', 15, 2)}${params.city || 'Вся Россия'}${ic('down', 13, 2.6)}</button></div></div>${view}</div>
     <nav class="sc-tiles" id="sc-tiles" aria-label="Подразделы">${tilesHTML(params, category, sub, last.cat === category ? last.d : null)}</nav>
     <div class="results-head sc-bar"><div class="rh-tools" id="sc-chips">${tools}${chipsHTML(params, category, sub)}${sort}</div></div>`;
 }
