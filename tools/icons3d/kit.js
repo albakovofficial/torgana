@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
-export const C = { blue: '#5b7fd6', navy: '#4d5263', dark: '#373a45', white: '#f1f3f8', red: '#e0796f', yellow: '#ecc863', orange: '#e59f68', green: '#8cc4a0', teal: '#68bdb0', violet: '#9a86d3', steel: '#c3c9d5', sky: '#a9c9ec', brown: '#b48a68', sand: '#ecd0a6' }; // 24.12, владелец: «3D, но не слишком яркие»
+export const C = { blue: '#3f69cf', navy: '#4c5675', dark: '#4a5163', white: '#e2e7f1', red: '#d65f55', yellow: '#e6b440', orange: '#dd8646', green: '#63ae80', teal: '#3fa698', violet: '#8068c8', steel: '#a5aec0', sky: '#82b3e6', brown: '#a06f49', sand: '#e2bd85' }; // 24.12, владелец: «3D, но не слишком яркие», затем «получше видимость»
 const FLAT = { white: '#e6ebf6', steel: '#b3bccd', sky: '#a9d0ff' }; // на белой плитке белое чуть темнее, чтобы не терялось
 export const cfg = { flat: false };
 const ramp = () => { const t = new THREE.DataTexture(new Uint8Array([120, 200, 255]), 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
@@ -32,13 +32,13 @@ export function render(build, W = 640, H = 480) {
   if (cfg.flat) return flat(build, W, H);
   if (!R) { R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.VSMShadowMap; R.toneMapping = THREE.NeutralToneMapping; document.body.append(R.domElement); }
   R.setSize(W, H, false);
-  const S = new THREE.Scene(); const pm = new THREE.PMREMGenerator(R); S.environment = pm.fromScene(new RoomEnvironment(), .06).texture; S.environmentIntensity = .5;
+  const S = new THREE.Scene(); const pm = new THREE.PMREMGenerator(R); S.environment = pm.fromScene(new RoomEnvironment(), .06).texture; S.environmentIntensity = .42;
   const g = new THREE.Group(); const opt = build(K(g), g) || {}; g.rotation.y = opt.turn ?? 0; S.add(g);
   const bb = new THREE.Box3().setFromObject(g); g.position.y -= bb.min.y; bb.setFromObject(g);
   const ce = bb.getCenter(new THREE.Vector3());
-  const L = new THREE.DirectionalLight('#fff', 1.75); L.position.set(ce.x - 5, 9, 5); L.target.position.copy(ce); S.add(L, L.target); L.castShadow = true; L.shadow.mapSize.set(2048, 2048); Object.assign(L.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: .1, far: 30 }); L.shadow.radius = 5; L.shadow.blurSamples = 20; L.shadow.bias = -.0006; L.shadow.normalBias = .02;
-  S.add(new THREE.AmbientLight('#dfe6ff', .35));
-  const f = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: .2, color: '#141b33' })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; S.add(f);
+  const L = new THREE.DirectionalLight('#fff', 1.8); L.position.set(ce.x - 5, 9, 5); L.target.position.copy(ce); S.add(L, L.target); L.castShadow = true; L.shadow.mapSize.set(2048, 2048); Object.assign(L.shadow.camera, { left: -6, right: 6, top: 6, bottom: -6, near: .1, far: 30 }); L.shadow.radius = 5; L.shadow.blurSamples = 20; L.shadow.bias = -.0006; L.shadow.normalBias = .02;
+  S.add(new THREE.AmbientLight('#dfe6ff', .28));
+  const f = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), new THREE.ShadowMaterial({ opacity: .26, color: '#141b33' })); f.rotation.x = -Math.PI / 2; f.receiveShadow = true; S.add(f);
   const cam = new THREE.PerspectiveCamera(20, W / H, .1, 100); const dir = new THREE.Vector3(-.62, .5, 1).normalize();
   // вписываем модель в кадр по вершинам коробки каждой детали
   let D = 14; const at = ce.clone();
