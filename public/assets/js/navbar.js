@@ -136,4 +136,10 @@ export function renderBottomNav() {
 }
 
 // Поворот экрана или смена ширины — шарик встаёт над своей иконкой без анимации.
-window.addEventListener('resize', () => { m.x = null; renderBottomNav(); });
+// 24.12: только при смене ширины. В Safari на iPhone «resize» идёт всё время, пока при прокрутке раскрывается
+// и прячется адресная строка (меняется высота) — панель перерисовывалась заново и мигала (видео владельца).
+let navW = window.innerWidth;
+window.addEventListener('resize', () => {
+  if (window.innerWidth === navW) return;
+  navW = window.innerWidth; m.x = null; renderBottomNav();
+});

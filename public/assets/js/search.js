@@ -1,7 +1,7 @@
 // Поиск: фильтры, выдача, объявления на карте.
 import { $, $$, NF, S, api, app, attrNum, attrText, ava, catName, hasMetro, html, metroOf, plural, price, raw, rub, subName, subOf, subsOf } from './core.js';
 import { bindShelfMore, subShelf } from './subshelf.js';
-import { bindSection, sectionTop } from './section-page.js';
+import { bindSection, pickKeys, sectionTop } from './section-page.js';
 import { ic } from './icons.js';
 import { slugify } from './rules.js';
 import { attrChoice, bindAttrChoices, toast } from './ui.js';
@@ -161,7 +161,8 @@ export async function viewSearch(_, q, sec = null) {
     (k, v) => { const i = $(`#f-extra input[name="a_${k}"]`); if (i) { i.value = v || ''; i.dispatchEvent(new Event('change', { bubbles: true })); } }, { filter: true });
   renderExtra(category, sub);
   { const cx = $('.cx-sec'); if (cx) bindShelfMore(cx); }
-  if (landing) bindSection(category, sec.city || '', top.st, (p) => go(`/search?${new URLSearchParams(p)}`));
+  let pickFeed = () => {};
+  if (landing) bindSection(category, sec.city || '', top.st, (p) => go(`/search?${new URLSearchParams(p)}`), (p) => pickFeed(p));
   $('#f-cat').onchange = (e) => renderExtra(e.target.value, '');
   // Метро — когда в городе есть метро (справочник hh.ru).
   const renderMetro = async () => {
@@ -235,9 +236,11 @@ export async function viewSearch(_, q, sec = null) {
   $('#sort').onchange = (e) => { const p = { ...params, sort: e.target.value }; go(`/search?${new URLSearchParams(Object.entries(p).filter(([, v]) => v))}`); };
 
   if (onMap) { await mountMap($('#results'), params); return; }
-  await listingFeed($('#results'), params, {
+  let feed = null;
+  const runFeed = (first) => (feed = listingFeed($('#results'), params, {
     empty: html`<div class="empty"><h3>Ничего не нашлось</h3><p>Попробуйте другие слова, уберите часть фильтров или поищите по всей России.</p><a href="/search" class="btn btn-dark">Все объявления</a></div>`,
     onFirst: (data) => {
+      if (landing && !first) return; // в шапке раздела — число по всему разделу
       $('#count').textContent = `${NF.format(data.total)} ${plural(data.total, 'объявление', 'объявления', 'объявлений')}`;
       const u = data.understood || {};
       const chips = [];
@@ -252,7 +255,22 @@ export async function viewSearch(_, q, sec = null) {
         <a href="/search?${new URLSearchParams({ ...Object.fromEntries(Object.entries(params).filter(([, v]) => v)), exact: '1' })}">Искать «${params.q}», как написано</a></span></div>` : '';
       $('#understood').innerHTML = String(html`${fixed}${chips.length ? html`<span class="muted" style="font-size:14px;align-self:center">Поняли запрос:</span>${chips}` : ''}`);
     }
-  }).first;
+  })).first;
+  // 24.12 (владелец): на странице раздела лента сразу следует «Быстрому подбору» — выбрали «Автомобили», ниже только
+  // автомобили (раньше ниже оставался весь раздел, с запчастями). Фильтры тоже получают выбранное.
+  if (landing) {
+    pickFeed = (p) => {
+      Object.keys(params).filter(pickKeys).forEach((k) => delete params[k]);
+      Object.entries(p).filter(([k]) => pickKeys(k)).forEach(([k, v]) => { params[k] = v; });
+      const h = $('.sp-all'); if (h) h.textContent = subName(params.sub) || 'Все объявления';
+      renderExtra(category, params.sub || '');
+      $('#f-min').value = params.min || ''; $('#f-max').value = params.max || '';
+      if (feed) feed.stop();
+      $('#results').innerHTML = String(skeletonGrid(6));
+      runFeed(false).catch((e) => toast(e.message, true));
+    };
+  }
+  await runFeed(true);
   await adRow($('#results'), params, '', 'подобрано по запросу и фильтрам');
 }
 

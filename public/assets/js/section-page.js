@@ -5,6 +5,8 @@
 import { $, $$, NF, S, api, catName, html, plural, raw, subOf, subsOf } from './core.js';
 
 const cfgOf = (cat) => (S.config.sectionPicks || {})[cat] || { fields: [{ type: 'sub', label: 'Что ищете' }, { type: 'max', label: 'Цена до' }] };
+// Параметры, которыми управляет подбор: при смене их убираем из адреса ленты и ставим заново.
+export const pickKeys = (k) => k === 'sub' || k === 'min' || k === 'max' || k.startsWith('a_');
 const fieldOf = (sub, key) => ((subOf(sub) || { fields: [] }).fields || []).find((f) => f.key === key);
 
 // Состояние подбора → параметры поиска (те же, что у фильтров: sub, min, max, a_<ключ>, a_<ключ>_min).
@@ -24,32 +26,33 @@ function paramsOf(cat, st, city) {
 
 const select = (id, label, opts, value, empty) => html`<div class="sp-f"><label for="${id}">${label}</label>
   <select id="${id}" class="select" data-k="${id.slice(3)}"><option value="">${empty}</option>${opts.map(([v, t]) => html`<option value="${v}" ${v === value ? raw('selected') : ''}>${t}</option>`)}</select></div>`;
-const number = (id, label, value) => html`<div class="sp-f"><label for="${id}">${label}</label>
-  <input id="${id}" class="input" inputmode="numeric" data-k="${id.slice(3)}" placeholder="${/Год/.test(label) ? 'любой' : '₽'}" value="${value || ''}"></div>`;
+const number = (id, label, value, ph) => html`<div class="sp-f"><label for="${id}">${label}</label>
+  <input id="${id}" class="input" inputmode="numeric" data-k="${id.slice(3)}" placeholder="${ph}" value="${value || ''}"></div>`;
 
 function fieldsHTML(cat, st) {
-  return cfgOf(cat).fields.filter((f) => !f.when || f.when === st.sub).map((f) => {
+  return html`${cfgOf(cat).fields.filter((f) => !f.when || f.when === st.sub).map((f) => {
     if (f.type === 'sub') return select('sp-sub', f.label, subsOf(cat).map((s) => [s.id, s.name]), st.sub, 'Все подразделы');
     if (f.type === 'attr') {
       const fd = fieldOf(st.sub, f.key);
       return fd && fd.options ? select(`sp-${f.key}`, f.label, fd.options.map((o) => [o, o]), st[f.key], 'Любой') : '';
     }
-    if (f.type === 'attrMin') return number(`sp-${f.key}`, f.label, st[f.key]);
-    return number(`sp-${f.type}`, f.label, st[f.type]);
-  });
+    if (f.type === 'attrMin') return number(`sp-${f.key}`, f.label, st[f.key], 'любой');
+    return number(`sp-${f.type}`, f.label, st[f.type], '₽');
+  })}`;
 }
 
 // Верх страницы раздела: шапка и «Быстрый подбор».
 export function sectionTop(cat, city) {
   const cfg = cfgOf(cat);
-  const st = { sub: (cfg.tabs && cfg.tabs[0][1]) || (cfg.fields.find((f) => f.type === 'sub') || {}).def || '' };
+  // 24.12 (владелец): по умолчанию — «Все подразделы», ни одна вкладка не горит.
+  const st = { sub: '' };
   return {
     st,
     html: html`<div class="sp-hero"><div><h1 id="sec-h1">${catName(cat)}${city ? ` · ${city}` : ''}</h1><small><span id="count">&nbsp;</span> · ${city || 'Вся Россия'}</small></div>
         <img src="/assets/cats/${cat}.webp" alt="" width="104" height="84" decoding="async"></div>
       <form class="sp-qp" id="sp-qp" role="search" aria-label="Быстрый подбор">
         <h2>Быстрый подбор</h2>
-        ${cfg.tabs ? html`<div class="sp-seg" role="tablist">${cfg.tabs.map(([t, sub], i) => html`<button type="button" role="tab" data-tab="${sub}" aria-selected="${i ? 'false' : 'true'}" class="${i ? '' : 'on'}">${t}</button>`)}</div>` : ''}
+        ${cfg.tabs ? html`<div class="sp-seg" role="tablist">${cfg.tabs.map(([t, sub]) => html`<button type="button" role="tab" data-tab="${sub}" aria-selected="false">${t}</button>`)}</div>` : ''}
         <div class="sp-fs" id="sp-fs">${fieldsHTML(cat, st)}</div>
         <button type="submit" class="btn btn-dark btn-block sp-go" id="sp-go">Показать объявления</button>
       </form>`,
@@ -57,15 +60,18 @@ export function sectionTop(cat, city) {
   };
 }
 
-// Подбор живой: поменяли поле — число на кнопке пересчитывается; «Показать» — в поиск с этими уточнениями.
-export function bindSection(cat, city, st, goSearch) {
+// Подбор живой: поменяли поле — число на кнопке и лента ниже (onPick) сразу только по выбранному;
+// «Показать» — в поиск с этими уточнениями.
+export function bindSection(cat, city, st, goSearch, onPick = () => {}) {
   const form = $('#sp-qp'); if (!form) return () => {};
-  let timer = null; let seq = 0;
+  let timer = null; let seq = 0; let last = JSON.stringify(paramsOf(cat, st, city));
   const count = () => {
     clearTimeout(timer);
     timer = setTimeout(async () => {
       const n = ++seq;
-      const d = await api('GET', `/api/listings?${new URLSearchParams({ ...paramsOf(cat, st, city), limit: 1 })}`).catch(() => null);
+      const p = paramsOf(cat, st, city); const key = JSON.stringify(p);
+      if (key !== last) { last = key; onPick(p); }
+      const d = await api('GET', `/api/listings?${new URLSearchParams({ ...p, limit: 1 })}`).catch(() => null);
       const btn = $('#sp-go');
       if (!d || n !== seq || !btn) return;
       btn.textContent = d.total ? `Показать ${NF.format(d.total)} ${plural(d.total, 'объявление', 'объявления', 'объявлений')}` : 'Пока ничего нет — показать раздел';
@@ -87,8 +93,7 @@ export function bindSection(cat, city, st, goSearch) {
   const paintTabs = () => $$('[data-tab]', form).forEach((x) => { const on = x.dataset.tab === st.sub; x.classList.toggle('on', on); x.setAttribute('aria-selected', String(on)); });
   $$('[data-tab]', form).forEach((b) => {
     b.onclick = () => {
-      if (st.sub === b.dataset.tab) return;
-      st.sub = b.dataset.tab;
+      st.sub = st.sub === b.dataset.tab ? '' : b.dataset.tab; // нажали горящую вкладку — снова все подразделы
       cfgOf(cat).fields.filter((f) => f.type === 'attr' || f.type === 'attrMin').forEach((f) => { st[f.key] = ''; });
       paintTabs();
       repaint();
