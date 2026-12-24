@@ -5858,3 +5858,18 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
   .sc-c, .sc-bar .rh-filters, .sc-bar .pick-btn { height: 40px; padding: 0 13px; font-size: 14px; }
   .sc-bar .pick-btn { flex: none; }
 }
+/* 24.12: разделы на главной — те же широкие плитки, что на странице раздела: название слева вверху, предмет справа внизу за край */
+.hb-shelves { grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 10px; padding-top: 14px; }
+.hb-shelf { height: 112px; border-radius: 24px; overflow: hidden; }
+.hb-shelf .hs-pic { left: auto; right: -10px; bottom: -8px; width: 122px; height: 86px; justify-content: flex-end; transition: transform .2s ease; }
+.hb-shelf .hs-pic img { max-width: 100%; }
+.hb-shelf:hover .hs-pic { transform: translate(-3px, -3px); }
+.hb-shelf:hover .hs-pic img { transform: none; }
+.hb-shelf .hs-name { left: 16px; right: 12px; top: 13px; bottom: auto; text-align: left; font-size: 15.5px; font-weight: 700; line-height: 1.2; white-space: normal; }
+@media (max-width: 900px) {
+  .hb-shelves { grid-template-columns: repeat(var(--hb-cols, 6), 140px); gap: 8px; padding-top: 12px; }
+  .hb-shelf { height: 92px; border-radius: 20px; }
+  .hb-shelf .hs-pic { width: 96px; height: 64px; right: -8px; bottom: -6px; }
+  .hb-shelf .hs-pic img { max-width: 100%; }
+  .hb-shelf .hs-name { left: 13px; right: 8px; top: 11px; bottom: auto; font-size: 14px; }
+}
