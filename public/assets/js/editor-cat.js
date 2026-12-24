@@ -21,7 +21,7 @@ export function catPart(ed) {
     box.classList.toggle('hidden', !t);
     $('#cat-lbl').textContent = t ? 'Все разделы' : 'Или выберите раздел';
     box.innerHTML = !t ? '' : found.length ? String(html`<div class="ed-lbl">Подходит лучше всего</div><div class="ed-found-l">${found.map((h, i) => html`<button type="button" class="ed-guess ${i ? '' : 'best'}" data-guess="${h.cat.id}|${h.sub.id}">
-        <img src="/assets/cats/${h.cat.id}.webp" alt="" width="40" height="32" decoding="async"><span><b>${h.sub.name}</b><small>${h.cat.name}</small></span>${ic('right', 16, 2.4)}</button>`)}</div>`)
+        <img src="/assets/pics/cat-${h.cat.id}.webp" alt="" width="40" height="32" decoding="async"><span><b>${h.sub.name}</b><small>${h.cat.name}</small></span>${ic('right', 16, 2.4)}</button>`)}</div>`)
       : String(html`<div class="ed-lbl">Ничего похожего — выберите раздел ниже</div>`);
     $$('[data-guess]', box).forEach((b) => { b.onclick = () => { const [c, s] = b.dataset.guess.split('|'); choose(c, s); }; });
   };

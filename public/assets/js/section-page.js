@@ -1,5 +1,5 @@
 // Страница раздела (24.12, вариант А — выбор владельца; раньше был «Быстрый подбор» с кнопкой «Показать»).
-// Сверху — название и число, под ним все подразделы плитками (название, сколько объявлений, картинка /assets/subs/<id>.webp), под плитками одна строка
+// Сверху — название и число, под ним все подразделы плитками (название, сколько объявлений, картинка /assets/pics/<id>.webp), под плитками одна строка
 // кнопок: «Фильтры», цена, главные характеристики выбранного подраздела, доставка, сортировка. Ниже сразу лента.
 // Всё живёт в адресе (/c/<раздел>/<подраздел>/<город> или /search?…): нажали — лента перечиталась, «Назад» возвращает.
 import { $, $$, NF, S, api, attrNum, attrText, catName, cpath, html, raw, subName, subOf, subsOf } from './core.js';
@@ -38,8 +38,8 @@ function tilesHTML(params, category, sub, d) {
   const base = { ...without(params, (k) => k === 'sub' || isAttr(k)), category };
   const tile = (id, name, n, pic, title) => html`<a class="sc-t ${id === sub ? 'on' : ''} " href="${sectionHref({ ...base, sub: id })}" data-sub="${id}" title="${title}" style="--w:${10 + name.length}" ${id === sub ? raw('aria-current="true"') : ''}>
     <span class="sc-p">${pic}</span><b>${name}</b><small>${n === null ? raw('&nbsp;') : NF.format(n)}</small></a>`;
-  const all = [tile('', 'Все', d ? d.total : null, html`<img class="c3" src="/assets/cats/${category}.webp" alt="" decoding="async">`, `Все: ${catName(category)}`),
-    ...subs.map((s) => tile(s.id, SHORT[s.id] || s.name, s.n, html`<img src="/assets/subs/${s.id}.webp" alt="" decoding="async">`, s.name))];
+  const all = [tile('', 'Все', d ? d.total : null, html`<img src="/assets/pics/all.webp" alt="" decoding="async">`, `Все: ${catName(category)}`),
+    ...subs.map((s) => tile(s.id, SHORT[s.id] || s.name, s.n, html`<img src="/assets/pics/${s.id}.webp" alt="" decoding="async">`, s.name))];
   // На компьютере — ряды поровну, не больше 6 в ряду; ширина плитки по длине названия, ряд заполнен до края. На телефоне — одна строка.
   const rows = Math.ceil(all.length / 6); const out = [];
   for (let k = 0, at = 0; k < rows; k++) { const n = Math.ceil((all.length - at) / (rows - k)); out.push(all.slice(at, at + n)); at += n; }

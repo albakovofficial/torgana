@@ -1,7 +1,7 @@
 // Главная: лента, разделы, свежие объявления; страница «Избранное».
 import { $, $$, S, api, app, catName, cpath, html, raw, subName, subsOf } from './core.js';
 import { pageCover } from './cover.js';
-import { catIc, ic } from './icons.js';
+import { ic } from './icons.js';
 import { toast } from './ui.js';
 import { card, grid, skeletonGrid } from './cards.js';
 import { backTo, rememberFeed, requireAuth, setCleanup, setTitle } from './router.js';
@@ -63,18 +63,9 @@ export async function adRow(box, params, cls = '', note = '') {
 // Новые / Даром», разделы цветными плитками, баннер «Продайте ненужное», «Рядом с вами» рядом карточек и лента.
 // 16.12, карточка C: продавец с уровнем — и в ленте главной. 17.12, вариант B: «Все» раскрывает все разделы сеткой на месте.
 const TABS = [['', 'Для вас'], ['near', 'Рядом'], ['new', 'Новые'], ['free', 'Даром']];
-const CAT_TONE = { transport: 'blue', realty: 'teal', jobs: 'yellow', services: 'purple', electronics: 'gray', personal: 'red',
-  home: 'green', hobby: 'blue', collectibles: 'purple', animals: 'yellow', business: 'gray' };
-// 18.12 «На полке»: разделы серыми плитками с объёмной картинкой (свои 3D-рендеры в /assets/cats) — предмет стоит на плитке
-// и выглядывает за её верх, название снизу. Телефон: 7 разделов и «Все» сеткой 4×2, «Все» раскрывает остальные; компьютер — все в две строки.
+// Разделы — широкие плитки: название слева вверху, картинка справа внизу за край (/assets/pics/cat-<раздел>.webp, tools/icons3d).
 const CAT_SHORT = { realty: 'Жильё', electronics: 'Техника', personal: 'Вещи', home: 'Для дома', hobby: 'Хобби', collectibles: 'Коллекции', business: 'Бизнес' };
-const CAT_PIC = { transport: [300, 175], realty: [290, 300], jobs: [300, 213], services: [300, 219], electronics: [299, 265], personal: [300, 204],
-  home: [300, 196], hobby: [300, 184], collectibles: [300, 203], animals: [300, 157], business: [300, 220], all: [300, 185] };
-const shelfPic = (id) => {
-  const k = id || 'all'; const d = CAT_PIC[k];
-  return d ? html`<img src="/assets/cats/${k}.webp" alt="" width="${d[0]}" height="${d[1]}" decoding="async">`
-    : html`<span class="tile-ic t-${CAT_TONE[id] || 'blue'}">${catIc(id, 24)}</span>`; // раздел без картинки — прежний значок
-};
+const shelfPic = (id) => html`<img src="/assets/pics/cat-${id}.webp" alt="" decoding="async">`;
 // Ширина плитки — по длине названия (--w на компьютере, --wm на телефоне: там короткие имена), строки всегда заполнены.
 const shelf = (id, name, on, href, cls = '') => html`<a class="hb-shelf ${cls} ${on ? 'on' : ''}" style="--w:${10 + name.length};--wm:${9 + (CAT_SHORT[id] || name).length}" data-cat="${id}" href="${href}" title="${name}" ${on ? raw('aria-current="true"') : ''}><span class="hs-pic" aria-hidden="true">${shelfPic(id)}</span><span class="hs-name">${CAT_SHORT[id] ? html`<span class="hs-full">${name}</span><span class="hs-short">${CAT_SHORT[id]}</span>` : name}</span></a>`;
 const noSeller = (i) => ({ ...i, seller: null });

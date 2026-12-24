@@ -2,7 +2,10 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 export const C = { blue: '#2563f5', navy: '#3a3d49', dark: '#23252c', white: '#f4f6fb', red: '#ff5d50', yellow: '#ffd21f', orange: '#ff8a2b', green: '#5fce86', teal: '#25cdb4', violet: '#8c5cff', steel: '#c3c9d6', sky: '#8fc4ff', brown: '#b5713c', sand: '#f3c98b' };
-const mat = (c, o = {}) => new THREE.MeshPhysicalMaterial({ color: C[c] || c, roughness: .28, metalness: 0, clearcoat: .8, clearcoatRoughness: .25, ...o });
+const FLAT = { white: '#e6ebf6', steel: '#b3bccd', sky: '#a9d0ff' }; // на белой плитке белое чуть темнее, чтобы не терялось
+export const cfg = { flat: false };
+const ramp = () => { const t = new THREE.DataTexture(new Uint8Array([120, 200, 255]), 3, 1, THREE.RedFormat); t.minFilter = t.magFilter = THREE.NearestFilter; t.needsUpdate = true; return t; };
+const mat = (c, o = {}) => cfg.flat ? new THREE.MeshToonMaterial({ color: FLAT[c] || C[c] || c, gradientMap: ramp(), ...o }) : new THREE.MeshPhysicalMaterial({ color: C[c] || c, roughness: .28, metalness: 0, clearcoat: .8, clearcoatRoughness: .25, ...o });
 export const K = (g) => {
   const add = (geo, c, [x, y, z] = [0, 0, 0], [a, b, d] = [0, 0, 0], o) => { const m = new THREE.Mesh(geo, mat(c, o)); m.position.set(x, y, z); m.rotation.set(a, b, d); m.castShadow = m.receiveShadow = true; g.add(m); return m; };
   const lathe = (r, h, e, n = 64) => { e = Math.min(e, h / 2, r); const p = [new THREE.Vector2(0, -h / 2)]; for (let i = 0; i <= 8; i++) { const t = -Math.PI / 2 + i / 8 * Math.PI / 2; p.push(new THREE.Vector2(r - e + Math.cos(t) * e, -h / 2 + e + Math.sin(t) * e)); } for (let i = 0; i <= 8; i++) { const t = i / 8 * Math.PI / 2; p.push(new THREE.Vector2(r - e + Math.cos(t) * e, h / 2 - e + Math.sin(t) * e)); } p.push(new THREE.Vector2(0, h / 2)); return new THREE.LatheGeometry(p, n); };
@@ -26,6 +29,7 @@ export const K = (g) => {
 };
 let R;
 export function render(build, W = 640, H = 480) {
+  if (cfg.flat) return flat(build, W, H);
   if (!R) { R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); R.shadowMap.enabled = true; R.shadowMap.type = THREE.VSMShadowMap; R.toneMapping = THREE.NeutralToneMapping; document.body.append(R.domElement); }
   R.setSize(W, H, false);
   const S = new THREE.Scene(); const pm = new THREE.PMREMGenerator(R); S.environment = pm.fromScene(new RoomEnvironment(), .06).texture; S.environmentIntensity = .5;
@@ -41,4 +45,16 @@ export function render(build, W = 640, H = 480) {
   const ext = () => { cam.position.copy(at).addScaledVector(dir, D); cam.lookAt(at); cam.updateMatrixWorld(); const b = new THREE.Box2(); g.updateMatrixWorld(true); g.traverse((m) => { if (!m.isMesh) return; const q = m.geometry.attributes.position; const v = new THREE.Vector3(); for (let i = 0; i < q.count; i += 5) { v.fromBufferAttribute(q, i).applyMatrix4(m.matrixWorld).project(cam); b.expandByPoint(new THREE.Vector2(v.x, v.y)); } }); return b; };
   for (let k = 0; k < 6; k++) { const b = ext(); const c = b.getCenter(new THREE.Vector2()); const s = b.getSize(new THREE.Vector2()); const h = Math.tan(cam.fov * Math.PI / 360) * D; at.addScaledVector(new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion), c.x * h * W / H); at.addScaledVector(new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion), c.y * h); D *= Math.max(s.x, s.y) / 1.72; }
   ext(); R.render(S, cam); return R.domElement.toDataURL('image/png');
+}
+
+export function flat(build, W, H) {
+  if (!R) { R = new THREE.WebGLRenderer({ antialias: true, alpha: true, preserveDrawingBuffer: true }); document.body.append(R.domElement); }
+  R.toneMapping = THREE.NoToneMapping; R.setSize(W * 2, H * 2, false);
+  const S = new THREE.Scene(); const g = new THREE.Group(); build(K(g), g); S.add(g); g.traverse((m) => { m.castShadow = m.receiveShadow = false; });
+  const L = new THREE.DirectionalLight('#fff', 2.2); L.position.set(-2.2, 5, 4); S.add(L, new THREE.AmbientLight('#fff', 1.05));
+  const dir = new THREE.Vector3(-.28, .2, 1).normalize(); const bb = new THREE.Box3().setFromObject(g); const at = bb.getCenter(new THREE.Vector3());
+  const cam = new THREE.OrthographicCamera(-1, 1, 1, -1, .1, 100); cam.position.copy(at).addScaledVector(dir, 30); cam.lookAt(at); cam.updateMatrixWorld(); g.updateMatrixWorld(true);
+  const b = new THREE.Box2(); const v = new THREE.Vector3(); g.traverse((m) => { if (!m.isMesh) return; const q = m.geometry.attributes.position; for (let i = 0; i < q.count; i += 3) { v.fromBufferAttribute(q, i).applyMatrix4(m.matrixWorld).applyMatrix4(cam.matrixWorldInverse); b.expandByPoint(new THREE.Vector2(v.x, v.y)); } });
+  const c = b.getCenter(new THREE.Vector2()), z = b.getSize(new THREE.Vector2()); const h = Math.max(z.y, z.x * H / W) / 2 * 1.05, w = h * W / H;
+  Object.assign(cam, { left: c.x - w, right: c.x + w, top: c.y + h, bottom: c.y - h }); cam.updateProjectionMatrix(); R.render(S, cam); return R.domElement.toDataURL('image/png');
 }
