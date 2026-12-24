@@ -1,7 +1,6 @@
 // Поиск: фильтры, выдача, объявления на карте.
 import { $, $$, NF, S, api, app, attrNum, attrText, ava, catName, hasMetro, html, metroOf, plural, price, raw, rub, subName, subOf, subsOf } from './core.js';
-import { bindShelfMore, subShelf } from './subshelf.js';
-import { bindSection, pickKeys, sectionTop } from './section-page.js';
+import { bindSection, chipFields, sectionHref, sectionTop } from './section-page.js';
 import { ic } from './icons.js';
 import { slugify } from './rules.js';
 import { attrChoice, bindAttrChoices, toast } from './ui.js';
@@ -66,21 +65,23 @@ export async function viewSearch(_, q, sec = null) {
   const activeChips = [];
   if (sub) {
     // подраздел виден в «Подразделах» — отдельной плашкой «убрать» его не дублируем
+    const inBar = new Set(chipFields(sub).map((f) => f.key)); // эти уже видны кнопками в строке
     for (const f of subOf(sub).fields) {
+      if (inBar.has(f.key)) continue;
       if (f.type === 'select' && params[`a_${f.key}`]) activeChips.push([attrText(f, params[`a_${f.key}`]) || params[`a_${f.key}`], without(`a_${f.key}`)]);
       const lo = params[`a_${f.key}_min`]; const hi = params[`a_${f.key}_max`]; const u = f.unit ? ` ${f.unit}` : '';
       if (lo || hi) activeChips.push([`${f.label}: ${lo && hi ? `${attrNum(lo)}–${attrNum(hi)}` : lo ? `от ${attrNum(lo)}` : `до ${attrNum(hi)}`}${u}`, without(`a_${f.key}_min`, `a_${f.key}_max`)]);
     }
   }
   if (params.metro) activeChips.push([`м. ${params.metro}`, without('metro')]);
-  // 23.12: подразделы — блоком «Подразделы» плашками (subshelf.js), выбранный подсвечен; раньше строка листалась вбок
-  const shelfSubs = category ? subsOf(category) : [];
   const onMap = S.config.maps && params.view === 'map';
-  // 23.12 (вариант А): /c/<раздел> без подраздела — страница раздела: шапка, «Быстрый подбор», подборки, ниже лента.
-  const landing = !!(sec && !sec.sub && category && !params.q);
-  const shelfHTML = shelfSubs.length ? subShelf({ cat: { id: category, name: catName(category) }, subs: shelfSubs, selected: sub, first: window.matchMedia('(min-width: 900px)').matches ? 9 : 5, hrefOf: (id) => (id ? `/search?${new URLSearchParams({ ...Object.fromEntries(Object.entries(params).filter(([k]) => !k.startsWith('a_'))), category, sub: id })}` : without('sub')) }) : '';
-  const top = landing ? sectionTop(category, sec.city || '') : null;
-  const nFilters = ['category', 'city', 'min', 'max', 'delivery', 'bargain', 'exchange', 'trusted', 'metro'].filter((k) => params[k]).length + (sub ? 1 : 0) + Object.keys(params).filter((k) => k.startsWith('a_') && params[k]).length;
+  // 24.12 (вариант А): выбран раздел — сверху плитки подразделов и строка кнопок-фильтров (section-page.js), ниже сразу лента.
+  const landing = !!category;
+  const nFilters = [...(category ? [] : ['category']), 'city', 'min', 'max', 'delivery', 'bargain', 'exchange', 'trusted', 'metro'].filter((k) => params[k]).length + Object.keys(params).filter((k) => k.startsWith('a_') && params[k]).length;
+  const filtersBtn = html`<button type="button" class="rh-filters" id="filters-open" aria-controls="filter-form" aria-expanded="false">${ic('sliders', 17, 2)}<span>Фильтры</span>${nFilters ? html`<span class="f-count">${nFilters}</span>` : ''}</button>`;
+  const sortSel = html`<label class="sr" for="sort">Сортировка</label><select id="sort" ${onMap ? raw('hidden') : ''} class="select">
+      ${SORTS.map(([v, t, line]) => html`<option value="${v}" data-line="${line}" ${(params.sort || '') === v ? raw('selected') : ''}>${t}</option>`)}</select>`;
+  const viewSw = S.config.maps ? html`<nav class="seg view-sw" aria-label="Вид">${[['', 'Список', 'list'], ['map', 'Карта', 'pin']].map(([v, t, i]) => html`<a href="/search?${new URLSearchParams(Object.entries({ ...params, view: v }).filter(([, x]) => x))}" class="${(params.view === 'map') === (v === 'map') ? 'on' : ''}" ${(params.view === 'map') === (v === 'map') ? raw('aria-current="page"') : ''} aria-label="${t}">${ic(i, 17, 2)}<span>${t}</span></a>`)}</nav>` : '';
   app.innerHTML = String(html`<form class="wrap m-searchbar" id="m-searchbar" role="search"><a href="/" class="pc-back" data-m-sback aria-label="Назад">${ic('left', 20, 2.2)}</a>
     <label class="inbox-q"><span class="sr">Поиск по объявлениям</span>${ic('search', 17, 2)}<input type="search" name="q" value="${params.q || ''}" placeholder="Поиск по объявлениям" enterkeyhint="search" autocomplete="off"><button type="submit" class="hs-go" aria-label="Найти">${ic('search', 16, 2.2)}</button></label></form>
   <div class="wrap search-page">
@@ -107,21 +108,11 @@ export async function viewSearch(_, q, sec = null) {
         <a href="/search${params.q ? `?q=${encodeURIComponent(params.q)}` : ''}" class="btn btn-soft btn-block">Сбросить</a></div>
       </form>
     </aside>
-    <section class="results ${landing ? 'sp-landing' : ''}">
-      ${landing ? top.html : ''}
-      ${landing ? top.after : ''}
-      <div class="results-head">
-        ${landing ? '' : html`<div class="rh-title"><h1>${title}</h1><div class="muted" id="count">&nbsp;</div></div>`}
-        <div class="rh-tools">
-          <button type="button" class="rh-filters" id="filters-open" aria-controls="filter-form" aria-expanded="false">${ic('sliders', 17, 2)}<span>Фильтры</span>${nFilters ? html`<span class="f-count">${nFilters}</span>` : ''}</button>
-          <label class="sr" for="sort">Сортировка</label>
-          <select id="sort" ${onMap ? raw('hidden') : ''} class="select">
-            ${SORTS.map(([v, t, sub]) => html`<option value="${v}" data-line="${sub}" ${(params.sort || '') === v ? raw('selected') : ''}>${t}</option>`)}
-          </select>
-          ${S.config.maps ? html`<nav class="seg view-sw" aria-label="Вид">${[['', 'Список', 'list'], ['map', 'Карта', 'pin']].map(([v, t, i]) => html`<a href="/search?${new URLSearchParams(Object.entries({ ...params, view: v }).filter(([, x]) => x))}" class="${(params.view === 'map') === (v === 'map') ? 'on' : ''}" ${(params.view === 'map') === (v === 'map') ? raw('aria-current="page"') : ''} aria-label="${t}">${ic(i, 17, 2)}<span>${t}</span></a>`)}</nav>` : ''}
-        </div>
-      </div>
-      ${!landing && shelfSubs.length ? shelfHTML : ''}
+    <section class="results ${landing ? 'sc-page' : ''}">
+      ${landing ? sectionTop({ params, category, sub, tools: filtersBtn, sort: sortSel, view: viewSw }) : html`<div class="results-head">
+        <div class="rh-title"><h1>${title}</h1><div class="muted" id="count">&nbsp;</div></div>
+        <div class="rh-tools">${filtersBtn}${sortSel}${viewSw}</div>
+      </div>`}
       ${activeChips.length ? html`<div class="active-chips">${activeChips.map(([t, href]) => html`<a class="chip on" href="${href}" aria-label="Убрать: ${t}">${t}${ic('close', 14, 2.2)}</a>`)}</div>` : ''}
       <div class="understood" id="understood"></div>
       <div id="results">${skeletonGrid(9)}</div>
@@ -133,7 +124,6 @@ export async function viewSearch(_, q, sec = null) {
     api('GET', `/api/sections/info?${new URLSearchParams(sec)}`).then((d) => {
       const box = $('#sec-about'); if (!box) return;
       box.innerHTML = String(secAbout(d));
-      const h = $('.results-head h1'); if (h) h.textContent = d.h1;
       document.title = d.title || `${d.h1} — Торгана`; // тот же заголовок, что отдаёт сервер (lib/seo.js)
     }).catch(() => {});
   }
@@ -160,9 +150,7 @@ export async function viewSearch(_, q, sec = null) {
     (k) => { const i = $(`#f-extra input[name="a_${k}"]`); return i ? i.value : ''; },
     (k, v) => { const i = $(`#f-extra input[name="a_${k}"]`); if (i) { i.value = v || ''; i.dispatchEvent(new Event('change', { bubbles: true })); } }, { filter: true });
   renderExtra(category, sub);
-  { const cx = $('.cx-sec'); if (cx) bindShelfMore(cx); }
-  let pickFeed = () => {};
-  if (landing) bindSection(category, sec.city || '', top.st, (p) => go(`/search?${new URLSearchParams(p)}`), (p) => pickFeed(p));
+  if (landing) bindSection({ params, category, sub, go });
   $('#f-cat').onchange = (e) => renderExtra(e.target.value, '');
   // Метро — когда в городе есть метро (справочник hh.ru).
   const renderMetro = async () => {
@@ -233,14 +221,13 @@ export async function viewSearch(_, q, sec = null) {
   });
   ff.addEventListener('input', (e) => { if (narrow() && e.target.matches('input.input')) liveCount(); });
   ff.onsubmit = (e) => { e.preventDefault(); if (narrow()) { clearTimeout(applyTimer); goSearch(formParams()); } else apply(); };
-  $('#sort').onchange = (e) => { const p = { ...params, sort: e.target.value }; go(`/search?${new URLSearchParams(Object.entries(p).filter(([, v]) => v))}`); };
+  $('#sort').onchange = (e) => { const p = { ...params, sort: e.target.value }; if (landing) S.keep = { y: window.scrollY, fy: 0, focus: '' }; go(`/search?${new URLSearchParams(Object.entries(p).filter(([, v]) => v))}`); };
 
   if (onMap) { await mountMap($('#results'), params); return; }
-  let feed = null;
-  const runFeed = (first) => (feed = listingFeed($('#results'), params, {
-    empty: html`<div class="empty"><h3>Ничего не нашлось</h3><p>Попробуйте другие слова, уберите часть фильтров или поищите по всей России.</p><a href="/search" class="btn btn-dark">Все объявления</a></div>`,
+  await listingFeed($('#results'), params, {
+    empty: landing && !nFilters && !params.q ? html`<div class="empty"><h3>Здесь пока нет объявлений</h3><p>Станьте первым: разместить объявление можно бесплатно.</p><a href="/new" class="btn btn-dark">Разместить</a>${sub ? html` <a href="${sectionHref({ category })}" class="btn btn-soft">Весь раздел</a>` : ''}</div>`
+      : html`<div class="empty"><h3>Ничего не нашлось</h3><p>Попробуйте другие слова, уберите часть фильтров или поищите по всей России.</p><a href="${landing && (sub || nFilters || params.q) ? sectionHref({ category }) : '/search'}" class="btn btn-dark">${landing && (sub || nFilters || params.q) ? `Все в разделе «${catName(category)}»` : 'Все объявления'}</a></div>`,
     onFirst: (data) => {
-      if (landing && !first) return; // в шапке раздела — число по всему разделу
       $('#count').textContent = `${NF.format(data.total)} ${plural(data.total, 'объявление', 'объявления', 'объявлений')}`;
       const u = data.understood || {};
       const chips = [];
@@ -255,22 +242,7 @@ export async function viewSearch(_, q, sec = null) {
         <a href="/search?${new URLSearchParams({ ...Object.fromEntries(Object.entries(params).filter(([, v]) => v)), exact: '1' })}">Искать «${params.q}», как написано</a></span></div>` : '';
       $('#understood').innerHTML = String(html`${fixed}${chips.length ? html`<span class="muted" style="font-size:14px;align-self:center">Поняли запрос:</span>${chips}` : ''}`);
     }
-  })).first;
-  // 24.12 (владелец): на странице раздела лента сразу следует «Быстрому подбору» — выбрали «Автомобили», ниже только
-  // автомобили (раньше ниже оставался весь раздел, с запчастями). Фильтры тоже получают выбранное.
-  if (landing) {
-    pickFeed = (p) => {
-      Object.keys(params).filter(pickKeys).forEach((k) => delete params[k]);
-      Object.entries(p).filter(([k]) => pickKeys(k)).forEach(([k, v]) => { params[k] = v; });
-      const h = $('.sp-all'); if (h) h.textContent = subName(params.sub) || 'Все объявления';
-      renderExtra(category, params.sub || '');
-      $('#f-min').value = params.min || ''; $('#f-max').value = params.max || '';
-      if (feed) feed.stop();
-      $('#results').innerHTML = String(skeletonGrid(6));
-      runFeed(false).catch((e) => toast(e.message, true));
-    };
-  }
-  await runFeed(true);
+  }).first;
   await adRow($('#results'), params, '', 'подобрано по запросу и фильтрам');
 }
 
