@@ -115,8 +115,8 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
           <div class="ed-where2">
           <div class="field hidden" id="metro-field"><label for="metro">Метро</label>
             <select id="metro" name="metro" class="select"><option value="">Не указывать</option></select></div>
-          <div class="field"><label for="district">Район <small class="muted">— по желанию</small></label>
-            <input id="district" name="district" class="input" maxlength="60" autocomplete="off" placeholder="Например: Центральный" value="${src.district || ''}"></div>
+          <div class="field"><span class="label">Место на карте <small class="muted">— улица или район</small></span>
+            <button type="button" class="input ed-place" data-place>${ic('pin', 18)}<span></span><i>${ic('right', 16, 2.2)}</i></button></div>
           </div>
           <div class="field"><label for="desc">Описание ${rules.on ? html`<small class="muted">— от ${rules.minDesc} символов</small>` : html`<small class="muted">— по желанию</small>`}</label>
           <div class="ed-tips" id="desc-tips" aria-label="Что написать"></div>
@@ -176,7 +176,7 @@ export async function viewEditor(id) {
     photos: (src.photos || []).filter((p) => p.file),
     category: src.category || '', condition: src.condition || '', priceUnit: src.priceUnit || '',
     sub: src.subcategory || '', attrs: { ...(src.attrs || {}) }, vars: varsFrom(src), video: srcVideo,
-    negotiable: !!src.negotiable, busy: 0, tried: false, vin: src.vin || '',
+    place: { text: src.district || '', point: src.point || null }, negotiable: !!src.negotiable, busy: 0, tried: false, vin: src.vin || '',
     // Правка своего объявления открывается на «Проверке» — как в приложении: видно всё сразу.
     step: l ? ED_STEPS.length - 1 : Math.min(Math.max(Number(src.step) || 0, 0), ED_STEPS.length - 1)
   };
@@ -201,12 +201,11 @@ export async function viewEditor(id) {
     delivery: form.delivery.checked, description: form.description.value.trim(),
     photos: st.photos.filter((p) => p.file).map((p) => p.file),
     subcategory: st.sub, attrs: st.attrs, variants: ed.variantsBody(), metro: $('#metro-field').classList.contains('hidden') ? '' : form.metro.value,
-    district: form.district.value.trim(), video: st.video && st.video.file ? st.video.file : '',
+    district: st.place.text, point: st.place.point, video: st.video && st.video.file ? st.video.file : '',
     bargain: form.bargain.checked, exchange: form.exchange.checked, vin: st.sub === 'cars' ? st.vin : '',
     publishAt: laterOn() ? mskTs($('#w-day').value, $('#w-time').value) : null
   });
   ed.body = body;
-  form.district.oninput = ed.changed;
   form.description.oninput = ed.changed;
   form.delivery.onchange = ed.changed;
   form.bargain.onchange = ed.changed;

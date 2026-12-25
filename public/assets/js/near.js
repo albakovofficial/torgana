@@ -1,6 +1,6 @@
 // «Рядом» (25.12, владелец выбрал вариант «Круг», карта — по кнопке): круг с соседними городами и ползунок 3–100 км,
 // ниже объявления по удалённости: «Можно дойти», «По городу», «Соседние города». Считает сервер (lib/near.js).
-// Геопозиция — только по нажатию «Определить», живёт в памяти страницы: не сохраняем и в адрес не пишем.
+// Геопозиция — только по нажатию «Определить», хранится на устройстве человека (localStorage), в адрес не пишем.
 import { $, $$, NF, S, api, hasMetro, html, metroOf, plural, raw } from './core.js';
 import { ic } from './icons.js';
 import { cityModal, openModal, toast } from './ui.js';
@@ -11,9 +11,12 @@ import { renderHeader } from './layout.js';
 
 const STOPS = [3, 10, 25, 50, 100];
 const KEY = 'tg_near';
-let here = null; // { lat, lng } — пока открыта страница
 const saved = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch { return {}; } };
 const save = (x) => { try { localStorage.setItem(KEY, JSON.stringify({ ...saved(), ...x })); } catch { /* хранилище закрыто */ } };
+// 26.12 (владелец: «определяется только один раз»): место запоминаем на этом устройстве, заново — только по кнопке «Уточнить».
+const okSpot = (p) => (p && Number.isFinite(p.lat) && Number.isFinite(p.lng) ? { lat: p.lat, lng: p.lng } : null);
+let here = okSpot(saved().at);
+const setHere = (p) => { here = p; save({ geo: !!p, at: p }); };
 const kmNow = () => (STOPS.includes(saved().km) ? saved().km : 50);
 const locate = () => new Promise((ok, no) => {
   if (!navigator.geolocation) { no(new Error('Браузер не умеет определять место')); return; }
@@ -42,11 +45,11 @@ async function placeModal(done) {
     ${list.length ? html`<label class="field nr-metro"><span>Или станция метро</span><select class="select" data-metro><option value="">От центра города</option>${list.map((x) => html`<option ${x.name === saved().metro ? raw('selected') : ''}>${x.name}</option>`)}</select></label>` : ''}`), (m, close) => {
     $('[data-geo]', m).onclick = async (e) => {
       const b = e.currentTarget; b.disabled = true;
-      try { here = await locate(); save({ geo: true }); close(); done(); } catch (ex) { b.disabled = false; toast(ex.message, true); }
+      try { setHere(await locate()); close(); done(); } catch (ex) { b.disabled = false; toast(ex.message, true); }
     };
-    $('[data-city]', m).onclick = () => { close(); cityModal(() => { here = null; save({ geo: false, metro: '' }); renderHeader(); render(); }); };
+    $('[data-city]', m).onclick = () => { close(); cityModal(() => { setHere(null); save({ metro: '' }); renderHeader(); render(); }); };
     const sel = $('[data-metro]', m);
-    if (sel) sel.onchange = () => { here = null; save({ geo: false, metro: sel.value }); close(); done(); };
+    if (sel) sel.onchange = () => { setHere(null); save({ metro: sel.value }); close(); done(); };
   });
 }
 
@@ -57,7 +60,7 @@ export function nearView(box, { cat = '', onCat = () => {}, ads = () => {} } = {
   const body = (x = {}) => ({ ...where(), km: kmNow(), category: cat, ...x });
   const ask = () => { box.innerHTML = String(html`<div class="nr-panel nr-ask">${ic('pin', 30, 1.8)}<h2>Что продают рядом?</h2><p>Покажем объявления вашего города и соседних — от ближних к дальним.</p>
     <div class="nr-place"><button type="button" class="btn btn-accent" data-geo>Определить, где я</button><button type="button" class="btn btn-soft" data-city-btn>Выбрать город</button></div></div>`);
-  $('[data-geo]', box).onclick = async (e) => { const b = e.currentTarget; b.disabled = true; try { here = await locate(); save({ geo: true }); load(); } catch (ex) { b.disabled = false; toast(ex.message, true); } }; };
+  $('[data-geo]', box).onclick = async (e) => { const b = e.currentTarget; b.disabled = true; try { setHere(await locate()); load(); } catch (ex) { b.disabled = false; toast(ex.message, true); } }; };
 
   function shell() {
     const i = STOPS.indexOf(kmNow());
@@ -111,7 +114,7 @@ export function nearView(box, { cat = '', onCat = () => {}, ads = () => {} } = {
     let d;
     try { d = await api('POST', '/api/near', body({ limit: cols })); } catch (ex) {
       if (dead || my !== gen) return;
-      if (here) { here = null; save({ geo: false }); toast(ex.message, true); load(); return; }
+      if (here && ex.status === 404) { setHere(null); toast(ex.message, true); load(); return; }
       throw ex;
     }
     if (dead || my !== gen || !box.isConnected) return;
@@ -132,10 +135,10 @@ export function nearView(box, { cat = '', onCat = () => {}, ads = () => {} } = {
     if (d.total) await ads(list, { ...(d.place.city ? { city: d.place.city } : {}), ...(cat ? { category: cat } : {}) });
   }
   const first = (async () => {
-    // Место определяли раньше и доступ открыт — определяем снова молча; нет — считаем от города.
+    // Определяли до 26.12, когда место не запоминалось: доступ открыт — определяем молча последний раз.
     if (!here && saved().geo && navigator.permissions) {
       const p = await navigator.permissions.query({ name: 'geolocation' }).catch(() => null);
-      if (p && p.state === 'granted') here = await locate().catch(() => null);
+      if (p && p.state === 'granted') { const x = await locate().catch(() => null); if (x) setHere(x); }
     }
     if (!dead) await load();
   })();

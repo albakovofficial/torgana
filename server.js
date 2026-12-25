@@ -86,6 +86,7 @@ const h = { HttpError, readJson, rateLimit, requireUser, requireAdmin, str, now,
 const mod = (name, deps = {}) => require(`./lib/${name}`)({ route, db, h, ...deps });
 
 h.metro = require('./lib/metro')({ dataDir: DATA_DIR }); // станции метро (справочник hh.ru)
+h.place = require('./lib/place')({ metro: h.metro, HttpError: h.HttpError }); // место объявления на карте
 // Видео перекодируется ffmpeg из системы (lib/transcode.js); FFMPEG_PATH=off — не перекодировать.
 h.video = mod('video', { dir: UPLOAD_DIR, ffmpeg: process.env.FFMPEG_PATH, ffprobe: process.env.FFPROBE_PATH, timeout: Number(process.env.VIDEO_TIMEOUT_MS) || undefined, retryMs: Number(process.env.VIDEO_RETRY_MS) || undefined });
 h.attach = mod('attach', { dir: UPLOAD_DIR, video: h.video });
