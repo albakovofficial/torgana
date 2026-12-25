@@ -5881,7 +5881,8 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .idea-txt em { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; height: 36px; margin-top: 9px; padding: 0 13px 0 16px; border-radius: 18px; background: var(--accent-fill); color: #fff; font-style: normal; font-size: 14px; font-weight: 700; }
 .idea-card img { flex: none; } .idea-card:focus-visible, .idea-topics button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .idea-head { text-align: center; } .idea-head img { display: block; margin: 0 auto; } .idea-head h2 { margin: 8px 0 4px; } .idea-head p { margin: 0 0 16px; }
-.idea-topics { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 14px; }
-.idea-topics button { height: 42px; padding: 0 16px; border: 0; border-radius: 21px; background: var(--surface); color: var(--text); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
-.idea-topics button[aria-pressed=true] { background: var(--accent-fill); color: #fff; }
+.idea-topics { display: grid; grid-template-columns: repeat(3, 1fr); gap: 9px; margin-bottom: 16px; }
+.idea-topics button { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; min-width: 0; height: 88px; padding: 0 4px; border: 0; border-radius: 20px; background: var(--surface); color: var(--text); font: inherit; font-size: 13.5px; font-weight: 600; line-height: 1.2; cursor: pointer; }
+.idea-topics svg { color: var(--accent); } .idea-topics button[aria-pressed=true], .idea-topics button[aria-pressed=true] svg { color: #fff; } .idea-topics button[aria-pressed=true] { background: var(--accent-fill); }
+@media (max-width: 480px) { .idea-topics { gap: 8px; } .idea-topics button { padding: 0 1px; font-size: 12.5px; letter-spacing: -.01em; } }
 .idea-note { margin: 8px 4px 0; font-size: 13px; color: var(--muted); }
