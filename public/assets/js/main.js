@@ -175,8 +175,8 @@ async function boot() {
   if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
   try {
     const [config, me, vpn] = await Promise.all([api('GET', '/api/config'), api('GET', '/api/me'), vpnOn().catch(() => false)]);
-    if (vpn) { vpnWall(); return; }
     S.config = config;
+    if (vpn) { vpnWall(); return; }
     applyMe(me);
   } catch (e) {
     app.innerHTML = String(html`<div class="wrap"><div class="empty" style="margin-top:40px"><h3>Нет связи с сервером</h3><p>${e.message}</p><a class="btn btn-dark" href="/">Обновить</a></div></div>`);
