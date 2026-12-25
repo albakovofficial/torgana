@@ -1,17 +1,9 @@
-// Код из письма (1.88.0 — по видео владельца, сверено кадр в кадр).
-// Шесть клеток и рамка фокуса, которая переезжает от клетки к клетке; под клетками — кнопка «Подтвердить»
-// и «Отправить снова через 0:25». Ввели шесть цифр — кнопка вспыхивает и становится «Проверяем…», клетки
-// расходятся в шестиугольник. Верный код — кнопка зелёная «Подтверждено», по диагоналям одна за другой
-// бегут линии и красят клетки в зелёный, затем линии втягиваются в точку, клетки слетаются в центр и
-// превращаются в одну зелёную плитку (она выпрямляется из наклона), точка в ней становится галочкой,
-// вокруг расходится кольцо. Неверный — клетки возвращаются в ряд, красные, встряхиваются.
-// После подтверждения почты — экран «Почта подтверждена» (verifiedPage) и «Продолжить».
+// Код из письма для входа в модерацию: шесть клеток, рамка фокуса и кнопка. У пользователей код — на карточке
+// с фигурой (authcard.js).
 import { $, $$, html } from './core.js';
 import { ic } from './icons.js';
 import { toast } from './ui.js';
 
-const wait = (ms) => new Promise((r) => { setTimeout(r, ms); });
-const reduce = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const N = 6;
 
 // Клетки: цифры, вставка из буфера, автоподстановка кода на телефоне (one-time-code), стирание — назад.
@@ -62,58 +54,8 @@ function goState(btn, st) {
     : st === 'ok' ? html`${ic('check', 18, 2.6)}Подтверждено` : html`Подтвердить`);
 }
 
-// Шестиугольник, линии и зелёная плитка. ok — код верный. Возвращает ok.
-async function codeFx(stage, verifyP, onOk) {
-  const host = $('.code-boxes', stage);
-  const cells = $$('.code-box', stage);
-  const r = stage.getBoundingClientRect();
-  const cx = r.width / 2, cy = r.height / 2, R = 62;
-  const base = cells.map((c) => { const b = c.getBoundingClientRect(); return [b.left - r.left + b.width / 2, b.top - r.top + b.height / 2]; });
-  const to = (i, x, y, extra = '') => `translate(${(x - base[i][0]).toFixed(1)}px, ${(y - base[i][1]).toFixed(1)}px)${extra}`;
-  const hex = cells.map((_, i) => { const a = (-120 + 60 * i) * Math.PI / 180; return [cx + R * Math.cos(a), cy + R * Math.sin(a)]; });
-  stage.classList.add('fx');
-  cells.forEach((c, i) => {
-    c.style.transition = `transform .34s cubic-bezier(.3, 1.3, .5, 1) ${i * 30}ms, background-color .25s, border-color .25s, color .25s, box-shadow .25s, opacity .15s`;
-    c.style.transform = to(i, hex[i][0], hex[i][1], ' scale(.8)');
-  });
-  const [ok] = await Promise.all([verifyP, wait(950)]);
-  if (!ok) {
-    cells.forEach((c) => { c.style.transform = ''; });
-    await wait(340);
-    stage.classList.remove('fx');
-    cells.forEach((c) => { c.style.transition = ''; });
-    return false;
-  }
-  onOk();
-  // Диагонали одна за другой; клетка зеленеет, когда к ней подходит линия.
-  stage.insertAdjacentHTML('beforeend', `<svg class="code-lines" viewBox="0 0 ${r.width} ${r.height}" aria-hidden="true"><g style="transform-origin:${cx}px ${cy}px">${[0, 1, 2].map((i) => `<line pathLength="1" x1="${hex[i][0]}" y1="${hex[i][1]}" x2="${hex[i + 3][0]}" y2="${hex[i + 3][1]}" style="transition-delay:${i * 130}ms"/>`).join('')}</g><circle cx="${cx}" cy="${cy}" r="4"/></svg>`);
-  requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.add('link')));
-  [0, 1, 2].forEach((i) => {
-    setTimeout(() => cells[i].classList.add('g'), i * 130);
-    setTimeout(() => cells[i + 3].classList.add('g'), i * 130 + 200);
-  });
-  await wait(2 * 130 + 200 + 380);
-  // Линии втягиваются в точку, клетки слетаются в центр.
-  stage.classList.add('pull');
-  await wait(110);
-  cells.forEach((c, i) => {
-    const a = (-120 + 60 * i) * Math.PI / 180;
-    c.style.transition = 'transform .26s cubic-bezier(.55, 0, 1, .45), opacity .08s linear .2s';
-    c.style.transform = to(i, cx + 9 * Math.cos(a), cy + 9 * Math.sin(a), ' scale(.42)');
-    c.style.opacity = '0';
-  });
-  await wait(230);
-  stage.insertAdjacentHTML('beforeend', `<span class="code-win" style="left:${cx - 34}px;top:${cy - 34}px"><i class="code-win-dot"></i><svg viewBox="0 0 24 24" aria-hidden="true"><path pathLength="1" d="M5.5 12.5l4.2 4.2L18.5 8"/></svg></span>`);
-  requestAnimationFrame(() => requestAnimationFrame(() => stage.classList.add('win')));
-  await wait(420);
-  stage.classList.add('tick');
-  await wait(1150);
-  return true;
-}
-
-// Код и «Отправить снова» с обратным отсчётом. send — повторная отправка. verify(code) — проверка (бросает
-// ошибку), after(ответ) — что дальше; с verify играет анимация. check(code) — проверка без анимации (модерация).
-export function codeForm(root, { email, wait: left0 = 60, send, check, verify, after }) {
+// Код и «Отправить снова» с обратным отсчётом. send — повторная отправка, check(code) — проверка (бросает ошибку).
+export function codeForm(root, { email, wait: left0 = 60, send, check }) {
   root.innerHTML = String(html`<div class="code-form">
     <div class="code-to">${ic('mail', 16, 2)}<span>${email}</span></div>
     <div class="code-stage" id="code-cells"></div>
@@ -137,15 +79,6 @@ export function codeForm(root, { email, wait: left0 = 60, send, check, verify, a
     err.classList.add('hidden'); boxes.lock(true);
     go.classList.add('flash');
     goState(go, 'busy');
-    if (verify) {
-      let res; let bad = null;
-      const p = verify(code).then((x) => { res = x; return true; }, (e) => { bad = e; return false; });
-      const ok = reduce() ? await p : await codeFx(stage, p, () => goState(go, 'ok'));
-      if (!ok) { failed(bad); return; }
-      goState(go, 'ok');
-      await after(res);
-      return;
-    }
     try { await check(code); } catch (e) { failed(e); }
   };
   const boxes = codeBoxes(stage, submit);
@@ -159,27 +92,4 @@ export function codeForm(root, { email, wait: left0 = 60, send, check, verify, a
   tick();
   setTimeout(() => boxes.focus(), 50);
   return () => clearTimeout(timer);
-}
-
-// Шапка страницы кода: значок письма, «Проверьте почту» и пояснение — по центру.
-export const codeHead = () => html`<div class="code-head"><span class="code-head-ic">${ic('mail', 24, 2)}</span>
-  <h1>Проверьте почту</h1><p class="sub">Введите 6 цифр из письма — так мы убедимся, что почта ваша. Код действует 15 минут.</p></div>`;
-
-// Экран «Почта подтверждена»: большая галочка с расходящимся кольцом, две строки с галочками, «Продолжить».
-export async function verifiedPage(box, { email, name, onNext }) {
-  const card = box.querySelector('.auth');
-  if (card && !reduce()) { card.classList.add('code-leave'); await wait(180); }
-  box.innerHTML = String(html`<div class="wrap"><div class="auth code-done">
-    <span class="cd-ok">${ic('check', 34, 2.8)}</span>
-    <h1>Почта подтверждена</h1>
-    <p class="sub">Добро пожаловать в Торгану${name ? `, ${name}` : ''}! Эта почта — для входа и важных писем.</p>
-    <div class="cd-rows">
-      <div class="cd-row"><span class="cd-ic">${ic('mail', 18, 2)}</span><span><b>Почта подтверждена</b><small>${email}</small></span><i>${ic('check', 12, 3)}</i></div>
-      <div class="cd-row"><span class="cd-ic">${ic('user', 18, 2)}</span><span><b>Профиль готов</b><small>Можно писать продавцам и размещать объявления</small></span><i>${ic('check', 12, 3)}</i></div>
-    </div>
-    <button type="button" class="btn btn-dark btn-lg btn-block cd-next">Продолжить ${ic('right', 18, 2.2)}</button>
-  </div></div>`);
-  const btn = $('.cd-next', box);
-  btn.onclick = () => { btn.disabled = true; onNext(); };
-  btn.focus({ preventScroll: true });
 }

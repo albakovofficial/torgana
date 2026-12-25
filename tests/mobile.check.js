@@ -563,7 +563,7 @@ async function main() {
           await page.evaluate(() => sessionStorage.setItem('tg_confirm', JSON.stringify({ email: 'new.user@test.local', next: '' })));
           await page.reload({ waitUntil: 'networkidle' });
           await page.keyboard.type('12');
-          if ((await page.$$('.code-box')).length !== 6) errors.push('нет шести клеток для кода');
+          if ((await page.$$('.ac-cell')).length !== 6) errors.push('нет шести клеток для кода');
         } else if (open === 'submit') {
           // Пустая форма: «Далее» на шаге «Что продаёте?» без раздела — шаг подсвечивается и не пускает дальше.
           await page.click('[data-next] >> visible=true'); await page.waitForTimeout(300);

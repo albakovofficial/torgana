@@ -1,76 +1,37 @@
 // Код из письма, ссылки из писем, «Войти с Apple» в приложении. Экран входа и регистрации — authflow.js (23.12).
 import { $, S, api, app, html, nativePost, raw } from './core.js';
 import { MARK, MARK_VB } from './icons.js';
-import { openModal, toast } from './ui.js';
+import { toast } from './ui.js';
 import { go, render, setCleanup, setTitle } from './router.js';
 import { refreshMe, srcOf } from './main.js';
-import { veil } from './authfx.js';
-import { codeForm, codeHead, verifiedPage } from './code.js';
+import { authPageShell, badCode, bindBack, openTorgana } from './authflow.js';
+import { authCard, codeNote, looksLikeMail, mailChip } from './authcard.js';
 
-
-// ================= код подтверждения почты ================= (клетки, кнопка и анимация — code.js)
-export { codeForm };
-
-// /confirm — после регистрации или входа с неподтверждённой почтой. Адрес — из sessionStorage (не в ссылке).
+// /confirm — почта ещё не подтверждена. Адрес — из sessionStorage (не в ссылке); нет его — сначала спросим почту.
 const CONFIRM_KEY = 'tg_confirm';
 export async function viewConfirm() {
   if (S.user && S.user.emailVerified) { go('/', true); return; }
   setTitle('Подтверждение почты');
   let st = null;
   try { st = JSON.parse(sessionStorage.getItem(CONFIRM_KEY) || 'null'); } catch { /* нет хранилища */ }
-  const finish = (email) => async (r) => {
-    try { sessionStorage.removeItem(CONFIRM_KEY); } catch { /* нет хранилища */ }
-    S.user = r.user;
-    // 1.88.0 (по видео владельца): «Почта подтверждена» — две строки с галочками и «Продолжить»; затем вуаль «Входим в аккаунт» (1.98.0).
-    await verifiedPage(app, {
-      email, name: r.user && r.user.name,
-      onNext: async () => {
-        const hide = veil();
-        await refreshMe();
-        go(st && st.next && st.next.startsWith('/') && !st.next.startsWith('//') ? st.next : '/', true);
-        await hide();
-      }
-    });
-  };
-  const showCode = (email, wait) => {
-    app.innerHTML = String(html`<div class="wrap"><div class="auth code-page">${codeHead()}<div id="cf"></div>
-      <p class="alt">Ошиблись адресом? <a href="/register">Зарегистрироваться заново</a></p></div></div>`);
-    setCleanup(codeForm($('#cf'), {
-      email, wait,
-      send: () => api('POST', '/api/auth/code/resend', { email }),
-      verify: (code) => api('POST', '/api/auth/code', { email, code }),
-      after: finish(email)
-    }));
-  };
-  if (st && st.email) { showCode(st.email, 60); return; }
-  // Открыли страницу заново без адреса — спросим его и пришлём код.
-  authPage('Подтверждение почты', 'Укажите почту, на которую регистрировались, — пришлём код.', html`<form id="f" novalidate>
-    <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" class="input" autocomplete="email" placeholder="name@mail.ru" required></div>
-    <button class="btn btn-dark btn-lg btn-block" type="submit">Прислать код</button></form>`);
-  $('#f').onsubmit = async (e) => {
-    e.preventDefault();
-    const email = e.target.email.value.trim().toLowerCase();
-    try { const r = await api('POST', '/api/auth/code/resend', { email }); st = { email, next: '' }; try { sessionStorage.setItem(CONFIRM_KEY, JSON.stringify(st)); } catch { /* нет */ } showCode(email, r.wait); } catch (ex) { toast(ex.message, true); }
-  };
+  const next = st && st.next && st.next.startsWith('/') && !st.next.startsWith('//') ? st.next : '/';
+  let email = (st && st.email) || ''; let until = Date.now() + 60000;
+  const send = async () => { const r = await api('POST', '/api/auth/code/resend', { email }); until = Date.now() + (r.wait || 60) * 1000; };
+  const card = authCard(authPageShell(), { start: email ? 'code' : 'mail', steps: {
+    mail: { fig: 'mail', kind: 'email', name: 'email', label: 'Почта', ac: 'email', title: 'Подтвердите почту', sub: 'Пришлём на неё код из 6 цифр.', note: 'Та, на которую вы регистрировались', cta: 'Получить код', busy: 'Отправляем код…', ok: looksLikeMail, value: () => email,
+      submit: async (t) => { email = t.trim().toLowerCase(); await send(); return { to: 'code' }; } },
+    code: { fig: 'mail', kind: 'code', title: 'Код подтверждения', sub: () => mailChip(email), note: () => codeNote(until), cta: 'Подтвердить', busy: 'Проверяем код…', ok: (t) => t.length === 6, prev: 'mail', resend: send,
+      submit: (code) => api('POST', '/api/auth/code', { email, code }).then((r) => {
+        try { sessionStorage.removeItem(CONFIRM_KEY); } catch { /* нет хранилища */ }
+        S.user = r.user;
+        return { done: { title: 'Почта подтверждена', sub: 'Добро пожаловать в Торгану.', pill: 'Код принят', safe: 'Аккаунт защищён', then: () => openTorgana(next) } };
+      }, badCode) }
+  } });
+  bindBack(card);
+  setCleanup(() => card.destroy());
 }
 
-// Из профиля: прислать код и ввести его в окне.
-export async function verifyModal(done) {
-  let r;
-  try { r = await api('POST', '/api/me/verify'); } catch (e) { toast(e.message, true); return; }
-  if (r.already) { await refreshMe(); done(); return; }
-  openModal(String(html`<h2>Подтвердите почту</h2><div id="vm"></div><div class="modal-actions"><button class="btn btn-soft" data-x>Позже</button></div>`), (m, close) => {
-    $('[data-x]', m).onclick = close;
-    const stop = codeForm($('#vm', m), {
-      email: r.email, wait: r.wait,
-      send: () => api('POST', '/api/me/verify'),
-      verify: (code) => api('POST', '/api/auth/code', { email: r.email, code }),
-      after: async () => { stop(); close(); await refreshMe(); toast('Почта подтверждена'); done(); }
-    });
-  });
-}
-
-// ================= вход и регистрация ================= (23.12: экран — authflow.js, как в приложении 2.2)
+// Вход и регистрация — authflow.js, смена пароля и код из профиля — authsheet.js.
 // 1.89.0 (по видео владельца, в нашей палитре): шапка карточки — знак Торганы на белой плитке, справа заголовок и пояснение.
 export const authHead = (title, sub) => html`<div class="auth-head"><span class="auth-ic"><svg viewBox="${MARK_VB}" width="24" height="28" aria-hidden="true">${raw(MARK)}</svg></span>
   <div><h1>${title}</h1><p class="sub">${sub}</p></div></div>`;

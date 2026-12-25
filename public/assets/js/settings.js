@@ -6,7 +6,8 @@ import { confirmModal, openModal, toast } from './ui.js';
 import { THEMES, renderHeader, themeGet, themeSet } from './layout.js';
 import { blockFlow } from './messages.js';
 import { go, setTitle } from './router.js';
-import { appleGo, verifyModal } from './auth.js';
+import { appleGo } from './auth.js';
+import { passwordSheet, verifyModal } from './authsheet.js';
 import { NOTIFY_ROWS, bindBizForm, bindIdCard, bizBlock, idCard, notifyCell, pickAvatar, removeAvatar } from './profile.js';
 import { refreshMe } from './main.js';
 
@@ -135,15 +136,7 @@ function renderSettings(sec, reload) {
     sp: () => html`${head('Пароль и вход', NATIVE ? 'Входите по паролю или с Apple' : 'Пароль для входа на Торгану')}
       ${NATIVE || u.oauth.includes('apple') ? html`<div class="set-block"><h3>Apple ID</h3><div class="set-list"><div class="set-row oauth-apple"><span class="oauth-mark" aria-hidden="true"><span class="apple-glyph">\uF8FF</span></span><div><span class="set-v">Войти с Apple</span><span class="set-k">${u.oauth.includes('apple') ? 'Привязан' : 'Не привязан'}</span></div>
         ${u.oauth.includes('apple') ? html`<button type="button" class="btn btn-line btn-sm" data-unlink="apple">Отвязать</button>` : NATIVE ? html`<button type="button" class="btn btn-soft btn-sm" data-link-apple>Привязать</button>` : ''}</div></div></div>` : ''}
-      <form class="set-block set-form" id="sp" autocomplete="on">
-        <h3>Сменить пароль</h3>
-        <input type="email" name="username" value="${u.email}" autocomplete="username" hidden>
-        <div class="set-fields">
-          <div class="field"><label for="p-cur">Текущий пароль</label><input id="p-cur" name="current" class="input" type="password" autocomplete="current-password" required></div>
-          <div class="field"><label for="p-new">Новый пароль</label><input id="p-new" name="password" class="input" type="password" minlength="8" autocomplete="new-password" required></div>
-        </div>
-        <div class="set-foot"><span>Минимум 8 символов, заглавная буква и цифра. На других устройствах потребуется войти заново</span><button class="btn btn-accent" type="submit">Сменить пароль</button></div>
-      </form>`,
+      <div class="set-block" id="sp"><h3>Пароль</h3><div class="set-list">${row('lock', 'Пароль', '••••••••', html`<button type="button" class="btn btn-soft btn-sm" data-password>Сменить</button>`)}</div></div>`,
     's-biz': () => html`${head('Для бизнеса', 'Значки доверия у имени — бесплатно и без тарифа')}${PAY ? html`<a class="trust-row shop-link" href="/profile/business"><span class="tr-ic">${ic('store', 20, 2)}</span><span class="tr-txt"><b>Мой магазин</b><small>Тариф, витрина, статистика, продвижение и платежи</small></span>${ic('right', 18, 2)}</a>` : ''}${bizBlock(u.business, u.trademark)}`,
     's-look': () => html`${head('Оформление', 'Светлое, тёмное или как на устройстве. Сохраняется на этом устройстве')}
       <div class="look" role="radiogroup" aria-label="Оформление">${THEMES.map(([v, icon, t, sub]) => html`<button type="button" role="radio" class="look-it${themeGet() === v ? ' on' : ''}" aria-checked="${themeGet() === v ? 'true' : 'false'}" data-theme-set="${v}">
@@ -202,16 +195,7 @@ function renderSettings(sec, reload) {
     $$('[data-unlink]').forEach((b) => {
       b.onclick = async () => { try { await api('POST', `/api/auth/oauth/${b.dataset.unlink}/unlink`); toast('Отвязано'); await refreshMe(); reload(); } catch (e) { toast(e.message, true); } };
     });
-    $('#sp').onsubmit = async (e) => {
-      e.preventDefault();
-      const f = e.target; const btn = $('button[type=submit]', f); btn.disabled = true;
-      try {
-        const r = await api('POST', '/api/me/password', { current: f.current.value, password: f.password.value });
-        f.reset();
-        toast(r.signedOut ? `Пароль изменён. Вышли на других устройствах: ${r.signedOut}` : 'Пароль изменён');
-      } catch (ex) { toast(ex.message, true); }
-      btn.disabled = false;
-    };
+    $('[data-password]').onclick = () => passwordSheet();
   }
   if (sec === 's-biz') bindBizForm(reload);
   const va = $('#verify-again');
