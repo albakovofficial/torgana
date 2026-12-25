@@ -33,6 +33,8 @@ const VIEWPORTS = process.env.UI_WIDTHS
     mobile: { kind: 'mobile', viewport: { width: 375, height: 812 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 },
     desktop: { kind: 'desktop', viewport: { width: 1280, height: 860 } }
   };
+// UI_KIND=mobile — только телефон, desktop — только компьютер: tests/ui.js запускает их одновременно.
+if (process.env.UI_KIND) for (const k of Object.keys(VIEWPORTS)) if (k !== process.env.UI_KIND) delete VIEWPORTS[k];
 
 // Заглушка API Яндекс Карт для проверки: тот же интерфейс, что использует рамка (Map, ObjectManager), без сети.
 const YMAPS_STUB = `window.ymaps = {
@@ -267,6 +269,8 @@ async function seed(base, browser, srv) {
 function pages(d) {
   return [
     ['home', '/', null],
+    ['home-near', '/?tab=near', null],
+    ['home-near-map', '/?tab=near', null, 'near-map'],
     ['search', `/search?q=${encodeURIComponent('коляска до 50 000 с доставкой')}`, null],
     ['category', '/search?category=electronics', null],
     ['listing', `/l/${d.ids[0]}`, null],
@@ -487,8 +491,8 @@ function startYookassa() {
 
 let seeded = null;
 async function main() {
-  fs.rmSync(SHOTS, { recursive: true, force: true });
   fs.mkdirSync(SHOTS, { recursive: true });
+  for (const f of fs.readdirSync(SHOTS)) if (Object.keys(VIEWPORTS).some((v) => f.startsWith(`${v}-`))) fs.rmSync(path.join(SHOTS, f)); // только свои: рядом может идти вторая половина
   const yk = await startYookassa();
   const srv = await startServer({ YOOKASSA_TEST_BASE: `http://127.0.0.1:${yk.address().port}` });
   const browser = await chromium.launch();
@@ -520,6 +524,7 @@ async function main() {
             if (document.documentElement) mark(); else document.addEventListener('DOMContentLoaded', mark);
           });
         }
+        if (name.startsWith('home-near')) await ctx.addInitScript(() => { try { localStorage.setItem('tg_city', 'Казань'); } catch { /* нет */ } });
         const page = await ctx.newPage();
         const errors = [];
         page.on('pageerror', (e) => errors.push(`JS: ${e.message}`));
@@ -531,7 +536,11 @@ async function main() {
         await page.goto(srv.base + url, { waitUntil: 'networkidle' });
         await page.waitForFunction(() => !document.querySelector('#app > .loader'), null, { timeout: 5000 }).catch(() => errors.push('страница не загрузилась'));
         await page.waitForTimeout(150);
-        if (open === 'menu' && kind === 'mobile' && !who) {
+        if (open === 'near-map') {
+          await page.click('.nr-mapb').catch(() => errors.push('нет кнопки карты'));
+          await page.waitForTimeout(700);
+          if (await page.$('#nr-pic .map-state:not(.hidden)')) errors.push('карта «Рядом» не открылась');
+        } else if (open === 'menu' && kind === 'mobile' && !who) {
           // 9.12: на телефоне шапки нет — гость открывает документы и помощь из подвала главной
           if (!(await page.$('#footer a[href="/page/help"]'))) errors.push('в подвале главной нет помощи');
         } else if (open === 'menu') {
@@ -811,6 +820,7 @@ async function main() {
   }
   if (process.env.UI_AUDIT) fs.writeFileSync(path.join(SHOTS, 'audit.json'), JSON.stringify(audit, null, 1));
   console.log(`\nПроверено страниц: ${checked}. Скриншоты: ${SHOTS}`);
+  if (!checked) { console.error('Ни одной страницы не проверено — опечатка в UI_ONLY?'); process.exit(1); }
   if (problems.length) {
     console.error(`\nПроблемы (${problems.length}):\n${problems.join('\n')}`);
     process.exit(1);

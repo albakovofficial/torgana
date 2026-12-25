@@ -138,6 +138,8 @@ h.reviews = mod('reviews'); // 21.12: отзывы о продавце вмес�
 h.safety = mod('safety'); // 1.75.0: защита переписки от мошенников и помощь поддержки в чате
 h.news = mod('news'); // 1.112.0: «Что нового» — новости Торганы в колокольчике
 h.drafts = mod('drafts'); // 23.12: черновик нового объявления на сервере — продолжить на другом устройстве
+mod('near', { cards }); // 25.12: «Рядом» — по удалённости, круг 3–100 км
+h.hints = mod('hints'); // 25.12: подсказки — черновик, ответ покупателю, отзыв, просмотры без сообщений
 // Копия в облако (Selectel S3), письма владельцу о сбоях, вход в модерацию по коду с нового устройства.
 ops = mod('ops', { mailer, codesOn, root: ROOT, dataDir: DATA_DIR, uploadDir: UPLOAD_DIR, ownerEmail: OWNER_EMAIL, publicUrl: PUBLIC_URL, secureCookies: SECURE_COOKIES,
   deviceCheck: process.env.ADMIN_DEVICE_CHECK !== '0' });
@@ -186,6 +188,7 @@ ops.start(Number(process.env.OPS_TICK_MS) || undefined);
 mailer.start();
 require('./lib/migrations')({ db, mailer, searchText: listings.searchText, autoChecks: h.autoChecks });
 h.alerts.start({ tickMs: Number(process.env.DIGEST_TICK_MS) || undefined, minAge: process.env.DIGEST_MIN_AGE_MS ? Number(process.env.DIGEST_MIN_AGE_MS) : undefined, anyHour: process.env.DIGEST_ANY_HOUR === '1' });
+h.hints.start({ tickMs: Number(process.env.HINT_TICK_MS) || undefined, anyHour: process.env.HINT_ANY_HOUR === '1' });
 // Раз в минуту: запланированные публикуются, у кого прошло 30 дней — снимаются (lib/listings.js listingTick).
 setInterval(() => { try { listings.listingTick(); } catch (e) { console.error('listings:', e.message); } }, Number(process.env.LISTING_TICK_MS) || 60 * 1000).unref();
 

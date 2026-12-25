@@ -20,6 +20,9 @@ const boostImg = (src, cls = '', extra = '') => html`<span class="xl-ph ${cls}${
 // 16.12, карточка C: аватар и имя (у магазина — значок). 21.12: под именем — оценка по отзывам вместо уровня.
 const cardSeller = (s) => html`<span class="card-seller cs2"><span class="cs-row"><span class="cs-ava">${ava(s, 'xs')}</span><span class="cs-name">${s.name}</span>${s.shop ? html`<span class="cs-shop" title="Магазин на Торгане">${ic('store', 12, 2.2)}<span class="sr">Магазин</span></span>` : ''}</span>
     ${ratingLine(s.rating)}</span>`;
+// «Рядом»: расстояние примерное — точка объявления у метро или в центре города, поэтому «≈».
+const kmText = (km) => (km < 0.3 ? 'рядом' : km < 1 ? `≈ ${Math.round(km * 10) * 100} м` : `≈ ${km < 10 ? String(km).replace('.', ',') : Math.round(km)} км`);
+const kmBadge = (km) => (typeof km === 'number' ? html`<span class="tag km-badge">${ic('pin', 13, 2.4)}${kmText(km)}</span>` : '');
 export function card(it) {
   const sale = it.status === 'sold' ? null : it.sale; // 1.95.0: скидка магазина — коралловая цена, старая зачёркнута, «−N%» на фото
   const cut = (p) => (sale && p !== null && p !== undefined ? Math.round(p * (100 - sale.pct) / 100) : p);
@@ -40,7 +43,7 @@ export function card(it) {
         ${xl ? boostImg(it.photo, 'main') : it.photo ? html`<img src="${it.photo}" alt="" loading="lazy">` : svg(P.image, 40, 1.2)}
         ${xl ? html`<span class="xl-side">${boostImg(side[0])}${boostImg(side[1], '', bo.more ? html`<em>+${bo.more} фото</em>` : '')}</span>` : ''}
         ${xl && tags ? html`<span class="b-tags">${tags.map((t, i) => html`<span class="b-tag${i ? ' alt' : ''}" title="${t}"><span>${t}</span></span>`)}</span>` : ''}
-        ${!xl && (low || tags) ? html`<span class="c-top">${low}${(tags || []).map((t, i) => html`<span class="b-tag${i ? ' alt' : ''}" title="${t}"><span>${t}</span></span>`)}</span>` : ''}
+        ${!xl && (low || tags || kmBadge(it.km)) ? html`<span class="c-top">${kmBadge(it.km)}${low}${(tags || []).map((t, i) => html`<span class="b-tag${i ? ' alt' : ''}" title="${t}"><span>${t}</span></span>`)}</span>` : ''}
         ${!ad && it.status === 'sold' ? html`<span class="tag dark sold-badge">Продано</span>` : it.demo ? html`<span class="demo-badge" title="Пример объявления — продавца нет">Пример</span>` : ''}
         ${xl && low ? html`<span class="b-low">${low}</span>` : ''}
         ${xl ? html`<span class="price-pill">${cost}</span>` : html`<span class="c-pill${sale ? ' is-sale' : it.price === 0 && !it.variants ? ' is-free' : ''}">${cost}</span>`}

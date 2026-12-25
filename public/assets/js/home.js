@@ -8,6 +8,7 @@ import { backTo, rememberFeed, requireAuth, setCleanup, setTitle } from './route
 import { searchParams } from './search.js';
 import { openNotices } from './layout.js';
 import { reviewAsk } from './reviews.js';
+import { nearView } from './near.js';
 
 // ================= главная =================
 // Лента объявлений в box: первая страница — четыре полных ряда (на телефоне шесть), дальше только по кнопке
@@ -107,6 +108,8 @@ export async function viewHome() {
       <div class="hb-row" id="near-row"></div>
     </section>
 
+    <section class="wrap nr hidden" id="nearby"></section>
+
     <section class="wrap home-feed">
       ${S.user ? html`<div id="rv-ask"></div>` : ''}
       <div class="section-head"><h2 id="feed-h"></h2></div>
@@ -131,10 +134,20 @@ export async function viewHome() {
   const startFeed = () => {
     if (feed) feed.stop();
     $$('.ads-row.feed').forEach((x) => x.remove());
+    // «Рядом» — своя страница (near.js): круг, разделы строкой и группы по удалённости вместо плиток и общей ленты.
+    const nearOn = tab === 'near';
+    $('.hb-rail').classList.toggle('hidden', nearOn); $('.hb-sell').classList.toggle('hidden', nearOn);
+    $('.home-feed').classList.toggle('hidden', nearOn); $('#nearby').classList.toggle('hidden', !nearOn);
+    if (nearOn) {
+      paintNear();
+      feed = nearView($('#nearby'), { cat, onCat: (c) => { cat = c; setUrl(); }, ads: (box, params) => { $$('.ads-row.feed').forEach((x) => x.remove()); return adRow(box, params, 'feed', params.city ? `в городе ${params.city}` : '').catch(() => {}); } });
+      return feed.first;
+    }
+    $('#nearby').innerHTML = '';
     const name = sub ? subName(sub) : cat ? catName(cat) : '';
     const where = S.city ? ` · ${S.city}` : '';
-    $('#feed-h').textContent = name ? `${name}${where}` : tab === 'new' ? `Новые${where}` : tab === 'free' ? `Даром${where}` : tab === 'near' ? `Рядом · ${S.city}` : 'Для вас';
-    const params = { ...(S.city ? { city: S.city } : {}), ...(cat ? { category: cat } : {}), ...(sub ? { sub } : {}), ...(tab === 'new' || tab === 'near' ? { sort: 'new' } : {}), ...(tab === 'free' ? { max: 0 } : {}) };
+    $('#feed-h').textContent = name ? `${name}${where}` : tab === 'new' ? `Новые${where}` : tab === 'free' ? `Даром${where}` : 'Для вас';
+    const params = { ...(S.city ? { city: S.city } : {}), ...(cat ? { category: cat } : {}), ...(sub ? { sub } : {}), ...(tab === 'new' ? { sort: 'new' } : {}), ...(tab === 'free' ? { max: 0 } : {}) };
     const box = $('#feed');
     box.innerHTML = String(skeletonGrid(cat ? 9 : 15));
     paintNear();
@@ -151,8 +164,6 @@ export async function viewHome() {
   $('.hb-tabs').addEventListener('click', (e) => {
     const b = e.target.closest('[data-tab]');
     if (!b || b.dataset.tab === tab) return;
-    // «Рядом» без города — сначала выбрать город (страница обновится сама, вкладка останется в адресе)
-    if (b.dataset.tab === 'near' && !S.city) { history.replaceState(history.state, '', `/?tab=near${cat ? `&cat=${cat}` : ''}`); $('[data-city-btn]').click(); return; }
     tab = b.dataset.tab;
     $$('.hb-tabs [data-tab]').forEach((x) => { const on = x === b; x.classList.toggle('on', on); x.setAttribute('aria-selected', on ? 'true' : 'false'); });
     setUrl();
@@ -162,7 +173,6 @@ export async function viewHome() {
   // Выбранный раздел за краем — сразу прокручиваем к нему.
   { const box = $('.hb-shelves'); const on = box && $('.hb-shelf.on', box); if (on && on.offsetLeft + on.offsetWidth > box.clientWidth) box.scrollLeft = on.offsetLeft - 20; }
   setCleanup(() => { if (feed) feed.stop(); });
-  if (tab === 'near' && !S.city) tab = '';
   await startFeed();
 }
 

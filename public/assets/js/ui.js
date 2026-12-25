@@ -155,7 +155,7 @@ function enhanceCity(inp) {
   function open() {
     const t = norm(inp.value.trim());
     const cur = inp.value.trim();
-    const all = S.config.cities || [];
+    const all = towns();
     // Сначала города, которые начинаются с набранного, потом — где оно встречается внутри.
     const hit = t && !all.some((c) => norm(c) === t) ? [...all.filter((c) => norm(c).startsWith(t)), ...all.filter((c) => !norm(c).startsWith(t) && norm(c).includes(t))] : all;
     items = [...(inp.dataset.any && (!t || hit.length === all.length) ? [{ v: '', label: inp.dataset.any }] : []), ...hit.map((c) => ({ v: c, label: c }))];
@@ -268,10 +268,15 @@ export function confirmModal(title, text, okLabel = 'Подтвердить', da
   });
 }
 
+// Все города России (1.128.0): сначала показываем крупные из настроек сайта, полный список приходит один раз при первом выборе.
+let townList = null;
+const towns = () => { if (!townList) { townList = S.config.cities || []; api('GET', '/api/cities').then((r) => { townList = [...new Set([...townList, ...r.cities])]; }).catch(() => { townList = null; }); } return townList || S.config.cities || []; };
 export function cityModal(onPick) {
+  towns();
   const list = (q) => {
     const n = q.trim().toLowerCase().replace(/ё/g, 'е');
-    const cities = S.config.cities.filter((c) => !n || c.toLowerCase().replace(/ё/g, 'е').includes(n));
+    const all = towns(); const k = (c) => c.toLowerCase().replace(/ё/g, 'е');
+    const cities = n ? [...all.filter((c) => k(c).startsWith(n)), ...all.filter((c) => !k(c).startsWith(n) && k(c).includes(n))] : S.config.cities;
     const custom = n && !cities.some((c) => c.toLowerCase() === n) ? [q.trim()] : [];
     return String(html`<button data-city="" class="${S.city ? '' : 'on'}">Вся Россия</button>
       ${[...custom, ...cities].slice(0, 80).map((c) => html`<button data-city="${c}" class="${S.city === c ? 'on' : ''}">${c}</button>`)}`);
