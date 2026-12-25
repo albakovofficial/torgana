@@ -225,7 +225,7 @@ export async function mountMap(box, load, { list = '', note = true } = {}) {
   box.innerHTML = String(html`<div class="map-box"><iframe class="map-frame" src="/map-frame" title="Объявления на карте"
       sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin"></iframe>
       <div class="map-state" id="map-state">${ic('pin', 22, 2)}<span>Загружаем карту…</span></div></div>
-    ${note ? html`<p class="map-note">${ic('shield', 16, 2)}<span>Точка — у станции метро или в центре города. Точный адрес продавец сообщает в чате.</span></p>` : ''}`);
+    ${note ? html`<p class="map-note">${ic('shield', 16, 2)}<span>Точки примерные: улица, метро или центр города. Точный адрес продавец сообщает в чате.</span></p>` : ''}`);
   const fr = $('.map-frame', box);
   const state = $('#map-state', box);
   let items = null;
