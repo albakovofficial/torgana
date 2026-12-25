@@ -1,0 +1,293 @@
+// Карточка входа с фигурой (26.12, по видео владельца и макету «Торгана: вид в приложении»): одно поле за раз, кнопка
+// сжимается в круг, фигура показывает итог. На ней — вход, регистрация (authflow.js), «Забыли пароль?» (forgot.js),
+// подтверждение почты (auth.js) и смена пароля (authsheet.js). То же в приложении — Screens/Login/FigureCard.swift.
+//
+// Шаг: { fig, title, sub, label, kind: 'text' | 'email' | 'password' | 'code', ac, note, cta, ok(v), dots: [n, из], prev,
+//   seg — показать переключатель «Вход / Регистрация», rules — условия пароля, consent — галочка согласия,
+//   shut — замок открыт и защёлкнется, submit(v) }.
+// submit возвращает { to, mid } — следующий шаг (mid — «Код принят»: галочка на фигуре) или { done: { title, sub, pill, safe } }.
+// instant: true — без запроса. Ошибка с полем bad: { title, sub, note } — «не подошло»: поле очищается; прочие — текст под заголовком.
+import { $, $$, html, raw } from './core.js';
+import { ic } from './icons.js';
+import { FIGURES, figureHTML } from './figures.js';
+import { burst } from './burst.js';
+
+const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+const touch = () => window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
+const pause = (ms) => new Promise((r) => { setTimeout(r, reduced() ? Math.min(ms, 60) : ms); });
+export const RULES = [['8 символов', (p) => p.length >= 8], ['Заглавная', (p) => /[A-ZА-ЯЁ]/.test(p)], ['Цифра', (p) => /\d/.test(p)]];
+export const strong = (p) => RULES.every(([, t]) => t(p));
+export const looksLikeMail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
+
+// Пружины кривой linear(): soft — без перелёта, pop — с лёгким перелётом. Старый браузер — близкая кривая Безье.
+const spring = (z, w) => { const p = []; for (let i = 0; i <= 40; i++) { const t = i / 40, d = w * Math.sqrt(Math.max(1 - z * z, 1e-6)); p.push(i === 40 ? 1 : +(1 - Math.exp(-z * w * t) * (Math.cos(d * t) + z * w / d * Math.sin(d * t))).toFixed(4)); } return `linear(${p})`; };
+const lin = !!window.CSS && CSS.supports('transition-timing-function', 'linear(0, 1)');
+const SOFT = lin ? spring(0.999, 8.5) : 'cubic-bezier(.2,.85,.25,1)', POP = lin ? spring(0.6, 11) : 'cubic-bezier(.3,1.5,.5,1)', EASE = 'cubic-bezier(.4,0,.2,1)', DRAW = 'cubic-bezier(.3,.7,.3,1)';
+const an = (el, kf, ms, easing = SOFT, delay = 0) => el.animate(kf, { duration: reduced() ? 1 : ms, easing, delay: reduced() ? 0 : delay, fill: 'both' });
+const cur = (el, p) => getComputedStyle(el)[p];
+const fade = (el, to, ms = 200, d = 0) => an(el, { opacity: [cur(el, 'opacity'), to] }, ms, EASE, d);
+const H = 428, SEG = 50, BTN = 52, CONSENT = 42;
+
+const SAFE = '<svg viewBox="0 0 16 16" fill="none" stroke="#27b45f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.3l5.7 2v4c0 3.700-2.500 6-5.700 7.400C4.800 13.300 2.300 11 2.300 7.300v-4zM5.500 7.800l1.900 1.900 3.200-3.500"/></svg>';
+const BANG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.7"/><path d="M8 4.700v4M8 11.200v.1"/></svg>';
+export const errNote = (inner) => `<span class="ac-err">${BANG}${inner}</span>`;
+const ruleHTML = RULES.map(([t]) => `<span class="ac-rule"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="8" cy="8" r="6.7"/><path pathLength="1" stroke="#fff" stroke-width="1.9" d="M5 8.300l2.100 2.100L11 6.200"/></svg>${t}</span>`).join('');
+const cellsHTML = [0, 1, 2, 3, 4, 5].map(() => '<div class="ac-cell"><i><b></b></i><i class="o"><b></b></i><i class="x"><b></b></i></div>').join('');
+
+export function authCard(host, { steps, start, seg = null, onLayout = () => {}, onStep = () => {} }) {
+  host.innerHTML = String(html`<div class="ac"><div class="ac-halo ok"></div><div class="ac-halo no"></div><div class="ac-bg"></div>
+    ${seg ? html`<div class="ac-seg"><i></i>${seg.map(([k, t]) => html`<button type="button" data-seg="${k}">${t}</button>`)}</div>` : ''}
+    <div class="ac-bars" aria-hidden="true"></div>
+    <div class="ac-in"><canvas class="ac-fx" aria-hidden="true"></canvas><div class="ac-glow" aria-hidden="true"><i></i><i></i><i></i></div>
+      <div class="ac-fig" aria-hidden="true"><div class="ac-tilt">${raw(Object.keys(FIGURES).map(figureHTML).join(''))}<div class="ac-sheen"><i></i></div>
+        <svg class="ac-check" viewBox="0 0 80 92"><path pathLength="1" d="M24.500 48.500l10.500 10.500 20.500-23"/></svg><svg class="ac-cross" viewBox="0 0 80 92"><path pathLength="1" d="M29.500 36.500l21 21"/><path pathLength="1" d="M50.500 36.500l-21 21"/></svg></div></div>
+      <h1 class="ac-title ac-sw" aria-live="polite"></h1><div class="ac-sub ac-sw"></div>
+      <div class="ac-pill"></div>
+      <form class="ac-row" novalidate autocomplete="on"><div class="ac-field"><i class="n"></i><i class="o"></i><i class="x"></i><i class="f"></i><span class="ac-label"></span><span class="ac-text" aria-hidden="true"><span class="ac-track"></span><span class="ac-caret"><i></i></span></span>
+          <span class="ac-valid" aria-hidden="true"><svg viewBox="0 0 24 24"><path pathLength="1" d="M7.500 12.400l3 3 6-6.400"/></svg></span></div>
+        <div class="ac-cells" aria-hidden="true">${raw(cellsHTML)}</div><span class="ac-ring" aria-hidden="true"></span><span class="ac-ccaret" aria-hidden="true"><i></i></span><span class="ac-wave"></span><span class="ac-wave"></span>
+        <span class="ac-input-box"></span><button type="button" class="ac-eye" aria-label="Показать пароль">${ic('eye', 22, 2)}</button></form>
+      <div class="ac-pin"><span class="ac-dot"><svg viewBox="0 0 29 29"><path pathLength="1" d="M9.500 15l3.500 3.500 6.500-7"/></svg></span><span></span></div>
+      <div class="ac-note ac-sw" role="status"></div>
+      <div class="ac-consent"><button type="button" class="ac-box" aria-pressed="false" aria-label="Согласен с правилами и на обработку персональных данных">${ic('check', 14, 3.4)}</button><span>Согласен с <a href="/page/rules" target="_blank">правилами</a> и на <a href="/page/consent" target="_blank">обработку персональных данных</a></span></div>
+      <div class="ac-low"><button type="button" class="ac-btn"><i class="p"></i><i class="b"></i><i class="g"></i><i class="r"></i><span class="ac-lab ac-sw"></span>
+        <svg class="ac-spin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" opacity=".28"/><g><circle class="arc" cx="12" cy="12" r="8.5" pathLength="1"/></g></svg><svg class="ac-bx" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg></button></div>
+    </div></div>`);
+  const q = (s) => $(s, host);
+  const root = q('.ac'), box = q('.ac-in'), low = q('.ac-low'), btn = q('.ac-btn'), row = q('.ac-row'), field = q('.ac-field'), track = q('.ac-track');
+  const cells = $$('.ac-cell', host).map((e) => ({ e, o: $('.o', e), x: $('.x', e), b: $$('b', e) }));
+  const [, blue, green, red] = $$(':scope > i', btn); const glow = $$('.ac-glow i', host);
+  let name = start, st = steps[start], fig = '', input = null, val = '', busy = true, shown = false, valid = false, focused = false, agreed = false, over = false, clock = 0, glyph = false, alive = true;
+
+  // ---------- мелкие движения ----------
+  const figEl = () => q(`[data-fig="${fig}"]`); const skins = () => $$('.ac-skin', figEl()); const det = () => $('.ac-det', figEl());
+  const swap = (sel, h, d = 0, dir = 1) => {
+    const c = q(sel); const n = document.createElement('span'); n.innerHTML = h;
+    [...c.children].forEach((x) => { x.inert = true; an(x, { opacity: [cur(x, 'opacity'), 0], transform: ['none', `translateY(${-9 * dir}px)`], filter: ['blur(0px)', 'blur(7px)'] }, 240, EASE, d).finished.then(() => x.remove(), () => {}); });
+    c.append(n);
+    an(n, { opacity: [0, 1], transform: [`translateY(${9 * dir}px)`, 'none'], filter: ['blur(7px)', 'blur(0px)'] }, 340, SOFT, d + 50);
+  };
+  const tint = (i, ms) => { skins().forEach((s, k) => { s.style.zIndex = k === i ? 1 : 0; fade(s, k === i ? 1 : 0, ms, k === i ? 0 : ms); }); glow.forEach((g, k) => fade(g, k === i ? 1 : 0, ms * 2)); };
+  const paint = (l, ms) => [blue, green, red].forEach((x) => { if (x === l) fade(x, 1, ms); else if (+cur(x, 'opacity') > 0) fade(x, 0, ms, l ? ms * 0.7 : 0); });
+  const sheen = (...ds) => ds.forEach((d) => an(q('.ac-sheen i'), { transform: ['none', 'translateX(170px)'] }, 360, EASE, d));
+  const bump = (k = 1.05, ms = 460) => an(q('.ac-fig'), { transform: ['none', `scale(${k})`, 'none'] }, ms, EASE);
+  const OPEN = 'translate(0px, -5px) rotate(15deg)', SHUT = 'translate(0px, 0px) rotate(0deg)';
+  const shackle = (open) => $$('.ac-shackle', figEl()).forEach((e) => an(e, { transform: [cur(e, 'transform'), open ? OPEN : SHUT] }, 420, open ? POP : 'cubic-bezier(.5,0,.3,1.4)'));
+  function perk(d = 0) { // своё движение предмета при появлении
+    if (fig === 'mail') $$('.ac-letter', figEl()).forEach((e) => an(e, { transform: ['translateY(34px)', 'none'] }, 560, POP, d + 120));
+    if (fig === 'lock') $$('.ac-shackle', figEl()).forEach((e) => (st.shut ? an(e, { transform: [SHUT, OPEN] }, 420, POP, d + 180) : an(e, { transform: ['translate(0px, -8px)', SHUT] }, 380, POP, d + 140)));
+    if (fig === 'key') an(figEl(), { transform: ['rotate(-28deg) scale(.5)', 'none'] }, 620, POP, d);
+  }
+  function dress(k) { fig = k; q('.ac-sheen').style.clipPath = `path(evenodd, "${FIGURES[k].d}")`; ['.ac-check', '.ac-cross'].forEach((s) => { q(s).style.translate = `0 ${FIGURES[k].cy - 47.5}px`; }); }
+  function setFigure(k) {
+    if (k === fig) { if (!glyph) an(det(), { opacity: [0, 1], transform: ['scale(.5)', 'none'] }, 380, POP, 80); if (k === 'lock') shackle(!!st.shut); glyph = true; return; }
+    const first = !fig;
+    if (!first) an(figEl(), { opacity: [1, 0], transform: ['none', 'scale(.5) rotate(10deg)'], filter: ['blur(0px)', 'blur(3px)'] }, 200, EASE);
+    dress(k);
+    an(figEl(), { opacity: [0, 1], filter: ['none', 'none'] }, first ? 1 : 140, EASE, first ? 0 : 110);
+    if (k !== 'key') an(figEl(), { transform: [first ? 'none' : 'scale(.5) rotate(-10deg)', 'none'] }, 480, POP, 110);
+    an(det(), { opacity: [1, 1], transform: ['none', 'none'] }, 1); skins().forEach((s, i) => an(s, { opacity: i ? [0, 0] : [1, 1] }, 1)); glyph = true; perk(first ? 0 : 110);
+  }
+  const hideDet = () => { an(det(), { opacity: [cur(det(), 'opacity'), 0], transform: ['none', 'scale(.6)'] }, 180, EASE); glyph = false; };
+
+  // ---------- раскладка: высота карточки, переключатель, полоски шагов ----------
+  const compact = () => focused && touch();
+  function layout(ms = 440) {
+    const s = !!(seg && st.seg && !compact() && !over); const dy = st.consent ? CONSENT : st.dy || 0;
+    const h = H + dy + (s ? SEG : 0) - (over ? BTN + 8 : 0);
+    an(root, { height: [cur(root, 'height'), `${h}px`] }, ms);
+    an(box, { transform: [cur(box, 'transform'), `translateY(${s ? SEG : 0}px)`] }, ms); an(low, { transform: [cur(low, 'transform'), `translateY(${dy}px)`] }, ms);
+    if (seg) { const g = q('.ac-seg'); g.inert = !s; fade(g, s ? 1 : 0, ms * 0.6); $$('[data-seg]', g).forEach((b, i) => { const on = b.dataset.seg === st.seg; b.classList.toggle('on', on); if (on) an(g.firstElementChild, { transform: [cur(g.firstElementChild, 'transform'), `translateX(${i * 100}%)`] }, ms); }); }
+    const c = q('.ac-consent'); c.inert = !st.consent || over; fade(c, st.consent && !over ? 1 : 0, ms * 0.6);
+    const bars = q('.ac-bars'); const [n, all] = st.dots || [0, 0];
+    if (!over) { while (bars.children.length < all) bars.insertAdjacentHTML('beforeend', '<i><b></b></i>'); [...bars.children].forEach((b, i) => { b.hidden = i >= all; an(b.firstElementChild, { transform: [cur(b.firstElementChild, 'transform'), `scaleX(${i < n ? 1 : 0})`] }, 420, SOFT, i < n ? i * 40 : 0); }); }
+    fade(bars, n && !s && !over ? 1 : 0, 200);
+    onLayout({ step: name, st, compact: compact(), over });
+  }
+
+  // ---------- ввод: настоящее поле прозрачно, буквы над ним появляются по одной ----------
+  // Курсор не в конце, выделение или длинный текст — показываем само поле (raw): правка работает как обычно.
+  const live = () => [...track.children].filter((e) => e.style.position !== 'absolute');
+  const blink = (e) => { e.style.animation = 'none'; void e.offsetWidth; e.style.animation = ''; };
+  function rawCheck() {
+    if (!input || st.kind === 'code') return;
+    const a = input.selectionStart, b = input.selectionEnd, n = input.value.length;
+    row.classList.toggle('raw', (document.activeElement === input && n > 0 && !(a === n && b === n)) || track.offsetWidth > q('.ac-text').offsetWidth - 6);
+  }
+  function caret() { an(q('.ac-caret'), { transform: [cur(q('.ac-caret'), 'transform'), `translateX(${live().reduce((s, e) => s + e.offsetWidth, 0)}px)`] }, 110, EASE); blink(q('.ac-caret i')); rawCheck(); }
+  const glyphOf = (c) => { const e = document.createElement('span'); if (st.kind === 'password' && !shown) e.className = 'ac-star'; else e.textContent = c; return e; };
+  const dropLetter = (e, d = 0) => { e.style.left = `${e.offsetLeft}px`; an(e, { opacity: [1, 0], transform: ['none', 'translateY(13px) scale(.7)'], filter: ['blur(0px)', 'blur(4px)'] }, 190, EASE, d).finished.then(() => e.remove(), () => {}); };
+  const putCell = (i, d) => cells[i].b.forEach((b) => { b.textContent = d; an(b, [{ opacity: 0, transform: 'translateY(15px) scale(.72)', filter: 'blur(5px)' }, { opacity: 0.75, filter: 'blur(1.5px)', offset: 0.35 }, { opacity: 1, transform: 'none', filter: 'blur(0px)' }], 360, POP); });
+  const dropCell = (i, d = 0) => cells[i].b.forEach((b) => an(b, { opacity: [1, 0], transform: ['none', 'translateY(13px) scale(.8)'], filter: ['blur(0px)', 'blur(5px)'] }, 200, EASE, d));
+  function focusCell(i, jump) {
+    const r = q('.ac-ring'), c = q('.ac-ccaret');
+    if (i > 5 || !focused) { fade(r, 0, 140); fade(c, 0, 60); return; }
+    const x = cells[i].e.offsetLeft;
+    if (jump || +cur(r, 'opacity') < 0.05) { an(r, { opacity: [0, 1], transform: [`translateX(${x}px) scale(.94)`, `translateX(${x}px)`] }, 320); an(c, { opacity: [0, 1], transform: [`translateX(${x}px)`, `translateX(${x}px)`] }, 160); } else { an(r, { transform: [cur(r, 'transform'), `translateX(${x}px)`] }, 300); an(c, { transform: [cur(c, 'transform'), `translateX(${x}px)`] }, 90, EASE); }
+    blink(c.firstElementChild);
+  }
+  function setVal(v) {
+    let k = 0; while (k < val.length && k < v.length && val[k] === v[k]) k++;
+    if (st.kind === 'code') { for (let i = val.length - 1; i >= k; i--) dropCell(i); for (let i = k; i < v.length; i++) putCell(i, v[i]); val = v; focusCell(v.length); } else {
+      live().slice(k).reverse().forEach((e) => { dropLetter(e); e.style.position = 'absolute'; });
+      for (const c of v.slice(k)) { const e = glyphOf(c); track.append(e); an(e, [{ opacity: 0, transform: 'translateY(13px) scale(.6)', filter: 'blur(4px)' }, { opacity: 0.8, filter: 'blur(1px)', offset: 0.35 }, { opacity: 1, transform: 'none', filter: 'blur(0px)' }], 320, POP); }
+      val = v; label(); caret();
+    }
+    check();
+  }
+  let up = false;
+  const label = () => { const on = focused || !!val; if (on === up) return; up = on; an(q('.ac-label'), { transform: [cur(q('.ac-label'), 'transform'), on ? 'translateY(-10px) scale(.76)' : 'none'] }, 300); };
+  function check() {
+    if (st.rules) { const r = RULES.map(([, t]) => t(val)); $$('.ac-note > span:last-child .ac-rule', host).forEach((e, i) => e.classList.toggle('on', r[i])); }
+    const v = !!st.ok(val) && (!st.consent || agreed);
+    btn.setAttribute('aria-disabled', String(!v));
+    if (v === valid) return;
+    valid = v; paint(v ? blue : null, 170);
+    if (v) an(btn, { transform: ['scale(1)', 'scale(1.026)', 'scale(1)'] }, 380, EASE);
+    if (st.kind === 'text' || st.kind === 'email') { const t = q('.ac-valid'); an(t, v ? { opacity: [0, 1], transform: ['scale(0)', 'none'] } : { opacity: [1, 0], transform: ['none', 'scale(.4)'] }, v ? 380 : 150, v ? POP : EASE); if (v) an($('path', t), { strokeDashoffset: [1, 0] }, 220, EASE, 130); }
+  }
+  let blurAt = 0;
+  function setFocus(on) {
+    clearTimeout(blurAt);
+    if (!on) { blurAt = setTimeout(() => { if (alive && document.activeElement !== input) { focused = false; lights(false); label(); layout(); } }, 180); return; }
+    const was = focused; focused = true; if (!busy) lights(true); label(); if (!was) layout(); keepVisible(500);
+  }
+  function lights(on) { // рамка и курсор поля
+    if (st.kind === 'code') { focusCell(on ? val.length : 9, on); return; }
+    const f = $('.f', field); if ((+cur(f, 'opacity') > 0.5) !== on) an(f, on ? { opacity: [0, 1], transform: ['scale(.985)', 'none'] } : { opacity: [1, 0] }, on ? 320 : 130); fade(q('.ac-caret'), on ? 1 : 0, on ? 160 : 80, on ? 60 : 0); if (on) caret();
+  }
+  // Поле шага. Новое поле получает фокус раньше, чем уйдёт прежнее, — клавиатура телефона не прыгает.
+  function mount(keep) {
+    const old = input; const wrap = q('.ac-input-box'); const code = st.kind === 'code';
+    const i = document.createElement('input');
+    i.type = st.kind === 'password' ? 'password' : 'text'; i.className = 'ac-input'; i.name = st.name || st.kind; i.setAttribute('autocomplete', code ? 'one-time-code' : st.ac || 'off');
+    i.inputMode = code ? 'numeric' : st.kind === 'email' ? 'email' : 'text'; i.maxLength = code ? 6 : st.max || 200; i.enterKeyHint = 'next'; i.spellcheck = false;
+    if (st.kind !== 'text') i.autocapitalize = 'none';
+    i.setAttribute('aria-label', st.label || 'Код из письма');
+    const had = document.activeElement === old && old; input = i; wrap.append(i); if (had) i.focus({ preventScroll: true });
+    $$('.ac-user', wrap).forEach((u) => u.remove()); if (old) old.remove();
+    // Почта рядом с паролем — менеджер паролей предложит сохранить и подставит его.
+    if (st.kind === 'password' && st.user) { const u = document.createElement('input'); u.type = 'text'; u.name = 'username'; u.autocomplete = 'username'; u.value = st.user(); u.className = 'ac-user'; u.tabIndex = -1; u.setAttribute('aria-hidden', 'true'); wrap.prepend(u); }
+    i.onfocus = () => setFocus(true); i.onblur = () => setFocus(false);
+    i.oninput = () => { if (busy) { i.value = val; return; } if (code) { const d = i.value.replace(/\D/g, '').slice(0, 6); if (d !== i.value) i.value = d; } setVal(i.value); if (code && val.length === 6) setTimeout(() => { if (alive && val.length === 6 && input === i) advance(); }, 420); };
+    i.onkeydown = (e) => { if (e.key === 'Enter') { e.preventDefault(); advance(); } };
+    track.replaceChildren(); row.classList.remove('raw'); val = ''; valid = false; shown = false; up = false; q('.ac-label').textContent = st.label || ''; an(q('.ac-label'), { transform: ['none', 'none'] }, 1);
+    cells.forEach((c) => c.b.forEach((b) => { b.textContent = ''; })); [...cells.map((c) => c.o), ...cells.map((c) => c.x), $('.o', field), $('.x', field)].forEach((e) => an(e, { opacity: [0, 0] }, 1));
+    row.dataset.kind = st.kind; an(q('.ac-valid'), { opacity: [0, 0] }, 1); fade(q('.ac-eye'), 1, 200, 120); setEye(false);
+    if (keep) { i.value = keep; setVal(keep); } else check();
+    btn.setAttribute('aria-label', st.cta);
+  }
+  const setEye = (on) => { shown = on; const e = q('.ac-eye'); e.innerHTML = ic(on ? 'eyeOff' : 'eye', 22, 2); e.setAttribute('aria-label', on ? 'Скрыть пароль' : 'Показать пароль'); };
+  // Телефон: открылась клавиатура — поднимаем страницу, чтобы кнопка была над ней.
+  function keepVisible(ms = 0) { setTimeout(() => { const vv = window.visualViewport; if (!alive || !vv || vv.height > window.innerHeight - 80) return; const r = btn.getBoundingClientRect(); if (r.bottom > vv.height - 10) window.scrollBy({ top: r.bottom - vv.height + 18, behavior: reduced() ? 'auto' : 'smooth' }); }, ms); }
+  const onVv = () => keepVisible(60);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', onVv);
+  document.addEventListener('selectionchange', rawCheck);
+
+  // ---------- шаг ----------
+  const text = (x) => (typeof x === 'function' ? x() : x || '');
+  const noteOf = () => (st.rules ? ruleHTML : text(st.note));
+  function timer() { // «Повтор через 0:59» → «Отправить ещё раз»
+    clearInterval(clock); if (st.kind !== 'code') return;
+    clock = setInterval(() => { const b = q('.ac-note > span:last-child [data-wait]'); if (!b) return; const left = Math.max(0, Math.ceil((+b.dataset.wait - Date.now()) / 1000)); if (left) b.textContent = `Повтор через ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; else b.outerHTML = '<button type="button" data-act="resend">Отправить ещё раз</button>'; }, 250);
+  }
+  async function goTo(k, dir = 1, { note = '' } = {}) {
+    const from = st; busy = true; clearInterval(clock); lights(false); fade(q('.ac-valid'), 0, 120); fade(q('.ac-eye'), 0, 140);
+    if (from.kind === 'code') { fade(q('.ac-ring'), 0, 120); cells.forEach((c, i) => an(c.e, { opacity: [1, 0], transform: ['none', `translateY(${-20 * dir}px) scale(.9)`] }, 190, EASE, i * 14)); } else an(field, { opacity: [1, 0], transform: ['none', `translateY(${-30 * dir}px) scale(.88)`], filter: ['blur(0px)', 'blur(4px)'] }, 220, EASE);
+    name = k; st = steps[k]; setFigure(st.fig); bump(); sheen(120);
+    swap('.ac-title', text(st.title), 0, dir); swap('.ac-sub', text(st.sub), 40, dir); swap('.ac-note', note || noteOf(), 80, dir); if (from.cta !== st.cta || cur(q('.ac-lab'), 'opacity') !== '1') swap('.ac-lab', st.cta, 0, dir);
+    paint(null, 200); layout(); onStep(k);
+    await pause(200); if (!alive) return;
+    busy = false; mount(dir < 0 && st.value ? st.value() : ''); an(field, { filter: ['none', 'none'] }, 1);
+    if (st.kind === 'code') cells.forEach((c, i) => an(c.e, { opacity: [0, 1], transform: [`translateY(${22 * dir}px) scale(.86)`, 'none'] }, 420, POP, i * 38)); else an(field, { opacity: [0, 1], transform: [`translateY(${24 * dir}px) scale(.96)`, 'none'] }, 400);
+    timer(); if (document.activeElement !== input) input.focus({ preventScroll: true }); lights(focused); label(); keepVisible(480);
+  }
+  let narrow = null;
+  function widen(ms) { const a = an(btn, { width: [`${BTN}px`, `${low.offsetWidth}px`] }, ms); const n = narrow; a.finished.then(() => { a.cancel(); if (n) n.cancel(); }, () => {}); } // дальше ширина — снова из стилей
+  function squeeze(txt) { // кнопка сжимается в круг с загрузкой
+    an(btn, { transform: ['scale(1)', 'scale(.97)', 'scale(1)'] }, 260, EASE); fade(q('.ac-lab'), 0, 110); narrow = an(btn, { width: [`${low.offsetWidth}px`, `${BTN}px`] }, 560, SOFT, 40);
+    an(q('.ac-spin'), { opacity: [0, 1] }, 180, EASE, 90); an(q('.arc'), { strokeDashoffset: [0.68, 0.68] }, 1); swap('.ac-note', txt); bump(1.045, 900); sheen(300, 820);
+  }
+  function grow() { fade(q('.ac-spin'), 0, 120); widen(560); an(q('.ac-lab'), { opacity: [0, 1] }, 200, EASE, 160); }
+  const HOP = [{ transform: 'none', easing: 'cubic-bezier(.2,.8,.3,1)' }, { transform: 'translateY(-5px) scale(1.07)', offset: 0.35, easing: EASE }, { transform: 'none' }];
+  function wave() { // верно: зелёный пробегает по полю или клеткам
+    paint(green, 280); an(q('.arc'), { strokeDashoffset: [0.68, 0] }, 360); fade(q('.ac-eye'), 0, 120); row.classList.remove('raw'); if (fig === 'lock') shackle(!st.shut);
+    if (st.kind === 'code') { cells.forEach((c, i) => { fade(c.o, 1, 170, i * 66); an(c.e, HOP, 430, 'linear', i * 66); }); return; }
+    an($('.o', field), { opacity: [1, 1], clipPath: ['inset(-12px 100% -24px -12px round 18px)', 'inset(-12px -12px -24px -12px round 18px)'] }, 480, 'cubic-bezier(.4,.1,.3,1)');
+    live().forEach((e, i) => { const d = 40 + i * 38; an(e, { color: [cur(e, 'color'), cur(q('.ac-pin'), 'color')] }, 150, EASE, d); an(e, [HOP[0], { ...HOP[1], transform: 'translateY(-5px) scale(1.25)' }, HOP[2]], 400, 'linear', d); });
+  }
+  async function tick() { tint(1, 210); hideDet(); await pause(330); an(q('.ac-check'), { opacity: [0, 1], transform: ['none', 'none'] }, 40); an(q('.ac-check path'), { strokeDashoffset: [1, 0] }, 230, DRAW); await pause(330); }
+  async function advance() {
+    if (busy || !st.ok(val) || (st.consent && !agreed)) { if (!busy && st.consent && !agreed && st.ok(val)) an(q('.ac-consent'), { transform: [0, -6, 5, -3, 2, 0].map((x) => `translateX(${x}px)`) }, 380, EASE); return; }
+    if (st.instant) { const r = await st.submit(val); goTo(r.to); return; }
+    busy = true; clearInterval(clock); lights(false); if (q('.ac-title').lastElementChild.textContent !== text(st.title)) { swap('.ac-title', text(st.title)); swap('.ac-sub', text(st.sub), 40); }
+    squeeze(st.busy || 'Минутку…');
+    let r; try { [r] = await Promise.all([st.submit(val), pause(1180)]); } catch (e) { if (alive) fail(e); return; }
+    if (!alive) return;
+    if (r.done) { await success(r.done); return; }
+    if (r.mid) { wave(); await pause(470); await tick(); swap('.ac-note', `<span class="ac-safe">${SAFE}${r.mid}</span>`); bump(1.08, 420); await pause(620); an(q('.ac-check'), { opacity: [1, 0], transform: ['none', 'scale(.5)'] }, 150, EASE); await pause(150); tint(0, 220); } else { if (fig === 'lock') shackle(!st.shut); paint(green, 220); an(q('.arc'), { strokeDashoffset: [0.68, 0] }, 300); await pause(380); }
+    if (!alive) return;
+    grow(); goTo(r.to);
+  }
+  async function success(f) {
+    wave(); await pause(470); await tick(); if (!alive) return;
+    an(q('.ac-fig'), [{ transform: 'none', easing: EASE }, { transform: 'scale(1.14)', offset: 0.3, easing: 'cubic-bezier(.3,0,.2,1)' }, { transform: 'scale(.965)', offset: 0.68, easing: EASE }, { transform: 'none' }], 780, 'linear');
+    await pause(170); an(q('.ac-halo.ok'), [{ opacity: 0 }, { opacity: 1, offset: 0.16 }, { opacity: 0.8, offset: 0.5 }, { opacity: 0.22 }], 1700, 'linear'); if (!reduced()) burst(q('.ac-fx'));
+    await pause(700); if (!alive) return;
+    if (document.activeElement === input) input.blur();
+    clearTimeout(blurAt); focused = false; over = true; swap('.ac-title', f.title); swap('.ac-sub', f.sub || '', 50); swap('.ac-note', ''); an(btn, { opacity: [1, 0], transform: ['none', 'scale(.4)'] }, 240, EASE, 40); layout(560);
+    await pause(90); const w = row.offsetWidth;
+    if (st.kind === 'code') cells.forEach((c, i) => { const k = i - 2.5; an(c.e, { transform: ['none', `translateX(${-k * w * 0.153}px) scale(.8)`] }, 400, 'cubic-bezier(.5,0,.6,1)', (Math.abs(k) - 0.5) * 34); an(c.e, { opacity: [1, 0] }, 210, EASE, 190); }); else {
+      fade(q('.ac-label'), 0, 150); live().forEach((e, i) => an(e, { transform: ['none', `translateX(${(w / 2 - 18 - e.offsetLeft - e.offsetWidth / 2) * 0.85}px) scale(.6)`], opacity: [1, 0] }, 380, 'cubic-bezier(.5,0,.6,1)', i * 8));
+      an(field, { transform: ['none', 'scale(.36, .86)'] }, 380, 'cubic-bezier(.5,0,.6,1)'); an(field, { opacity: [1, 0] }, 190, EASE, 200);
+    }
+    await pause(320); an(q('.ac-pill'), { clipPath: ['inset(0 36% round 18px)', 'inset(0 0% round 18px)'], opacity: [0, 1] }, 420); q('.ac-pin > span:last-child').textContent = f.pill;
+    await pause(120); const [dot, t] = q('.ac-pin').children;
+    an(dot, [{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, offset: 0.2 }, { opacity: 1, transform: 'none' }], 420, POP); swap('.ac-note', `<span class="ac-safe">${SAFE}${f.safe}</span>`, 60);
+    an(t, { opacity: [0, 1], transform: ['translateX(-8px)', 'none'] }, 320, SOFT, 110); an($('path', dot), { strokeDashoffset: [1, 0] }, 280, EASE, 260);
+    await pause(1150); if (alive && f.then) f.then();
+  }
+  async function fail(e) {
+    const bad = e.bad || { title: 'Не получилось', sub: String(html`${e.message}`), note: '', keep: true }; const chars = live(); const ink = cur(q('.ac-err-ink'), 'color');
+    paint(red, 300); tint(2, 170); an(q('.ac-halo.no'), [{ opacity: 0 }, { opacity: 1, offset: 0.18 }, { opacity: 0.75, offset: 0.55 }, { opacity: 0 }], 1250, 'linear');
+    an(row, { transform: [0, -10, 9, -7, 5, -3, 1.5, 0].map((x) => `translateX(${x}px)`) }, 560, 'cubic-bezier(.3,.3,.5,1)'); if (navigator.vibrate) navigator.vibrate(30);
+    if (st.kind === 'code') cells.forEach((c, i) => fade(c.x, 1, 130, i * 28)); else { fade($('.x', field), 1, 130); chars.forEach((x, i) => an(x, { color: [cur(x, 'color'), ink] }, 120, EASE, i * 18)); }
+    $$('.ac-wave', host).forEach((w, i) => an(w, [{ opacity: 0, transform: 'none' }, { opacity: i ? 0.6 : 0.95, offset: 0.06 }, { opacity: 0.5, offset: 0.5 }, { opacity: 0, transform: 'scale(1.12, 1.8)' }], 760, 'cubic-bezier(.2,.6,.4,1)', i * 130));
+    an(q('.ac-tilt'), { transform: [0, -7, 6, -4, 2.5, -1, 0].map((x) => `rotate(${x}deg)`) }, 620, EASE); hideDet();
+    fade(q('.ac-spin'), 0, 100); an(q('.ac-bx'), { opacity: [0, 1], transform: ['rotate(-90deg) scale(.5)', 'none'] }, 380, POP, 60);
+    swap('.ac-title', bad.title, 40); swap('.ac-sub', bad.sub, 80); swap('.ac-note', '');
+    an(q('.ac-cross'), { opacity: [0, 1], transform: ['none', 'none'] }, 30, EASE, 130); $$('.ac-cross path', host).forEach((p, i) => { an(p, { strokeDashoffset: [1, 0] }, 130, DRAW, 140 + i * 130); an(p, { opacity: [0, 1] }, 20, 'linear', 140 + i * 130); });
+    await pause(430); swap('.ac-note', bad.note ? errNote(bad.note) : noteOf()); await pause(1000); if (!alive) return;
+    if (st.kind === 'code') for (let i = 5; i >= 0; i--) { const d = (5 - i) * 55; dropCell(i, d); fade(cells[i].x, 0, 240, d + 90); } else { if (!bad.keep) chars.forEach((x, i) => dropLetter(x, (chars.length - 1 - i) * Math.min(45, 400 / chars.length))); else chars.forEach((x) => an(x, { color: [ink, cur(q('.ac-title'), 'color')] }, 240, EASE, 200)); fade($('.x', field), 0, 300, 240); }
+    await pause(480); tint(0, 220); an(q('.ac-cross'), { opacity: [1, 0], transform: ['none', 'scale(.5)'] }, 150, EASE); setFigure(st.fig); bump(1.04, 500);
+    await pause(140); if (!alive) return;
+    if (!bad.keep || st.kind === 'code') { track.replaceChildren(); val = ''; input.value = ''; up = !focused; label(); swap('.ac-sub', text(st.sub)); }
+    valid = false; busy = false; if (focused) lights(true); paint(null, 200); check(); timer();
+    an(q('.ac-bx'), { opacity: [1, 0], transform: ['none', 'scale(.7)'] }, 150, EASE); widen(620); an(q('.ac-lab'), { opacity: [0, 1] }, 260, EASE, 60);
+  }
+
+  // ---------- нажатия ----------
+  btn.onmousedown = (e) => e.preventDefault(); btn.onclick = advance; row.onsubmit = (e) => { e.preventDefault(); advance(); };
+  q('.ac-eye').onmousedown = (e) => e.preventDefault();
+  q('.ac-eye').onclick = () => {
+    if (busy) return; setEye(!shown); const n = input.value.length; input.type = shown ? 'text' : 'password'; if (focused) { input.focus({ preventScroll: true }); input.setSelectionRange(n, n); }
+    track.replaceChildren(); [...val].forEach((c, i) => { const e = glyphOf(c); track.append(e); an(e, { opacity: [0, 1], filter: ['blur(5px)', 'blur(0px)'], transform: ['scale(.6)', 'none'] }, 280, SOFT, i * 16); }); caret();
+  };
+  q('.ac-box').onclick = () => { agreed = !agreed; q('.ac-box').setAttribute('aria-pressed', String(agreed)); check(); };
+  root.addEventListener('click', (e) => {
+    const s = e.target.closest('[data-seg]'); if (s && !busy && s.dataset.seg !== st.seg) { const k = Object.keys(steps).find((x) => steps[x].seg === s.dataset.seg); goTo(k, k === start ? -1 : 1); return; }
+    const a = e.target.closest('[data-act]'); if (!a || busy) return; e.preventDefault();
+    if (a.dataset.act === 'back') back(); else if (a.dataset.act === 'resend') st.resend().then(() => { swap('.ac-note', noteOf()); timer(); }, (x) => swap('.ac-note', errNote(html`${x.message}`)));
+  });
+  function back() { if (busy || over || !st.prev) return false; goTo(st.prev, -1); return true; }
+
+  root.insertAdjacentHTML('beforeend', '<i class="ac-err-ink" hidden></i>');
+  for (const [s, h] of [['.ac-title', text(st.title)], ['.ac-sub', text(st.sub)], ['.ac-note', noteOf()], ['.ac-lab', st.cta]]) q(s).innerHTML = `<span>${h}</span>`;
+  setFigure(st.fig); busy = false; mount(st.value ? st.value() : ''); layout(1); timer();
+  return { back, advance, focus: () => input.focus({ preventScroll: true }), get step() { return name; }, get busy() { return busy || over; }, destroy() { alive = false; clearInterval(clock); clearTimeout(blurAt); document.removeEventListener('selectionchange', rawCheck); if (window.visualViewport) window.visualViewport.removeEventListener('resize', onVv); } };
+}
+
+// Подпись под клетками кода: «Не пришёл код? Повтор через 0:59».
+export const codeNote = (until) => `Не пришёл код? <b data-wait="${until}">${until > Date.now() ? 'Повтор через минуту' : ''}</b>`;
+// Почта под заголовком и «Изменить» — назад, к шагу почты.
+export const mailChip = (email) => String(html`<span class="ac-mail">${email}</span> <button type="button" data-act="back">Изменить</button>`);

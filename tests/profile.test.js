@@ -81,6 +81,9 @@ test('смена пароля: нужен текущий, минимум 8 си�
   assert.equal((await other.post('/api/auth/login', { email: 'boris@test.local', password: 'Password123' })).status, 200);
 
   assert.equal((await boris.post('/api/me/password', { current: 'не тот', password: 'Newpassword1' })).status, 400);
+  // Первый шаг карточки: текущий пароль проверяется сразу
+  assert.equal((await boris.post('/api/me/password/check', { current: 'не тот' })).status, 400);
+  assert.equal((await boris.post('/api/me/password/check', { current: 'Password123' })).status, 200);
   const short = await boris.post('/api/me/password', { current: 'Password123', password: '123' });
   assert.equal(short.status, 400);
   assert.match(short.data.error, /минимум 8/);
