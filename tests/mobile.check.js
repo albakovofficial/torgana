@@ -269,6 +269,8 @@ async function seed(base, browser, srv) {
 function pages(d) {
   return [
     ['home', '/', null],
+    ['home-near', '/?tab=near', null],
+    ['home-near-map', '/?tab=near', null, 'near-map'],
     ['search', `/search?q=${encodeURIComponent('коляска до 50 000 с доставкой')}`, null],
     ['category', '/search?category=electronics', null],
     ['listing', `/l/${d.ids[0]}`, null],
@@ -522,6 +524,7 @@ async function main() {
             if (document.documentElement) mark(); else document.addEventListener('DOMContentLoaded', mark);
           });
         }
+        if (name.startsWith('home-near')) await ctx.addInitScript(() => { try { localStorage.setItem('tg_city', 'Казань'); } catch { /* нет */ } });
         const page = await ctx.newPage();
         const errors = [];
         page.on('pageerror', (e) => errors.push(`JS: ${e.message}`));
@@ -533,7 +536,11 @@ async function main() {
         await page.goto(srv.base + url, { waitUntil: 'networkidle' });
         await page.waitForFunction(() => !document.querySelector('#app > .loader'), null, { timeout: 5000 }).catch(() => errors.push('страница не загрузилась'));
         await page.waitForTimeout(150);
-        if (open === 'menu' && kind === 'mobile' && !who) {
+        if (open === 'near-map') {
+          await page.click('.nr-mapb').catch(() => errors.push('нет кнопки карты'));
+          await page.waitForTimeout(700);
+          if (await page.$('#nr-pic .map-state:not(.hidden)')) errors.push('карта «Рядом» не открылась');
+        } else if (open === 'menu' && kind === 'mobile' && !who) {
           // 9.12: на телефоне шапки нет — гость открывает документы и помощь из подвала главной
           if (!(await page.$('#footer a[href="/page/help"]'))) errors.push('в подвале главной нет помощи');
         } else if (open === 'menu') {

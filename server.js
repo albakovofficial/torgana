@@ -138,6 +138,7 @@ h.reviews = mod('reviews'); // 21.12: отзывы о продавце вмес�
 h.safety = mod('safety'); // 1.75.0: защита переписки от мошенников и помощь поддержки в чате
 h.news = mod('news'); // 1.112.0: «Что нового» — новости Торганы в колокольчике
 h.drafts = mod('drafts'); // 23.12: черновик нового объявления на сервере — продолжить на другом устройстве
+mod('near', { cards }); // 25.12: «Рядом» — по удалённости, круг 3–100 км
 h.hints = mod('hints'); // 25.12: подсказки — черновик, ответ покупателю, отзыв, просмотры без сообщений
 // Копия в облако (Selectel S3), письма владельцу о сбоях, вход в модерацию по коду с нового устройства.
 ops = mod('ops', { mailer, codesOn, root: ROOT, dataDir: DATA_DIR, uploadDir: UPLOAD_DIR, ownerEmail: OWNER_EMAIL, publicUrl: PUBLIC_URL, secureCookies: SECURE_COOKIES,

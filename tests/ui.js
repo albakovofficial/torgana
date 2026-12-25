@@ -7,10 +7,10 @@ const { spawn, execFileSync } = require('node:child_process');
 const path = require('node:path');
 
 // Проверяем всегда: главные экраны покупателя, продавца и модератора.
-const MAIN = ['home', 'search', 'category', 'section-sub', 'listing', 'user', 'login', 'register', 'new', 'profile', 'messages', 'chat', 'favorites', 'settings', 'admin', 'business'];
+const MAIN = ['home', 'home-near', 'search', 'category', 'section-sub', 'listing', 'user', 'login', 'register', 'new', 'profile', 'messages', 'chat', 'favorites', 'settings', 'admin', 'business'];
 // Код → ещё страницы. Порядок не важен, совпасть может несколько строк.
 const BY_FILE = [
-  [/js\/(search|section-page|cards|home)\.js/, ['search-map', 'search-city', 'search-filters', 'search-trusted', 'search-transport', 'search-cars-filters', 'section-sub-city', 'category-city', 'home-cat', 'search-ad']],
+  [/js\/(search|section-page|cards|home|near)\.js/, ['home-near-map', 'search-map', 'search-city', 'search-filters', 'search-trusted', 'search-transport', 'search-cars-filters', 'section-sub-city', 'category-city', 'home-cat', 'search-ad']],
   [/js\/(listing|listing-variants|variants|video-player|photos|sale|price-hint)/, ['listing-reply', 'listing-guest-long', 'listing-pending', 'listing-car', 'listing-car-video', 'listing-offer-modal']],
   [/js\/(editor|catguess|rules)/, ['edit', 'new-errors', 'edit-car', 'edit-flat']],
   [/js\/(auth|authflow|authfx|code|forgot|pwfield)/, ['confirm', 'confirm-code', 'forgot', 'reset-expired']],
