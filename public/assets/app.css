@@ -5468,6 +5468,7 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .ac { --ok-bg: #E2F4E7; --ok-ink: #176A35; --ok-line: #2FB65C; --no-bg: #FBE9E6; --no-line: #D5404A; --pale: #A9B7EE; position: relative; width: 100%; height: 428px; font-size: 14.5px; line-height: 1.35; }
 :root[data-theme="dark"] .ac { --ok-bg: #17382A; --ok-ink: #7BE3A0; --ok-line: #37B566; --no-bg: #43202A; --no-line: #D94C56; --pale: #39446F; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ac { --ok-bg: #17382A; --ok-ink: #7BE3A0; --ok-line: #37B566; --no-bg: #43202A; --no-line: #D94C56; --pale: #39446F; } }
+.ac button, .ac a { -webkit-tap-highlight-color: transparent; }
 .ac button { border: 0; background: none; font: inherit; color: inherit; cursor: pointer; }
 .ac-halo, .ac-bg { position: absolute; inset: 0; border-radius: 38px; }
 .ac-halo { opacity: 0; pointer-events: none; } .ac-halo.ok { box-shadow: 0 0 80px 22px rgba(39, 180, 95, .5); } .ac-halo.no { box-shadow: 0 0 74px 16px rgba(216, 50, 63, .46); }
