@@ -97,3 +97,14 @@ test('идея из меню: приходит в поддержку с поме
   const found = (await admin.get(`/api/admin/support?f=waiting&q=${encodeURIComponent('Идея')}`)).data.items;
   assert.equal(found.length, 1); assert.equal(found[0].waiting, true);
 });
+
+test('«Решено» без ответа — обращение больше не ждёт и в счётчике (1.130.0)', async () => {
+  const waits = async () => (await admin.get('/api/admin/stats')).data.support;
+  await anna.post('/api/support/messages', { body: 'Спасибо, вопросов больше нет' });
+  const n = await waits();
+  const id = (await admin.get('/api/admin/support')).data.items.find((x) => x.user.name === 'Анна').id;
+  assert.equal((await admin.post(`/api/admin/support/${id}/close`)).status, 200);
+  assert.equal(await waits(), n - 1);
+  await anna.post('/api/support/messages', { body: 'Ещё один вопрос' });
+  assert.equal(await waits(), n, 'новое сообщение снова открывает обращение');
+});
