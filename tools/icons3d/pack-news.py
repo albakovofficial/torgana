@@ -2,7 +2,7 @@
 import sys, os, glob
 import numpy as np
 from PIL import Image
-BG = {'sections': ((236, 241, 251), (214, 224, 246)), 'update': ((226, 233, 251), (199, 213, 246)), 'draft': ((250, 240, 226), (243, 222, 192)), 'near': ((229, 235, 250), (204, 215, 244)), 'reviews': ((227, 243, 240), (190, 223, 217))}
+BG = {'sections': ((236, 241, 251), (214, 224, 246)), 'update': ((226, 233, 251), (199, 213, 246)), 'draft': ((250, 240, 226), (243, 222, 192)), 'idea': ((252, 243, 219), (248, 229, 190)), 'near': ((229, 235, 250), (204, 215, 244)), 'reviews': ((227, 243, 240), (190, 223, 217))}
 here = os.path.dirname(os.path.abspath(__file__))
 for f in sorted(glob.glob(here + '/news/*.png')):
     n = os.path.basename(f)[:-4]; im = Image.open(f).convert('RGBA'); w, h = im.size
