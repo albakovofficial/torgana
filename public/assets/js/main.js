@@ -29,6 +29,7 @@ import { renderFooter } from './footer.js';
 import { cookieBar, metrikaStart, renderBottomNav, renderHeader, setFresh, setNotices, setUnread } from './layout.js';
 import { render } from './router.js';
 import { payPending } from './business.js';
+import { vpnOn, vpnWall, watchVpn } from './vpn.js';
 
 // ================= «потянуть вниз — обновить» =================
 // Только на страницах сайта внутри приложения для iPhone: в браузере телефона у Safari и Chrome
@@ -173,7 +174,8 @@ async function boot() {
   // 1.60.0: push в браузер (с тех пор, как сайт ставили на экран «Домой») убраны — снимаем их service worker.
   if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
   try {
-    const [config, me] = await Promise.all([api('GET', '/api/config'), api('GET', '/api/me')]);
+    const [config, me, vpn] = await Promise.all([api('GET', '/api/config'), api('GET', '/api/me'), vpnOn().catch(() => false)]);
+    if (vpn) { vpnWall(); return; }
     S.config = config;
     applyMe(me);
   } catch (e) {
@@ -188,6 +190,7 @@ async function boot() {
   await render();
   cookieBar();
   setupPullToRefresh();
+  watchVpn();
   setInterval(() => { if (S.user && document.visibilityState === 'visible') refreshMe(); }, 30000);
 }
 

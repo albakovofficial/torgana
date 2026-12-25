@@ -5874,3 +5874,9 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 @media (min-width: 900px) { .uc-two { grid-template-columns: 1fr 1fr; } .uc-acts { grid-template-columns: repeat(auto-fit, minmax(170px, 1fr)); } .uc-act:last-child:nth-child(odd) { grid-column: auto; } .uc-go { max-width: 460px; } .uc-stats { max-width: 560px; } .uc-by { text-align: left; } }
 @media (max-width: 480px) { .uc-card, .uc .adm-biz { padding: 16px; } .uc-who h1 { font-size: 22px; } .uc .avatar.xl { width: 64px; height: 64px; font-size: 26px; } .uc-act { gap: 8px; padding: 0 10px; } .uc-act b { font-size: 13.5px; } }
 @media (max-width: 600px) { .uc-seg { display: flex; align-self: stretch; } .uc-seg a { flex: 1 1 auto; justify-content: center; text-align: center; padding-left: 6px; padding-right: 6px; font-size: 13.5px; } }
+/* 1.131.0: окно «Выключите VPN» (vpn.js) */
+.vpn-wall { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: auto; padding: 32px 24px calc(32px + env(safe-area-inset-bottom)); background: var(--bg); text-align: center; }
+.vpn-box { width: 100%; max-width: 400px; outline: none; text-wrap: balance; } .vpn-box img { display: block; margin: 0 auto 26px; } .vpn-box h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; } .vpn-box p { margin: 12px 0 0; font-size: 16.5px; line-height: 1.45; color: var(--muted); } .vpn-box .btn { width: 100%; height: 56px; margin-top: 28px; font-size: 17px; }
+.vpn-box .vpn-note { min-height: 42px; margin-top: 14px; font-size: 14px; } .vpn-box .vpn-note.on { color: var(--sale); font-weight: 600; }
+.vpn-box.shake { animation: vpn-shake .4s; } @keyframes vpn-shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
+@media (prefers-reduced-motion: reduce) { .vpn-box.shake { animation: none; } }
