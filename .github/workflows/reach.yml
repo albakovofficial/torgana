@@ -1,4 +1,4 @@
-# Временная проверка доступности из разных сетей России и мира (ветка diag/reach, не сливать).
+# Временная проверка доступности из разных сетей России (ветка diag/reach, не сливать).
 name: Доступность из сетей
 on: { push: { branches: ['diag/reach'] } }
 permissions: {}
@@ -8,15 +8,14 @@ jobs:
     timeout-minutes: 12
     steps:
       - run: |
-          echo "== DNS"; for s in 8.8.8.8 1.1.1.1 77.88.8.8; do for t in A AAAA NS; do echo "$s $t: $(dig +short +time=3 @$s torgana.ru $t | tr '\n' ' ')"; done; done
-          echo "== домен"; (whois torgana.ru 2>/dev/null || (sudo apt-get install -y whois >/dev/null 2>&1; whois torgana.ru)) | grep -iE "state|paid-till|nserver" | head
-          echo "== сертификат"; echo | openssl s_client -connect torgana.ru:443 -servername torgana.ru 2>/dev/null | openssl x509 -noout -issuer -dates
-          echo "== 12 запросов"; for i in $(seq 1 12); do curl -s -o /dev/null -w '%{http_code} dns %{time_namelookup} tcp %{time_connect} tls %{time_appconnect} первый байт %{time_starttransfer} всё %{time_total} HTTP/%{http_version}\n' -m 25 "https://torgana.ru/$([ $((i%2)) = 0 ] && echo api/config)"; done
-          curl -sI https://torgana.ru/ | head -20
-          api() { curl -s -m 30 -H 'Accept: application/json' "https://check-host.net/$1"; }
-          run() { echo "== $1 $2"; J=$(api "check-$1?host=$2&max_nodes=60"); ID=$(echo "$J" | jq -r .request_id); [ "$ID" != null ] || { echo "$J" | head -c 300; return; }
-            sleep 40; api "check-result/$ID" > r.json; echo "$J" | jq -c '.nodes' > n.json
-            jq -r --slurpfile n n.json 'to_entries[]|"\($n[0][.key][0]) \($n[0][.key][2]) \($n[0][.key][4]//"") → \(.value|tostring|.[0:170])"' r.json | sort; }
-          run http https://torgana.ru/
-          run tcp torgana.ru:443
-          run http https://selectel.ru/
+          set +e
+          gp() { echo "== $1"; ID=$(curl -s -X POST https://api.globalping.io/v1/measurements -H 'content-type: application/json' -d "$2" | tee /tmp/m.json | jq -r .id); [ "$ID" != null ] || { head -c 400 /tmp/m.json; echo; return; }
+            sleep 25; curl -s "https://api.globalping.io/v1/measurements/$ID" > r.json
+            jq -r '.results[]|"\(.probe.country) \(.probe.city) AS\(.probe.asn) \(.probe.network[0:28]) [\(.probe.tags|map(select(test("eyeball|datacenter")))|join(","))] → \(.result.status) \(.result.statusCode//"") \(.result.timings.total//.result.stats.avg//"") мс \(if .result.status=="finished" then "" else (.result.rawOutput//""|.[0:120]) end)"' r.json | sort; }
+          L='"locations":[{"country":"RU","tags":["eyeball-network"],"limit":45}]'
+          gp "главная, домашние и мобильные сети России" "{\"type\":\"http\",\"target\":\"torgana.ru\",$L,\"measurementOptions\":{\"protocol\":\"HTTPS\",\"request\":{\"path\":\"/\",\"method\":\"GET\"}}}"
+          gp "большой файл стилей" "{\"type\":\"http\",\"target\":\"torgana.ru\",$L,\"measurementOptions\":{\"protocol\":\"HTTPS\",\"request\":{\"path\":\"/assets/app.css\",\"method\":\"GET\"}}}"
+          gp "данные приложения /api/config" "{\"type\":\"http\",\"target\":\"torgana.ru\",$L,\"measurementOptions\":{\"protocol\":\"HTTPS\",\"request\":{\"path\":\"/api/config\",\"method\":\"GET\"}}}"
+          gp "для сравнения ya.ru" "{\"type\":\"http\",\"target\":\"ya.ru\",\"locations\":[{\"country\":\"RU\",\"tags\":[\"eyeball-network\"],\"limit\":20}],\"measurementOptions\":{\"protocol\":\"HTTPS\",\"request\":{\"path\":\"/\",\"method\":\"GET\"}}}"
+          gp "Кавказ и соседи" "{\"type\":\"http\",\"target\":\"torgana.ru\",\"locations\":[{\"magic\":\"Nazran\",\"limit\":3},{\"magic\":\"Vladikavkaz\",\"limit\":3},{\"magic\":\"Grozny\",\"limit\":3},{\"magic\":\"Makhachkala\",\"limit\":3},{\"magic\":\"Stavropol\",\"limit\":3},{\"magic\":\"Krasnodar\",\"limit\":3}],\"measurementOptions\":{\"protocol\":\"HTTPS\",\"request\":{\"path\":\"/\",\"method\":\"GET\"}}}"
+          exit 0
