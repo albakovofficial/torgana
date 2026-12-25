@@ -53,6 +53,7 @@ export function readyPart(ed) {
     const opt = x ? x.fields.filter((f) => !f.req && b.attrs[f.key] === undefined) : [];
     if (opt.length >= 2) out.push(['filter', `Заполните ${opt.slice(0, 3).map((f) => f.label.toLowerCase()).join(', ')} — по характеристикам ищут в фильтрах`, 's-specs', 'more']);
     if (hasMetro(b.city) && !b.metro) out.push(['pin', 'Укажите метро — по нему ищут в фильтрах и на карте', 's-price', 'metro']);
+    if (!b.point && !b.metro) out.push(['pin', 'Отметьте место на карте — объявление увидят те, кто рядом', 's-price', 'place']);
     return out.slice(0, 3);
   };
   const renderAdvice = (b) => {
@@ -70,7 +71,7 @@ export function readyPart(ed) {
     ed.goStep(ED_STEPS.findIndex(([x]) => x === sid));
     const more = $('#ed-more');
     if (['vin', 'more'].includes(what) && more) more.open = true;
-    const el = what === 'vin' ? $('#vin') : what === 'price' ? form.price : what === 'desc' ? form.description : what === 'metro' ? form.metro : what === 'more' ? $('#attrs-more') : what === 'photos' ? $('[data-pick]') : null;
+    const el = what === 'vin' ? $('#vin') : what === 'price' ? form.price : what === 'desc' ? form.description : what === 'metro' ? form.metro : what === 'place' ? $('[data-place]') : what === 'more' ? $('#attrs-more') : what === 'photos' ? $('[data-pick]') : null;
     if (el) setTimeout(() => { el.scrollIntoView({ block: 'center', behavior: 'smooth' }); if (el.focus) el.focus({ preventScroll: true }); }, 80);
   });
   // Заполнены ли главные характеристики (те, что видны в карточке). Цвет и размер при вариантах — в вариантах (1.70.0).

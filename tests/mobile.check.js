@@ -39,7 +39,8 @@ if (process.env.UI_KIND) for (const k of Object.keys(VIEWPORTS)) if (k !== proce
 // Заглушка API Яндекс Карт для проверки: тот же интерфейс, что использует рамка (Map, ObjectManager), без сети.
 const YMAPS_STUB = `window.ymaps = {
   ready: (cb) => cb(),
-  Map: function (id) { this.geoObjects = { add() {} }; this.setBounds = () => Promise.resolve(); this.getZoom = () => 12; this.setZoom = () => {}; this.setCenter = () => {};
+  geocode: (q) => Promise.resolve({ geoObjects: { get: () => ({ geometry: { getCoordinates: () => [59.934, 30.335] }, properties: { get: () => 'Невский проспект' } }) } }),
+  Map: function (id) { let c = [55.75, 37.61]; const on = []; this.getCenter = () => c; this.events = { add: (_, f) => on.push(f) }; window.__move = (x) => { c = x; on.forEach((f) => f()); }; this.geoObjects = { add() {} }; this.setBounds = () => Promise.resolve(); this.getZoom = () => 12; this.setZoom = () => {}; this.setCenter = (x) => { c = x; on.forEach((f) => f()); };
     document.getElementById(id).style.cssText += ';overflow:auto;padding:12px;box-sizing:border-box;background:#e9eee9'; },
   ObjectManager: function () {
     const box = () => document.getElementById('map'); const opt = { set() {} };

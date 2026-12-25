@@ -1,6 +1,8 @@
 // Редактор объявления: категория, состояние, цена (подсказка по похожим), город и метро, подсказки к описанию.
 import { $, $$, CONDITION_CATS, NF, S, api, hasMetro, html, metroOf, raw, subsOf } from './core.js';
 import { hintHtml } from './price-hint.js';
+import { placePick } from './place-pick.js';
+import { toast } from './ui.js';
 
 export function dealPart(ed) {
   const { st, form, src } = ed;
@@ -76,6 +78,17 @@ export function dealPart(ed) {
     ta.focus(); ta.setSelectionRange(ta.value.length, ta.value.length);
     ed.changed();
   });
+  // ---------- место на карте (26.12) ----------
+  const placeBtn = $('[data-place]');
+  const showPlace = () => { const t = st.place.text || (st.place.point ? 'Точка на карте' : ''); $('span', placeBtn).textContent = t || 'Указать место'; placeBtn.classList.toggle('empty', !t); };
+  placeBtn.onclick = () => {
+    const city = form.city.value.trim(); if (!city) { form.city.focus(); return; }
+    placePick({ city, ...st.place }, (p) => { st.place = p; placeCity = city; showPlace(); ed.changed(); }).catch((ex) => toast(ex.message, true));
+  };
+  let placeCity = form.city.value.trim();
+  showPlace();
+  // Другой город — прежнее место не подходит.
+  form.city.onchange = () => { const c = form.city.value.trim(); if (c && c !== placeCity) { placeCity = c; st.place = { text: '', point: null }; showPlace(); ed.changed(); } };
   form.city.oninput = () => { ed.changed(); clearTimeout(metroTimer); metroTimer = setTimeout(loadMetro, 300); };
   return { priceDigits, setCat, setCond, setUnit, setNeg, showHint, fetchHint, fetchHintSoon, loadMetro };
 }
