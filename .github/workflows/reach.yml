@@ -1,4 +1,4 @@
-# Временная проверка: сравнение двух серверов и списки блокировок (ветка diag/reach, не сливать).
+# Временная проверка: маршруты до двух серверов через операторов (ветка diag/reach, не сливать).
 name: Доступность из сетей
 on: { push: { branches: ['diag/reach'] } }
 permissions: {}
@@ -9,35 +9,18 @@ jobs:
     steps:
       - run: |
           set +e
-          sudo apt-get install -y whois nmap >/dev/null 2>&1
           echo "== старт"
-          for d in torgana.ru www.torgana.ru albakovofficial.ru www.albakovofficial.ru; do
-            ip=$(dig +short @77.88.8.8 $d A | tail -1); echo "--- $d A=$ip AAAA=$(dig +short @77.88.8.8 $d AAAA | tr '\n' ' ') HTTPS=$(dig +short @77.88.8.8 $d HTTPS) CAA=$(dig +short $d CAA | tr '\n' ' ')"
-            whois -h whois.cymru.com " -v $ip" | tail -1; whois $ip | grep -iE '^(netname|descr|country|inetnum|route|created|last-mod|org-name)' | sort -u | head -12
-            echo "PTR $(dig +short -x $ip)"
-            curl -s -o /dev/null -w 'код %{http_code} http/%{http_version} размер %{size_download} сервер %{remote_ip} tls %{time_appconnect}\n' -m 20 https://$d/
-            echo | openssl s_client -connect $d:443 -servername $d 2>/dev/null | grep -E "^ *[0-9]+ s:|i:|Protocol|Cipher is|Server Temp Key|Verify return|Server public key" | head -14
-            echo "сертификат: $(echo | openssl s_client -connect $d:443 -servername $d 2>/dev/null | openssl x509 -noout -dates | tr '\n' ' ')"
+          for u in http://46.148.229.106/ http://31.129.57.134/ http://torgana.ru/ https://46.148.229.106/robots.txt; do curl -sk -o /dev/null -w "$u → %{http_code} %{redirect_url}\n" -m 15 $u; done
+          LOC='[{"country":"RU","asn":31133,"limit":5},{"country":"RU","asn":25159,"limit":3},{"country":"RU","asn":12958,"limit":4},{"country":"RU","asn":15378,"limit":3},{"country":"RU","asn":16345,"limit":4},{"country":"RU","asn":3216,"limit":5},{"country":"RU","asn":8359,"limit":6},{"country":"RU","asn":12389,"limit":6},{"country":"RU","asn":42277,"limit":1},{"country":"RU","asn":41754,"limit":2}]'
+          gp() { curl -s -X POST https://api.globalping.io/v1/measurements -H 'content-type: application/json' -d "$1" | tee m.json | jq -r .id; }
+          for d in torgana.ru albakovofficial.ru; do
+            echo "== https $d"; ID=$(gp "{\"type\":\"http\",\"target\":\"$d\",\"locations\":$LOC,\"measurementOptions\":{\"protocol\":\"HTTPS\",\"request\":{\"path\":\"/\",\"method\":\"GET\"}}}"); [ "$ID" = null ] && head -c 600 m.json; sleep 25
+            curl -s https://api.globalping.io/v1/measurements/$ID | jq -r '.results[]|"\(.probe.city) AS\(.probe.asn) \(.probe.network[0:24]) → \(.result.status) \(.result.statusCode//"") \(.result.timings.total//"") мс \(if .result.status=="finished" then "" else (.result.rawOutput//""|.[0:140]) end)"' | sort
           done
-          echo "== шифры"; for d in torgana.ru albakovofficial.ru; do nmap --script ssl-enum-ciphers -p 443 $d 2>/dev/null | grep -E "TLSv|TLS_" ; done
-          echo "== списки блокировок"
-          mkdir l; cd l
-          for u in https://antifilter.download/list/allyouneed.lst https://antifilter.download/list/ip.lst https://antifilter.download/list/subnet.lst https://antifilter.download/list/ipsum.lst https://antifilter.download/list/ipresolve.lst https://community.antifilter.download/list/community.lst https://antifilter.network/download/ip.lst https://antifilter.network/download/subnet.lst https://raw.githubusercontent.com/zapret-info/z-i/master/nxdomain.txt https://raw.githubusercontent.com/1andrevich/Re-filter-lists/main/ipsum.lst https://raw.githubusercontent.com/hxehex/russia-mobile-internet-whitelist/main/ipwhitelist.txt https://raw.githubusercontent.com/hxehex/russia-mobile-internet-whitelist/main/cidrwhitelist.txt https://raw.githubusercontent.com/hxehex/russia-mobile-internet-whitelist/main/whitelist.txt; do f=$(echo $u | tr '/:' '__'); curl -sfL -m 60 $u -o $f && echo "$(wc -l < $f) строк $u" || echo "нет $u"; done
-          T=$(dig +short torgana.ru | tail -1); A=$(dig +short albakovofficial.ru | tail -1)
-          python3 - "$T" "$A" <<'PY'
-          import sys,glob,ipaddress,re
-          for n,ip in (('torgana',sys.argv[1]),('albakov',sys.argv[2])):
-              a=ipaddress.ip_address(ip)
-              for f in sorted(glob.glob('*')):
-                  for l in open(f,errors='ignore'):
-                      for x in re.findall(r'\d+\.\d+\.\d+\.\d+(?:/\d+)?',l):
-                          try:
-                              if a in ipaddress.ip_network(x,strict=False): print('НАЙДЕН',n,ip,'в',f,x)
-                          except ValueError: pass
-              p=ip.rsplit('.',1)[0]+'.'
-              print(n,ip,'соседи в списках:',{f:sum(1 for l in open(f,errors='ignore') if l.startswith(p)) for f in glob.glob('*')})
-          for f in glob.glob('*'):
-              for l in open(f,errors='ignore'):
-                  if 'torgana' in l or 'albakovofficial' in l: print('домен в',f,l.strip()[:100])
-          PY
+          for d in 46.148.229.106 31.129.57.134; do
+            echo "== маршрут $d"; ID=$(gp "{\"type\":\"mtr\",\"target\":\"$d\",\"locations\":[{\"country\":\"RU\",\"asn\":8359,\"limit\":3},{\"country\":\"RU\",\"asn\":3216,\"limit\":3},{\"country\":\"RU\",\"asn\":12389,\"limit\":3},{\"country\":\"RU\",\"asn\":31133,\"limit\":3}],\"measurementOptions\":{\"protocol\":\"TCP\",\"port\":443,\"packets\":6}}"); sleep 30
+            curl -s https://api.globalping.io/v1/measurements/$ID | jq -r '.results[]|"\(.probe.city) AS\(.probe.asn) → \(.result.status) узлов \(.result.hops|length) последний \(.result.hops[-1].resolvedAddress) потери \(.result.hops[-1].stats.loss)% среднее \(.result.hops[-1].stats.avg) мс; через AS \([.result.hops[].asn[]?]|unique|join(","))"'
+          done
+          echo "== check-host"
+          for d in torgana.ru albakovofficial.ru; do J=$(curl -s -m 30 -H 'Accept: application/json' "https://check-host.net/check-http?host=https://$d/&node=ru1.node.check-host.net&node=ru2.node.check-host.net&node=ru3.node.check-host.net&node=ru4.node.check-host.net&node=ru5.node.check-host.net"); I=$(echo "$J" | jq -r .request_id); sleep 15; echo "$d $(curl -s -H 'Accept: application/json' https://check-host.net/check-result/$I | head -c 900)"; done
           echo "== конец"
