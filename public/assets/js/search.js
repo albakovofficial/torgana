@@ -190,7 +190,10 @@ export async function viewSearch(_, q, sec = null) {
   ff.onsubmit = (e) => { e.preventDefault(); if (narrow()) { clearTimeout(applyTimer); goSearch(formParams()); } else apply(); };
   $('#sort').onchange = (e) => { const p = { ...params, sort: e.target.value }; if (landing) S.keep = { y: window.scrollY, fy: 0, focus: '' }; go(`/search?${new URLSearchParams(Object.entries(p).filter(([, v]) => v))}`); };
 
-  if (onMap) { await mountMap($('#results'), params); return; }
+  if (onMap) {
+    const mq = new URLSearchParams(Object.entries(params).filter(([k, v]) => v && k !== 'view' && k !== 'sort'));
+    await mountMap($('#results'), () => api('GET', `/api/listings/map?${mq}`), { list: `/search?${mq}` }); return;
+  }
   await listingFeed($('#results'), params, {
     empty: landing && !nFilters && !params.q ? html`<div class="empty"><h3>Здесь пока нет объявлений</h3><p>Станьте первым: разместить объявление можно бесплатно.</p><a href="/new" class="btn btn-dark">Разместить</a>${sub ? html` <a href="${sectionHref({ category })}" class="btn btn-soft">Весь раздел</a>` : ''}</div>`
       : html`<div class="empty"><h3>Ничего не нашлось</h3><p>Попробуйте другие слова, уберите часть фильтров или поищите по всей России.</p><a href="${landing && (sub || nFilters || params.q) ? sectionHref({ category }) : '/search'}" class="btn btn-dark">${landing && (sub || nFilters || params.q) ? `Все в разделе «${catName(category)}»` : 'Все объявления'}</a></div>`,
@@ -217,14 +220,14 @@ export async function viewSearch(_, q, sec = null) {
 // Карта Яндекса — в отдельной рамке-песочнице (/map-frame): у неё нет доступа к сайту, входу и cookie.
 // Точки отдаём ей сообщением; в ответ рамка говорит только «открой объявление №…».
 // Точка стоит у станции метро или в центре города — точный адрес на карте не показываем.
-async function mountMap(box, params) {
+// load — откуда взять точки: поиск (/api/listings/map) или «Рядом» (/api/near/map).
+export async function mountMap(box, load, { list = '', note = true } = {}) {
   box.innerHTML = String(html`<div class="map-box"><iframe class="map-frame" src="/map-frame" title="Объявления на карте"
       sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin"></iframe>
       <div class="map-state" id="map-state">${ic('pin', 22, 2)}<span>Загружаем карту…</span></div></div>
-    <p class="map-note">${ic('shield', 16, 2)}<span>Точка — у станции метро или в центре города. Точный адрес продавец сообщает в чате.</span></p>`);
+    ${note ? html`<p class="map-note">${ic('shield', 16, 2)}<span>Точка — у станции метро или в центре города. Точный адрес продавец сообщает в чате.</span></p>` : ''}`);
   const fr = $('.map-frame', box);
   const state = $('#map-state', box);
-  const q = Object.fromEntries(Object.entries(params).filter(([k, v]) => v && k !== 'view' && k !== 'sort'));
   let items = null;
   const send = () => { if (items && fr.contentWindow) fr.contentWindow.postMessage({ type: 'points', items, origin: location.origin }, '*'); };
   const onMsg = (e) => {
@@ -235,16 +238,17 @@ async function mountMap(box, params) {
     else if (t === 'open') { const id = Number(e.data.id); if (Number.isInteger(id) && id > 0) go(`/l/${id}`); }
     else if (t === 'error') {
       state.classList.remove('hidden');
-      state.innerHTML = String(html`${ic('warn', 22, 2)}<span>Карта сейчас не загрузилась</span><a class="btn btn-soft btn-sm" href="/search?${new URLSearchParams(q)}">Показать списком</a>`);
+      state.innerHTML = String(html`${ic('warn', 22, 2)}<span>Карта сейчас не загрузилась</span>${list ? html`<a class="btn btn-soft btn-sm" href="${list}">Показать списком</a>` : ''}`);
     }
   };
   window.addEventListener('message', onMsg);
   try {
-    const d = await api('GET', `/api/listings/map?${new URLSearchParams(q)}`);
+    const d = await load();
     if (!fr.isConnected) return;
     items = d.items.map((x) => ({ id: x.id, lat: x.lat, lng: x.lng, title: x.title, place: x.place, priceText: price(x.price, x.priceUnit), photo: x.photo ? location.origin + x.photo : '' }));
     const n = d.total;
-    $('#count').textContent = !n ? 'Ничего не найдено'
+    const cnt = $('#count');
+    if (cnt) cnt.textContent = !n ? 'Ничего не найдено'
       : d.shown < n ? `${NF.format(n)} ${plural(n, 'объявление', 'объявления', 'объявлений')} · на карте ${NF.format(items.length)} самых свежих`
         : `${NF.format(n)} ${plural(n, 'объявление', 'объявления', 'объявлений')} на карте`;
     send();

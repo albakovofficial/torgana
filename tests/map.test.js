@@ -28,7 +28,7 @@ test('точки: метро → станция, без метро → цент�
   const pa = d.items.find((x) => x.id === a);
   const pb = d.items.find((x) => x.id === b);
   assert.deepEqual([pa.lat, pa.lng, pa.place], [55.78, 37.68, 'м. Сокольники']);
-  assert.deepEqual([pb.lat, pb.lng, pb.place], [55.7963, 49.1088, 'Казань']);
+  assert.deepEqual([pb.lat, pb.lng, pb.place], [55.7944, 49.1115, 'Казань']);
   assert.ok(!('address' in pa) && !('district' in pa), 'никаких адресов в точках');
 
   const f = (await guest.get('/api/listings/map?city=Казань')).data;

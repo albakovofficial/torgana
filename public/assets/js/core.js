@@ -50,6 +50,7 @@ export async function api(method, url, body) {
 export const NF = new Intl.NumberFormat('ru-RU');
 export function price(p, unit) {
   if (p === null || p === undefined) return 'Цена договорная';
+  if (p === 0) return 'Даром'; // как в приложении: «0 ₽» на зелёной метке читалось странно
   return `${NF.format(p)} ₽${unit ? ` / ${unit}` : ''}`;
 }
 export function plural(n, one, few, many) {
