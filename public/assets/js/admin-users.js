@@ -1,41 +1,15 @@
-// Модерация: пользователи — список, карточка, блокировка, подарки и остановка услуг.
+// Модерация: пользователи — список, карточка (верх и действия — admin-user-card.js), проверка бизнеса и бренда, подарки.
 import { $, $$, NF, S, api, app, ava, dateLong, dateShort, html, plural, price, raw, when } from './core.js';
 import { P, ic, svg } from './icons.js';
-import { confirmModal, openModal, reasonModal, toast } from './ui.js';
+import { openModal, reasonModal, toast } from './ui.js';
 import { go, render, requireAuth, setTitle, viewNotFound } from './router.js';
-import { ratingLine } from './reviews.js';
-import { MY_STATUS, MY_TAG } from './profile.js';
-import { nameSeal, trustBadges, verifiedSeal } from './badges.js';
-import { eraseModal } from './settings.js';
+import { MY_TAG } from './profile.js';
+import { nameSeal, verifiedSeal } from './badges.js';
 import { USER_FILTERS, adminShell, bindModActions, checkChips, statusLabel, userBadges } from './admin.js';
 import { logRow } from './admin-content.js';
-import { tileIc } from './cover.js';
+import { bindUserCard, userActions, userAlerts, userHead, userInfo } from './admin-user-card.js';
 import { bindShopReview, shopReviewBlock } from './admin-shop.js';
 import { companyFacts, companyOk } from './admin-company.js';
-
-// 1.97.0 (вариант «А» владельца, 14.12): действия с пользователем — плитки со значками и подписью,
-// удаление профиля — отдельной зоной в красном пунктире. Обработчики — те же data-* (ниже в viewAdminUser).
-const CHEV = raw('<svg class="ua-chev" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg>');
-const tile = (attrs, icon, tone, title, sub, cls = '') => html`<button type="button" class="ua-t ${cls}" ${raw(attrs)}>${tileIc(icon, tone, 19)}<span><b>${title}</b><small>${sub}</small></span></button>`;
-function userActions(u, d) {
-  const sup = d.support ? (d.support.waiting ? 'ждёт ответа' : `${d.support.messages} ${plural(d.support.messages, 'сообщение', 'сообщения', 'сообщений')}`) : 'ещё не писал';
-  const can = !u.isAdmin && !u.deletedAt;
-  return html`<div class="ua">
-    <button type="button" class="ua-wide${d.support && d.support.waiting ? ' wait' : ''}" data-support="${u.id}">${tileIc('headset', 'blue', 19)}<b>Написать</b><small>${sup}</small></button>
-    <div class="ua-grid">
-      <a class="ua-t" href="/u/${u.id}" target="_blank">${tileIc('eye', 'teal', 19)}<span><b>Публичный профиль</b><small>как видят другие</small></span></a>
-      ${u.avatar ? tile(`data-ava-remove="${u.id}"`, 'image', 'purple', 'Убрать фото', 'аватар нарушает правила') : ''}
-      ${can ? tile('data-fraud', 'warn', 'yellow', u.fraud ? 'Вернуть оценку' : 'Накрутка', u.fraud ? 'вернуть оценку' : 'скрыть оценку') : ''}
-      ${can ? tile(`data-block="${u.id}" data-blocked="${u.blocked ? '1' : ''}"`, u.blocked ? 'check' : 'lock', u.blocked ? 'green' : 'red', u.blocked ? 'Разблокировать' : 'Заблокировать', u.blocked ? 'вернуть доступ' : 'с причиной', u.blocked ? '' : 'red') : ''}
-    </div>
-    ${u.isAdmin ? '' : u.deletedAt ? html`<div class="banner danger"><strong>Профиль удалён навсегда ${when(u.deletedAt)}.</strong> Личные данные стёрты, объявления удалены; платежи сохранены обезличенно.</div>`
-  : html`<div class="ua-dz"><div class="ua-cap">Удаление профиля</div>
-      ${u.deactivatedAt ? html`<button type="button" class="ua-row" data-u-restore>${tileIc('clock', 'gray', 19)}<span><b>Восстановить</b><small>временно удалён ${when(u.deactivatedAt)}</small></span>${CHEV}</button>`
-  : html`<button type="button" class="ua-row" data-u-off>${tileIc('clock', 'gray', 19)}<span><b>Удалить временно</b><small>можно восстановить</small></span>${CHEV}</button>`}
-      <button type="button" class="ua-row red" data-u-erase>${tileIc('trash', 'red', 19)}<span><b>Удалить навсегда</b><small>личные данные стираются</small></span>${CHEV}</button>
-    </div>`}
-  </div>`;
-}
 
 export async function renderUsersAdmin(box, q, title = 'Пользователи') {
   const f = q.get('f') || 'all';
@@ -72,7 +46,6 @@ export async function viewAdminUser(id) {
   const [stats, d] = await Promise.all([api('GET', '/api/admin/stats'), api('GET', `/api/admin/users/${id}`)]);
   const u = d.user;
   setTitle(`${u.name} — модерация`);
-  const blockedBy = d.log.find((e) => e.action === 'user-blocked');
   const tabs = [['listings', `Объявления · ${d.counts.total}`], ['reports', `Жалобы · ${d.reports.against.length + d.reports.by.length}`], ['log', `История · ${d.log.length}`]];
   const reportItem = (r, mine) => html`<div class="report ${r.resolvedAt ? 'done' : ''}"><b>${r.reason}</b>${r.text ? html`<p>${r.text}</p>` : ''}
     <span class="muted"><a href="/admin/l/${r.listing.id}">«${r.listing.title}»</a> · ${mine ? 'пожаловался(ась)' : `от ${r.from ? r.from.name : 'пользователя'}`} · ${when(r.at)}${r.resolvedAt ? ` · закрыта: ${r.resolution}` : ''}</span></div>`;
@@ -90,14 +63,7 @@ export async function viewAdminUser(id) {
     log: d.log.length ? html`<div class="adm-log">${d.log.map(logRow)}</div>` : html`<p class="muted">Модераторы с ним ещё ничего не делали.</p>`
   };
   app.innerHTML = String(adminShell('users', stats, html`
-    <div class="adm-person panel">
-      <div class="adm-person-top">${ava(u, 'xl')}
-        <div class="adm-person-txt"><h1>${nameSeal(u.name, { tm: u.trademark && u.trademark.live ? u.trademark : null })}</h1>
-          <div class="muted">№ ${u.id}</div>
-          ${u.rep ? ratingLine(u.rep.rating, { href: `/u/${u.id}?tab=reviews`, empty: true }) : ''}
-          <div class="pf-badges">${userBadges({ ...u, reports: d.reports.against.filter((r) => !r.resolvedAt).length })}${trustBadges({ phone: u.phoneVerified, biz: u.business && u.business.status === 'verified' ? { kind: u.business.kind === 'ip' ? 'ИП' : 'Компания', name: u.business.name } : null })}${S.config.mail && u.emailVerified ? html`<span class="pf-badge ok">${ic('check', 13, 2.4)} Почта подтверждена</span>` : ''}</div>
-        </div>
-      </div>
+    <div class="uc">${userHead(u, d)}${userAlerts(u, d)}
       ${u.business ? html`<div class="adm-biz is-${u.business.status}">
         <div class="adm-biz-head"><b>${u.business.name}</b><span class="pf-badge ${u.business.status === 'verified' ? 'ok' : u.business.status === 'rejected' ? 'bad' : 'warn'}">${{ pending: 'ждёт проверки', verified: 'подтверждён', rejected: 'отклонён' }[u.business.status]}</span></div>
         <div class="adm-facts"><div><span>ИНН</span><b>${u.business.inn}</b></div><div><span>${u.business.kind === 'ip' ? 'ОГРНИП' : 'ОГРН'}</span><b>${u.business.ogrn}</b></div><div><span>Отправлено</span><b>${when(u.business.at)}</b></div></div>
@@ -128,17 +94,9 @@ export async function viewAdminUser(id) {
         ${u.shop && (u.shop.about || u.shop.cover || u.shop.site) ? html`<div class="muted" style="font-size:14px">Витрина: ${u.shop.about ? `«${u.shop.about.slice(0, 140)}${u.shop.about.length > 140 ? '…' : ''}»` : 'без описания'}${u.shop.site ? ` · ${u.shop.site}` : ''}</div>
         <div class="adm-person-act"><a class="btn btn-soft btn-sm" href="/u/${u.id}" target="_blank">${ic('store', 16)}Витрина</a><button class="btn btn-line btn-sm" data-shop-clear="${u.id}">Очистить витрину</button></div>` : html`<div class="muted" style="font-size:14px">Витрина не заполнена.</div>`}
         <a href="/admin?status=payments" class="muted" style="font-size:13px;text-decoration:underline">Платежи и возвраты</a></div>` : ''}
-      ${svcBrief(u, d.services)}
-      ${u.fraud ? html`<div class="banner danger"><strong>Оценка скрыта за накрутку до ${dateLong(u.fraud.until)}.</strong> ${u.fraud.note}</div>` : ''}
-      ${u.blocked ? html`<div class="banner danger"><strong>Заблокирован${u.blockedAt ? ` ${when(u.blockedAt)}` : ''}${blockedBy && blockedBy.admin ? ` · ${blockedBy.admin.name}` : ''}.</strong> ${u.blockReason || 'Причина не указана.'}</div>` : ''}
-      <div class="adm-facts">${[
-        ['Email', u.email], ['Телефон', u.phone || '—'],
-        ['Объявления', ['active', 'pending', 'rejected', 'sold', 'archived'].filter((k) => d.counts[k]).map((k) => `${MY_STATUS[k].toLowerCase()} ${d.counts[k]}`).join(' · ') || 'нет'],
-        ['Поддержка', d.support ? `${d.support.messages} ${plural(d.support.messages, 'сообщение', 'сообщения', 'сообщений')}${d.support.waiting ? ' · ждёт ответа' : ''}` : 'не писал']
-      ].map(([k, v]) => html`<div><span>${k}</span><b>${v}</b></div>`)}</div>
-      ${userActions(u, d)}
+      ${userInfo(u, d.services)}${userActions(u)}
     </div>
-    <div class="seg adm-seg" role="tablist">${tabs.map(([k, t], i) => html`<a role="tab" href="#" data-pane="${k}" class="${i ? '' : 'on'}" aria-selected="${i ? 'false' : 'true'}">${t}</a>`)}</div>
+    <div class="seg adm-seg uc-seg" role="tablist">${tabs.map(([k, t], i) => html`<a role="tab" href="#" data-pane="${k}" class="${i ? '' : 'on'}" aria-selected="${i ? 'false' : 'true'}">${t}</a>`)}</div>
     <div id="pane">${panes.listings}</div>`, { title: 'Пользователь', back: '/admin?status=users' }));
   $$('[data-pane]').forEach((a) => {
     a.onclick = (e) => {
@@ -181,32 +139,10 @@ export async function viewAdminUser(id) {
   });
   const tmNo = $('[data-tm-no]');
   if (tmNo) tmNo.onclick = () => reasonModal({ title: u.trademark.live ? 'Снять галочку бренда' : 'Вернуть заявку на исправление', hint: 'Причину увидит пользователь — он сможет исправить данные и документы и отправить заявку снова.', url: `/api/admin/users/${u.id}/trademark`, okLabel: u.trademark.live ? 'Снять' : 'Вернуть', extra: { decision: 'reject' }, reasons: ['Номер не найден в реестре Роспатента', 'Правообладатель — другая компания', 'Регистрация прекращена или срок истёк', 'Нет кода заявки в письме или письмо подписал не руководитель', 'Документ нечитаемый или не целиком', 'Вы лицензиат, а не правообладатель'], placeholder: 'Что не так — для пользователя' });
-  $('[data-support]').onclick = async () => {
-    try { const r = await api('POST', `/api/admin/users/${u.id}/support`); go(`/admin?status=support&t=${r.thread}`); } catch (e) { toast(e.message, true); }
-  };
-  // Удаление профиля модератором: временно (можно восстановить) и навсегда — со словом УДАЛИТЬ.
-  const uOff = $('[data-u-off]');
-  if (uOff) uOff.onclick = () => reasonModal({ title: `Удалить профиль ${u.name} временно?`, hint: 'Профиль и объявления скроются, пользователь выйдет на всех устройствах. Вернуть можно здесь же или сам пользователь — войдя и нажав «Восстановить».', url: `/api/admin/users/${u.id}/deactivate`, okLabel: 'Удалить временно', minText: 0, reasons: ['Просьба пользователя', 'Нарушение правил площадки', 'Подозрение на мошенничество'], placeholder: 'Причина — для журнала (необязательно)' });
-  const uRe = $('[data-u-restore]');
-  if (uRe) uRe.onclick = async () => { if (!(await confirmModal('Восстановить профиль?', 'Профиль снова будет виден. Объявления останутся в архиве — пользователь опубликует их сам.', 'Восстановить'))) return; try { await api('POST', `/api/admin/users/${u.id}/restore`); toast('Профиль восстановлен'); render(); } catch (e) { toast(e.message, true); } };
-  const uEr = $('[data-u-erase]');
-  if (uEr) uEr.onclick = () => eraseModal(`Удалить профиль ${u.name} навсегда?`, 'Личные данные сотрутся, объявления с фото, избранное и подписки удалятся. Платежи останутся обезличенными для учёта и возвратов. Отменить нельзя.', async (word) => { await api('POST', `/api/admin/users/${u.id}/erase`, { confirm: word }); toast('Профиль удалён навсегда'); render(); });
-  // 1.77.0: накрутка — оценка по отзывам скрыта на 6 месяцев; пояснение увидит продавец у себя (покупатели — «Пока без отзывов»).
-  const rr = $('[data-fraud]');
-  if (rr && u.fraud) rr.onclick = async () => { if (!(await confirmModal('Вернуть оценку?', 'Оценка по отзывам снова будет видна покупателям.', 'Вернуть'))) return; try { await api('POST', `/api/admin/users/${u.id}/fraud`, { undo: true }); toast('Оценка возвращена'); render(); } catch (e) { toast(e.message, true); } };
-  else if (rr) rr.onclick = () => reasonModal({ title: 'Скрыть оценку за накрутку?', hint: 'На 6 месяцев оценка по отзывам скрыта — покупатели увидят «Пока без отзывов». Сначала не засчитайте накрученные сделки в разделе «Сделки и отзывы» — отзывы по ним выпадут из оценки. Пояснение увидит продавец', url: `/api/admin/users/${u.id}/fraud`, okLabel: 'Сбросить', reasons: ['Сделки со своих аккаунтов', 'Сделки с аккаунтами из одной сети', 'Встречные сделки ради уровня'], placeholder: 'Что нашли — для продавца' });
+  bindUserCard(u);
   const sc = $('[data-shop-clear]');
   if (sc) sc.onclick = () => reasonModal({ title: 'Очистить витрину', hint: 'Уберём описание, обложку, часы, адрес и сайт. Тариф продолжит действовать. Причину увидит продавец.', url: `/api/admin/users/${u.id}/shop/clear`, okLabel: 'Очистить', reasons: ['Контакты и мессенджеры в описании', 'Оскорбительное или недостоверное содержание', 'Ссылка на подозрительный сайт', 'Чужое фото на обложке'], placeholder: 'Что не так — для продавца' });
   bindModActions(app);
-}
-
-// Карточка пользователя в модерации (1.45.0): коротко, что идёт; подарить и отключить — в разделе «Реклама».
-function svcBrief(u, sv) {
-  sv = sv || { promos: [], boosts: [] };
-  const parts = [u.plan ? `${u.plan.trial ? 'бесплатный тариф' : 'тариф'} «${u.plan.name}» до ${dateShort(u.plan.until)}` : '',
-    sv.promos.length ? `реклама над поиском: ${sv.promos.length}` : '', sv.boosts.length ? `продвижение: ${sv.boosts.length}` : ''].filter(Boolean);
-  return html`<div class="adm-svc adm-svc-brief"><span class="adm-svc-ic">${ic('megaphone', 18, 2)}</span><span class="adm-svc-txt"><b>Реклама и тариф</b><span>${parts.length ? parts.join(' · ') : 'ничего не подключено'}</span></span>
-    <a class="btn btn-soft btn-sm" href="/admin?status=ads&u=${u.id}">${u.blocked ? 'Открыть' : 'Подарить или отключить'}</a></div>`;
 }
 
 // ---------- раздел «Реклама» (1.45.0): всё, что касается рекламы, тарифов и подарков, — в одном месте ----------

@@ -47,6 +47,7 @@ describe('витрина магазина', () => {
     assert.equal(pub.about, 'Мебель и велосипеды');
     assert.ok((await admin.get('/api/admin/stats')).data.biz >= 1, 'в очереди модератора');
     const card = (await admin.get(`/api/admin/users/${shop.user.id}`)).data.user.shopReview;
+    assert.equal((await admin.get('/api/admin/users?f=biz')).data.items.find((x) => x.id === shop.user.id).shopPending, true, 'в ленте видно, что ждёт витрина');
     assert.deepEqual(card.diff.map((x) => x.key), ['about', 'site']);
     assert.equal((await shop.post(`/api/admin/users/${shop.user.id}/shop/review`, { decision: 'approve' })).status, 403, 'сам себе — нельзя');
     assert.equal((await admin.post(`/api/admin/users/${shop.user.id}/shop/review`, { decision: 'reject' })).status, 400, 'без причины — нельзя');
