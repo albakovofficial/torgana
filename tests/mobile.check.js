@@ -376,6 +376,7 @@ function pages(d) {
     ['menu', '/', d.seller, 'menu'],
     ['menu-admin', '/profile/settings', d.admin, 'menu'],
     ['menu-guest', '/', null, 'menu'],
+    ['menu-ideas', '/', d.seller, 'ideas'],
     // 1.12: для бизнеса, оплата, продвижение, реклама
     ['business', '/business', null],
     ['business-pro', '/business?m=12', d.shop],
@@ -540,6 +541,9 @@ async function main() {
           await page.click('.nr-mapb').catch(() => errors.push('нет кнопки карты'));
           await page.waitForTimeout(700);
           if (await page.$('#nr-pic .map-state:not(.hidden)')) errors.push('карта «Рядом» не открылась');
+        } else if (open === 'ideas') {
+          await page.evaluate(() => import('/assets/js/ideas.js').then((m) => m.openIdeas()));
+          await page.waitForTimeout(400);
         } else if (open === 'menu' && kind === 'mobile' && !who) {
           // 9.12: на телефоне шапки нет — гость открывает документы и помощь из подвала главной
           if (!(await page.$('#footer a[href="/page/help"]'))) errors.push('в подвале главной нет помощи');

@@ -5873,3 +5873,15 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
   .nr-sec { margin-top: 22px; } .nr-sh { margin-bottom: 12px; } .nr-sh h2 { font-size: 21px; } .nr-sh small { font-size: 13px; } .nr-all { font-size: 14px; }
 }
 .nr .ads-row { margin-top: 28px; } @media (max-width: 760px) { .nr .ads-row { margin-top: 18px; } }
+
+/* ================= 1.129.0: «Идеи и предложения» — карточка в меню ≡ и окно (ideas.js) ================= */
+.idea-card { display: flex; align-items: center; gap: 12px; width: 100%; margin-top: 12px; padding: 14px 14px 14px 18px; border: 0; border-radius: 24px; background: var(--accent-soft); color: var(--text); font: inherit; text-align: left; cursor: pointer; }
+.idea-txt { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+.idea-txt b { font-size: 17px; font-weight: 800; letter-spacing: -.01em; } .idea-txt small { font-size: 13.5px; line-height: 1.35; color: var(--text-2); }
+.idea-txt em { align-self: flex-start; display: inline-flex; align-items: center; gap: 5px; height: 36px; margin-top: 9px; padding: 0 13px 0 16px; border-radius: 18px; background: var(--accent-fill); color: #fff; font-style: normal; font-size: 14px; font-weight: 700; }
+.idea-card img { flex: none; } .idea-card:focus-visible, .idea-topics button:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.idea-head { text-align: center; } .idea-head img { display: block; margin: 0 auto; } .idea-head h2 { margin: 8px 0 4px; } .idea-head p { margin: 0 0 16px; }
+.idea-topics { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; margin-bottom: 14px; }
+.idea-topics button { height: 42px; padding: 0 16px; border: 0; border-radius: 21px; background: var(--surface); color: var(--text); font: inherit; font-size: 14.5px; font-weight: 600; cursor: pointer; }
+.idea-topics button[aria-pressed=true] { background: var(--accent-fill); color: #fff; }
+.idea-note { margin: 8px 4px 0; font-size: 13px; color: var(--muted); }

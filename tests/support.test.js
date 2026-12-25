@@ -84,3 +84,16 @@ test('список переписок: строка поддержки — по�
   assert.notEqual((await anna.get('/api/conversations')).data.support.lastBody, 'Поправил, спасибо!');
   assert.equal((await client(srv.base).get('/api/conversations')).status, 401);
 });
+
+test('идея из меню: приходит в поддержку с пометкой и темами, пустую не принимаем', async () => {
+  const guest = client(srv.base);
+  assert.equal((await guest.post('/api/ideas', { text: 'x' })).status, 401);
+  const topics = (await guest.get('/api/config')).data.ideaTopics;
+  assert.ok(topics.includes('Поиск'));
+  assert.equal((await anna.post('/api/ideas', { topics: ['Чужая тема'], text: ' ' })).status, 400);
+  assert.equal((await anna.post('/api/ideas', { topics: ['Чат', 'Поиск', 'Чужая тема'], text: 'Поиск по району' })).status, 200);
+  const msgs = (await anna.get('/api/support')).data.messages;
+  assert.equal(msgs[msgs.length - 1].body, '💡 Идея: Поиск, Чат\nПоиск по району');
+  const found = (await admin.get(`/api/admin/support?f=waiting&q=${encodeURIComponent('Идея')}`)).data.items;
+  assert.equal(found.length, 1); assert.equal(found[0].waiting, true);
+});

@@ -18,6 +18,7 @@ import { refreshMe } from './main.js';
 import { renderMyListings } from './mylist.js';
 import { airHero, bindAbout, bindTools, dayMonth, infoCard, navTiles, planPill, toolsBlock, whiteBtn } from './air.js';
 import { renderCompany } from './company.js';
+import { ideaCard, openIdeas } from './ideas.js';
 
 const canPinNow = () => !!(S.user && S.user.shop && (S.user.shop.official || S.user.shop.plan === 'pro'));
 
@@ -131,12 +132,12 @@ export function openMenu() {
       <p>Войдите, чтобы писать продавцам, сохранять избранное и размещать объявления</p>
       <a class="btn btn-accent btn-lg btn-block" href="/login">Войти</a><a class="btn btn-line btn-lg btn-block" href="/register">Создать аккаунт</a></section>`}
     ${u && u.isAdmin ? html`<a class="menu-mod" href="/admin"><span class="menu-mod-ic">${ic('shield', 20, 2)}</span><span class="menu-me-txt"><b>Модерация</b><small data-mod-sub>Загружаем…</small></span><em data-mod-n hidden></em></a>` : ''}
-    ${u ? html`${toolsBlock(u.plan)}${navTiles('')}` : html`<span class="menu-cap">Начать</span><nav class="menu-tiles g2"><a class="menu-tile" href="/new">${tileIc('plus', 'blue', 18)}<b>Разместить</b><small>Бесплатно</small></a><a class="menu-tile" href="/page/search">${tileIc('search', 'red', 18)}<b>Как искать</b><small>Советы</small></a></nav>`}
+    ${u ? html`${toolsBlock(u.plan)}${navTiles('')}${ideaCard()}` : html`<span class="menu-cap">Начать</span><nav class="menu-tiles g2"><a class="menu-tile" href="/new">${tileIc('plus', 'blue', 18)}<b>Разместить</b><small>Бесплатно</small></a><a class="menu-tile" href="/page/search">${tileIc('search', 'red', 18)}<b>Как искать</b><small>Советы</small></a></nav>`}
     ${u ? '' : html`<span class="menu-cap">Помощь</span><div class="menu-help">${[['/messages/support', 'headset', 'blue', 'Поддержка', 'Отвечают люди, а не боты'], ['/page/help', 'shield', 'green', 'Помощь и безопасность', 'Как не попасться мошенникам'], ['/page/rules', 'doc', 'gray', 'Правила и документы', 'Условия, конфиденциальность']].map(([href, icon, tone, t, sub]) => html`<a href="${href}">${tileIc(icon, tone, 16)}<span class="menu-me-txt"><b>${t}</b><small>${sub}</small></span>${ic('right', 16, 2)}</a>`)}</div>`}`), (m, close) => {
     m.classList.add('drawer'); m.parentElement.classList.add('drawer-back'); m.setAttribute('aria-label', 'Меню');
     if (!u) { m.classList.add('guest'); m.parentElement.classList.add('guest-back'); } // 1.100.0: гостю на компьютере — выпадает под шапкой
     $('[data-x]', m).onclick = close;
-    if (u) bindTools(m); // инструменты тарифа сворачиваются стрелкой и в меню
+    if (u) { bindTools(m); $('[data-idea]', m).onclick = () => { close(); openIdeas(); }; } // инструменты тарифа сворачиваются стрелкой и в меню
     m.addEventListener('click', (e) => { if (e.target.closest('a[href], [data-logout]')) close(); });
     // Модераторам — что ждёт решения (те же счётчики, что на пульте модерации).
     if (u && u.isAdmin) api('GET', '/api/admin/stats').then((st) => {
