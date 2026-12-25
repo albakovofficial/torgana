@@ -7,7 +7,7 @@ import { resizeImage } from './photos.js';
 import { renderHeader, setUnread } from './layout.js';
 import { go, requireAuth, setTitle } from './router.js';
 import { renderFollowing } from './search.js';
-import { verifyModal } from './auth.js';
+import { verifyModal } from './authsheet.js';
 import { paintMyDeals } from './trades.js';
 import { paintReviews, ratingLine } from './reviews.js';
 import { nameSeal, planBadge, trustBadges, verifiedSeal } from './badges.js';
