@@ -167,7 +167,7 @@ test('каталог push: каждый ключ отправляется из �
 
 test('тексты push: свой текст и «Стандартный», чужие подстановки — нельзя; пробное — только себе', async () => {
   const list = (await admin.get('/api/admin/push/texts')).data;
-  assert.ok(list.items.length > 40 && list.groups.length === 6 && list.kinds.length === 12);
+  assert.ok(list.items.length > 40 && list.groups.length === 7 && list.kinds.length === 12);
   const rej = list.items.find((x) => x.key === 'rejected');
   assert.deepEqual(rej.vars, ['объявление', 'причина']);
   assert.equal((await boris.get('/api/admin/push/texts')).status, 403);
