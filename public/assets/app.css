@@ -873,7 +873,8 @@ a.pf-num:hover { color: var(--text); box-shadow: 0 6px 18px rgba(16, 16, 16, .07
   .setx-nav a + a { border-top: 1px solid var(--line); }
   .setx-nav a.on { background: transparent; }
   .setx-ic, .setx-nav a.on .setx-ic { background: var(--accent-soft); color: var(--accent); }
-  .setx-panel { padding: 0; border: 0; border-radius: 0; gap: 20px; background: transparent; }
+  .setx-panel { padding: 0; border: 0; border-radius: 0; gap: 20px; background: transparent; box-shadow: none; }
+  .setx-panel .ntf { padding: 16px 18px 4px; border-radius: var(--r-card); background: var(--card); box-shadow: var(--raised); }
   .set-h h2 { font-size: 26px; }
   .set-fields { grid-template-columns: minmax(0, 1fr); }
   .set-ava { padding: 16px; }
@@ -5547,7 +5548,7 @@ a.rv-line:hover b { color: var(--accent); }
 :where(.chip.on, .chip[aria-pressed="true"], .ed-cats button.on) { box-shadow: var(--sunken); }
 .btn-line:active, .btn-soft:active, .chip:active { box-shadow: var(--sunken); }
 /* Вдавленные: поля ввода, дорожки сегментов и переключателей */
-:where(.input, .select, .textarea, .seg, .switch .track, .mini-switch .track) { background: var(--surface) !important; border-color: transparent !important; box-shadow: var(--sunken); }
+:where(.input, .select, .textarea, .seg, .switch input:not(:checked) + .track, .mini-switch input:not(:checked) + .track) { /* включённый — кобальтовый: 25.12 был неотличим от выключенного */ background: var(--surface) !important; border-color: transparent !important; box-shadow: var(--sunken); }
 :where(.input, .select, .textarea):focus { box-shadow: var(--sunken), 0 0 0 2px var(--accent); }
 /* Кобальтовые кнопки — без градиента и без цветного свечения */
 .btn-accent, .btn-accent:hover { background: var(--accent-fill); box-shadow: 4px 4px 10px var(--sh-dark), -4px -4px 10px var(--sh-light); filter: none; }
