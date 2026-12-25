@@ -1,26 +1,21 @@
-# Временная проверка: маршруты до двух серверов через операторов (ветка diag/reach, не сливать).
+# Временная проверка: повторные соединения с двумя серверами (ветка diag/reach, не сливать).
 name: Доступность из сетей
 on: { push: { branches: ['diag/reach'] } }
 permissions: {}
 jobs:
   reach:
     runs-on: ubuntu-24.04
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - run: |
           set +e
           echo "== старт"
-          for u in http://46.148.229.106/ http://31.129.57.134/ http://torgana.ru/ https://46.148.229.106/robots.txt; do curl -sk -o /dev/null -w "$u → %{http_code} %{redirect_url}\n" -m 15 $u; done
-          LOC='[{"country":"RU","asn":31133,"limit":5},{"country":"RU","asn":25159,"limit":3},{"country":"RU","asn":12958,"limit":4},{"country":"RU","asn":15378,"limit":3},{"country":"RU","asn":16345,"limit":4},{"country":"RU","asn":3216,"limit":5},{"country":"RU","asn":8359,"limit":6},{"country":"RU","asn":12389,"limit":6},{"country":"RU","asn":42277,"limit":1},{"country":"RU","asn":41754,"limit":2}]'
-          gp() { curl -s -X POST https://api.globalping.io/v1/measurements -H 'content-type: application/json' -d "$1" | tee m.json | jq -r .id; }
-          for d in torgana.ru albakovofficial.ru; do
-            echo "== https $d"; ID=$(gp "{\"type\":\"http\",\"target\":\"$d\",\"locations\":$LOC,\"measurementOptions\":{\"protocol\":\"HTTPS\",\"request\":{\"path\":\"/\",\"method\":\"GET\"}}}"); [ "$ID" = null ] && head -c 600 m.json; sleep 25
-            curl -s https://api.globalping.io/v1/measurements/$ID | jq -r '.results[]|"\(.probe.city) AS\(.probe.asn) \(.probe.network[0:24]) → \(.result.status) \(.result.statusCode//"") \(.result.timings.total//"") мс \(if .result.status=="finished" then "" else (.result.rawOutput//""|.[0:140]) end)"' | sort
-          done
-          for d in 46.148.229.106 31.129.57.134; do
-            echo "== маршрут $d"; ID=$(gp "{\"type\":\"mtr\",\"target\":\"$d\",\"locations\":[{\"country\":\"RU\",\"asn\":8359,\"limit\":3},{\"country\":\"RU\",\"asn\":3216,\"limit\":3},{\"country\":\"RU\",\"asn\":12389,\"limit\":3},{\"country\":\"RU\",\"asn\":31133,\"limit\":3}],\"measurementOptions\":{\"protocol\":\"TCP\",\"port\":443,\"packets\":6}}"); sleep 30
-            curl -s https://api.globalping.io/v1/measurements/$ID | jq -r '.results[]|"\(.probe.city) AS\(.probe.asn) → \(.result.status) узлов \(.result.hops|length) последний \(.result.hops[-1].resolvedAddress) потери \(.result.hops[-1].stats.loss)% среднее \(.result.hops[-1].stats.avg) мс; через AS \([.result.hops[].asn[]?]|unique|join(","))"'
-          done
-          echo "== check-host"
-          for d in torgana.ru albakovofficial.ru; do J=$(curl -s -m 30 -H 'Accept: application/json' "https://check-host.net/check-http?host=https://$d/&node=ru1.node.check-host.net&node=ru2.node.check-host.net&node=ru3.node.check-host.net&node=ru4.node.check-host.net&node=ru5.node.check-host.net"); I=$(echo "$J" | jq -r .request_id); sleep 15; echo "$d $(curl -s -H 'Accept: application/json' https://check-host.net/check-result/$I | head -c 900)"; done
+          curl -s -H 'Accept: application/json' https://check-host.net/nodes/hosts | jq -r '.nodes|to_entries[]|select(.value.location[0]=="ru" or .value.location[0]=="kz")|"\(.key) \(.value.location[2]) \(.value.asn)"' | tee nodes.txt
+          Q=$(awk '{print "&node="$1}' nodes.txt | tr -d '\n')
+          for i in 1 2 3 4 5 6; do for d in torgana.ru albakovofficial.ru; do
+            I=$(curl -s -m 30 -H 'Accept: application/json' "https://check-host.net/check-tcp?host=$d:443$Q" | jq -r '.request_id // .error' 2>/dev/null); sleep 22
+            echo "[$i] $d $(curl -s -H 'Accept: application/json' https://check-host.net/check-result/$I | jq -c 'to_entries|map("\(.key[0:3]):\(.value[0].time // .value[0].error // "нет ответа")")|join(" ")' 2>/dev/null || echo 'сервис ограничил запросы')"; sleep 6
+          done; done
+          echo "== 300 соединений с GitHub"
+          for d in torgana.ru albakovofficial.ru; do seq 300 | xargs -P 10 -I{} curl -s -o /dev/null -w '%{http_code}\n' --connect-timeout 5 -m 15 https://$d/robots.txt | sort | uniq -c | sed "s/^/$d /"; done
           echo "== конец"
