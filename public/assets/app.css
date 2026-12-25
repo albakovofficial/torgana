@@ -5463,6 +5463,7 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 
 /* 26.12: вход, регистрация, «Забыли пароль?», смена пароля и код из письма — карточка с фигурой (authcard.js), как в приложении.
    Всё, что движется, — opacity, transform и filter из JS; здесь — вид и места. Высоту карточки задаёт JS. */
+#app:has(> .af) { overflow-x: clip; } /* вспышка шире телефона */
 .af { --af-ease: cubic-bezier(.22, 1, .36, 1); max-width: 402px; margin: 0 auto; padding: 8px 18px 40px; }
 .ac { --ok-bg: #E2F4E7; --ok-ink: #176A35; --ok-line: #2FB65C; --no-bg: #FBE9E6; --no-line: #D5404A; --pale: #A9B7EE; position: relative; width: 100%; height: 428px; font-size: 14.5px; line-height: 1.35; }
 :root[data-theme="dark"] .ac { --ok-bg: #17382A; --ok-ink: #7BE3A0; --ok-line: #37B566; --no-bg: #43202A; --no-line: #D94C56; --pale: #39446F; }
