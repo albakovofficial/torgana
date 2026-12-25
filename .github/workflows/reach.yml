@@ -1,4 +1,4 @@
-# Временная проверка доступности из разных сетей России (ветка diag/reach, не сливать).
+# Временная проверка: живой сайт в браузере iPhone (ветка diag/reach, не сливать).
 name: Доступность из сетей
 on: { push: { branches: ['diag/reach'] } }
 permissions: {}
@@ -8,14 +8,12 @@ jobs:
     timeout-minutes: 12
     steps:
       - run: |
-          set +e
-          gp() { echo "== $1"; ID=$(curl -s -X POST https://api.globalping.io/v1/measurements -H 'content-type: application/json' -d "$2" | tee /tmp/m.json | jq -r .id); [ "$ID" != null ] || { head -c 400 /tmp/m.json; echo; return; }
-            sleep 25; curl -s "https://api.globalping.io/v1/measurements/$ID" > r.json
-            jq -r '.results[]|"\(.probe.country) \(.probe.city) AS\(.probe.asn) \(.probe.network[0:28]) [\(.probe.tags|map(select(test("eyeball|datacenter")))|join(","))] → \(.result.status) \(.result.statusCode//"") \(.result.timings.total//.result.stats.avg//"") мс \(if .result.status=="finished" then "" else (.result.rawOutput//""|.[0:120]) end)"' r.json | sort; }
-          L='"locations":[{"country":"RU","tags":["eyeball-network"],"limit":45}]'
-          gp "главная, домашние и мобильные сети России" "{\"type\":\"http\",\"target\":\"torgana.ru\",$L,\"measurementOptions\":{\"protocol\":\"HTTPS\",\"request\":{\"path\":\"/\",\"method\":\"GET\"}}}"
-          gp "большой файл стилей" "{\"type\":\"http\",\"target\":\"torgana.ru\",$L,\"measurementOptions\":{\"protocol\":\"HTTPS\",\"request\":{\"path\":\"/assets/app.css\",\"method\":\"GET\"}}}"
-          gp "данные приложения /api/config" "{\"type\":\"http\",\"target\":\"torgana.ru\",$L,\"measurementOptions\":{\"protocol\":\"HTTPS\",\"request\":{\"path\":\"/api/config\",\"method\":\"GET\"}}}"
-          gp "для сравнения ya.ru" "{\"type\":\"http\",\"target\":\"ya.ru\",\"locations\":[{\"country\":\"RU\",\"tags\":[\"eyeball-network\"],\"limit\":20}],\"measurementOptions\":{\"protocol\":\"HTTPS\",\"request\":{\"path\":\"/\",\"method\":\"GET\"}}}"
-          gp "Кавказ и соседи" "{\"type\":\"http\",\"target\":\"torgana.ru\",\"locations\":[{\"magic\":\"Nazran\",\"limit\":3},{\"magic\":\"Vladikavkaz\",\"limit\":3},{\"magic\":\"Grozny\",\"limit\":3},{\"magic\":\"Makhachkala\",\"limit\":3},{\"magic\":\"Stavropol\",\"limit\":3},{\"magic\":\"Krasnodar\",\"limit\":3}],\"measurementOptions\":{\"protocol\":\"HTTPS\",\"request\":{\"path\":\"/\",\"method\":\"GET\"}}}"
-          exit 0
+          mkdir t && cd t && npm init -y >/dev/null && npm i playwright >/dev/null 2>&1 && npx playwright install --with-deps webkit chromium >/dev/null 2>&1
+          cat > r.js <<'JS'
+          const pw=require('playwright');(async()=>{for(const [n,b] of [['Safari iPhone','webkit'],['Chrome','chromium']]){const br=await pw[b].launch();const c=await br.newContext(n==='Chrome'?{}:pw.devices['iPhone 15']);
+          await c.route(/mc\.yandex/,r=>r.abort());
+          for(const u of ['/','/login','/search?q=диван']){const p=await c.newPage();const e=[],bad=[];p.on('pageerror',x=>e.push(x.message));p.on('response',r=>{if(r.status()>=400)bad.push(r.status()+' '+r.url())});p.on('requestfailed',r=>{if(!/yandex/.test(r.url()))bad.push('сбой '+r.url()+' '+r.failure().errorText)});
+          const t=Date.now();try{await p.goto('https://torgana.ru'+u,{waitUntil:'load',timeout:45000});await p.waitForFunction(()=>!document.querySelector('#app > .loader')&&document.querySelector('#app').innerText.length>80,null,{timeout:30000});console.log(n,u,'открылась за',Date.now()-t,'мс; текста',await p.evaluate(()=>document.querySelector('#app').innerText.length),'карточек',await p.locator('.card').count(),'ошибки',JSON.stringify(e.concat(bad)))}catch(x){console.log(n,u,'НЕ ОТКРЫЛАСЬ',x.message.split('\n')[0],JSON.stringify(e.concat(bad)))}await p.close()}await br.close()}})()
+          JS
+          echo "== браузер"; node r.js
+          echo "== нагрузка: 40 одновременных"; seq 40 | xargs -P 40 -I{} curl -s -o /dev/null -w '%{http_code} %{time_total}\n' -m 30 https://torgana.ru/api/config | sort | uniq -c | sort -k3 -n | tail -5
