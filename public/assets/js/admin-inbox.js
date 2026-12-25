@@ -97,7 +97,7 @@ function tasks(d) {
     ], { quote: i.appealText ? `«${i.appealText}»` : '' });
   }
   for (const u of d.biz.items) {
-    add('biz', 0, u.name, [u.bizPending && 'Проверка ИП или компании', u.tmPending && 'Галочка бренда'].filter(Boolean).join(' · '), [{ t: 'Проверить', k: 'accent', href: `/admin/u/${u.id}` }]);
+    add('biz', 0, u.name, [u.bizPending && 'Проверка ИП или компании', u.tmPending && 'Галочка бренда', u.shopPending && 'Витрина магазина'].filter(Boolean).join(' · '), [{ t: 'Проверить', k: 'accent', href: `/admin/u/${u.id}` }]);
   }
   // По срочности — вид задачи, внутри — кто дольше ждёт.
   return out.sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind) || a.at - b.at);
