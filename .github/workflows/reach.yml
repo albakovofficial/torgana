@@ -1,0 +1,22 @@
+# Временная проверка доступности из разных сетей России и мира (ветка diag/reach, не сливать).
+name: Доступность из сетей
+on: { push: { branches: ['diag/reach'] } }
+permissions: {}
+jobs:
+  reach:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    steps:
+      - run: |
+          echo "== DNS"; for s in 8.8.8.8 1.1.1.1 77.88.8.8; do for t in A AAAA NS; do echo "$s $t: $(dig +short +time=3 @$s torgana.ru $t | tr '\n' ' ')"; done; done
+          echo "== домен"; (whois torgana.ru 2>/dev/null || (sudo apt-get install -y whois >/dev/null 2>&1; whois torgana.ru)) | grep -iE "state|paid-till|nserver" | head
+          echo "== сертификат"; echo | openssl s_client -connect torgana.ru:443 -servername torgana.ru 2>/dev/null | openssl x509 -noout -issuer -dates
+          echo "== 12 запросов"; for i in $(seq 1 12); do curl -s -o /dev/null -w '%{http_code} dns %{time_namelookup} tcp %{time_connect} tls %{time_appconnect} первый байт %{time_starttransfer} всё %{time_total} HTTP/%{http_version}\n' -m 25 "https://torgana.ru/$([ $((i%2)) = 0 ] && echo api/config)"; done
+          curl -sI https://torgana.ru/ | head -20
+          api() { curl -s -m 30 -H 'Accept: application/json' "https://check-host.net/$1"; }
+          run() { echo "== $1 $2"; J=$(api "check-$1?host=$2&max_nodes=60"); ID=$(echo "$J" | jq -r .request_id); [ "$ID" != null ] || { echo "$J" | head -c 300; return; }
+            sleep 40; api "check-result/$ID" > r.json; echo "$J" | jq -c '.nodes' > n.json
+            jq -r --slurpfile n n.json 'to_entries[]|"\($n[0][.key][0]) \($n[0][.key][2]) \($n[0][.key][4]//"") → \(.value|tostring|.[0:170])"' r.json | sort; }
+          run http https://torgana.ru/
+          run tcp torgana.ru:443
+          run http https://selectel.ru/
