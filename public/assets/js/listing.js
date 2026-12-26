@@ -144,7 +144,7 @@ export async function viewListing(id) {
   // одна строка про безопасность, на телефоне — плавающая капсула «цена · своя цена · Написать» над меню.
   const buyer = !l.isOwner && !l.demo && l.status === 'active';
   const priceBlock = sale ? html`<div class="ip-sale"><div class="ip-col"><div class="item-price is-sale"><span data-price>${price(sale.price, l.priceUnit)}</span></div><div class="ip-was">${wasPrice(l.price, l.priceUnit)}</div></div>${saleChip(sale)}</div>`
-    : html`<div class="item-price"><span data-price>${price(l.price, l.priceUnit)}</span></div>`;
+    : html`<div class="item-price ${price(l.price, l.priceUnit).length > 9 ? 'long' : ''}"><span data-price>${price(l.price, l.priceUnit)}</span></div>`;
   const chips = [l.delivery ? html`<span>${ic('truck', 15, 2.1)}Доставка по России</span>` : '', l.price && l.bargain ? html`<span class="ok">${ic('tag', 15, 2.1)}Торг уместен</span>` : '',
     l.exchange ? html`<span>${ic('refresh', 15, 2.1)}Возможен обмен</span>` : ''].filter((x) => String(x));
   const where = [l.metro ? station : '', l.city + (l.district ? `, ${l.district}` : ''), when(l.createdAt)];
@@ -157,13 +157,14 @@ export async function viewListing(id) {
       ${l.vin ? html`<button type="button" class="btn btn-soft btn-sm" data-vin-copy aria-label="Скопировать VIN">${ic('copy', 15, 2)}<span class="vin-bt">Скопировать</span></button>` : html`<button type="button" class="btn btn-soft btn-sm" data-vin-show aria-label="Показать VIN целиком">${ic('eye', 15, 2)}<span class="vin-bt">Показать</span></button>`}</div>
       <p class="vin-note hidden" id="vin-note">По VIN можно проверить историю машины — например, на <a href="https://xn--90adear.xn--p1ai/check/auto" target="_blank" rel="noopener">сайте Госавтоинспекции</a>: регистрации, ДТП, розыск и ограничения.</p>` : '';
   const safety = html`<p class="lb-safe">${ic('shield', 18, 2)}<span>Переписывайтесь в чате Торганы. Не переходите в мессенджеры, не называйте коды из СМС и не платите по ссылке.</span></p>`;
+  // 26.12: без отзывов, сделок и жалоб блока оценки нет — «Пока без отзывов» уже стоит под именем.
+  const rated = seller.rep && ((seller.rep.rating && seller.rep.rating.n) || seller.rep.deals || seller.rep.complaints);
   const sellerCard = html`<div class="lb-card lb-seller">
       <a href="/u/${seller.id}" class="lb-who">${ava(seller)}<span><b>${nameSeal(seller.name, seller.badges)}</b>
-        ${seller.rep ? ratingLine(seller.rep.rating, { empty: true }) : ''}</span></a>
+        <small class="lb-sub">${seller.rep ? ratingLine(seller.rep.rating, { empty: true }) : ''}<span class="lb-fols ${seller.followers ? '' : 'hidden'}"><b data-followers>${NF.format(seller.followers || 0)}</b> <i data-followers-w>${plural(seller.followers || 0, 'подписчик', 'подписчика', 'подписчиков')}</i></span></small></span></a>
       ${seller.badges && (seller.badges.phone || seller.badges.biz) ? html`<span class="pf-badges">${trustBadges(seller.badges)}</span>` : ''}
-      <a class="lb-all" href="/u/${seller.id}">Все объявления продавца <span>${seller.activeCount}</span></a>
-      ${l.isOwner ? '' : html`<div class="seller-follow">${followBtn(seller.id, seller.following)}<span class="muted"><b data-followers>${NF.format(seller.followers || 0)}</b> ${plural(seller.followers || 0, 'подписчик', 'подписчика', 'подписчиков')}</span></div>`}
-      ${seller.rep ? ratingCard(seller.rep, { compact: true, href: `/u/${seller.id}?tab=reviews` }) : ''}
+      <div class="lb-two"><a class="lb-all" href="/u/${seller.id}">Объявления <span>${seller.activeCount}</span></a>${l.isOwner ? '' : followBtn(seller.id, seller.following)}</div>
+      ${rated ? ratingCard(seller.rep, { compact: true, href: `/u/${seller.id}?tab=reviews` }) : ''}
     </div>`;
   const ribbon = tiles.length ? html`<div class="lb-ribbon n${tiles.length}">${tiles.map((x) => html`<div><b>${specVal(x)}</b><small>${x.label.toLowerCase()}</small></div>`)}</div>` : '';
   const buyActs = buyer ? html`<div class="lb-acts"><button class="btn btn-accent btn-lg btn-block" data-write>${ic('chat', 20)}<span>Написать продавцу</span></button>
@@ -187,7 +188,7 @@ export async function viewListing(id) {
             ${l.status === 'sold' ? html`<span class="tag dark" style="position:absolute;top:18px;left:18px">Продано</span>` : l.demo ? html`<span class="demo-badge g">Пример</span>` : ''}
           </div>
         </div>
-        <div class="lb-head lb-m">${priceBlock}<h1 class="item-title">${l.title}</h1><p class="lb-where">${where.filter((x) => String(x)).map((x, k) => html`${k ? ', ' : ''}${x}`)}</p>
+        <div class="lb-head lb-m">${priceBlock}<h1 class="item-title">${l.title}</h1><p class="lb-where">${l.metro ? '' : ic('pin', 16, 2.1)}${where.filter((x) => String(x)).map((x, k) => html`${k ? ', ' : ''}${x}`)}</p>
           ${chips.length ? html`<div class="lb-chips">${chips}</div>` : ''}</div>
         ${ribbon}
         ${partCard}${vin}
@@ -197,9 +198,8 @@ export async function viewListing(id) {
       </div>
       <aside class="lb-side">
         <div class="lb-card lb-buy">
-          <div class="lb-buy-top"><span></span>${shareBtn}${favBtn}</div>
           ${l.isOwner ? html`<span class="own-state ${(isExpired(l) ? ['off'] : MY_TAG[l.status] || MY_TAG.archived)[0]}"><i></i>${isExpired(l) ? 'Срок истёк' : (MY_TAG[l.status] || MY_TAG.archived)[1]}${l.status === 'active' && l.expiresAt ? html`<em>до ${dateShort(l.expiresAt)}</em>` : ''}</span>` : ''}
-          <div class="lb-d">${priceBlock}<h1 class="item-title">${l.title}</h1><p class="lb-where">${where.filter((x) => String(x)).map((x, k) => html`${k ? ', ' : ''}${x}`)}</p>
+          <div class="lb-d"><div class="lb-top"><div class="lb-buy-top">${shareBtn}${favBtn}</div>${priceBlock}</div><h1 class="item-title">${l.title}</h1><p class="lb-where">${l.metro ? '' : ic('pin', 16, 2.1)}${where.filter((x) => String(x)).map((x, k) => html`${k ? ', ' : ''}${x}`)}</p>
             ${chips.length ? html`<div class="lb-chips">${chips}</div>` : ''}</div>
           ${l.isOwner ? html`<p class="item-counts"><span title="Просмотры">${ic('eye', 16)}<span data-views>${NF.format(l.views)} ${plural(l.views, 'просмотр', 'просмотра', 'просмотров')}</span></span><span title="В избранном">${ic('heart', 16)}<span data-favs>в избранном у ${NF.format(l.favCount)}</span></span></p>` : ''}
           ${marketBox}

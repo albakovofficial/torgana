@@ -191,7 +191,8 @@ document.addEventListener('click', async (e) => {
   try {
     const r = await api('POST', `/api/users/${b.dataset.follow}/follow`, { follow: b.getAttribute('aria-pressed') !== 'true' });
     $$(`[data-follow="${b.dataset.follow}"]`).forEach((x) => { x.setAttribute('aria-pressed', r.following ? 'true' : 'false'); x.classList.toggle('on', r.following); x.innerHTML = String(followLabel(r.following)); });
-    $$('[data-followers]').forEach((x) => { x.textContent = NF.format(r.followers); });
+    $$('[data-followers]').forEach((x) => { x.textContent = NF.format(r.followers); const w = x.closest('.lb-fols'); if (w) w.classList.toggle('hidden', !r.followers); });
+    $$('[data-followers-w]').forEach((x) => { x.textContent = plural(r.followers, 'подписчик', 'подписчика', 'подписчиков'); });
     toast(r.following ? 'Подписка оформлена — расскажем о новых объявлениях' : 'Вы отписались');
   } catch (ex) { toast(ex.message, true); }
   b.disabled = false;
