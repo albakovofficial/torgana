@@ -13,7 +13,7 @@ const BY_FILE = [
   [/js\/(search|section-page|cards|home|near)\.js/, ['home-near-map', 'search-map', 'search-city', 'search-filters', 'search-trusted', 'search-transport', 'search-cars-filters', 'section-sub-city', 'category-city', 'home-cat', 'search-ad']],
   [/js\/(listing|listing-variants|variants|video-player|photos|sale|price-hint)/, ['listing-reply', 'listing-guest-long', 'listing-pending', 'listing-car', 'listing-car-video', 'listing-offer-modal']],
   [/js\/(editor|catguess|rules)/, ['edit', 'new-errors', 'edit-car', 'edit-flat']],
-  [/js\/(auth|authflow|authcard|authsheet|authfx|burst|figures|code|forgot)/, ['confirm', 'confirm-code', 'forgot', 'reset-expired', 'settings-login']],
+  [/js\/(auth|authflow|authcard|authsheet|burst|figures|code|figdone|forgot|motion)/, ['confirm', 'confirm-code', 'forgot', 'reset-expired', 'settings-login']],
   [/js\/(messages|chat)/, ['chat-rep', 'chat-deal', 'chat-deleted', 'chat-ask', 'chat-risk', 'chat-help-sheet', 'chat-link-leave', 'chat-support', 'support-chat', 'support-new', 'chat-offer-seller', 'chat-offer-modal', 'chat-replies-modal']],
   [/js\/(profile|mylist|settings|seller|reviews|badges|trades)/, ['profile-listings', 'profile-rejected', 'profile-empty', 'profile-shop', 'reviews-mine', 'user-rep', 'stats', 'profile-following', 'user-follow', 'menu', 'settings-brand']],
   [/js\/(business|plans|boost|company)/, ['business-pro', 'business-seller', 'biz-hub', 'biz-hub-empty', 'biz-shop', 'biz-stats', 'storefront', 'promote-modal', 'listing-promo', 'pay-ok', 'pay-wait']],

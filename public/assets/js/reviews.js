@@ -1,6 +1,8 @@
 // 21.12 (решение владельца): отзывы о продавце вместо уровней репутации — только о продавце, не о товаре.
 // Строка оценки (лента, чат, профиль), сводка (объявление, карточка собеседника), вкладка «Отзывы» продавца,
 // форма «Оцените продавца» (в чате после сделки и из баннера в ленте), ответ продавца.
+import { doneScreen, morph } from './figdone.js';
+import { POP, an } from './motion.js';
 import { $, $$, NF, api, ava, dateShort, html, plural, raw } from './core.js';
 import { ic } from './icons.js';
 import { openModal, toast } from './ui.js';
@@ -134,13 +136,20 @@ export function reviewModal(convId, st, seller, done = () => {}) {
       });
       $('[data-ok]', m).disabled = !stars;
     };
-    $$('[data-st]', m).forEach((b) => { b.onclick = () => { stars = Number(b.dataset.st); paint(); }; });
+    $$('[data-st]', m).forEach((b) => {
+      b.onclick = () => {
+        const was = stars; stars = Number(b.dataset.st); paint();
+        $$('[data-st] svg', m).forEach((s, i) => { if (i >= was && i < stars) an(s, [{ opacity: 0.3, transform: 'scale(.3) rotate(-40deg)' }, { opacity: 1, offset: 0.3 }, { opacity: 1, transform: 'none' }], 460, POP, (i - was) * 50); });
+        if (!was) $$('[data-tag]', m).forEach((t, i) => an(t, { opacity: [0, 1], transform: ['translateY(12px)', 'none'] }, 380, POP, 60 + i * 50));
+      };
+    });
     $('[data-x]', m).onclick = close;
     $('[data-ok]', m).onclick = async () => {
       const text = $('#rvf-t', m).value.trim();
       try {
-        await api('POST', `/api/conversations/${convId}/review`, { stars, tags: [...picked], text });
-        close(); toast(text ? 'Спасибо! Отзыв появится после проверки' : 'Спасибо за отзыв!'); done();
+        await morph($('[data-ok]', m), () => api('POST', `/api/conversations/${convId}/review`, { stars, tags: [...picked], text }), { aside: [$('[data-x]', m)] });
+        done();
+        doneScreen({ host: m, fig: 'star', title: 'Спасибо!', sub: text ? 'Отзыв появится после проверки.' : 'Отзыв уже виден в профиле продавца.', buttons: [['Готово', close]] });
       } catch (e) { toast(e.message, true); }
     };
     paint();
