@@ -282,7 +282,9 @@ button { cursor: pointer; }
 .specs { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 10px; }
 .spec { padding: 16px 18px; border-radius: var(--r-md); background: var(--surface); }
 .spec .k { font-size: 13px; color: var(--muted); }
-.spec .v { margin-top: 4px; font-size: 16px; font-weight: 600; }
+.spec .v { margin-top: 4px; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
+@media (max-width: 600px) { .specs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .spec { padding: 11px 13px; border-radius: 16px; } .spec .v { margin-top: 2px; font-size: 15px; } }
+.adm-none { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 6px; font-size: 14px; color: var(--muted); } .adm-none svg { flex: none; color: var(--good); }
 .h2 { margin: 0 0 16px; font-size: 24px; font-weight: 700; letter-spacing: -0.03em; }
 .desc { margin: 0; max-width: 720px; font-size: 17px; line-height: 1.7; color: var(--text-2); white-space: pre-line; overflow-wrap: anywhere; }
 .panel { padding: 28px; border-radius: 32px; border: 1px solid var(--line); background: var(--card); }
@@ -1245,7 +1247,7 @@ a.pf-num:hover { color: var(--text); box-shadow: 0 6px 18px rgba(16, 16, 16, .07
 @media (max-width: 600px) {
   .ss-new { height: 22px; padding: 0 8px; font-size: 11.5px; }
   .feed .drop-badge { gap: 0; }
-  .feed .drop-badge svg { width: 12px; height: 12px; }
+  .feed .card .card-img .drop-badge svg { width: 11px; height: 11px; flex: none; }
 }
 @media (prefers-reduced-motion: reduce) { .chat-attach.busy { animation: none; } }
 
@@ -1820,8 +1822,8 @@ a.pf-num:hover { color: var(--text); box-shadow: 0 6px 18px rgba(16, 16, 16, .07
 .chat-tools .chip { flex: none; height: 34px; padding: 0 12px; font-size: 13px; max-width: 280px; overflow: hidden; text-overflow: ellipsis; }
 .chat-tools .qr-edit { color: var(--muted); border-style: dashed; }
 .offer-money { max-width: none; }
-.offer-picks { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
-.offer-picks .chip { height: 38px; font-weight: 600; color: var(--text); }
+.offer-picks { display: grid; grid-template-columns: repeat(auto-fit, minmax(88px, 1fr)); gap: 8px; margin-top: 12px; }
+.offer-picks .chip { height: 54px; padding: 0 4px; flex-direction: column; justify-content: center; gap: 1px; border-radius: 18px; font-weight: 600; color: var(--text); }
 .offer-picks .chip .cnt { color: var(--accent); opacity: 1; }
 .offer-note { display: flex; gap: 8px; align-items: flex-start; margin: 16px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--surface); font-size: 13.5px; line-height: 1.45; color: var(--text-2); }
 .offer-note svg { flex: none; margin-top: 1px; color: var(--accent); }
@@ -3151,7 +3153,7 @@ html.dw-open { overflow: hidden; }
 .adm-tabs { width: max-content; max-width: 100%; }
 /* 1.66.0: обложка раздела — только на телефоне (на компьютере слева меню); пульт — плитки очередей */
 .adm-main > .pcover.adm-cover, .adm-box > .pcover.adm-cover { display: none; }
-.adm-home-lists { display: none; }
+.adm-list.adm-home-lists { display: none; } /* на компьютере разделы — в меню слева */
 /* Очереди на компьютере: список и объявление рядом */
 .adm-split { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: 0; border-radius: 24px; box-shadow: 0 0 0 1px var(--line); background: var(--card); overflow: hidden; height: calc(100vh - 140px); min-height: 560px; }
 .adm-q { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
@@ -3216,7 +3218,7 @@ html.dw-open { overflow: hidden; }
   .adm-main > .pcover.adm-cover, .adm-box > .pcover.adm-cover { display: flex; margin: 0; }
   .adm-main .adm-head h1, .inb-sub { display: none; }
   .adm-main .adm-head:not(:has(> :not(h1))) { display: none; }
-  .adm-home-lists { display: flex; flex-direction: column; gap: 16px; }
+  .adm-list.adm-home-lists { display: flex; flex-direction: column; gap: 16px; }
   .set-hub { grid-template-columns: minmax(0, 1fr); gap: 8px; }
   .set-tile { padding: 14px; border-radius: 20px; }
   .adm-tabs { width: auto; }
@@ -3229,7 +3231,8 @@ html.dw-open { overflow: hidden; }
   /* 1.78.0: решения — по две в ряд, «Открыть» — ссылкой под ними (раньше три кнопки налезали друг на друга) */
   .adm .my-actions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
   .adm .my-actions .btn { min-width: 0; height: 42px; padding: 0 8px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-  .adm .my-actions .mod-open { grid-column: 1 / -1; justify-self: center; padding: 4px 0; }
+  .adm .my-actions .mod-open { justify-self: stretch; display: grid; place-items: center; min-height: 42px; border-radius: 21px; background: var(--btn-tint); }
+  .adm .my-actions .mod-open:nth-child(odd) { grid-column: 1 / -1; }
 }
 
 /* 1.47.3: строка поиска на телефоне — тот же вид (город плашкой, круглая кнопка со значком), только меньше. */
@@ -3959,7 +3962,7 @@ a.trust-row:hover { background: var(--surface); }
 .inbox-tools { display: grid; gap: 10px; padding: 0 12px 10px; }
 .inbox-q { display: flex; align-items: center; gap: 8px; height: 42px; padding: 0 14px; border-radius: 14px; background: var(--surface); color: var(--muted); }
 .inbox-q input { flex: 1; min-width: 0; border: 0; background: none; font: inherit; font-size: 15px; color: var(--text); outline: none; }
-.inbox-chips { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 2px; padding: 4px; border-radius: 22px; background: var(--card); box-shadow: 0 1px 2px rgba(22, 26, 43, .05), 0 4px 12px rgba(20, 24, 35, .033); }
+.inbox-chips { display: grid; grid-template-columns: repeat(4, auto); gap: 2px; padding: 4px; border-radius: 22px; background: var(--card); box-shadow: 0 1px 2px rgba(22, 26, 43, .05), 0 4px 12px rgba(20, 24, 35, .033); }
 .inbox-chips .chip { height: 36px; min-width: 0; padding: 0 6px; justify-content: center; border: 0; border-radius: 18px; background: none; color: var(--text-2, var(--text)); font-size: 13.5px; font-weight: 600; white-space: nowrap; }
 .inbox-chips .chip.on { background: var(--accent-fill, #2A47C9); color: #fff; font-weight: 700; }
 .inbox-chips .chip b:empty { display: none; }
@@ -4804,12 +4807,8 @@ a.trust-row:hover { background: var(--surface); }
 .ip-txt small { font-size: 12.5px; color: var(--muted); }
 .ip-why { display: flex; gap: 6px; align-items: flex-start; margin: 0; color: var(--rt); font-size: 12.5px; font-weight: 700; line-height: 1.35; }
 .ip-why svg { flex: none; margin-top: 1px; }
-.ip-row { display: flex; align-items: center; gap: 8px; }
-.ip-open { flex: 1; font-size: 13.5px; font-weight: 700; color: var(--accent); }
-.ip-c, .md-no { flex: none; width: 42px; height: 42px; border: 0; border-radius: 50%; display: grid; place-items: center; cursor: pointer; }
-.ip-c.no, .md-no { background: #FDECEA; color: #D23F33; } .ip-c.fix, .md-fix { background: #FFF4E0; color: #9A5B00; } .ip-c.ok, .md-ok { background: #E6F6EE; color: #1F8E5A; }
-.ip-c:hover, .md-no:hover, .md-fix:hover, .md-ok:hover { filter: brightness(.96); }
-.ip-c:disabled { opacity: .5; }
+.ip-main { width: 100%; } .ip-txt { flex: 1; }
+.ip-go { flex: none; align-self: flex-start; display: inline-flex; align-items: center; gap: 2px; font-size: 13.5px; font-weight: 700; color: var(--accent); }
 .mod-auto { display: flex; flex-direction: column; gap: 4px; }
 .ma-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-bottom: 4px; }
 .ma-head h2 { margin: 0; font-size: 17px; }
@@ -4818,10 +4817,18 @@ a.trust-row:hover { background: var(--surface); }
 .ma-row { display: flex; gap: 10px; align-items: flex-start; padding: 9px 0; border-top: 1px solid var(--line); font-size: 14px; line-height: 1.4; }
 .ma-ic { flex: none; width: 26px; height: 26px; border-radius: 50%; display: grid; place-items: center; color: var(--rt); background: color-mix(in srgb, var(--r) 14%, transparent); margin-top: -3px; }
 .ma-foot { margin: 6px 0 0; font-size: 12.5px; color: var(--muted); } .ma-foot a { text-decoration: underline; }
-.mod-dec { display: flex; gap: 8px; width: 100%; }
-.md-no { width: 48px; height: 48px; }
-.md-fix, .md-ok { flex: 1; height: 48px; border: 0; border-radius: 24px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 15px; font-weight: 700; cursor: pointer; }
-.md-ok { flex: 1.4; }
+/* 1.136.0: три решения словами; место позволяет — в ряд, нет — «Опубликовать» сверху на всю ширину */
+.mod-dec { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; width: 100%; }
+.mod-dec button { height: 46px; padding: 0 10px; border: 0; border-radius: 23px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font: inherit; font-size: 14.5px; font-weight: 700; white-space: nowrap; cursor: pointer; transition: filter .15s; }
+.mod-dec button:hover { filter: brightness(.96); } .mod-dec button:disabled { opacity: .5; }
+.md-ok { grid-column: 1 / -1; background: #1F7F50; color: #fff; } .md-fix { background: #FFF0D6; color: #8A5000; } .md-no { background: #FCE4E1; color: #B42318; }
+.inb-pend, .adm-pane-bar { container-type: inline-size; }
+@container (max-width: 459px) { .ip-go { font-size: 0; gap: 0; } }
+.mod-mbar { container: mbar / inline-size; }
+/* автопроверка нашла запрещённое — «Опубликовать» не зовёт нажать первой */
+.inb-pend.r-bad .md-ok, .mod-dec.risky .md-ok { background: var(--ok-bg); color: var(--ok-ink); }
+@container mbar (min-width: 330px) { .mod-dec { grid-template-columns: auto auto auto; gap: 6px; } .mod-dec button { padding: 0 6px; font-size: 13.5px; } .mod-dec .md-ok { grid-column: auto; } .mod-dec svg { display: none; } }
+@container (min-width: 460px) { .mod-dec { grid-template-columns: 1.3fr 1fr 1fr; } .md-ok { grid-column: auto; } }
 .mod-tabs { display: none; }
 .mod-mbar { display: none; }
 @media (max-width: 1024px) {
@@ -4832,9 +4839,9 @@ a.trust-row:hover { background: var(--surface); }
   .mod-b .mod-side .mod-actions.has-bar { display: none; }
   .mod-b .mod-mbar { display: block; position: sticky; bottom: calc(var(--bn-b) + 96px); z-index: 5; margin: 16px -12px 0; padding: 10px 12px; border-radius: 26px; background: color-mix(in srgb, var(--card) 92%, transparent); -webkit-backdrop-filter: blur(16px); backdrop-filter: blur(16px); box-shadow: 0 -6px 24px rgba(22, 26, 43, .1); }
 }
-:root[data-theme="dark"] .ip-c.no, :root[data-theme="dark"] .md-no { background: #3A2023; color: #FF8A80; }
-:root[data-theme="dark"] .ip-c.fix, :root[data-theme="dark"] .md-fix { background: #3A2E1A; color: #F2B45C; }
-:root[data-theme="dark"] .ip-c.ok, :root[data-theme="dark"] .md-ok { background: #1B3528; color: #5FD39A; }
+:root[data-theme="dark"] .md-no { background: #3A2023; color: #FF8A80; }
+:root[data-theme="dark"] .md-fix { background: #3A2E1A; color: #F2B45C; }
+:root[data-theme="dark"] .md-ok { background: #24855A; color: #fff; }
 
 /* ================= 1.104.0: «Что изменил продавец» — вкладка «Изменения» и отметка в очереди ================= */
 .ip-edit { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; margin: 0; font-size: 12.5px; color: var(--text-2); }
@@ -4867,8 +4874,9 @@ a.trust-row:hover { background: var(--surface); }
 
 /* ================= 1.104.0: карточка объявления C «Цена на фото» (холст 16.12; скидка — способ 1, продавец — способ 1) ================= */
 .card:not(.is-xl) .card-img { aspect-ratio: 3 / 4; border-radius: 22px; }
-.c-pill { position: absolute; left: 10px; bottom: 10px; z-index: 1; display: flex; align-items: center; height: 32px; max-width: calc(100% - 64px); padding: 0 13px; border-radius: 16px;
+.c-pill { position: absolute; left: 10px; bottom: 10px; z-index: 1; display: flex; align-items: center; height: 32px; max-width: calc(100% - 20px); padding: 0 13px; border-radius: 16px;
   background: rgba(22, 26, 43, .62); -webkit-backdrop-filter: blur(10px); backdrop-filter: blur(10px); color: #fff; font-size: 15px; font-weight: 800; letter-spacing: -0.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; pointer-events: none; }
+@media (min-width: 601px) { .card-img:has(.vid-badge) .c-pill { max-width: calc(100% - 64px); } }
 .c-pill.is-sale { background: linear-gradient(135deg, #FF7A6E, #FF5A4E); }
 .c-pill.is-free { background: #1F8E5A; }
 .c-top { position: absolute; top: 10px; left: 10px; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; max-width: calc(100% - 64px); pointer-events: none; }
@@ -4882,7 +4890,8 @@ a.trust-row:hover { background: var(--surface); }
 .cs2 .cs-ava .avatar.xs { width: 20px; height: 20px; }
 .cs2 .cs-name { font-weight: 600; color: var(--text); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 @media (max-width: 760px) {
-  .c-pill { left: 8px; bottom: 8px; height: 28px; padding: 0 11px; border-radius: 14px; font-size: 13.5px; max-width: calc(100% - 52px); }
+  .c-pill { left: 8px; bottom: 8px; height: 28px; padding: 0 11px; border-radius: 14px; font-size: 13.5px; max-width: calc(100% - 16px); }
+  .card-img:has(.vid-badge) .c-pill { max-width: calc(100% - 52px); }
   .c-top { top: 8px; left: 8px; }
   .card:not(.is-xl) .vid-badge { right: 8px; bottom: 8px; width: 30px; height: 30px; }
 }
@@ -5044,7 +5053,7 @@ a.trust-row:hover { background: var(--surface); }
   .lb-gal { order: 1; }
   .lb-head { order: 2; }
   .lb-side { order: 3; position: static; }
-  .lb-left > :not(.lb-gal):not(.lb-head) { order: 4; }
+  .lb-left > :not(.lb-gal):not(.lb-head) { order: 4; width: 100%; }
   .lb-d, .lb-buy-top, .lb-acts { display: none !important; }
   .lb-buy { padding: 18px 20px; box-shadow: none; }
   .lb-buy:not(:has(.vp, .gp-box, .lb-market, .own, .demo-note, .banner, .item-counts, .own-state)) { display: none; }
@@ -5052,9 +5061,10 @@ a.trust-row:hover { background: var(--surface); }
   .lb-mtop > span { flex: 1; }
   .lb-mtop .icon-btn { background: var(--card); box-shadow: 0 4px 14px rgba(18, 21, 34, .08); }
   .lb-m { display: flex; }
-  .lb-gal { display: block; }
+  .lb-gal { display: block; width: 100%; }
   .lb-gal .thumbs { display: none; }
   .lb-gal .gallery-main { aspect-ratio: auto; height: min(82vw, 420px); }
+  .lb-gal .gallery-main:not(:has(.g-track)) { height: 150px; } .lb-gal .g-media:not(:has(.g-track)) { display: grid; place-items: center; } /* без фото — невысокая плашка на всю ширину, а не узкая полоска */
   .lb-head { flex-direction: column; align-items: center; text-align: center; margin-top: 4px; }
   .lb-head .ip-sale { justify-content: center; }
   .lb-head .item-price { font-size: 40px; }
@@ -5074,7 +5084,7 @@ a.trust-row:hover { background: var(--surface); }
   .lb-dock-u { font-size: 12px; font-style: normal; font-weight: 600; color: var(--muted); } /* единица цены («за сутки») — второй строкой: в одну с ценой не помещается */
   .lb-dock.is-tight .lb-dock-write { width: 54px; padding: 0; } /* цена длинная — от «Написать» остаётся иконка */
   .lb-dock.is-tight .lb-dock-write span { display: none; }
-  .lb-dock-offer { width: 54px; height: 54px; border-radius: 50%; border: 0; background: var(--btn-tint); color: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
+  .lb-dock-offer { height: 54px; padding: 0 17px; border-radius: 27px; font: inherit; font-size: 16px; font-weight: 700; border: 0; background: var(--btn-tint); color: var(--accent); display: flex; align-items: center; justify-content: center; flex: none; }
   .lb-dock-write { height: 54px; border-radius: 27px; padding: 0 22px; flex: none; box-shadow: 4px 4px 10px var(--sh-dark, rgba(0,0,0,.14)); }
 }
 @media (prefers-color-scheme: dark) {
@@ -5734,7 +5744,7 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .uc-stats div + div { border-left: 1px solid var(--line); } .uc-stats b { display: block; font-size: 18px; font-weight: 800; } .uc-stats i { color: #F2A93B; font-style: normal; } .uc-stats small { font-size: 12.5px; color: var(--muted); }
 .uc-stats .wait b, .uc-stats .wait small { color: var(--accent); }
 .uc-by { margin: 9px 4px 0; font-size: 13px; color: var(--muted); text-align: center; }
-.uc-go { display: flex; gap: 9px; margin-top: 13px; } .uc-go .btn { flex: 1; height: 50px; gap: 9px; } .uc-round { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); }
+.uc-go { display: flex; gap: 9px; margin-top: 13px; } .uc-go .btn { flex: 1; height: 50px; gap: 9px; } .uc-round { flex: none; display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; background: var(--accent-soft); color: var(--accent); } .uc-round.wide { display: flex; align-items: center; gap: 7px; width: auto; padding: 0 17px; border-radius: 25px; font-weight: 700; }
 .uc-two { display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .uc .uc-list { padding: 4px 6px 4px 18px; } .uc-row { display: flex; align-items: center; gap: 13px; min-height: 48px; } .uc-row > svg { flex: none; color: var(--accent); } .uc-row b { flex: 1; min-width: 0; font-size: 15px; font-weight: 600; overflow-wrap: anywhere; } .uc-row + .uc-row { border-top: 1px solid var(--line); }
 .uc-copy { flex: none; display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 14px; background: none; color: var(--muted); cursor: pointer; }

@@ -27,6 +27,7 @@ export function card(it) {
   const sale = it.status === 'sold' ? null : it.sale; // 1.95.0: скидка магазина — коралловая цена, старая зачёркнута, «−N%» на фото
   const cut = (p) => (sale && p !== null && p !== undefined ? Math.round(p * (100 - sale.pct) / 100) : p);
   const cost = priceFrom(cut(it.price), it.priceUnit, it.variants && cut(it.variants.priceFrom)); // 1.70.0: «от …» у объявления с вариантами
+  const pill = cost === 'Цена договорная' ? 'Договорная' : cost; // на фото места мало
   const meta = [it.metro ? `м. ${it.metro}` : it.city, shortWhen(it.createdAt)].filter(Boolean).join(' · ');
   const ad = it.ad;
   const bo = !ad && it.boost && it.status !== 'sold' ? it.boost : null;
@@ -46,7 +47,7 @@ export function card(it) {
         ${!xl && (low || tags || kmBadge(it.km)) ? html`<span class="c-top">${kmBadge(it.km)}${low}${(tags || []).map((t, i) => html`<span class="b-tag${i ? ' alt' : ''}" title="${t}"><span>${t}</span></span>`)}</span>` : ''}
         ${!ad && it.status === 'sold' ? html`<span class="tag dark sold-badge">Продано</span>` : it.demo ? html`<span class="demo-badge" title="Пример объявления — продавца нет">Пример</span>` : ''}
         ${xl && low ? html`<span class="b-low">${low}</span>` : ''}
-        ${xl ? html`<span class="price-pill">${cost}</span>` : html`<span class="c-pill${sale ? ' is-sale' : it.price === 0 && !it.variants ? ' is-free' : ''}">${cost}</span>`}
+        ${xl ? html`<span class="price-pill">${cost}</span>` : html`<span class="c-pill${sale ? ' is-sale' : it.price === 0 && !it.variants ? ' is-free' : ''}">${pill}</span>`}
         ${it.hasVideo ? html`<span class="vid-badge" title="Есть видео">${ic('play', 14, 0)}<span class="sr">Есть видео</span></span>` : ''}
       </div>
       <div class="card-body">

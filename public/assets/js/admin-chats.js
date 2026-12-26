@@ -28,7 +28,7 @@ export async function renderChatsAdmin(box, q) {
   const convs = [...new Map(cases.map((c) => [c.conversationId, c])).values()]; // по одной строке на переписку — самое срочное дело
   const id = Number(q.get('c')) || (convs[0] && convs[0].conversationId);
   box.innerHTML = String(html`<div class="adm-head"><h1>Чаты</h1></div><div class="inbox ${q.get('c') ? 'has-chat' : ''}" style="margin-top:0">
-    <div class="inbox-list">${convs.length ? convs.map((c) => html`<a href="/admin?status=chats&c=${c.conversationId}" class="conv ac-row ${c.conversationId === id ? 'on' : ''}">
+    <div class="inbox-list">${convs.length ? convs.map((c) => html`<a href="/admin?status=chats&c=${c.conversationId}" class="conv ${c.conversationId === id ? 'on' : ''}">
         <span class="conv-body"><span class="conv-top">${kindTag(c.kind)}<span class="conv-when">${shortWhen(c.at)}</span></span>
           <span class="conv-title" style="display:block">${c.listing || 'Объявление удалено'}</span>
           <span class="conv-last" style="display:block">${caseLine(c)}</span></span></a>`)

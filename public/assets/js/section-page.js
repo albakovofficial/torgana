@@ -2,7 +2,7 @@
 // Сверху — название и город, под ним все подразделы плитками (название, картинка /assets/pics/<id>.webp), под плитками одна строка
 // кнопок: «Фильтры», цена, главные характеристики выбранного подраздела, доставка, сортировка. Ниже сразу лента.
 // Всё живёт в адресе (/c/<раздел>/<подраздел>/<город> или /search?…): нажали — лента перечиталась, «Назад» возвращает.
-import { $, $$, S, api, attrNum, attrText, catName, cpath, html, raw, subName, subOf, subsOf } from './core.js';
+import { $, $$, S, api, attrNum, attrText, catName, cpath, html, raw, subName, subOf, subsOf, viewLabel } from './core.js';
 import { ic } from './icons.js';
 import { slugify } from './rules.js';
 import { cityModal, pickList } from './ui.js';
@@ -49,7 +49,7 @@ function tilesHTML(params, category, sub, d) {
 // ---------- кнопки-фильтры ----------
 const range = (lo, hi, unit = '') => `${lo && hi ? `${attrNum(lo)}–${attrNum(hi)}` : lo ? `от ${attrNum(lo)}` : `до ${attrNum(hi)}`}${unit ? ` ${unit}` : ''}`;
 export const chipFields = (sub) => (((subOf(sub) || {}).fields) || []).filter((f) => !f.nofilter && f.key !== 'color' && (f.type === 'select' || f.type === 'number')).slice(0, MAX_ATTRS);
-const label = (f) => (/^Что (продаёте|делаете)/.test(f.label) ? 'Тип' : f.label);
+const label = (f) => viewLabel(f.label);
 function chipsHTML(params, category, sub) {
   const chip = (key, name, value) => html`<button type="button" class="sc-c ${value ? 'on' : ''}" data-chip="${key}" aria-haspopup="dialog">${value || name}${ic('down', 15, 2.4)}</button>`;
   return html`${chip('price', category === 'jobs' ? 'Зарплата' : 'Цена', params.min || params.max ? range(params.min, params.max, '₽') : '')}
