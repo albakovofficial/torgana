@@ -18,30 +18,32 @@ export async function renderRepAdmin(box) {
   const d = await api('GET', '/api/admin/trades');
   const who = (x) => (x ? html`<a href="/admin/u/${x.id}">${x.name}</a> <span class="muted">${x.email}</span>` : '—');
   const stars = (n) => `${'★'.repeat(n)}${'☆'.repeat(5 - n)}`;
-  box.innerHTML = String(html`<div class="adm-head"><h1>Сделки и отзывы</h1></div>
-    <section class="panel tr-adm"><h2 class="h2" style="margin:0">Отзывы и ответы на проверке · ${(d.reviews || []).length}</h2>
-      ${(d.reviews || []).length ? d.reviews.map((x) => html`<div class="tr-adm-row">
-        <b>${x.part === 'reply' ? 'Ответ продавца' : stars(x.stars)}</b><span class="muted">${when(x.at)}</span>
-        <span>Покупатель: ${who(x.author)} → продавец: ${who(x.seller)}</span>
-        ${x.tags.length ? html`<span class="muted">${x.tags.join(' · ')}</span>` : ''}
-        <p>${x.part === 'reply' ? x.reply : x.text}</p>
-        <div class="adm-person-act"><button class="btn btn-soft btn-sm" data-rv-ok="${x.id}">Опубликовать</button><button class="btn btn-line btn-sm" data-rv-no="${x.id}">Отклонить</button></div>
-      </div>`) : html`<p class="muted" style="margin:0">Всё проверено.</p>`}</section>
-    <section class="panel tr-adm"><h2 class="h2" style="margin:0">Жалобы по сделкам · ${d.issues.length}</h2>
-      ${d.issues.length ? d.issues.map((x) => html`<div class="tr-adm-row">
+  // 1.136.0: сначала то, что ждёт решения; пустые списки — одной строкой, а не пустыми блоками.
+  const lists = [
+    ['Жалобы по сделкам', d.issues, '', (x) => html`<div class="tr-adm-row">
         <b>${x.reason}</b><span class="muted">«${x.title}» · ${when(x.at)}</span>
         <span>От: ${who(x.author)} → на ${x.targetRole === 'seller' ? 'продавца' : 'покупателя'}: ${who(x.target)}</span>
         ${x.text ? html`<p>${x.text}</p>` : ''}
         ${x.reply ? html`<p class="tr-adm-reply"><b>Объяснение:</b> ${x.reply}</p>` : html`<span class="muted">Вторая сторона ещё не объяснилась</span>`}
-        <div class="adm-person-act"><button class="btn btn-danger btn-sm" data-is-ok="${x.id}">Подтвердить</button><button class="btn btn-soft btn-sm" data-is-no="${x.id}">Не подтвердилась</button></div>
-      </div>`) : html`<p class="muted" style="margin:0">Жалоб нет.</p>`}</section>
-    <section class="panel tr-adm"><h2 class="h2" style="margin:0">Подозрительные сделки · ${d.deals.length}</h2>
-      <p class="muted" style="margin:0;font-size:14px">Подтверждены обеими сторонами, но пока не засчитаны.</p>
-      ${d.deals.length ? d.deals.map((x) => html`<div class="tr-adm-row">
+        <div class="adm-person-act"><button class="btn btn-danger btn-sm" data-is-ok="${x.id}">Жалоба верна</button><button class="btn btn-soft btn-sm" data-is-no="${x.id}">Не подтвердилась</button></div>
+      </div>`],
+    ['Отзывы и ответы на проверке', d.reviews || [], '', (x) => html`<div class="tr-adm-row">
+        <b>${x.part === 'reply' ? 'Ответ продавца' : stars(x.stars)}</b><span class="muted">${when(x.at)}</span>
+        <span>Покупатель: ${who(x.author)} → продавец: ${who(x.seller)}</span>
+        ${x.tags.length ? html`<span class="muted">${x.tags.join(' · ')}</span>` : ''}
+        <p>${x.part === 'reply' ? x.reply : x.text}</p>
+        <div class="adm-person-act"><button class="btn btn-accent btn-sm" data-rv-ok="${x.id}">Опубликовать</button><button class="btn btn-line btn-sm" data-rv-no="${x.id}">Отклонить</button></div>
+      </div>`],
+    ['Подозрительные сделки', d.deals, 'Обе стороны подтвердили сделку, но она пока не засчитана в оценку продавца.', (x) => html`<div class="tr-adm-row">
         <b>${x.flagText}</b><span class="muted">«${x.title}» · ${when(x.at)}</span>
         <span>Продавец: ${who(x.seller)} · покупатель: ${who(x.buyer)}</span>
-        <div class="adm-person-act"><button class="btn btn-soft btn-sm" data-dl-ok="${x.id}">Засчитать</button><button class="btn btn-line btn-sm" data-dl-no="${x.id}">Не засчитывать</button></div>
-      </div>`) : html`<p class="muted" style="margin:0">Подозрительных нет.</p>`}</section>`);
+        <div class="adm-person-act"><button class="btn btn-accent btn-sm" data-dl-ok="${x.id}">Засчитать</button><button class="btn btn-line btn-sm" data-dl-no="${x.id}">Не засчитывать</button></div>
+      </div>`]];
+  const none = lists.filter(([, l]) => !l.length).map(([t]) => t.toLowerCase());
+  box.innerHTML = String(html`<div class="adm-head"><h1>Сделки и отзывы</h1></div>
+    ${lists.filter(([, l]) => l.length).map(([t, l, sub, row]) => html`<section class="panel tr-adm"><h2 class="h2" style="margin:0">${t} · ${l.length}</h2>${sub ? html`<p class="muted" style="margin:0;font-size:14px">${sub}</p>` : ''}${l.map(row)}</section>`)}
+    ${none.length === lists.length ? html`<div class="empty"><h3>Всё разобрано</h3><p>Жалобы по сделкам, отзывы и подозрительные сделки появятся здесь.</p></div>`
+    : none.length ? html`<p class="adm-none">${ic('check', 16, 2.6)}<span>Разобрано: ${none.join(', ')}</span></p>` : ''}`);
   const post = async (url, body, msg) => { try { await api('POST', url, body); toast(msg); render(); } catch (e) { toast(e.message, true); } };
   $$('[data-is-ok]', box).forEach((b) => { b.onclick = () => reasonModal({ title: 'Подтвердить жалобу', hint: 'Увидят обе стороны. Жалоба появится в профиле на год.', url: `/api/admin/issues/${b.dataset.isOk}`, okLabel: 'Подтвердить', extra: { decision: 'confirm' }, reasons: ['Подтверждено перепиской', 'Подтверждено фото', 'Повторные жалобы на одно и то же'], placeholder: 'Что подтвердилось' }); });
   $$('[data-is-no]', box).forEach((b) => { b.onclick = () => post(`/api/admin/issues/${b.dataset.isNo}`, { decision: 'dismiss' }, 'Жалоба закрыта'); });
@@ -164,18 +166,20 @@ function modParts(d) {
         ${l.video ? html`<div class="mod-video"><div class="mod-video-pl" data-mod-video></div><span class="muted">${ic('video', 16)}Видео — проверьте так же, как фото: только этот товар, без контактов и ссылок</span></div>` : ''}
         ${!l.video && l.videoInfo ? html`<div class="mod-video"><span class="muted">${ic('video', 16)}${l.videoInfo.state === 'failed' ? 'Видео не удалось обработать — покупатели его не увидят' : 'Видео ещё обрабатывается — обновите страницу через минуту, чтобы его проверить'}</span></div>` : ''}
         <section><h2 class="h2">Описание</h2><p class="desc">${l.description ? highlight(l.description, words) : html`<span class="muted">Описания нет</span>`}</p></section>
-        <section><h2 class="h2">Все поля</h2><div class="specs">${specs.map(([k, v]) => html`<div class="spec"><div class="k">${k}</div><div class="v">${v}</div></div>`)}</div></section>
+        <section><h2 class="h2">Характеристики</h2><div class="specs">${specs.map(([k, v]) => html`<div class="spec"><div class="k">${k}</div><div class="v">${v}</div></div>`)}</div></section>
         ${l.rejectReason && l.status === 'rejected' ? html`<div class="banner danger"><strong>${l.rejectFinal ? 'Отклонено насовсем' : 'Что исправить'}:</strong> ${l.rejectReason}</div>` : ''}
         ${l.appealAt ? html`<div class="banner warn"><strong>Апелляция автора:</strong> ${l.appealText}</div>` : ''}`;
   const sellerP = html`<div class="panel"><h2 class="h2" style="margin:0 0 12px">Продавец</h2>
           <div style="display:flex;gap:12px;align-items:center;margin-bottom:12px">${ava(u)}
-            <div style="min-width:0;flex:1"><a href="/admin/u/${u.id}" style="font-weight:700">${u.name}</a><div class="muted" style="font-size:13px;word-break:break-all">${u.email}${u.emailVerified ? ' · подтверждён' : ' · не подтверждён'}</div></div>
+            <div style="min-width:0;flex:1"><a href="/admin/u/${u.id}" style="font-weight:700">${u.name}</a><div class="muted" style="font-size:13px;word-break:break-all">${u.email}${u.emailVerified ? '' : ' · почта не подтверждена'}</div></div>
             ${u.avatar ? html`<button class="btn btn-line btn-sm" data-ava-remove="${u.id}">Убрать фото</button>` : ''}</div>
           <div class="kv">
             <span>Телефон</span><b>${u.phone || '—'}</b>
-            <span>Объявлений</span><b>${u.counts.total} · опубл. ${u.counts.active} · на проверке ${u.counts.pending}</b>
-            <span>На исправление ранее</span><b class="${u.counts.rejected ? 'danger-t' : ''}">${u.counts.rejected}</b>
-            <span>Жалоб на него</span><b class="${u.reportsAgainst ? 'warn-t' : ''}">${u.reportsAgainst}</b>
+            <span>На сайте сейчас</span><b>${u.counts.active}</b>
+            <span>На проверке</span><b>${u.counts.pending}</b>
+            <span>Всего объявлений</span><b>${u.counts.total}</b>
+            <span>Ждут исправления</span><b class="${u.counts.rejected ? 'danger-t' : ''}">${u.counts.rejected}</b>
+            <span>Жалобы на продавца</span><b class="${u.reportsAgainst ? 'warn-t' : ''}">${u.reportsAgainst}</b>
             <span>Статус</span><b class="${u.blocked ? 'danger-t' : ''}">${u.blocked ? 'заблокирован' : 'активен'}</b>
           </div>
           ${u.isAdmin ? '' : html`<button class="btn btn-line btn-sm btn-block" style="margin-top:14px" data-block="${u.id}" data-blocked="${u.blocked ? '1' : ''}">${u.blocked ? 'Разблокировать' : 'Заблокировать автора'}</button>`}
@@ -185,8 +189,8 @@ function modParts(d) {
   const historyP = html`<div class="panel"><h2 class="h2" style="margin:0 0 12px">История</h2>
           <ol class="timeline">${[...events].reverse().map((e) => html`<li><span class="tl-dot"></span><div>${eventText(e)}<div class="muted" style="font-size:12px;margin-top:2px">${when(e.at)}${e.actor ? ` · ${e.actor.name}${e.actor.isAdmin ? ' (модератор)' : ''}` : ''}</div></div></li>`)}</ol></div>`;
   const side = html`${sellerP}${reportsP}${historyP}`;
-  // На проверке — три решения цветами очереди (✕ / «Исправить» / «Опубликовать»), остальное — прежние кнопки.
-  const decBar = html`<div class="mod-dec"><button type="button" class="md-no" data-decline="${l.id}" aria-label="Отклонить" title="Отклонить">${ic('close', 18, 2.4)}</button><button type="button" class="md-fix" data-reject="${l.id}">${ic('edit', 16, 2.2)}Исправить</button><button type="button" class="md-ok" data-restore="${l.id}">${ic('check', 17, 2.6)}Опубликовать</button></div>`;
+  // На проверке — три решения словами и цветом, как в очереди (pendCard); остальное — прежние кнопки.
+  const decBar = html`<div class="mod-dec ${bad ? 'risky' : ''}"><button type="button" class="md-ok" data-restore="${l.id}">${ic('check', 17, 2.6)}Опубликовать</button><button type="button" class="md-fix" data-reject="${l.id}">На исправление</button><button type="button" class="md-no" data-decline="${l.id}">Отклонить</button></div>`;
   const changesP = changesPanel(d.edit, u); // 1.104.0: «Изменения» — что продавец изменил с последнего решения
   return { l, mtop, main, side, sellerP, reportsP, historyP, changesP, edit: d.edit, pending: l.status === 'pending', buttons: l.status === 'pending' ? decBar : modButtons({ ...l, reports: open.length }), back: l.status === 'pending' ? 'pending' : open.length ? 'reports' : l.status };
 }

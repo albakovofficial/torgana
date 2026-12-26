@@ -73,7 +73,6 @@ export async function viewListing(id) {
       <button type="button" class="btn btn-soft btn-sm" data-oem-copy aria-label="Скопировать номер детали">${ic('copy', 15, 2)}<span class="vin-bt">Скопировать</span></button></div>` : ''}
     ${fits ? html`<div class="vin-row"><span class="vin-ic part-car">${ic('car', 18, 2)}</span><div class="vin-t"><small>Подходит</small><b class="part-fit">${fits.value}</b></div>
       <a class="btn btn-soft btn-sm" href="/search?category=transport&sub=parts&a_brand=${encodeURIComponent(a.brand || '')}${a.model ? `&q=${encodeURIComponent(a.model)}` : ''}">Ещё для ${a.model || a.brand}</a></div>` : ''}</div>` : '';
-  const specPath = [catName(l.category), l.subcategory ? subName(l.subcategory) : ''].filter(Boolean);
   const specVal = (x) => (x.key === 'color' && COLOR_HEX[x.value] ? html`<i class="sp-dot" style="background:${COLOR_HEX[x.value]}"></i>${x.value}` : x.value);
   const kv = (rows) => html`<dl class="kv">${rows.map((x) => html`<div><dt>${x.label}</dt><dd>${specVal(x)}</dd></div>`)}</dl>`;
   const terms = [
@@ -193,7 +192,7 @@ export async function viewListing(id) {
         ${ribbon}
         ${partCard}${vin}
         ${l.description ? html`<section class="lb-card"><h2 class="h2">Описание</h2><p class="desc">${l.description}</p></section>` : ''}
-        ${rest.length ? html`<section class="lb-card"><h2 class="h2">Ещё о товаре <small>${specPath.join(', ').toLowerCase()}</small></h2>${rest.length <= 3 ? html`<div class="kv-one">${kv(rest)}</div>` : kv(rest)}</section>` : ''}
+        ${rest.length ? html`<section class="lb-card"><h2 class="h2">Характеристики</h2>${rest.length <= 3 ? html`<div class="kv-one">${kv(rest)}</div>` : kv(rest)}</section>` : ''}
         <div class="lb-m lb-mseller">${sellerCard}${safety}${buyer ? html`<button type="button" class="lb-report" data-report>${ic('warn', 16, 2)}Пожаловаться на объявление</button>` : ''}</div>
       </div>
       <aside class="lb-side">
@@ -211,7 +210,7 @@ export async function viewListing(id) {
     </div>
     ${similar.length ? html`<section class="section"><div class="section-head"><h2>Похожие</h2><a href="${cpath(l.category, l.city)}">Смотреть все</a></div>${grid(similar)}</section>` : ''}
     ${buyer ? html`<div class="lb-dock"><span class="lb-dock-p"><b data-dock-price>${dockSum(price(sale ? sale.price : l.price, l.priceUnit))}</b>${l.price !== null && l.priceUnit ? html`<i class="lb-dock-u">${DOCK_UNIT[l.priceUnit] || `за ${l.priceUnit}`}</i>` : l.price && l.bargain ? html`<small>торг уместен</small>` : l.delivery ? html`<small>доставка по России</small>` : ''}</span>
-      ${l.price && l.bargain ? html`<button class="lb-dock-offer" data-offer aria-label="Предложить свою цену">${ic('tag', 20, 2)}</button>` : ''}
+      ${l.price && l.bargain ? html`<button class="lb-dock-offer" data-offer aria-label="Предложить свою цену">Торг</button>` : ''}
       <button class="btn btn-accent lb-dock-write" data-write aria-label="Написать">${ic('chat', 19)}<span>Написать</span></button></div>` : ''}
   </div>`);
 

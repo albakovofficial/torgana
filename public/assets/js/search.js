@@ -194,10 +194,12 @@ export async function viewSearch(_, q, sec = null) {
     const mq = new URLSearchParams(Object.entries(params).filter(([k, v]) => v && k !== 'view' && k !== 'sort'));
     await mountMap($('#results'), () => api('GET', `/api/listings/map?${mq}`), { list: `/search?${mq}` }); return;
   }
+  let first = null;
   await listingFeed($('#results'), params, {
     empty: landing && !nFilters && !params.q ? html`<div class="empty"><h3>Здесь пока нет объявлений</h3><p>Станьте первым: разместить объявление можно бесплатно.</p><a href="/new" class="btn btn-dark">Разместить</a>${sub ? html` <a href="${sectionHref({ category })}" class="btn btn-soft">Весь раздел</a>` : ''}</div>`
       : html`<div class="empty"><h3>Ничего не нашлось</h3><p>Попробуйте другие слова, уберите часть фильтров или поищите по всей России.</p><a href="${landing && (sub || nFilters || params.q) ? sectionHref({ category }) : '/search'}" class="btn btn-dark">${landing && (sub || nFilters || params.q) ? `Все в разделе «${catName(category)}»` : 'Все объявления'}</a></div>`,
     onFirst: (data) => {
+      first = data;
       $('#count').textContent = `${NF.format(data.total)} ${plural(data.total, 'объявление', 'объявления', 'объявлений')}`;
       const u = data.understood || {};
       const chips = [];
@@ -214,6 +216,20 @@ export async function viewSearch(_, q, sec = null) {
     }
   }).first;
   await adRow($('#results'), params, '', 'подобрано по запросу и фильтрам');
+  if (first && first.total <= FEW && (params.q || nFilters || sub)) moreLike($('#results'), first.items, params.city).catch(() => {});
+}
+
+// 1.136.0: нашлось мало — страница не обрывается: ниже объявления того же раздела, а если не нашлось ничего — свежие.
+const FEW = 4;
+async function moreLike(box, items, city) {
+  const seen = new Set(items.map((x) => x.id));
+  const pull = async (q) => (await api('GET', `/api/listings?${new URLSearchParams({ limit: 12, ...q })}`)).items.filter((x) => !seen.has(x.id)).slice(0, 8);
+  let cat = items.length ? items[0].category : '';
+  let list = cat ? await pull({ category: cat, ...(city ? { city } : {}) }) : [];
+  if (!list.length) { cat = ''; list = await pull({ sort: 'new' }); }
+  if (!list.length || !box.isConnected) return;
+  box.insertAdjacentHTML('afterend', String(html`<section class="section more-like"><div class="section-head"><h2>${cat ? `Ещё в разделе «${catName(cat)}»` : 'Свежие объявления'}</h2>
+    <a href="${cat ? sectionHref({ category: cat }) : '/search'}">Смотреть все</a></div>${grid(list)}</section>`));
 }
 
 // ---------- объявления на карте ----------

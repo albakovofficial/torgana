@@ -173,8 +173,9 @@ function repliesModal(items, done, place = '') {
   });
 }
 // Быстрые вопросы покупателя — под это объявление: торг — если продавец разрешил, доставка — если отправляет.
-const buyerAsks = (l) => ['Здравствуйте! Ещё актуально?', 'Где и когда можно посмотреть?',
-  ...(l.price && l.bargain ? ['Торг возможен?'] : []), ...(l.delivery ? ['Отправите по России?'] : []), 'Пришлёте ещё фото?'];
+// 1.136.0: «Ещё актуально?» — только в начале; уже заданные вопросы не повторяем, а когда дошло до сделки — вопросов нет.
+const buyerAsks = (l, mine = []) => ['Здравствуйте! Ещё актуально?', 'Где и когда можно посмотреть?',
+  ...(l.price && l.bargain ? ['Торг возможен?'] : []), ...(l.delivery ? ['Отправите по России?'] : []), 'Пришлёте ещё фото?'].filter((t, i) => !(mine.length && i === 0) && !mine.includes(t));
 // readOnly — сотрудник магазина (1.72.0): шаблоны магазина только вставляет, правит владелец.
 // 23.12: «Место встречи» — первой плашкой, если продавец его указал.
 const meetText = (place) => `Встретиться можно здесь: ${place}`;
@@ -367,6 +368,14 @@ export async function viewMessages(cid) {
   let safe = data.safety; // 1.75.0: поддержка в чате, закрыт ли чат, причины
   const staffShop = data.conversation.staff ? data.conversation.shop : null; // 1.72.0: я — сотрудник этого магазина
   const canOffer = role === 'buyer' && l.status === 'active' && (l.bargain || l.price === null); // продавец указал «без торга» — кнопки ₽ нет
+  const said = []; // что я уже написал в этом чате — по нему подбираются быстрые вопросы
+  const paintAsks = (r) => {
+    const row = $('.chat-asks', chatEl); if (!row) return;
+    said.push(...r.messages.filter((m) => m.mine).map((m) => m.body));
+    const list = r.deal && (r.deal.ready || r.deal.confirmed) ? [] : buyerAsks(l, said);
+    row.classList.toggle('hidden', !list.length);
+    if (row.dataset.n !== String(list.length)) { row.dataset.n = list.length; row.innerHTML = String(html`${list.map((t) => html`<button type="button" class="chip" data-topic="${t}">${t}</button>`)}`); }
+  };
   stopChat = mountChat(chatEl, {
     // 27.11 («1+5 · аватар справа»): имя (нажатие — карточка репутации), под ним уровень или «печатает…», ⋮, аватар;
     // ниже — объявление: фото, название, цена или статус.
@@ -404,9 +413,9 @@ export async function viewMessages(cid) {
     },
     send: async (msg) => { const r = await api('POST', `/api/conversations/${convId}/messages`, msg); loadList().catch(() => {}); return r.message; },
     decorate: (m) => (m.kind === 'offer' ? { cls: 'offer-msg', body: offerCard(null, m) } : m.kind === 'offer-reply' ? { cls: 'offer-reply', body: html`${m.body}` } : null),
-    onData: (r) => { offersNow = r.offers || offersNow; paintOffers($('#chat'), r.offers, role, staffShop); if (r.safety) paintSafety(r.safety); },
+    onData: (r) => { offersNow = r.offers || offersNow; paintOffers($('#chat'), r.offers, role, staffShop); if (r.safety) paintSafety(r.safety); paintAsks(r); },
     tools: role === 'seller' ? html`<div class="chat-tools" data-replies></div>`
-      : l.status === 'active' ? html`<div class="chat-tools chat-asks" aria-label="Быстрые вопросы">${buyerAsks(l).map((t) => html`<button type="button" class="chip" data-topic="${t}">${t}</button>`)}</div>` : '',
+      : l.status === 'active' ? html`<div class="chat-tools chat-asks hidden" aria-label="Быстрые вопросы"></div>` : '',
     left: canOffer ? html`<button type="button" class="icon-btn chat-offer" data-make-offer title="Предложить цену" aria-label="Предложить цену">₽</button>` : '',
     safety: { onHelp: () => callHelp() },
     empty: html`<div class="chat-day">Напишите первое сообщение — например, уточните состояние или договоритесь о встрече.${canOffer && l.price ? ' Или предложите свою цену кнопкой ₽.' : ''}</div>`,
