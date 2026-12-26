@@ -284,6 +284,7 @@ button { cursor: pointer; }
 .spec .k { font-size: 13px; color: var(--muted); }
 .spec .v { margin-top: 4px; font-size: 16px; font-weight: 600; overflow-wrap: anywhere; }
 @media (max-width: 600px) { .specs { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .spec { padding: 11px 13px; border-radius: 16px; } .spec .v { margin-top: 2px; font-size: 15px; } }
+.uc-go .btn { padding: 0 10px; min-width: 0; } @media (max-width: 480px) { .uc-go:has([href^="tel:"]) .btn svg { display: none; } }
 .adm-none { display: flex; align-items: center; gap: 8px; margin: 0; padding: 0 6px; font-size: 14px; color: var(--muted); } .adm-none svg { flex: none; color: var(--good); }
 .h2 { margin: 0 0 16px; font-size: 24px; font-weight: 700; letter-spacing: -0.03em; }
 .desc { margin: 0; max-width: 720px; font-size: 17px; line-height: 1.7; color: var(--text-2); white-space: pre-line; overflow-wrap: anywhere; }
