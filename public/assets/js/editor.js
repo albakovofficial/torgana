@@ -1,6 +1,7 @@
 // Размещение и правка объявления: три шага, фото и видео, характеристики, черновик.
 // Части: editor-media (фото, видео), editor-attrs (раздел, характеристики, VIN), editor-variants (цвета и размеры, 1.70.0),
 // editor-deal (категория, цена, метро), editor-ready (готовность, советы, черновик).
+import { doneScreen, morph } from './figdone.js';
 import { $, $$, CONDITION_CATS, NF, S, api, app, dateShort, html, raw, rub, subOf, when } from './core.js';
 import { catIc, ic } from './icons.js';
 // 20.12, вариант Б владельца: разделы при подаче — «На полке», как на главной: объёмная картинка стоит на плитке и
@@ -257,15 +258,19 @@ export async function viewEditor(id) {
     try {
       // Своё название не шлём: сервер соберёт его из характеристик (непустое — признак старого клиента, lib/listings.js).
       const send = { ...b, title: '' };
-      const r = l ? await api('PATCH', `/api/listings/${l.id}`, send) : await api('POST', '/api/listings', send);
+      const go5 = $('#dock-send'); const press = go5 && go5.offsetWidth ? go5 : null;
+      const post = () => (l ? api('PATCH', `/api/listings/${l.id}`, send) : api('POST', '/api/listings', send));
+      const r = press ? await morph(press, post, { aside: [$('.ed-dock [data-prev]')] }) : await post();
       if (!l) { draftDrop(); metrikaGoal('listing_published'); }
       const lid = l ? l.id : r.id;
       if (canBoost && boostQuote(st.boost).any) {
         // Объявление сохранено — дальше страница оплаты ЮKassa. Не открылась — продвинуть можно позже из «Моих объявлений».
         try { await boostPay(lid, st.boost); return; } catch (ex) { toast(`Объявление отправлено, но оплата не открылась: ${ex.message}`, true); go(`/l/${lid}`, true); return; }
       }
-      toast(b.publishAt ? 'Отправлено на проверку — опубликуем в выбранное время' : 'Отправлено на проверку модератору');
-      go(`/l/${lid}`, true);
+      if (l) { toast(b.publishAt ? 'Отправлено на проверку — опубликуем в выбранное время' : 'Отправлено на проверку модератору'); go(`/l/${lid}`, true); return; }
+      const photo = (st.photos.find((p) => p.url) || {}).url || '';
+      doneScreen({ fig: 'card', photo, title: 'Отправили на проверку', sub: b.publishAt ? 'Модератор проверит объявление, и мы опубликуем его в выбранное время.' : 'Модератор проверит объявление и опубликует его. Мы пришлём уведомление.',
+        buttons: [['Мои объявления', () => go('/profile?status=pending', true)], ['Подать ещё', () => { if (location.pathname === '/new') render(); else go('/new', true); }]] });
     } catch (ex) {
       toast(ex.message, true);
       sending = false;

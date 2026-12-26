@@ -7,6 +7,7 @@ import { resizeImage } from './photos.js';
 import { renderHeader, setUnread } from './layout.js';
 import { go, requireAuth, setTitle } from './router.js';
 import { renderFollowing } from './search.js';
+import { doneScreen, morph } from './figdone.js';
 import { verifyModal } from './authsheet.js';
 import { paintMyDeals } from './trades.js';
 import { paintReviews, ratingLine } from './reviews.js';
@@ -493,7 +494,12 @@ export function bindBizForm(reload) {
   if (f) {
     f.onsubmit = async (e) => {
       e.preventDefault();
-      try { await api('POST', '/api/me/business', Object.fromEntries(new FormData(f).entries())); toast('Заявка отправлена модератору'); await refreshMe(); reload(); } catch (ex) { toast(ex.message, true); }
+      const sent = Object.fromEntries(new FormData(f).entries());
+      try {
+        await morph($('[type="submit"]', f), () => api('POST', '/api/me/business', sent));
+        await refreshMe();
+        doneScreen({ fig: 'badge', title: 'Отправлено на проверку', sub: 'Обычно проверяем за день — пришлём уведомление.', buttons: [['Готово', reload]] });
+      } catch (ex) { toast(ex.message, true); }
     };
   }
   renderCompany($('#cv-box')); // 1.109.0: почта на домене компании и домен — до заявки на бренд

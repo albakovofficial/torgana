@@ -1564,7 +1564,7 @@ a.pf-num:hover { color: var(--text); box-shadow: 0 6px 18px rgba(16, 16, 16, .07
 @media (max-width: 1024px) {
   .ed-grid { grid-template-columns: 1fr; }
   .ed-side { display: none; }
-  .ed-dock { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 26px; background: rgba(255, 255, 255, .96); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 12px 36px rgba(16, 16, 16, .14); }
+  .ed-dock { position: fixed; left: 12px; right: 12px; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); z-index: 40; display: flex; align-items: center; gap: 8px; padding: 8px; border: 1px solid var(--line); border-radius: 26px; background: color-mix(in srgb, var(--card) 96%, transparent); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 12px 36px rgba(16, 16, 16, .14); }
   .ed-dock .icon-btn { width: 48px; height: 48px; }
   .ed-dock .btn { flex: 1 1 0; min-width: 0; height: 48px; padding: 0 14px; overflow: hidden; text-overflow: ellipsis; }
   .ed-nav { display: none; }
@@ -4263,23 +4263,13 @@ a.trust-row:hover { background: var(--surface); }
   .sp-head .sp-info { display: none; }
 }
 
-/* ---------- 1.84.0: анимации входа (authfx.js; холст «Торгана — меню и код из письма», версия 3) ---------- */
+/* ---------- 1.84.0: анимации входа ---------- */
 
 /* 1.98.0: загрузка Торганы (loader.js) — серый знак закрашивается вместе с полоской; вуаль входа — размытый фон
    с загрузкой по центру. Прозрачность вуали и загрузки ведёт loader.js (проявление и исчезновение вместе). */
-.veil { position: fixed; inset: 0; z-index: 400; display: flex; align-items: center; justify-content: center; background: color-mix(in srgb, var(--bg) 62%, transparent); -webkit-backdrop-filter: blur(16px) saturate(1.1); backdrop-filter: blur(16px) saturate(1.1); }
-.ldr { --ldr-gray: #E2E5EF; --ldr-track: #E8EBF5; --ldr-text: #6B7188; display: flex; flex-direction: column; align-items: center; padding: 0 32px; text-align: center; }
-:root[data-theme="dark"] .ldr { --ldr-gray: #323950; --ldr-track: #252B3C; --ldr-text: #9AA1B6; }
-@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .ldr { --ldr-gray: #323950; --ldr-track: #252B3C; --ldr-text: #9AA1B6; } }
-.ldr-b { display: flex; flex-direction: column; align-items: center; }
-.ldr-m { position: relative; display: block; width: 54px; height: 64px; }
-.ldr-m > span { position: absolute; inset: 0; display: block; }
-.ldr-m svg { display: block; width: 54px; height: 64px; }
-.ldr-g { color: var(--ldr-gray); }
-.ldr-c { clip-path: inset(0 100% 0 0); }
-.ldr-l { position: relative; display: block; width: 54px; height: 4px; margin-top: 22px; border-radius: 2px; background: var(--ldr-track); overflow: hidden; }
-.ldr-l i { position: absolute; inset: 0; border-radius: 2px; background: linear-gradient(90deg, #3654D6, #FF5A4E); clip-path: inset(0 100% 0 0); }
-.ldr-t { margin-top: 16px; font-size: 15.5px; font-weight: 600; color: var(--ldr-text); }
+.veil { position: fixed; inset: 0; z-index: 400; display: grid; place-items: center; background: var(--bg); }
+.veil .logo { zoom: 1.7; pointer-events: none; }
+.ldr { position: absolute; left: 50%; bottom: calc(66px + env(safe-area-inset-bottom, 0px) / 2); width: 36px; height: 36px; margin-left: -18px; overflow: visible; } .ldr circle { fill: none; stroke: var(--text); stroke-width: 4; stroke-linecap: round; stroke-dasharray: 114 360; transform-origin: 18px 18px; }
 
 /* ---------- 1.86.0: объёмные значки (холст, версия 3) ---------- */
 .ic3d { position: relative; width: 36px; height: 36px; flex: none; border-radius: 12px; display: inline-flex; align-items: center; justify-content: center; color: #fff;
@@ -5531,6 +5521,17 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .ac .ac-lab { left: 50%; right: auto; top: 0; width: 300px; margin-left: -150px; line-height: 52px; white-space: nowrap; pointer-events: none; } .ac-btn[aria-disabled="true"] { cursor: default; }
 .ac-spin, .ac-bx { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; opacity: 0; fill: none; stroke: #fff; stroke-width: 2.5; stroke-linecap: round; } .ac-bx { stroke-width: 2.7; } .ac-spin g { transform-origin: 12px 12px; animation: ac-turn .8s linear infinite; } .ac-spin .arc { stroke-dasharray: 1 2; stroke-dashoffset: .68; } @keyframes ac-turn { to { transform: rotate(1turn); } }
 .ac :focus-visible:not(.ac-input) { outline: 2px solid var(--accent); outline-offset: 2px; }
+/* концовка обычной страницы: кнопка-круг и фигура (figdone.js) */
+.btn.mb { position: relative; flex: none !important; min-width: 0 !important; margin-inline: auto; padding: 0; overflow: visible; white-space: nowrap; opacity: 1; display: flex; } .mb-l { display: inline-flex; align-items: center; gap: 8px; }
+.mb-g { position: absolute; inset: 0; border-radius: inherit; opacity: 0; background: linear-gradient(#45D176, #27BB58 50%, #1FA34A); box-shadow: 0 9px 18px rgba(39, 180, 95, .34); }
+.mb-spin, .mb-tick { position: absolute; left: 50%; top: 50%; width: 24px; height: 24px; margin: -12px 0 0 -12px; opacity: 0; fill: none; stroke: currentColor; stroke-width: 2.5; stroke-linecap: round; stroke-linejoin: round; } .mb-spin g { transform-origin: 12px 12px; animation: ac-turn .8s linear infinite; } .mb-tick { stroke: #fff; stroke-width: 3; } .mb-tick path { stroke-dasharray: 1 2; }
+.fd { position: fixed; z-index: 75; inset: 0; display: grid; place-items: center; padding: 24px; overflow: hidden auto; background: var(--bg); } .fd.in { position: static; min-height: 420px; padding: 0; background: none; overflow: visible; }
+.fd-box { width: 100%; max-width: 366px; text-align: center; } .fd-box h1 { margin: 22px 0 0; font-size: 26px; line-height: 1.2; font-weight: 800; letter-spacing: -.03em; outline: none; } .fd-box p { margin: 10px auto 0; max-width: 300px; font-size: 15.5px; line-height: 1.45; color: var(--muted); text-wrap: balance; }
+.fd-btns { display: grid; gap: 10px; margin-top: 30px; } .fd-btns .btn { width: 100%; height: 52px; margin: 0; border-radius: 26px; }
+.fd-fig { position: relative; width: 80px; height: 112px; margin: 0 auto; z-index: 0; } .fd-fig .ac-fx { top: -183px; z-index: -1; } .fd-fig .ac-glow i { top: 94px; } .fd-body { position: absolute; left: 0; top: 0; width: 80px; height: 92px; transform-origin: 50% 100%; }
+.fd-photo { position: absolute; z-index: 4; inset: 0; width: 80px; height: 92px; border-radius: 20px; object-fit: cover; box-shadow: 0 10px 22px rgba(16, 19, 24, .18); }
+.fd-globe { transform-box: fill-box; transform-origin: center; animation: fd-globe 3.4s ease-in-out infinite alternate; } @keyframes fd-globe { from { transform: scaleX(.55); } to { transform: scaleX(1.45); } }
+@media (prefers-reduced-motion: reduce) { .fd-globe { animation: none; } }
 /* поверх настроек */
 .ac-sheet { position: fixed; z-index: 70; inset: 0; display: flex; align-items: flex-end; justify-content: center; padding: 18px 18px max(24px, env(safe-area-inset-bottom)); background: rgba(12, 14, 20, 0); transition: background-color .3s; } .ac-sheet.on { background: rgba(12, 14, 20, .48); }
 .ac-sheet-box { width: 100%; max-width: 366px; transform: translateY(calc(100% + 60px)); transition: transform .5s cubic-bezier(.22, 1, .36, 1); } .ac-sheet.on .ac-sheet-box { transform: none; }
@@ -5719,7 +5720,5 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 @media (max-width: 600px) { .uc-seg { display: flex; align-self: stretch; } .uc-seg a { flex: 1 1 auto; justify-content: center; text-align: center; padding-left: 6px; padding-right: 6px; font-size: 13.5px; } }
 /* 1.131.0: окно «Выключите VPN» (vpn.js) */
 .vpn-wall { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: auto; padding: 32px 24px calc(32px + env(safe-area-inset-bottom)); background: var(--bg); text-align: center; }
-.vpn-box { width: 100%; max-width: 400px; outline: none; text-wrap: balance; } .vpn-box img { display: block; margin: 0 auto 26px; } .vpn-box h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; } .vpn-box p { margin: 12px 0 0; font-size: 16.5px; line-height: 1.45; color: var(--muted); } .vpn-box .btn { width: 100%; height: 56px; margin-top: 28px; font-size: 17px; } .vpn-box .btn + .btn { margin-top: 10px; }
+.vpn-box { width: 100%; max-width: 400px; outline: none; text-wrap: balance; } .vpn-box h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; } .vpn-box p { margin: 12px 0 0; font-size: 16.5px; line-height: 1.45; color: var(--muted); } .vpn-box .btn { width: 100%; height: 56px; margin-top: 28px; font-size: 17px; } .vpn-box .btn + .btn { margin-top: 10px; }
 .vpn-box .vpn-note { min-height: 21px; margin-top: 14px; font-size: 14.5px; font-weight: 600; color: var(--sale); }
-.vpn-box.shake { animation: vpn-shake .4s; } @keyframes vpn-shake { 20%, 60% { transform: translateX(-7px); } 40%, 80% { transform: translateX(7px); } }
-@media (prefers-reduced-motion: reduce) { .vpn-box.shake { animation: none; } }

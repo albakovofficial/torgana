@@ -11,21 +11,13 @@ import { $, $$, html, raw } from './core.js';
 import { ic } from './icons.js';
 import { FIGURES, figureHTML } from './figures.js';
 import { burst } from './burst.js';
+import { DRAW, EASE, POP, SOFT, an, cur, fade, pause, reduced } from './motion.js';
 
-const reduced = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const touch = () => window.matchMedia && window.matchMedia('(pointer: coarse)').matches;
-const pause = (ms) => new Promise((r) => { setTimeout(r, reduced() ? Math.min(ms, 60) : ms); });
 export const RULES = [['8 символов', (p) => p.length >= 8], ['Заглавная', (p) => /[A-ZА-ЯЁ]/.test(p)], ['Цифра', (p) => /\d/.test(p)]];
 export const strong = (p) => RULES.every(([, t]) => t(p));
 export const looksLikeMail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 
-// Пружины кривой linear(): soft — без перелёта, pop — с лёгким перелётом. Старый браузер — близкая кривая Безье.
-const spring = (z, w) => { const p = []; for (let i = 0; i <= 40; i++) { const t = i / 40, d = w * Math.sqrt(Math.max(1 - z * z, 1e-6)); p.push(i === 40 ? 1 : +(1 - Math.exp(-z * w * t) * (Math.cos(d * t) + z * w / d * Math.sin(d * t))).toFixed(4)); } return `linear(${p})`; };
-const lin = !!window.CSS && CSS.supports('transition-timing-function', 'linear(0, 1)');
-const SOFT = lin ? spring(0.999, 8.5) : 'cubic-bezier(.2,.85,.25,1)', POP = lin ? spring(0.6, 11) : 'cubic-bezier(.3,1.5,.5,1)', EASE = 'cubic-bezier(.4,0,.2,1)', DRAW = 'cubic-bezier(.3,.7,.3,1)';
-const an = (el, kf, ms, easing = SOFT, delay = 0) => el.animate(kf, { duration: reduced() ? 1 : ms, easing, delay: reduced() ? 0 : delay, fill: 'both' });
-const cur = (el, p) => getComputedStyle(el)[p];
-const fade = (el, to, ms = 200, d = 0) => an(el, { opacity: [cur(el, 'opacity'), to] }, ms, EASE, d);
 const H = 428, SEG = 50, BTN = 52, CONSENT = 42;
 
 const SAFE = '<svg viewBox="0 0 16 16" fill="none" stroke="#27b45f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.3l5.7 2v4c0 3.700-2.500 6-5.700 7.400C4.800 13.300 2.300 11 2.300 7.300v-4zM5.500 7.800l1.900 1.900 3.200-3.500"/></svg>';
@@ -39,7 +31,7 @@ export function authCard(host, { steps, start, seg = null, onLayout = () => {}, 
     ${seg ? html`<div class="ac-seg"><i></i>${seg.map(([k, t]) => html`<button type="button" data-seg="${k}">${t}</button>`)}</div>` : ''}
     <div class="ac-bars" aria-hidden="true"></div>
     <div class="ac-in"><canvas class="ac-fx" aria-hidden="true"></canvas><div class="ac-glow" aria-hidden="true"><i></i><i></i><i></i></div>
-      <div class="ac-fig" aria-hidden="true"><div class="ac-tilt">${raw(Object.keys(FIGURES).map(figureHTML).join(''))}<div class="ac-sheen"><i></i></div>
+      <div class="ac-fig" aria-hidden="true"><div class="ac-tilt">${raw(['user', 'mail', 'lock', 'key'].map(figureHTML).join(''))}<div class="ac-sheen"><i></i></div>
         <svg class="ac-check" viewBox="0 0 80 92"><path pathLength="1" d="M24.500 48.500l10.500 10.500 20.500-23"/></svg><svg class="ac-cross" viewBox="0 0 80 92"><path pathLength="1" d="M29.500 36.500l21 21"/><path pathLength="1" d="M50.500 36.500l-21 21"/></svg></div></div>
       <h1 class="ac-title ac-sw" aria-live="polite"></h1><div class="ac-sub ac-sw"></div>
       <div class="ac-pill"></div>
@@ -222,7 +214,7 @@ export function authCard(host, { steps, start, seg = null, onLayout = () => {}, 
     if (st.instant) { const r = await st.submit(val); goTo(r.to); return; }
     busy = true; clearInterval(clock); lights(false); if (q('.ac-title').lastElementChild.textContent !== text(st.title)) { swap('.ac-title', text(st.title)); swap('.ac-sub', text(st.sub), 40); }
     squeeze(st.busy || 'Минутку…');
-    let r; try { [r] = await Promise.all([st.submit(val), pause(1180)]); } catch (e) { if (alive) fail(e); return; }
+    let r; try { [r] = await Promise.all([st.submit(val), pause(480)]); } catch (e) { if (alive) fail(e); return; }
     if (!alive) return;
     if (r.done) { await success(r.done); return; }
     if (r.mid) { wave(); await pause(470); await tick(); swap('.ac-note', `<span class="ac-safe">${SAFE}${r.mid}</span>`); bump(1.08, 420); await pause(620); an(q('.ac-check'), { opacity: [1, 0], transform: ['none', 'scale(.5)'] }, 150, EASE); await pause(150); tint(0, 220); } else { if (fig === 'lock') shackle(!st.shut); paint(green, 220); an(q('.arc'), { strokeDashoffset: [0.68, 0] }, 300); await pause(380); }
@@ -245,7 +237,7 @@ export function authCard(host, { steps, start, seg = null, onLayout = () => {}, 
     await pause(120); const [dot, t] = q('.ac-pin').children;
     an(dot, [{ opacity: 0, transform: 'scale(0)' }, { opacity: 1, offset: 0.2 }, { opacity: 1, transform: 'none' }], 420, POP); swap('.ac-note', `<span class="ac-safe">${SAFE}${f.safe}</span>`, 60);
     an(t, { opacity: [0, 1], transform: ['translateX(-8px)', 'none'] }, 320, SOFT, 110); an($('path', dot), { strokeDashoffset: [1, 0] }, 280, EASE, 260);
-    await pause(1150); if (alive && f.then) f.then();
+    await pause(850); if (alive && f.then) f.then();
   }
   async function fail(e) {
     const bad = e.bad || { title: 'Не получилось', sub: String(html`${e.message}`), note: '', keep: true }; const chars = live(); const ink = cur(q('.ac-err-ink'), 'color');
