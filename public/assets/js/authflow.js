@@ -1,13 +1,13 @@
 // Вход и регистрация (26.12, макет «Торгана: вид в приложении», выбор владельца; то же в приложении — LoginView.swift).
 // Карточка с фигурой (authcard.js), одно поле за раз. Вход: почта → пароль (→ код, если почта не подтверждена).
 // Регистрация: имя → почта → пароль с условиями и согласием → код из письма. Верно — фигура зеленеет, вспышка, «Вы вошли»,
-// затем загрузка «Открываем Торгану» (authfx.js) — и открывается главная (или ?next). Неверно — всё вздрагивает и краснеет.
+// затем загрузка (loader.js) — и открывается главная (или ?next). Неверно — всё вздрагивает и краснеет.
 import { $, $$, NATIVE, S, api, app, html } from './core.js';
 import { ic } from './icons.js';
 import { go, setCleanup, setTitle } from './router.js';
 import { refreshMe, srcOf } from './main.js';
 import { metrikaGoal, themeSet } from './layout.js';
-import { veil } from './authfx.js';
+import { veil } from './loader.js';
 import { appleGo } from './auth.js';
 import { authCard, codeNote, looksLikeMail, mailChip, strong } from './authcard.js';
 

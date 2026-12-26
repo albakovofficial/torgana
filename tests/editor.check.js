@@ -47,7 +47,14 @@ const send = (p) => p.click('#dock-send');
 const pick = async (p, cat, sub) => { await p.click(`[data-cat="${cat}"]`); await p.click(`#subs [data-sub="${sub}"]`); await p.locator('#s-photos.cur').waitFor(); };
 const at = (p, sid) => p.locator(`#${sid}.cur`).waitFor();
 const listing = async (id) => (await seller.get(`/api/listings/${id}`)).data.listing;
-const idFromUrl = (p) => Number(/\/l\/(\d+)/.exec(p.url())[1]);
+// Новое объявление: ответ сервера — и экран «Отправили на проверку» с двумя кнопками (1.134.0).
+const sent = async (p) => {
+  const [r] = await Promise.all([p.waitForResponse((x) => x.url().endsWith('/api/listings') && x.request().method() === 'POST'), send(p)]);
+  const { id } = await r.json();
+  await p.getByRole('heading', { name: 'Отправили на проверку' }).waitFor();
+  assert.deepEqual(await p.locator('.fd-btns .btn').allTextContents(), ['Мои объявления', 'Подать ещё']);
+  return id;
+};
 
 test('новое объявление: раздел, два фото и видео, характеристики, цена, город, описание — уходит на проверку', async () => {
   const p = await page();
@@ -68,9 +75,7 @@ test('новое объявление: раздел, два фото и виде
   await p.fill('#desc', 'Двенадцать томов, издание 1985 года, все в хорошем состоянии.');
   await next(p); await at(p, 's-publish');
   assert.deepEqual(await p.locator('#rv-check li.bad').allTextContents(), [], 'на «Проверке» нет незаполненного обязательного');
-  await send(p);
-  await p.waitForURL(/\/l\/\d+/);
-  const l = await listing(idFromUrl(p));
+  const l = await listing(await sent(p));
   assert.equal(l.title.replace(/\s/g, ' '), '«Собрание сочинений» · Антон Чехов', 'своего названия нет — из характеристик (1.71.0)');
   assert.equal(l.price, 3500);
   assert.equal(l.category, 'hobby');
@@ -108,9 +113,7 @@ test('машина: раздел по словам, характеристики
   await p.fill('#city', 'Москва');
   await p.press('#city', 'Escape');
   await next(p);
-  await send(p);
-  await p.waitForURL(/\/l\/\d+/);
-  const l = await listing(idFromUrl(p));
+  const l = await listing(await sent(p));
   assert.equal(l.title.replace(/\s/g, ' '), 'Kia Rio · 2017 · автомат');
   assert.equal(l.attrs.mileage, 90000);
   assert.equal(l.vin, 'XTA21900012345678');
