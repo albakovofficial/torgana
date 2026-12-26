@@ -5,37 +5,57 @@ import { openModal, reasonModal, toast } from './ui.js';
 import { go, render, requireAuth, setTitle, viewNotFound } from './router.js';
 import { MY_TAG } from './profile.js';
 import { nameSeal, verifiedSeal } from './badges.js';
-import { USER_FILTERS, adminShell, bindModActions, checkChips, statusLabel, userBadges } from './admin.js';
+import { adminShell, bindModActions, checkChips, statusLabel, userBadges } from './admin.js';
 import { logRow } from './admin-content.js';
 import { bindUserCard, userActions, userAlerts, userHead, userInfo } from './admin-user-card.js';
 import { bindShopReview, shopReviewBlock } from './admin-shop.js';
 import { companyFacts, companyOk } from './admin-company.js';
 
-export async function renderUsersAdmin(box, q, title = 'Пользователи') {
+// 1.135.0: главные числа — плитками (они же фильтры), редкие списки — кнопками ниже, только если там кто-то есть.
+// Удалённые навсегда и примеры в общее число не входят (LIVE_USER в lib/constants.js).
+const USER_TILES = [['all', 'Всего людей', 'без удалённых'], ['new', 'Новые', 'за 7 дней'], ['selling', 'Продают сейчас', 'на сайте'], ['nomail', 'Не подтвердили', 'свою почту']];
+const USER_CHIPS = [['reported', 'С жалобами'], ['blocked', 'Заблокированные'], ['hidden', 'Скрыли профиль'], ['admins', 'Модераторы'], ['deleted', 'Удалённые'], ['demo', 'Примеры']];
+const userAds = (u) => {
+  if (!u.listings) return html`<span class="adm-user-ads none">Нет объявлений</span>`;
+  const more = [u.pending ? `${u.pending} на проверке` : '', u.listings > u.active + u.pending ? `всего ${NF.format(u.listings)}` : ''].filter(Boolean).join(' · ');
+  return html`<span class="adm-user-ads"><b class="${u.active ? 'live' : ''}">${u.active ? `${NF.format(u.active)} на сайте` : 'Нет на сайте'}</b>${more ? html`<small>${more}</small>` : ''}</span>`;
+};
+const userRow = (u) => html`<a class="adm-user ${u.deletedAt ? 'gone' : ''}" href="/admin/u/${u.id}">
+    ${ava(u)}
+    <span class="adm-user-main"><b>${u.name}</b><span>${u.deletedAt ? `данные стёрты ${dateShort(u.deletedAt)}` : u.email}</span></span>
+    ${userAds(u)}
+    <span class="adm-user-since"><b>${dateShort(u.createdAt)}</b><small>№ ${u.id}</small></span>
+    <span class="adm-user-badges">${u.deletedAt ? html`<span class="pf-badge">Удалён</span>` : userBadges(u)}${u.deactivatedAt ? html`<span class="pf-badge">Профиль скрыт</span>` : ''}</span>
+    <span class="chev">${ic('right', 18, 2)}</span>
+  </a>`;
+
+export async function renderUsersAdmin(box, q, title = 'Люди') {
   const f = q.get('f') || 'all';
+  const biz = f === 'biz'; // вкладка «Бизнес» — тот же список без плиток
   const search = q.get('q') || '';
-  const url = (over) => `/admin?${new URLSearchParams({ status: 'users', ...(search ? { q: search } : {}), ...(f !== 'all' ? { f } : {}), ...over })}`;
+  const url = (over) => `/admin?${new URLSearchParams(Object.entries({ status: biz ? 'biz' : 'users', q: search, f: f === 'all' || biz ? '' : f, ...over }).filter(([, v]) => v))}`;
   let offset = 0;
   const load = () => api('GET', `/api/admin/users?${new URLSearchParams({ f, q: search, offset })}`);
   const d = await load();
-  const row = (u) => html`<a class="adm-user" href="/admin/u/${u.id}">
-      ${ava(u)}
-      <span class="adm-user-main"><b>${u.name}</b><span>${u.email}</span></span>
-      <span class="adm-user-meta">${NF.format(u.listings)} ${plural(u.listings, 'объявление', 'объявления', 'объявлений')} · опубл. ${u.active}</span>
-      <span class="adm-user-badges">${userBadges(u)}</span>
-      <span class="chev">${ic('right', 18, 2)}</span>
-    </a>`;
-  box.innerHTML = String(html`<div class="adm-head"><h1>${title}</h1><span class="muted">${NF.format(d.total)} ${plural(d.total, 'человек', 'человека', 'человек')}</span></div>
-    <form id="us" class="search adm-search">${ic('search', 18)}<label class="sr" for="uq">Поиск</label><input id="uq" name="q" placeholder="Имя, email, телефон или № пользователя" value="${search}"></form>
-    <div class="tabs adm-chips">${USER_FILTERS.map(([k, t]) => html`<a class="chip ${k === f ? 'active' : ''}" href="${url({ f: k === 'all' ? '' : k })}">${t}<span class="cnt">${d.counts[k]}</span></a>`)}</div>
-    ${d.items.length ? html`<div class="adm-users" id="ul">${d.items.map(row)}</div>` : html`<div class="empty"><h3>Никого не нашли</h3><p>Проверьте написание или уберите фильтр.</p></div>`}
-    <div class="more ${d.items.length < d.total ? '' : 'hidden'}"><button class="btn btn-soft btn-lg" type="button" id="um">Показать ещё</button></div>`);
+  const tiles = USER_TILES.filter(([k]) => k !== 'nomail' || S.config.mail || k === f)
+    .map((t) => (search && t[0] === 'all' ? ['all', 'Найдено', `по запросу «${search}»`] : t));
+  const chips = USER_CHIPS.filter(([k]) => d.counts[k] || k === f);
+  const left = (shown) => `Показать ещё — осталось ${NF.format(d.total - shown)}`;
+  const link = (k, cls, body) => html`<a class="${cls} ${k === f ? 'active' : ''}" href="${url({ f: k === 'all' || k === f ? '' : k })}"${k === f ? raw(' aria-current="true"') : ''}>${body}</a>`;
+  box.innerHTML = String(html`<div class="adm-head"><h1>${title}</h1></div>
+    ${biz ? '' : html`<div class="adm-nums">${tiles.map(([k, t, sub]) => link(k, 'adm-num', html`<b>${NF.format(d.counts[k])}</b><span>${t}</span><small>${sub}</small>`))}</div>`}
+    <form id="us" class="search adm-search">${ic('search', 18)}<label class="sr" for="uq">Поиск</label><input id="uq" name="q" placeholder="Имя, почта, телефон или №" value="${search}">${search ? html`<a class="adm-reset" href="${url({ q: '' })}">Сбросить</a>` : ''}</form>
+    ${!biz && chips.length ? html`<div class="tabs adm-chips adm-more-f">${chips.map(([k, t]) => link(k, 'chip', html`${t}<span class="cnt">${NF.format(d.counts[k])}</span>`))}</div>` : ''}
+    ${d.items.length ? html`<div class="adm-users"><div class="adm-users-h" aria-hidden="true"><span>Человек</span><span>Объявления</span><span>На Торгане с</span></div><div id="ul">${d.items.map(userRow)}</div></div>`
+      : html`<div class="empty"><h3>${search ? 'Никого не нашли' : biz ? 'Заявок нет' : 'Здесь пусто'}</h3><p>${search ? 'Проверьте написание или сбросьте поиск.' : biz ? 'Новые заявки появятся здесь и в «Ждут решения».' : 'В этом списке пока никого.'}</p></div>`}
+    <div class="more ${d.items.length < d.total ? '' : 'hidden'}"><button class="btn btn-soft btn-lg" type="button" id="um">${left(d.items.length)}</button></div>`);
   $('#us').onsubmit = (e) => { e.preventDefault(); go(url({ q: e.target.q.value.trim() })); };
   const more = $('#um');
   more.onclick = async () => {
     offset += 30;
     const n = await load();
-    $('#ul').insertAdjacentHTML('beforeend', n.items.map((u) => String(row(u))).join(''));
+    $('#ul').insertAdjacentHTML('beforeend', n.items.map((u) => String(userRow(u))).join(''));
+    more.textContent = left(offset + n.items.length);
     more.parentElement.classList.toggle('hidden', offset + n.items.length >= n.total);
   };
 }

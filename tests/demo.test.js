@@ -28,6 +28,9 @@ test('примеры: добавить, увидеть с пометкой, не
   assert.deepEqual([r.data.sellers, r.data.listings], [25, 50]);
   assert.equal((await admin.post('/api/admin/demo', { action: 'add' })).status, 400, 'второй раз — нет');
   assert.ok(files() >= 200, 'фото и миниатюры на диске');
+  const people = (await admin.get('/api/admin/users')).data; // 1.135.0: продавцы-примеры — отдельным списком
+  assert.equal(people.counts.demo, 25);
+  assert.ok(people.items.every((x) => !x.email.endsWith('.invalid')));
 
   // В ленте — все 50, у каждой карточки пометка и фото; от одного продавца — от 1 до 3.
   const feed = (await client(srv.base).get('/api/listings?limit=60')).data;

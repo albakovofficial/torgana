@@ -77,6 +77,14 @@ test('модератор: временно, восстановить и навс
   assert.equal((await admin.get(`/api/admin/users/${boris.user.id}`)).data.user.name, 'Удалённый пользователь');
   const log = (await admin.get(`/api/admin/users/${boris.user.id}`)).data.log.map((e) => e.action);
   assert.ok(log.includes('user-erased') && log.includes('user-deactivated'));
+  // 1.135.0: удалённые навсегда — отдельным списком, в «Всего людей» и сводку не входят.
+  const l = (await admin.get('/api/admin/users')).data;
+  assert.ok(l.items.length && l.items.every((x) => !x.deletedAt));
+  assert.equal(l.total, l.counts.all);
+  const gone = (await admin.get('/api/admin/users?f=deleted')).data;
+  assert.ok(gone.items.some((x) => x.id === boris.user.id && x.deletedAt && x.listings === 0));
+  assert.equal((await admin.get('/api/admin/dashboard')).data.totals.users, l.counts.all, 'сводка и список — одно число');
+  assert.equal((await admin.get('/api/admin/stats')).data.users, l.counts.all);
 });
 
 describe('сессия продлевается', () => {

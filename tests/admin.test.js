@@ -61,7 +61,11 @@ test('пользователи: поиск, карточка, блокировк
   const list = (await admin.get('/api/admin/users?q=анна')).data;
   assert.equal(list.items.length, 1);
   assert.equal(list.items[0].email, 'anna@test.local');
-  assert.equal(list.counts.all, 3);
+  assert.equal(list.counts.all, 1, '1.135.0: с поиском числа на фильтрах — по найденным');
+  const every = (await admin.get('/api/admin/users')).data;
+  assert.equal(every.counts.all, 3);
+  assert.equal(every.counts.selling, every.items.filter((x) => x.active).length);
+  assert.ok(list.items[0].createdAt && list.items[0].pending >= 4);
 
   const card = (await admin.get(`/api/admin/users/${anna.user.id}`)).data;
   assert.ok(card.listings.length >= 4);
