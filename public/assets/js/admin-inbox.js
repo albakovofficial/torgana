@@ -48,7 +48,7 @@ function tasks(d) {
   }
   for (const r of d.rep.issues) {
     add('issue', r.at, `«${r.reason}»`, `${r.author ? r.author.name : ''} → на ${ROLE[r.targetRole] || ''} ${r.target ? r.target.name : ''} · «${r.title}»`, [
-      { t: 'Подтвердить', k: 'danger', modal: { title: 'Подтвердить жалобу', hint: 'Коротко — что подтвердилось. Увидят обе стороны; жалоба будет видна в профиле год.', url: `/api/admin/issues/${r.id}`, extra: { decision: 'confirm' }, okLabel: 'Подтвердить', placeholder: 'Что подтвердилось' } },
+      { t: 'Жалоба верна', k: 'danger', modal: { title: 'Подтвердить жалобу', hint: 'Коротко — что подтвердилось. Увидят обе стороны; жалоба будет видна в профиле год.', url: `/api/admin/issues/${r.id}`, extra: { decision: 'confirm' }, okLabel: 'Подтвердить', placeholder: 'Что подтвердилось' } },
       { t: 'Не подтвердилась', k: 'soft', modal: { title: 'Жалоба не подтвердилась', hint: 'Комментарий увидит автор жалобы — можно не писать.', url: `/api/admin/issues/${r.id}`, extra: { decision: 'dismiss' }, okLabel: 'Готово', minText: 0, danger: false, placeholder: 'Комментарий — необязательно' } },
       { t: 'Чат', href: chatUrl(r.conversationId) }
     ], { note: r.text ? `${r.text}${r.reply ? '' : ' — вторая сторона ещё не объяснилась'}` : '', quote: r.reply ? `Ответ: ${r.reply}` : '' });
@@ -131,13 +131,11 @@ export const pendCard = (i, meta, acts) => {
   const [risk, why] = riskOf(i);
   return html`<article class="inb-pend r-${risk}">
     <a class="ip-main" href="/admin/l/${i.id}"><span class="ip-ph">${i.photo ? html`<img src="${i.photo}" alt="" loading="lazy">` : ic('image', 24, 1.6)}</span>
-      <span class="ip-txt"><b>${i.title}</b><strong>${price(i.price, i.priceUnit)}</strong><small>${meta}</small></span></a>
+      <span class="ip-txt"><b>${i.title}</b><strong>${price(i.price, i.priceUnit)}</strong><small>${meta}</small></span><span class="ip-go">Открыть${ic('right', 15, 2.2)}</span></a>
     <p class="ip-why">${ic(risk === 'ok' ? 'check' : 'warn', 14, 2.4)}<span>${why}</span></p>
     ${i.edited ? html`<p class="ip-edit"><span class="ip-chip">${ic('edit', 12, 2.4)}Изменено</span><span>${i.edited}</span></p>` : ''}
-    <div class="ip-row"><a class="ip-open" href="/admin/l/${i.id}">Открыть ›</a>
-      <button type="button" class="ip-c no" ${raw(acts[0])} aria-label="Отклонить" title="Отклонить">${ic('close', 17, 2.4)}</button>
-      <button type="button" class="ip-c fix" ${raw(acts[1])} aria-label="На исправление" title="На исправление">${ic('edit', 16, 2.2)}</button>
-      <button type="button" class="ip-c ok" ${raw(acts[2])} aria-label="Опубликовать" title="Опубликовать">${ic('check', 17, 2.6)}</button></div>
+    <div class="mod-dec"><button type="button" class="md-ok" ${raw(acts[2])}>${ic('check', 17, 2.6)}Опубликовать</button>
+      <button type="button" class="md-fix" ${raw(acts[1])}>На исправление</button><button type="button" class="md-no" ${raw(acts[0])}>Отклонить</button></div>
   </article>`;
 };
 

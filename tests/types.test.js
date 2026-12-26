@@ -30,3 +30,13 @@ test('объявление: «да/нет» — true/false для гостя, п
     assert.deepEqual(nonBool(r.data), [], who);
   }
 });
+
+test('1.136.0: вопрос продавцу «Что продаёте?» покупатель видит как «Тип»', () => {
+  const t = require('../lib/taxonomy');
+  let seen = 0;
+  for (const s of Object.values(t.SUB)) for (const f of s.fields || []) if (/^Что (продаёте|делаете)/.test(f.label) && f.options) {
+    const row = t.describe(s.id, { [f.key]: f.options[0] }).find((r) => r.key === f.key);
+    if (row) { seen += 1; assert.equal(row.label, 'Тип'); }
+  }
+  assert.ok(seen > 5);
+});

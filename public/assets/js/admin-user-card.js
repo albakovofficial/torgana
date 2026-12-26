@@ -26,15 +26,16 @@ function stats(u, d) {
 
 export function userHead(u, d) {
   const by = ['active', 'pending', 'rejected', 'sold', 'archived'].filter((k) => d.counts[k]).map((k) => `${MY_STATUS[k].toLowerCase()} ${d.counts[k]}`).join(' · ');
+  const gone = d.counts.deleted; // удалённые автором в число объявлений не входят
   return html`<section class="uc-card uc-head">
     <div class="uc-top">${ava(u, 'xl')}<div class="uc-who">
       <h1>${nameSeal(u.name, { tm: u.trademark && u.trademark.live ? u.trademark : null })}</h1><div class="muted">№ ${u.id}</div>
       <div class="pf-badges">${userBadges({ ...u, reports: d.reports.against.filter((r) => !r.resolvedAt).length })}${u.emailVerified ? html`<span class="pf-badge ok">${ic('check', 13, 2.6)} Почта подтверждена</span>` : ''}${trustBadges({ phone: u.phoneVerified, biz: u.business && u.business.status === 'verified' ? { kind: u.business.kind === 'ip' ? 'ИП' : 'Компания', name: u.business.name } : null })}</div>
     </div></div>
-    ${stats(u, d)}${by ? html`<p class="uc-by">${by}</p>` : ''}
+    ${stats(u, d)}${by || gone ? html`<p class="uc-by">${[by, gone ? `удалил сам ${gone}` : ''].filter(Boolean).join(' · ')}</p>` : ''}
     <div class="uc-go"><button type="button" class="btn btn-accent" data-support="${u.id}">${ic('chat', 19, 2)}Написать</button>
       ${u.phone ? html`<a class="uc-round" href="tel:${u.phone}" aria-label="Позвонить" title="Позвонить">${ic('phone', 20, 2)}</a>` : ''}
-      <a class="uc-round" href="/u/${u.id}" target="_blank" aria-label="Публичный профиль" title="Публичный профиль">${ic('eye', 20, 2)}</a></div>
+      <a class="uc-round wide" href="/u/${u.id}" target="_blank" aria-label="Публичный профиль" title="Публичный профиль">${ic('eye', 19, 2)}<span>Профиль</span></a></div>
   </section>`;
 }
 

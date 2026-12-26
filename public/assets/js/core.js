@@ -87,6 +87,8 @@ export const S = {
 export const catName = (id) => (S.config.categories.find((c) => c.id === id) || {}).name || '';
 // Подкатегории и характеристики (справочник с сервера, lib/taxonomy.js) — те же правила показа, что на сервере.
 export const subsOf = (cat) => (S.config.subcategories || {})[cat] || [];
+// Подпись поля для покупателя: «Что продаёте?» — вопрос продавцу (как viewLabel в lib/taxonomy.js).
+export const viewLabel = (t) => (/^Что (продаёте|делаете)/.test(t) ? 'Тип' : t);
 export const subOf = (id) => { for (const list of Object.values(S.config.subcategories || {})) { const x = list.find((s) => s.id === id); if (x) return x; } return null; };
 export const subName = (id) => (subOf(id) || {}).name || '';
 export const attrNum = (v) => (Math.abs(Number(v)) >= 10000 ? NF.format(v) : String(v).replace('.', ','));

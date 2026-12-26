@@ -1,5 +1,5 @@
 // Окна (подтверждение, причина, город), уведомления, выбор из списка, поля характеристик.
-import { $, $$, S, api, attrText, html, raw } from './core.js';
+import { $, $$, S, api, attrText, html, raw, viewLabel } from './core.js';
 import { ic } from './icons.js';
 import { render } from './router.js';
 
@@ -193,7 +193,7 @@ export const COLOR_HEX = { Чёрный: '#141414', Белый: '#FFFFFF', Се�
 const optLabel = (f, o) => (f.key === 'rooms' && o !== 'Студия' ? `${o}${o === '5+' ? ' комн.' : '-комн.'}` : o);
 export function attrChoice(f, v, { filter = false } = {}) {
   const has = v !== undefined && v !== null && v !== '';
-  const head = html`<span class="label">${f.label}${f.req && !filter ? html`<i class="rq">*</i>` : ''}${f.color && has ? html`<em class="av-val">${v}</em>` : ''}</span>`;
+  const head = html`<span class="label">${filter ? viewLabel(f.label) : f.label}${f.req && !filter ? html`<i class="rq">*</i>` : ''}${f.color && has ? html`<em class="av-val">${v}</em>` : ''}</span>`;
   if (f.color) {
     return html`<div class="field wide av" data-field="${f.key}">${head}<div class="av-sw-row" role="radiogroup" aria-label="${f.label}">${f.options.map((o) => html`<button type="button" role="radio" class="av-sw${o === v ? ' on' : ''}" data-av="${o}" title="${o}" aria-label="${o}" aria-checked="${o === v ? 'true' : 'false'}" style="--sw:${COLOR_HEX[o] || '#ccc'}"></button>`)}</div></div>`;
   }

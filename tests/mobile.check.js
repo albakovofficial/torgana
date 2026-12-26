@@ -704,9 +704,11 @@ async function main() {
           if (fr && n) { await fr.click('.mc[data-id] >> nth=0'); await page.waitForURL(/\/l\/\d+/, { timeout: 3000 }).catch(() => errors.push('клик по точке не открыл объявление')); }
         } else if (open === 'ask') {
           const n0 = await page.$$eval('.msg.out', (x) => x.length);
+          const asks = await page.$$eval('.chat-asks .chip', (x) => x.map((e) => e.textContent.trim()));
+          if (asks.some((t) => /актуально/.test(t))) errors.push('«Ещё актуально?» посреди разговора'); // 1.136.0: только в начале
           await page.click('.chat-asks .chip >> nth=0');
           await page.waitForTimeout(300);
-          if (!/актуально/.test(await page.inputValue('#chat-body'))) errors.push('быстрый вопрос не попал в поле');
+          if ((await page.inputValue('#chat-body')) !== asks[0]) errors.push('быстрый вопрос не попал в поле');
           if (await page.$('.chat-asks')) errors.push('остальные вопросы не убрались');
           if ((await page.$$eval('.msg.out', (x) => x.length)) !== n0) errors.push('вопрос ушёл без отправки');
         } else if (open === 'pv-slide') {
