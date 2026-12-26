@@ -96,7 +96,6 @@ export function navTiles(active = 'listings', { accounts = false } = {}) {
       ${t('block', '/profile/settings#s-block', 'ban', 'red', 'Чёрный список')}
       ${t('settings', '/profile/settings', 'gear', 'gray', 'Настройки')}
       ${t('support', '/messages/support', 'headset', 'blue', 'Поддержка')}
-      ${S.user && S.user.isAdmin ? t('admin', '/admin', 'shield', 'purple', 'Модерация') : ''}
     </div>
     <div class="air-links">
       <a href="/page/help"><span>Помощь и безопасность</span>${ic('right', 16, 2)}</a>
