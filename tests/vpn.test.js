@@ -11,8 +11,8 @@ test('адрес: российские сети, заграничные, дом�
   for (const ip of ['127.0.0.1', '192.168.1.5', '', undefined, '2a02:6b8::1', 'что-то']) assert.equal(isRussian(ip), true, String(ip));
 });
 
-test('/api/net и /api/config; VPN_WALL=0 выключает', async () => {
-  for (const [env, wall] of [[{}, true], [{ VPN_WALL: '0' }, false]]) {
+test('/api/net и /api/config; окно выключено, VPN_WALL=1 включает', async () => {
+  for (const [env, wall] of [[{}, false], [{ VPN_WALL: '1' }, true]]) {
     const srv = await startServer({ TRUST_PROXY: '1', ...env });
     try {
       const net = (ip) => fetch(`${srv.base}/api/net`, { headers: { 'x-forwarded-for': ip } }).then((r) => r.json());
