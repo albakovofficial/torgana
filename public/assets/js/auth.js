@@ -4,6 +4,7 @@ import { MARK, MARK_VB } from './icons.js';
 import { toast } from './ui.js';
 import { go, render, setCleanup, setTitle } from './router.js';
 import { refreshMe, srcOf } from './main.js';
+import { figure } from './figdone.js';
 import { authPageShell, badCode, bindBack, openTorgana } from './authflow.js';
 import { authCard, codeNote, looksLikeMail, mailChip } from './authcard.js';
 
@@ -19,7 +20,7 @@ export async function viewConfirm() {
   const send = async () => { const r = await api('POST', '/api/auth/code/resend', { email }); until = Date.now() + (r.wait || 60) * 1000; };
   const card = authCard(authPageShell(), { start: email ? 'code' : 'mail', steps: {
     mail: { fig: 'mail', kind: 'email', name: 'email', label: 'Почта', ac: 'email', title: 'Подтвердите почту', sub: 'Пришлём на неё код из 6 цифр.', note: 'Та, на которую вы регистрировались', cta: 'Получить код', busy: 'Отправляем код…', ok: looksLikeMail, value: () => email,
-      submit: async (t) => { email = t.trim().toLowerCase(); await send(); return { to: 'code' }; } },
+      submit: async (t) => { email = t.trim().toLowerCase(); await send(); return { to: 'code', mid: 'Код отправлен' }; } },
     code: { fig: 'mail', kind: 'code', title: 'Код подтверждения', sub: () => mailChip(email), note: () => codeNote(until), cta: 'Подтвердить', busy: 'Проверяем код…', ok: (t) => t.length === 6, prev: 'mail', resend: send,
       submit: (code) => api('POST', '/api/auth/code', { email, code }).then((r) => {
         try { sessionStorage.removeItem(CONFIRM_KEY); } catch { /* нет хранилища */ }
@@ -55,8 +56,12 @@ export async function appleGo({ next = '/profile', link = false } = {}) {
 }
 
 
-export const authPage = (title, sub, form, alt = '') => {
-  app.innerHTML = String(html`<div class="wrap"><div class="auth">${authHead(title, sub)}${form}${alt}</div></div>`);
+// fig: [фигура, 'ok' | 'no' | ''] — вместо знака фигура, как на карточках входа: с галочкой, с крестиком или просто.
+export const authPage = (title, sub, form, alt = '', fig = null) => {
+  app.innerHTML = String(html`<div class="wrap"><div class="auth">${fig ? html`<div class="auth-head is-fig"><div data-auth-fig></div><div><h1>${title}</h1><p class="sub">${sub}</p></div></div>` : authHead(title, sub)}${form}${alt}</div></div>`);
+  if (!fig) return;
+  const f = figure($('[data-auth-fig]', app), fig[0]); f.pop();
+  setTimeout(() => { if (!$('[data-auth-fig]', app)) return; if (fig[1] === 'ok') f.check(); else if (fig[1] === 'no') f.cross(true); }, 380);
 };
 
 // «Забыли пароль?» и новый пароль — forgot.js.
@@ -66,20 +71,20 @@ export async function viewMailLink(kind, q) {
   const isVerify = kind === 'verify';
   setTitle(isVerify ? 'Подтверждение email' : 'Отписка от писем');
   const run = () => (isVerify ? api('POST', '/api/auth/verify', { token: q.get('token') }) : api('POST', '/api/unsubscribe', { t: q.get('t'), k: q.get('k') }));
-  const fail = (e) => authPage('Не получилось', e.message, html`<a class="btn btn-dark btn-lg btn-block" href="${S.user ? '/profile' : '/'}">${S.user ? 'В профиль' : 'На главную'}</a>`);
+  const fail = (e) => authPage('Не получилось', e.message, html`<a class="btn btn-dark btn-lg btn-block" href="${S.user ? '/profile' : '/'}">${S.user ? 'В профиль' : 'На главную'}</a>`, '', ['mail', 'no']);
   if (isVerify) {
     try { await run(); } catch (e) { fail(e); return; }
     if (S.user) await refreshMe();
-    authPage('Email подтверждён', 'Спасибо! Теперь мы будем сообщать о новых сообщениях и сможем помочь восстановить доступ к аккаунту.',
-      html`<a class="btn btn-dark btn-lg btn-block" href="/">На главную</a>`);
+    authPage('Почта подтверждена', 'Сообщим о новых сообщениях и поможем вернуть доступ к аккаунту.',
+      html`<a class="btn btn-dark btn-lg btn-block" href="/">На главную</a>`, '', ['mail', 'ok']);
     return;
   }
   const isFollow = /^follow-\d+$/.test(q.get('k') || '');
   const what = isFollow ? 'о новых объявлениях этого продавца' : { messages: 'о новых сообщениях', moderation: 'о решениях модерации', digest: 'с подборкой за день', all: 'с уведомлениями' }[q.get('k')] || 'с уведомлениями';
   authPage(isFollow ? 'Отписаться от продавца?' : 'Отписаться?', isFollow ? 'Подписка на продавца будет отменена: не будем присылать его новые объявления. Подписаться снова можно в его профиле.' : `Больше не будем присылать письма ${what}. Включить их снова можно в профиле, в разделе «Настройки».`,
-    html`<form id="f"><button class="btn btn-dark btn-lg btn-block" type="submit">Отписаться</button></form>`);
+    html`<form id="f"><button class="btn btn-dark btn-lg btn-block" type="submit">Отписаться</button></form>`, '', ['mail', '']);
   $('#f').onsubmit = async (e) => {
     e.preventDefault();
-    try { await run(); authPage('Готово', `Письма ${what} больше не придут.`, html`<a class="btn btn-soft btn-lg btn-block" href="/">На главную</a>`); } catch (ex) { fail(ex); }
+    try { await run(); authPage('Готово', `Письма ${what} больше не придут.`, html`<a class="btn btn-soft btn-lg btn-block" href="/">На главную</a>`, '', ['mail', 'ok']); } catch (ex) { fail(ex); }
   };
 }

@@ -17,7 +17,8 @@ export const FIGURES = {
     back: (c) => `<g class="ac-shackle"><path d="M21 46V25a19 19 0 0 1 38 0v21" fill="none" stroke="${c[1]}" stroke-width="10.5"/><path d="M18.5 44V25A21.5 21.5 0 0 1 36 4" fill="none" stroke="#fff" stroke-opacity=".45" stroke-width="2.6" stroke-linecap="round"/></g>`,
     det: '<path d="M40 54a7 7 0 0 1 3.5 13.1V74a3.5 3.5 0 0 1-7 0v-6.9A7 7 0 0 1 40 54Z" fill="#fff"/>'
   },
-  key: { d: `M33 50A25 25 0 1 1 47 50V54H54Q57 54 57 57V61Q57 64 54 64H47V69H51Q54 69 54 72V76Q54 79 51 79H47V84Q47 91 40 91T33 84Z${circle(40, 22, 9.5)}`, gloss: [31, 13, 32, 20], cy: 46 }
+  // solid — в зелёном и красном цвете без отверстия: галочка и крестик встают в головку ключа (mark — их размер)
+  key: { d: `M33 50A25 25 0 1 1 47 50V54H54Q57 54 57 57V61Q57 64 54 64H47V69H51Q54 69 54 72V76Q54 79 51 79H47V84Q47 91 40 91T33 84Z${circle(40, 22, 9.5)}`, gloss: [31, 13, 32, 20], cy: 22, mark: 0.78, solid: true }
 };
 
 // Зубчатый значок проверки
@@ -32,11 +33,11 @@ Object.assign(FIGURES, {
 const COLORS = [['#5f7cf0', '#2f4fd8', '#1f379f'], ['#5fd487', '#25b553', '#17833a'], ['#f0666e', '#dc3540', '#a51f2b']];
 
 const skin = (k, i) => {
-  const f = FIGURES[k]; const c = (i === 0 && f.colors) || COLORS[i]; const u = `${k}${i}`; const [x, y, rx, ry] = f.gloss;
+  const f = FIGURES[k]; const c = (i === 0 && f.colors) || COLORS[i]; const u = `${k}${i}`; const [x, y, rx, ry] = f.gloss; const d = f.solid && i ? f.d.slice(0, f.d.indexOf('Z') + 1) : f.d;
   return `<svg class="ac-skin" viewBox="0 0 80 92"><defs><linearGradient id="ag-${u}" x1=".25" y1="0" x2=".8" y2="1"><stop stop-color="${c[0]}"/><stop offset=".5" stop-color="${c[1]}"/><stop offset="1" stop-color="${c[2]}"/></linearGradient>
     <linearGradient id="ah-${u}" x1="0" y1="0" x2="0" y2="1"><stop stop-color="#fff" stop-opacity=".5"/><stop offset="1" stop-color="#fff" stop-opacity=".05"/></linearGradient>
     <radialGradient id="ar-${u}" cx=".5" cy="1" r=".5"><stop stop-color="#fff" stop-opacity=".36"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
-    <clipPath id="ac-${u}"><path clip-rule="evenodd" d="${f.d}"/></clipPath></defs>${f.back ? f.back(c) : ''}<path fill-rule="evenodd" d="${f.d}" fill="url(#ag-${u})"/>
-    <g clip-path="url(#ac-${u})"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#ah-${u})"/><rect width="80" height="92" fill="url(#ar-${u})"/></g><path d="${f.d}" fill="none" stroke="#fff" stroke-opacity=".3"/></svg>`;
+    <clipPath id="ac-${u}"><path clip-rule="evenodd" d="${d}"/></clipPath></defs>${f.back ? f.back(c) : ''}<path fill-rule="evenodd" d="${d}" fill="url(#ag-${u})"/>
+    <g clip-path="url(#ac-${u})"><ellipse cx="${x}" cy="${y}" rx="${rx}" ry="${ry}" fill="url(#ah-${u})"/><rect width="80" height="92" fill="url(#ar-${u})"/></g><path d="${d}" fill="none" stroke="#fff" stroke-opacity=".3"/></svg>`;
 };
 export const figureHTML = (k) => `<div class="ac-figure" data-fig="${k}">${[0, 1, 2].map((i) => skin(k, i)).join('')}<svg class="ac-det" viewBox="0 0 80 92">${FIGURES[k].det || ''}</svg></div>`;

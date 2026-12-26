@@ -37,7 +37,7 @@ export function passwordSheet(done) {
   const close = openSheet({ start: 'now', steps: {
     now: { fig: 'lock', kind: 'password', name: 'password', label: 'Текущий пароль', ac: 'current-password', user: () => S.user.email, title: 'Текущий пароль', sub: 'Подтвердите, что это вы.', note: S.config.mail ? '<a href="/forgot">Забыли пароль?</a>' : '', cta: 'Продолжить', busy: 'Проверяем пароль…', ok: (t) => t.length > 0, dots: [1, 2],
       submit: async (t) => {
-        try { await api('POST', '/api/me/password/check', { current: t }); } catch (e) { if (e.status === 400) e.bad = { title: 'Неверный пароль', sub: 'Проверьте раскладку и заглавные буквы.', note: `Не подошёл.${S.config.mail ? ' <a href="/forgot">Забыли пароль?</a>' : ''}` }; throw e; }
+        try { await api('POST', '/api/me/password/check', { current: t }); } catch (e) { if (e.status === 400) e.bad = { title: 'Неверный пароль', sub: 'Проверьте раскладку и буквы.', note: `Не подошёл.${S.config.mail ? ' <a href="/forgot">Забыли пароль?</a>' : ''}` }; throw e; }
         current = t; return { to: 'fresh', mid: 'Пароль верный' };
       } },
     fresh: { fig: 'lock', shut: true, kind: 'password', name: 'password', label: 'Новый пароль', ac: 'new-password', user: () => S.user.email, title: 'Новый пароль', sub: 'Придумайте новый пароль.', rules: true, cta: 'Сменить пароль', busy: 'Сохраняем пароль…', ok: strong, dots: [2, 2],
