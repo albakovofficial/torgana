@@ -1666,9 +1666,9 @@ a.pf-num:hover { color: var(--text); box-shadow: 0 6px 18px rgba(16, 16, 16, .07
 /* ---------- 1.16: разделы, характеристики, метро, видео ---------- */
 .card-sum { font-size: 14px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .card-meta { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-.vid-badge { position: absolute; right: 14px; bottom: 14px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: rgba(20, 20, 20, .55); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px); color: #fff; }
+.vid-badge { position: absolute; right: 14px; bottom: 14px; display: grid; place-items: center; width: 36px; height: 36px; border-radius: 50%; background: #fff; box-shadow: 0 2px 8px rgba(20, 24, 35, .22); color: #2A47C9; } /* 26.12: белый кружок, как у сердца, — виден на любом фото */
 .vid-badge svg, .vthumb span svg { fill: currentColor; stroke: none; }
-.vid-badge svg { margin-left: 2px; }
+.vid-badge svg { width: 60%; height: 60%; margin-left: 1px; }
 
 /* поиск: разделы и активные уточнения */
 .sub-chips { display: flex; gap: 8px; margin: -4px 0 20px; overflow-x: auto; scrollbar-width: none; }
@@ -4846,7 +4846,7 @@ a.trust-row:hover { background: var(--surface); }
 .c-pill.is-sale { background: linear-gradient(135deg, #FF7A6E, #FF5A4E); }
 .c-pill.is-free { background: #1F8E5A; }
 .c-top { position: absolute; top: 10px; left: 10px; z-index: 1; display: flex; flex-direction: column; align-items: flex-start; gap: 5px; max-width: calc(100% - 64px); pointer-events: none; }
-.card:not(.is-xl) .vid-badge { right: 10px; bottom: 10px; width: 32px; height: 32px; }
+.card:not(.is-xl) .vid-badge { right: 10px; bottom: 10px; width: 34px; height: 34px; }
 .card:not(.is-xl) .card-body { gap: 3px; padding-top: 2px; }
 .card:not(.is-xl) .card-title { font-weight: 600; }
 .card-meta .price-was.sm { margin: 0 8px 0 0; }
@@ -4858,7 +4858,7 @@ a.trust-row:hover { background: var(--surface); }
 @media (max-width: 760px) {
   .c-pill { left: 8px; bottom: 8px; height: 28px; padding: 0 11px; border-radius: 14px; font-size: 13.5px; max-width: calc(100% - 52px); }
   .c-top { top: 8px; left: 8px; }
-  .card:not(.is-xl) .vid-badge { right: 8px; bottom: 8px; width: 28px; height: 28px; }
+  .card:not(.is-xl) .vid-badge { right: 8px; bottom: 8px; width: 30px; height: 30px; }
 }
 
 /* ================= 17.12: «Все категории» — вариант B «Раскрыть на месте» ================= */
@@ -4970,7 +4970,7 @@ a.trust-row:hover { background: var(--surface); }
 .lb-side { display: flex; flex-direction: column; gap: 16px; position: sticky; top: 96px; }
 .lb-gal { display: flex; gap: 16px; align-items: flex-start; }
 .lb-gal .gallery-main { flex: 1; min-width: 0; border-radius: 32px; box-shadow: 0 34px 60px -34px rgba(20, 24, 35, .176), 0 2px 6px rgba(22, 26, 43, .04); }
-.lb-gal .thumbs { display: flex; flex-direction: column; gap: 10px; margin: 0; width: 72px; flex: none; max-height: 560px; overflow-y: auto; scrollbar-width: none; }
+.lb-gal .thumbs { display: flex; flex-direction: column; gap: 12px; margin: -7px; padding: 7px; width: 86px; flex: none; max-height: 574px; /* 26.12: запас вокруг — иначе рамку выбранного фото срезало по бокам */ overflow-y: auto; scrollbar-width: none; }
 .lb-gal .thumb { width: 72px; height: 72px; border: 0; border-radius: 18px; opacity: .8; }
 .lb-gal .thumb.on { opacity: 1; outline: 2.5px solid var(--accent-fill); outline-offset: 3px; }
 .lb-card { background: var(--card); border-radius: 28px; padding: 22px 24px; display: flex; flex-direction: column; gap: 12px; }
