@@ -174,9 +174,9 @@ async function boot() {
   // 1.60.0: push в браузер (с тех пор, как сайт ставили на экран «Домой») убраны — снимаем их service worker.
   if ('serviceWorker' in navigator) navigator.serviceWorker.getRegistrations().then((rs) => rs.forEach((r) => r.unregister())).catch(() => {});
   try {
-    const [config, me, vpn] = await Promise.all([api('GET', '/api/config'), api('GET', '/api/me'), vpnOn().catch(() => false)]);
+    const [config, me] = await Promise.all([api('GET', '/api/config'), api('GET', '/api/me')]);
     S.config = config;
-    if (vpn) { vpnWall(); return; }
+    if (config.vpnWall && await vpnOn().catch(() => false)) { vpnWall(); return; }
     applyMe(me);
   } catch (e) {
     app.innerHTML = String(html`<div class="wrap"><div class="empty" style="margin-top:40px"><h3>Нет связи с сервером</h3><p>${e.message}</p><a class="btn btn-dark" href="/">Обновить</a></div></div>`);
@@ -190,7 +190,7 @@ async function boot() {
   await render();
   cookieBar();
   setupPullToRefresh();
-  watchVpn();
+  if (S.config.vpnWall) watchVpn();
   setInterval(() => { if (S.user && document.visibilityState === 'visible') refreshMe(); }, 30000);
 }
 
