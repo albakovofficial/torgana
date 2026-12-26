@@ -127,6 +127,8 @@ function adminSubNav(box, status, stats) {
   const nav = html`<nav class="seg adm-tabs" aria-label="Подразделы">${set.map(([k, t, cnt]) => html`<a href="/admin?status=${k}" class="${k === status ? 'on' : ''}"${k === status ? raw(' aria-current="page"') : ''}>${t}${cnt && stats[cnt] ? html`<b>${stats[cnt]}</b>` : ''}</a>`)}</nav>`;
   const headEl = $('.adm-head', box);
   if (headEl) headEl.insertAdjacentHTML('afterend', String(nav)); else box.insertAdjacentHTML('afterbegin', String(nav));
+  const bar = $('.adm-tabs', box); const on = $('.on', bar); // телефон: выбранная вкладка не прячется за краем
+  if (on) bar.scrollLeft = on.offsetLeft - (bar.clientWidth - on.offsetWidth) / 2;
 }
 // Длительность по-человечески: «40 мин», «3 ч 20 мин», «2 дн 4 ч».
 function fmtDur(ms) {
@@ -157,7 +159,7 @@ export async function viewAdmin(_, q) {
     home: () => renderAdminHome(box, q),
     dash: () => renderDashboard(box),
     users: () => renderUsersAdmin(box, q),
-    biz: () => renderUsersAdmin(box, new URLSearchParams({ f: 'biz' }), 'Проверка бизнеса'),
+    biz: () => renderUsersAdmin(box, new URLSearchParams({ f: 'biz', q: q.get('q') || '' }), 'Проверка бизнеса'),
     apns: () => renderApnsAdmin(box),
     audience: () => renderAudienceAdmin(box, q),
     sources: () => renderSourcesAdmin(box, q),
@@ -310,7 +312,6 @@ async function renderFunnel(el, days) {
 }
 
 // ---------- пользователи ----------
-export const USER_FILTERS = [['all', 'Все'], ['new', 'Новые за неделю'], ['reported', 'С жалобами'], ['biz', 'Заявки бизнеса'], ['blocked', 'Заблокированные'], ['admins', 'Модераторы']];
 export const userBadges = (u) => html`${u.isAdmin ? html`<span class="pf-badge">${ic('shield', 13, 2)} ${u.isOwner ? 'Владелец' : 'Модератор'}</span>` : ''}
   ${u.blocked ? html`<span class="pf-badge bad">${ic('lock', 13, 2)} Заблокирован</span>` : ''}
   ${u.reports ? html`<span class="pf-badge warn">${ic('flag', 13, 2)} Жалоб: ${u.reports}</span>` : ''}
