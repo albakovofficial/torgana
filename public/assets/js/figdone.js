@@ -39,7 +39,7 @@ export function figure(host, kind, { photo = '' } = {}) {
     <div class="fd-body"><div class="ac-tilt">${raw(figureHTML(kind))}${photo ? html`<img class="fd-photo" src="${photo}" alt="">` : ''}
       <svg class="ac-check" viewBox="0 0 80 92"><path pathLength="1" d="M24.500 48.500l10.500 10.500 20.500-23"/></svg><svg class="ac-cross" viewBox="0 0 80 92"><path pathLength="1" d="M29.500 36.500l21 21"/><path pathLength="1" d="M50.500 36.500l-21 21"/></svg></div></div></div>`);
   const q = (s) => $(s, host); const skins = [...host.querySelectorAll('.ac-skin')], glow = [...host.querySelectorAll('.ac-glow i')];
-  const dy = FIGURES[kind].cy - 47.5; ['.ac-check', '.ac-cross'].forEach((s) => { q(s).style.translate = `0 ${dy}px`; });
+  const dy = FIGURES[kind].cy - 47.5; ['.ac-check', '.ac-cross'].forEach((s) => { q(s).style.translate = `0 ${dy}px`; q(s).style.scale = FIGURES[kind].mark || 1; });
   if (kind === 'star') glow[0].style.background = 'rgba(246, 178, 27, .55)';
   if (photo) an(glow[0], { opacity: [0, 0] }, 1);
   an(q('.ac-figure'), { opacity: [photo ? 0 : 1, photo ? 0 : 1] }, 1);
@@ -54,9 +54,10 @@ export function figure(host, kind, { photo = '' } = {}) {
       det(false); tint(1, 160); await pause(photo ? 330 : 240);
       an(q('.ac-check'), { opacity: [0, 1], transform: ['none', 'none'] }, 40); an(q('.ac-check path'), { strokeDashoffset: [1, 0] }, 230, DRAW); await pause(220); if (party) cheer();
     },
-    async cross() {
+    async cross(keep = false) { // keep — остаётся красной
       det(false); tint(2, 160); an(q('.ac-tilt'), { transform: [0, -7, 6, -4, 2.5, -1, 0].map((x) => `rotate(${x}deg)`) }, 620, EASE);
       an(q('.ac-cross'), { opacity: [0, 1], transform: ['none', 'none'] }, 30, EASE, 130); [...host.querySelectorAll('.ac-cross path')].forEach((p, i) => { an(p, { strokeDashoffset: [1, 0] }, 130, DRAW, 140 + i * 130); an(p, { opacity: [0, 1] }, 20, 'linear', 140 + i * 130); });
+      if (keep) return;
       await pause(1500); an(q('.ac-cross'), { opacity: [1, 0], transform: ['none', 'scale(.5)'] }, 150, EASE); tint(0, 220); det(true); await pause(200);
     }
   };

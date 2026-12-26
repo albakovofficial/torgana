@@ -22,7 +22,7 @@ export async function viewForgot() {
   const send = async () => { const r = await api('POST', '/api/auth/forgot', { email }); until = Date.now() + (r.wait || 30) * 1000; };
   const card = authCard(authPageShell(), { start: 'mail', steps: {
     mail: { fig: 'key', kind: 'email', name: 'email', label: 'Почта аккаунта', ac: 'username', title: 'Забыли пароль?', sub: 'Пришлём код для нового пароля.', note: 'Вспомнили? <a href="/login">Войти</a>', cta: 'Получить код', busy: 'Отправляем код…', ok: looksLikeMail, dots: [1, 3], value: () => email,
-      submit: async (t) => { email = t.trim().toLowerCase(); await send(); return { to: 'code' }; } },
+      submit: async (t) => { email = t.trim().toLowerCase(); await send(); return { to: 'code', mid: 'Код отправлен' }; } },
     code: { fig: 'mail', kind: 'code', title: 'Введите код', sub: () => mailChip(email), note: () => codeNote(until), cta: 'Подтвердить', busy: 'Проверяем код…', ok: (t) => t.length === 6, dots: [2, 3], prev: 'mail', resend: send,
       submit: (code) => api('POST', '/api/auth/forgot/code', { email, code }).then((r) => { token = r.token; return { to: 'pass', mid: 'Код принят' }; }, badCode) },
     pass: freshPassword(() => token, () => email, [3, 3])
@@ -37,8 +37,8 @@ export async function viewReset(_, q) {
   if (token) history.replaceState(history.state, '', location.pathname); // 1.111.0: ключ — из адресной строки (не попадёт в историю, ссылку и счётчик)
   const { valid } = await api('GET', `/api/auth/reset?token=${encodeURIComponent(token)}`);
   if (!valid) {
-    authPage('Ссылка устарела', 'Она действует 1 час и срабатывает один раз. Запросите новую — это займёт минуту.',
-      html`<a class="btn btn-dark btn-lg btn-block" href="/forgot">Получить новый код</a>`);
+    authPage('Ссылка устарела', 'Она действует 1 час и срабатывает один раз.',
+      html`<a class="btn btn-dark btn-lg btn-block" href="/forgot">Получить новый код</a>`, '', ['key', 'no']);
     return;
   }
   const card = authCard(authPageShell(), { start: 'pass', steps: { pass: freshPassword(() => token, null, null) } });
