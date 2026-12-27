@@ -4,27 +4,35 @@ import { MARK, MARK_VB } from './icons.js';
 import { toast } from './ui.js';
 import { go, render, setCleanup, setTitle } from './router.js';
 import { refreshMe, srcOf } from './main.js';
+import { metrikaGoal } from './layout.js';
+import { codeHelp } from './guest-support.js';
 import { figure } from './figdone.js';
 import { authPageShell, badCode, bindBack, openTorgana } from './authflow.js';
 import { authCard, codeNote, looksLikeMail, mailChip } from './authcard.js';
 
 // /confirm — почта ещё не подтверждена. Адрес — из sessionStorage (не в ссылке); нет его — сначала спросим почту.
+// /confirm?k=… — кнопка из письма-напоминания (28.12): сразу к коду, код — в том же письме.
 const CONFIRM_KEY = 'tg_confirm';
-export async function viewConfirm() {
+export async function viewConfirm(_, q) {
   if (S.user && S.user.emailVerified) { go('/', true); return; }
   setTitle('Подтверждение почты');
   let st = null;
   try { st = JSON.parse(sessionStorage.getItem(CONFIRM_KEY) || 'null'); } catch { /* нет хранилища */ }
   const next = st && st.next && st.next.startsWith('/') && !st.next.startsWith('//') ? st.next : '/';
-  let email = (st && st.email) || ''; let until = Date.now() + 60000;
+  let email = (st && st.email) || ''; let name = ''; let until = Date.now() + 60000;
+  const k = q && q.get('k');
+  if (k) {
+    history.replaceState(history.state, '', location.pathname); // ключ — из адресной строки
+    try { ({ email, name } = await api('POST', '/api/auth/pending', { k })); until = 0; } catch (e) { authPage('Ссылка устарела', e.message, html`<a class="btn btn-dark btn-lg btn-block" href="/register">Начать заново</a>`, '', ['mail', 'no']); return; }
+  }
   const send = async () => { const r = await api('POST', '/api/auth/code/resend', { email }); until = Date.now() + (r.wait || 60) * 1000; };
   const card = authCard(authPageShell(), { start: email ? 'code' : 'mail', steps: {
     mail: { fig: 'mail', kind: 'email', name: 'email', label: 'Почта', ac: 'email', title: 'Подтвердите почту', sub: 'Пришлём на неё код из 6 цифр.', note: 'Та, на которую вы регистрировались', cta: 'Получить код', busy: 'Отправляем код…', ok: looksLikeMail, value: () => email,
       submit: async (t) => { email = t.trim().toLowerCase(); await send(); return { to: 'code', mid: 'Код отправлен' }; } },
-    code: { fig: 'mail', kind: 'code', title: 'Код подтверждения', sub: () => mailChip(email), note: () => codeNote(until), cta: 'Подтвердить', busy: 'Проверяем код…', ok: (t) => t.length === 6, prev: 'mail', resend: send,
+    code: { fig: 'mail', kind: 'code', title: 'Код подтверждения', sub: () => mailChip(email), note: () => codeNote(until), cta: 'Подтвердить', busy: 'Проверяем код…', ok: (t) => t.length === 6, prev: 'mail', resend: send, ...codeHelp(() => email, () => name),
       submit: (code) => api('POST', '/api/auth/code', { email, code }).then((r) => {
         try { sessionStorage.removeItem(CONFIRM_KEY); } catch { /* нет хранилища */ }
-        S.user = r.user;
+        S.user = r.user; if (r.created) metrikaGoal('signup');
         return { done: { title: 'Почта подтверждена', sub: 'Добро пожаловать в Торгану.', pill: 'Код принят', safe: 'Аккаунт защищён', then: () => openTorgana(next) } };
       }, badCode) }
   } });

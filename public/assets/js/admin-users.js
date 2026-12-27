@@ -1,5 +1,5 @@
 // Модерация: пользователи — список, карточка (верх и действия — admin-user-card.js), проверка бизнеса и бренда, подарки.
-import { $, $$, NF, S, api, app, ava, dateLong, dateShort, html, plural, price, raw, when } from './core.js';
+import { $, $$, NF, S, api, app, ava, dateLong, dateShort, hm, html, plural, price, raw, when } from './core.js';
 import { P, ic, svg } from './icons.js';
 import { openModal, reasonModal, toast } from './ui.js';
 import { go, render, requireAuth, setTitle, viewNotFound } from './router.js';
@@ -13,8 +13,8 @@ import { companyFacts, companyOk } from './admin-company.js';
 
 // 1.135.0: главные числа — плитками (они же фильтры), редкие списки — кнопками ниже, только если там кто-то есть.
 // Удалённые навсегда и примеры в общее число не входят (LIVE_USER в lib/constants.js).
-const USER_TILES = [['all', 'Всего людей', 'без удалённых'], ['new', 'Новые', 'за 7 дней'], ['selling', 'Продают сейчас', 'на сайте'], ['nomail', 'Не подтвердили', 'свою почту']];
-const USER_CHIPS = [['reported', 'С жалобами'], ['blocked', 'Заблокированные'], ['hidden', 'Скрыли профиль'], ['admins', 'Модераторы'], ['deleted', 'Удалённые'], ['demo', 'Примеры']];
+const USER_TILES = [['all', 'Всего людей', 'без удалённых'], ['new', 'Новые', 'за 7 дней'], ['selling', 'Продают сейчас', 'на сайте'], ['signups', 'Не закончили', 'регистрацию']];
+const USER_CHIPS = [['nomail', 'Почта не подтверждена'], ['reported', 'С жалобами'], ['blocked', 'Заблокированные'], ['hidden', 'Скрыли профиль'], ['admins', 'Модераторы'], ['deleted', 'Удалённые'], ['demo', 'Примеры']];
 const userAds = (u) => {
   if (!u.listings) return html`<span class="adm-user-ads none">Нет объявлений</span>`;
   const more = [u.pending ? `${u.pending} на проверке` : '', u.listings > u.active + u.pending ? `всего ${NF.format(u.listings)}` : ''].filter(Boolean).join(' · ');
@@ -29,15 +29,29 @@ const userRow = (u) => html`<a class="adm-user ${u.deletedAt ? 'gone' : ''}" hre
     <span class="chev">${ic('right', 18, 2)}</span>
   </a>`;
 
+// 28.12: начали регистрацию, но не ввели код, — это ещё не люди Торганы (lib/signup.js): отдельный список, без карточки.
+const days = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000));
+const signupRow = (s) => html`<div class="adm-user signup">
+    ${ava({ name: s.name })}
+    <span class="adm-user-main"><b>${s.name}</b><span>${s.email}</span></span>
+    <span class="adm-user-since"><b>${dateShort(s.startedAt)}</b><small>в ${hm(s.startedAt)}</small></span>
+    <span class="adm-user-badges">${s.letterError ? html`<span class="pf-badge bad" title="${s.letterError}">Письмо не ушло</span>` : html`<span class="pf-badge ${s.remindedAt ? 'ok' : ''}">${s.remindedAt ? 'Напомнили письмом' : 'Напомним через час'}</span>`}<span class="pf-badge">Удалится через ${days(s.expiresAt)} ${plural(days(s.expiresAt), 'день', 'дня', 'дней')}</span></span>
+  </div>`;
+
 export async function renderUsersAdmin(box, q, title = 'Люди') {
   const f = q.get('f') || 'all';
   const biz = f === 'biz'; // вкладка «Бизнес» — тот же список без плиток
   const search = q.get('q') || '';
   const url = (over) => `/admin?${new URLSearchParams(Object.entries({ status: biz ? 'biz' : 'users', q: search, f: f === 'all' || biz ? '' : f, ...over }).filter(([, v]) => v))}`;
   let offset = 0;
-  const load = () => api('GET', `/api/admin/users?${new URLSearchParams({ f, q: search, offset })}`);
+  const wait = f === 'signups'; const line = wait ? signupRow : userRow;
+  const load = async () => {
+    if (!wait) return api('GET', `/api/admin/users?${new URLSearchParams({ f, q: search, offset })}`);
+    const [s, u] = await Promise.all([api('GET', `/api/admin/signups?${new URLSearchParams({ q: search, offset })}`), offset ? {} : api('GET', `/api/admin/users?${new URLSearchParams({ f: 'all', q: search })}`)]);
+    return { ...s, counts: u.counts };
+  };
   const d = await load();
-  const tiles = USER_TILES.filter(([k]) => k !== 'nomail' || S.config.mail || k === f)
+  const tiles = USER_TILES.filter(([k]) => k !== 'signups' || S.config.mail || k === f)
     .map((t) => (search && t[0] === 'all' ? ['all', 'Найдено', `по запросу «${search}»`] : t));
   const chips = USER_CHIPS.filter(([k]) => d.counts[k] || k === f);
   const left = (shown) => `Показать ещё — осталось ${NF.format(d.total - shown)}`;
@@ -46,7 +60,8 @@ export async function renderUsersAdmin(box, q, title = 'Люди') {
     ${biz ? '' : html`<div class="adm-nums">${tiles.map(([k, t, sub]) => link(k, 'adm-num', html`<b>${NF.format(d.counts[k])}</b><span>${t}</span><small>${sub}</small>`))}</div>`}
     <form id="us" class="search adm-search">${ic('search', 18)}<label class="sr" for="uq">Поиск</label><input id="uq" name="q" placeholder="Имя, почта, телефон или №" value="${search}">${search ? html`<a class="adm-reset" href="${url({ q: '' })}">Сбросить</a>` : ''}</form>
     ${!biz && chips.length ? html`<div class="tabs adm-chips adm-more-f">${chips.map(([k, t]) => link(k, 'chip', html`${t}<span class="cnt">${NF.format(d.counts[k])}</span>`))}</div>` : ''}
-    ${d.items.length ? html`<div class="adm-users"><div class="adm-users-h" aria-hidden="true"><span>Человек</span><span>Объявления</span><span>На Торгане с</span></div><div id="ul">${d.items.map(userRow)}</div></div>`
+    ${wait ? html`<p class="adm-lead">Начали регистрацию, но не ввели код из письма. Войти они не могут. Через час напоминаем одним письмом с новым кодом, через 7 дней запись удаляется сама.</p>` : ''}
+    ${d.items.length ? html`<div class="adm-users ${wait ? 'signups' : ''}"><div class="adm-users-h" aria-hidden="true"><span>Человек</span>${wait ? '' : html`<span>Объявления</span>`}<span>${wait ? 'Начали' : 'На Торгане с'}</span></div><div id="ul">${d.items.map(line)}</div></div>`
       : html`<div class="empty"><h3>${search ? 'Никого не нашли' : biz ? 'Заявок нет' : 'Здесь пусто'}</h3><p>${search ? 'Проверьте написание или сбросьте поиск.' : biz ? 'Новые заявки появятся здесь и в «Ждут решения».' : 'В этом списке пока никого.'}</p></div>`}
     <div class="more ${d.items.length < d.total ? '' : 'hidden'}"><button class="btn btn-soft btn-lg" type="button" id="um">${left(d.items.length)}</button></div>`);
   $('#us').onsubmit = (e) => { e.preventDefault(); go(url({ q: e.target.q.value.trim() })); };
@@ -54,7 +69,7 @@ export async function renderUsersAdmin(box, q, title = 'Люди') {
   more.onclick = async () => {
     offset += 30;
     const n = await load();
-    $('#ul').insertAdjacentHTML('beforeend', n.items.map((u) => String(userRow(u))).join(''));
+    $('#ul').insertAdjacentHTML('beforeend', n.items.map((u) => String(line(u))).join(''));
     more.textContent = left(offset + n.items.length);
     more.parentElement.classList.toggle('hidden', offset + n.items.length >= n.total);
   };

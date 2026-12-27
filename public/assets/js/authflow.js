@@ -10,6 +10,7 @@ import { metrikaGoal, themeSet } from './layout.js';
 import { veil } from './loader.js';
 import { pause } from './motion.js';
 import { appleGo } from './auth.js';
+import { codeHelp } from './guest-support.js';
 import { authCard, codeNote, looksLikeMail, mailChip, strong } from './authcard.js';
 
 const darkNow = () => document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
@@ -45,9 +46,9 @@ function authFlow(register, q) {
   const toCode = (r, step, mid) => { if (r.email) v.email = r.email; until = Date.now() + 60000; return { to: step, mid }; };
   const codeStep = (up) => ({
     fig: 'mail', kind: 'code', title: up ? 'Код подтверждения' : 'Подтвердите почту', sub: () => mailChip(v.email), note: () => codeNote(until), cta: 'Подтвердить', busy: 'Проверяем код…', ok: (t) => t.length === 6,
-    dots: up ? [4, 4] : [3, 3], prev: up ? 'upMail' : 'inMail',
+    dots: up ? [4, 4] : [3, 3], prev: up ? 'upMail' : 'inMail', ...codeHelp(() => v.email, () => v.name),
     resend: async () => { const r = await api('POST', '/api/auth/code/resend', { email: v.email }); until = Date.now() + (r.wait || 60) * 1000; },
-    submit: (code) => api('POST', '/api/auth/code', { email: v.email, code }).then(() => signedIn(up), badCode)
+    submit: (code) => api('POST', '/api/auth/code', { email: v.email, code }).then((r) => { if (r.created) metrikaGoal('signup'); return signedIn(up); }, badCode) // регистрация засчитана рекламе только после кода
   });
   const MAIL = { kind: 'email', name: 'email', label: 'Почта', ac: 'username', cta: 'Продолжить', ok: looksLikeMail, instant: true, value: () => v.email };
   const steps = {
@@ -70,7 +71,6 @@ function authFlow(register, q) {
       cta: 'Создать аккаунт', busy: S.config.mail ? 'Отправляем код на почту…' : 'Создаём аккаунт…', ok: strong, dots: [3, 4], prev: 'upMail',
       submit: async (password) => {
         const r = await api('POST', '/api/auth/register', { name: v.name, email: v.email, password, consent: true, src: srcOf() });
-        metrikaGoal('signup');
         return r.needCode ? toCode(r, 'upCode', 'Код отправлен') : { done: { ...signedIn(true).done, pill: 'Пароль сохранён' } };
       }
     },

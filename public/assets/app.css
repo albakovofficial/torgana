@@ -1087,6 +1087,7 @@ a.pf-num:hover { color: var(--text); box-shadow: 0 6px 18px rgba(16, 16, 16, .07
 .adm .chip.active .cnt { background: #fff; color: #2A47C9; }
 .adm-reset { flex: none; display: inline-flex; align-items: center; height: 44px; padding: 0 14px; color: var(--accent); font-size: 14.5px; font-weight: 600; }
 .adm-num small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-users.signups .adm-users-h, .adm-user.signup { grid-template-columns: 44px minmax(0, 1.5fr) minmax(0, .6fr) minmax(0, 1.6fr); } .adm-lead { margin: 0 0 14px; max-width: 640px; font-size: 14.5px; line-height: 1.45; color: var(--muted); }
 .adm-user:hover { background: var(--surface); color: var(--text); }
 .adm-user-main { display: flex; flex-direction: column; min-width: 0; }
 .adm-user-main b { font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -1180,7 +1181,7 @@ a.pf-num:hover { color: var(--text); box-shadow: 0 6px 18px rgba(16, 16, 16, .07
 @media (max-width: 1100px) {
   .dash-grid { grid-template-columns: minmax(0, 1fr); }
   .adm-user { grid-template-columns: auto minmax(0, 1fr) auto; row-gap: 0; }
-  .adm-users-h, .adm-user-since { display: none; }
+  .adm-users-h, .adm-user-since { display: none; } .adm-user.signup { grid-template-columns: auto minmax(0, 1fr); } .adm-user.signup .adm-user-badges { grid-row: 2; }
   /* 1.98.0: плашки (модератор, блок, жалобы, заявки) — под почтой, как в приложении */
   .adm-user > .avatar, .adm-user .chev { grid-row: 1 / span 3; }
   .adm-user .chev { grid-column: 3; }
@@ -5529,6 +5530,9 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .ac-note { top: 301px; font-size: 13.5px; color: var(--muted); } .ac-note b { font-weight: 650; font-variant-numeric: tabular-nums; }
 .ac-note a, .ac-note button, .ac-sub button { position: relative; padding: 0 2px; font-weight: 650; color: var(--accent); text-decoration: none; } .ac-note a::after, .ac-note button::after, .ac-sub button::after { content: ''; position: absolute; inset: -13px -10px; }
 .ac-note svg { width: 15px; height: 15px; margin-right: 6px; vertical-align: -3px; } .ac-err, .ac-err-ink { color: var(--danger); font-weight: 600; } .ac-err a { color: inherit; text-decoration: underline; text-underline-offset: 3px; }
+.ac-help { top: 325px; font-size: 13.5px; line-height: 20px; color: var(--muted); } .ac-help > span > span { display: block; } .ac-help button { position: relative; display: inline-flex; align-items: center; gap: 6px; margin-top: 3px; padding: 0 4px; font-size: 13.5px; font-weight: 650; line-height: 22px; color: var(--accent); } .ac-help button::after { content: ''; position: absolute; inset: -9px -14px; }
+.ac-help button.new::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
+.modal.gs { display: flex; flex-direction: column; height: min(640px, 100%); max-width: 460px; padding: 0; overflow: hidden; } .gs .chat-back { display: none; } .gs .chat-msgs { background: var(--bg); } .gs .gs-t { flex: 1; min-width: 0; } .gs .gs-t small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
 .ac-mail { display: inline-block; max-width: 68%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; } .ac-mail:only-child { max-width: 100%; }
 .ac-rule { margin: 0 6px; font-size: 13px; white-space: nowrap; transition: color .2s; } .ac .ac-rule svg { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2.5px; } .ac-rule circle { transition: fill .2s, stroke .2s; } .ac-rule path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .25s .05s; }
 .ac-rule.on { color: var(--ok-ink); } .ac-rule.on circle { fill: #27B45F; stroke: #27B45F; } .ac-rule.on path { stroke-dashoffset: 0; }
@@ -5540,14 +5544,13 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .ac-field .x, .ac-cell .x { opacity: 0; color: var(--danger); background: var(--no-bg); box-shadow: inset 0 0 0 1.3px var(--no-line), 0 0 0 3.5px rgba(226, 67, 79, .2), 0 6px 14px rgba(226, 67, 79, .22); }
 .ac-field .f { inset: -1.5px; border-radius: 19.5px; opacity: 0; } .ac-field .f, .ac-ring { box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 4px color-mix(in srgb, var(--accent) 20%, transparent); }
 .ac-label { position: absolute; left: 18px; top: 18px; font-size: 16px; line-height: 22px; color: var(--faint); transform-origin: 0 0; }
-.ac-text { position: absolute; left: 18px; right: 52px; top: 22px; height: 32px; overflow: hidden; }
+.ac-text { position: absolute; left: 18px; right: 52px; top: 22px; height: 32px; overflow: hidden; visibility: hidden; } .ac-row.play .ac-text { visibility: visible; } /* рисованные буквы — только пока играет ответ */
 .ac-track { position: absolute; left: 0; top: 0; height: 32px; display: flex; align-items: center; font-size: 17px; font-weight: 500; white-space: pre; color: var(--text); } .ac-track span { display: inline-block; }
 .ac-track .ac-star { width: 14px; height: 32px; display: inline-grid; place-items: center; } .ac-track .ac-star::after { content: ''; width: 9px; height: 9px; border-radius: 50%; background: currentColor; }
-.ac-caret { position: absolute; left: 1px; top: 5px; width: 2px; height: 22px; opacity: 0; } .ac-caret i, .ac-ccaret i { display: block; height: 100%; border-radius: 2px; background: var(--accent); animation: ac-blink 1.06s infinite; } @keyframes ac-blink { 0%, 45% { opacity: 1; } 55%, 90% { opacity: 0; } 100% { opacity: 1; } }
-.ac-input { position: absolute; inset: 0; width: 100%; height: 58px; padding: 22px 52px 4px 18px; border: 0; border-radius: 18px; background: none; outline: none; font: inherit; font-size: 17px; font-weight: 500; color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent; }
-.ac-input:-webkit-autofill { -webkit-text-fill-color: transparent; transition: background-color 99999s; }
-.ac-row.raw .ac-input { color: var(--text); -webkit-text-fill-color: var(--text); caret-color: var(--accent); } .ac-row.raw .ac-text { visibility: hidden; }
-.ac-row[data-kind="code"] .ac-input { padding: 0; font-size: 16px; letter-spacing: 0; } .ac-row[data-kind="code"] .ac-input::selection { background: none; }
+.ac-ccaret i { display: block; height: 100%; border-radius: 2px; background: var(--accent); animation: ac-blink 1.06s infinite; } @keyframes ac-blink { 0%, 45% { opacity: 1; } 55%, 90% { opacity: 0; } 100% { opacity: 1; } }
+.ac-input { position: absolute; inset: 0; width: 100%; height: 58px; padding: 22px 52px 4px 18px; border: 0; border-radius: 18px; background: none; outline: none; font: inherit; font-size: 17px; font-weight: 500; color: var(--text); -webkit-text-fill-color: var(--text); caret-color: var(--accent); text-overflow: ellipsis; }
+.ac-input:-webkit-autofill { transition: background-color 99999s; } .ac-row.busy .ac-input { caret-color: transparent; }
+.ac-row.play .ac-input, .ac-row[data-kind="code"] .ac-input { color: transparent; -webkit-text-fill-color: transparent; caret-color: transparent; } .ac-row[data-kind="code"] .ac-input { padding: 0; font-size: 16px; letter-spacing: 0; } .ac-row[data-kind="code"] .ac-input::selection { background: none; }
 .ac-user { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
 .ac-valid { position: absolute; right: 16px; top: 17px; width: 24px; height: 24px; border-radius: 50%; background: linear-gradient(#3FCF70, #1FA84D); opacity: 0; } .ac-valid svg, .ac-dot svg { display: block; fill: none; stroke: #fff; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; }
 .ac .ac-eye { position: absolute; right: 6px; top: 7px; width: 44px; height: 44px; padding: 0; display: grid; place-items: center; color: var(--faint); opacity: 0; }
@@ -5582,7 +5585,7 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .ac-sheet-box { width: 100%; max-width: 366px; transform: translateY(calc(100% + 60px)); transition: transform .5s cubic-bezier(.22, 1, .36, 1); } .ac-sheet.on .ac-sheet-box { transform: none; }
 @media (min-width: 700px) { .ac-sheet { align-items: center; } }
 @media (max-width: 350px) { .ac-sub { font-size: 13.5px; } .ac-rule { margin: 0 3px; font-size: 12px; } .ac .ac-title { font-size: 22px; } }
-@media (prefers-reduced-motion: reduce) { .ac-caret i, .ac-ccaret i { animation: none; } .ac-sheet-box { transition: none; } }
+@media (prefers-reduced-motion: reduce) { .ac-ccaret i { animation: none; } .ac-sheet-box { transition: none; } }
 .af-top { transition: opacity .3s; } .af.done { position: relative; z-index: 60; } .af.done .af-top { opacity: 0; pointer-events: none; }
 .auth-head.is-fig { flex-direction: column; align-items: center; text-align: center; gap: 14px; } .auth .auth-head.is-fig .fd-fig { height: 100px; } .auth-head.is-fig .sub { text-wrap: balance; } .auth-head.is-fig + .btn, .auth-head.is-fig + form .btn { border-radius: 26px; }
 .af-top { display: flex; justify-content: space-between; align-items: center; margin: 6px 0 14px; }
