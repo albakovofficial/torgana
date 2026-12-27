@@ -2,8 +2,8 @@
 // колонками — без раскрывающихся строк, внизу реквизиты и документы. На телефоне — на главной, в поиске и в разделах (app.css).
 import { $, PAY, S, html } from './core.js';
 import { ic, logo } from './icons.js';
+import { APP_STORE, storeGoal } from './appinvite.js';
 
-const APP_STORE = 'https://apps.apple.com/ru/app/torgana/id6833858954';
 const SOCIAL = [['Telegram', 'https://t.me/torganaofficial'], ['ВКонтакте', 'https://vk.com/torganaofficial']];
 const COLS = [
   ['Покупателям', [['/page/search', 'Как искать'], ['/page/safety', 'Безопасные покупки'], ['/favorites', 'Избранное'], ['/search', 'Все объявления']]],
@@ -31,4 +31,5 @@ export function renderFooter() {
       <nav class="ft-docs" aria-label="Документы">${DOCS.map(([href, label]) => html`<a href="${href}">${label}</a>`)}${Number(metrika) ? html`<a href="#" data-cookie-settings>Настройки cookie</a>` : ''}</nav>
     </div>
   </div>`);
+  $('#footer .ft-app').onclick = storeGoal;
 }
