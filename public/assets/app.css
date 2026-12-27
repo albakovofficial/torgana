@@ -5769,3 +5769,13 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .vpn-wall { position: fixed; inset: 0; z-index: 1000; display: grid; place-items: center; overflow: auto; padding: 32px 24px calc(32px + env(safe-area-inset-bottom)); background: var(--bg); text-align: center; }
 .vpn-box { width: 100%; max-width: 400px; outline: none; text-wrap: balance; } .vpn-box h1 { margin: 0; font-size: 30px; font-weight: 800; letter-spacing: -.03em; line-height: 1.15; } .vpn-box p { margin: 12px 0 0; font-size: 16.5px; line-height: 1.45; color: var(--muted); } .vpn-box .btn { width: 100%; height: 56px; margin-top: 28px; font-size: 17px; } .vpn-box .btn + .btn { margin-top: 10px; }
 .vpn-box .vpn-note { min-height: 21px; margin-top: 14px; font-size: 14.5px; font-weight: 600; color: var(--sale); }
+
+/* ================= приложение для iPhone: полоска на главной (27.12, appinvite.js) ================= */
+.app-bar { grid-column: 1 / -1; display: flex; align-items: center; gap: 11px; min-width: 0; padding: 8px 8px 8px 10px; border-radius: 20px; background: var(--card); box-shadow: var(--raised-sm); }
+.app-bar img { flex: none; width: 40px; height: 40px; border-radius: 10px; box-shadow: 0 0 0 1px var(--line); }
+.app-bar span { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.app-bar b { font-size: 15px; letter-spacing: -.015em; }
+.app-bar small { font-size: 12.5px; line-height: 1.25; color: var(--muted); }
+.ab-go { flex: none; height: 36px; padding: 0 15px; border: 0; border-radius: 18px; background: var(--accent-fill); color: #fff; font: inherit; font-size: 14px; font-weight: 700; }
+.ab-x { flex: none; display: grid; place-items: center; width: 32px; height: 36px; margin-left: -6px; border: 0; background: none; color: var(--muted); }
+@media (max-width: 760px) { .home-top.from-ad > .hb-sell { order: 1; } .home-top.from-ad > .hb-rail { order: 2; } } /* пришёл по рекламе: «Разместить» на первом экране */

@@ -9,6 +9,8 @@ import { searchParams } from './search.js';
 import { openNotices } from './layout.js';
 import { reviewAsk } from './reviews.js';
 import { nearView } from './near.js';
+import { appBar } from './appinvite.js';
+import { srcOf } from './main.js';
 
 // ================= главная =================
 // Лента объявлений в box: первая страница — четыре полных ряда (на телефоне шесть), дальше только по кнопке
@@ -72,6 +74,9 @@ const shelfPic = (id) => html`<img src="/assets/pics/cat-${id}.webp" alt="" deco
 const shelf = (id, name, on, href, cls = '') => html`<a class="hb-shelf ${cls} ${on ? 'on' : ''}" style="--w:${10 + name.length};--wm:${9 + (CAT_SHORT[id] || name).length}" data-cat="${id}" href="${href}" title="${name}" ${on ? raw('aria-current="true"') : ''}><span class="hs-pic" aria-hidden="true">${shelfPic(id)}</span><span class="hs-name">${CAT_SHORT[id] ? html`<span class="hs-full">${name}</span><span class="hs-short">${CAT_SHORT[id]}</span>` : name}</span></a>`;
 const noSeller = (i) => ({ ...i, seller: null });
 
+// Гость по рекламе продавцов (метка в ссылке или запомненный источник) видит «Продайте ненужное» над разделами (27.12).
+const fromAd = (sp) => !S.user && (sp.has('utm_source') || srcOf().startsWith('yandex|'));
+
 export async function viewHome() {
   setTitle('');
   const sp = new URLSearchParams(location.search);
@@ -85,7 +90,7 @@ export async function viewHome() {
   const half = Math.ceil(S.config.categories.length / 2);
   const halves = [S.config.categories.slice(0, half), S.config.categories.slice(half)];
   app.innerHTML = String(html`
-    <section class="wrap home-top hb">
+    <section class="wrap home-top hb${fromAd(sp) ? ' from-ad' : ''}">
       <h1 class="sr">Торгана — объявления по всей России</h1>
       <form class="search home-search" role="search" data-search>
         ${ic('search', 20)}
@@ -117,6 +122,7 @@ export async function viewHome() {
       <div class="more hidden"></div>
     </section>`);
   { const mb = $('[data-bell-m]'); if (mb) mb.onclick = openNotices; } // колокольчик у поиска — на телефоне вместо шапки
+  appBar($('.home-top')); // iPhone в браузере: «Торгана для iPhone»
   if (S.user) reviewAsk($('#rv-ask')); // 21.12: «Оцените продавца» — сделка без отзыва
   let feed = null;
   // «Рядом с вами»: свежие в выбранном городе — только на «Для вас», без раздела и когда город выбран.

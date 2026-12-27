@@ -12,6 +12,7 @@ import { confirmModal, toast } from './ui.js';
 import { go, render, requireAuth, setCleanup, setTitle, viewNotFound } from './router.js';
 import { BOOST, bindBoostPicker, boostBusy, boostOn, boostPay, boostPicker, boostPrices, boostQuote } from './boost.js';
 import { metrikaGoal } from './layout.js';
+import { onIphone, openStore } from './appinvite.js';
 import { mediaPart } from './editor-media.js';
 import { attrsPart } from './editor-attrs.js';
 import { dealPart } from './editor-deal.js';
@@ -270,7 +271,7 @@ export async function viewEditor(id) {
       if (l) { toast(b.publishAt ? 'Отправлено на проверку — опубликуем в выбранное время' : 'Отправлено на проверку модератору'); go(`/l/${lid}`, true); return; }
       const photo = (st.photos.find((p) => p.url) || {}).url || '';
       doneScreen({ fig: 'card', photo, title: 'Отправили на проверку', sub: b.publishAt ? 'Модератор проверит объявление, и мы опубликуем его в выбранное время.' : 'Модератор проверит объявление и опубликует его. Мы пришлём уведомление.',
-        buttons: [['Мои объявления', () => go('/profile?status=pending', true)], ['Подать ещё', () => { if (location.pathname === '/new') render(); else go('/new', true); }]] });
+        buttons: [['Мои объявления', () => go('/profile?status=pending', true)], ['Подать ещё', () => { if (location.pathname === '/new') render(); else go('/new', true); }], ...(onIphone ? [['Скачать приложение', openStore]] : [])] });
     } catch (ex) {
       toast(ex.message, true);
       sending = false;
