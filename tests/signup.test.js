@@ -7,7 +7,7 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
-const { client, codeOf, registerUser, startServer, startSmtp } = require('./helpers');
+const { PNG_1PX, client, codeOf, registerUser, startServer, startSmtp } = require('./helpers');
 
 let srv; let smtp; let admin;
 const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
@@ -106,6 +106,23 @@ test('гость пишет в поддержку, модератор отвеч
   await c.post('/api/auth/code', { email: 'egor@test.local', code: await codeFor('egor@test.local') });
   assert.equal((await c.get('/api/support')).data.messages.length, 2, 'переписка перешла в аккаунт');
   assert.equal((await c.get('/api/guest/support')).data.messages.length, 0);
+});
+
+test('своя картинка магазина и живая обложка: видна выбранная последней', async () => {
+  const c = await registerUser(srv.base, { name: 'Магазин', email: 'shop@test.local', smtp });
+  const uid = c.user.id;
+  assert.equal((await admin.post(`/api/admin/users/${uid}/plan`, { plan: 'shop', days: 30 })).status, 200);
+  assert.equal((await c.get('/api/my/style')).data.picture, undefined);
+  const file = (await c.post('/api/uploads', { data: `data:image/png;base64,${PNG_1PX}` })).data.file;
+  const saved = await c.put('/api/my/shop', { about: 'Чиним велосипеды', cover: file });
+  assert.ok(saved.status < 300, JSON.stringify(saved.data));
+  await admin.post('/api/my/style', { cover: 'space' });
+  const db = new DatabaseSync(path.join(srv.tmp, 'data', fs.readdirSync(path.join(srv.tmp, 'data')).find((f) => f.endsWith('.db'))));
+  db.prepare("INSERT INTO user_items (user_id, item, via, at) VALUES (?, 'cover:space', 'тест', 1)").run(uid); db.close();
+  assert.equal((await c.post('/api/my/style', { cover: 'space' })).data.worn.cover, 'space');
+  await admin.post(`/api/admin/users/${uid}/shop/review`, { decision: 'approve' });
+  assert.equal((await c.get('/api/my/style')).data.worn.cover, '', 'новая своя картинка снимает живую');
+  assert.match((await c.get('/api/my/style')).data.picture || '', /uploads/);
 });
 
 test('перенос: пустые неподтверждённые аккаунты — в незаконченные, с объявлением — остаются; переписка поддержки цела', async () => {

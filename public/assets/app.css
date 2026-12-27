@@ -5587,7 +5587,7 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 @media (max-width: 350px) { .ac-sub { font-size: 13.5px; } .ac-rule { margin: 0 3px; font-size: 12px; } .ac .ac-title { font-size: 22px; } }
 @media (prefers-reduced-motion: reduce) { .ac-ccaret i { animation: none; } .ac-sheet-box { transition: none; } }
 .af-top { transition: opacity .3s; } .af.done { position: relative; z-index: 60; } .af.done .af-top { opacity: 0; pointer-events: none; }
-.auth-head.is-fig { flex-direction: column; align-items: center; text-align: center; gap: 14px; } .auth .auth-head.is-fig .fd-fig { height: 100px; } .auth-head.is-fig .sub { text-wrap: balance; } .auth-head.is-fig + .btn, .auth-head.is-fig + form .btn { border-radius: 26px; }
+.auth:has(.is-fig) { overflow-x: clip; } .auth-head.is-fig { flex-direction: column; align-items: center; text-align: center; gap: 14px; } .auth .auth-head.is-fig .fd-fig { height: 100px; } .auth-head.is-fig .sub { text-wrap: balance; } .auth-head.is-fig + .btn, .auth-head.is-fig + form .btn { border-radius: 26px; }
 .af-top { display: flex; justify-content: space-between; align-items: center; margin: 6px 0 14px; }
 .af-ib { width: 42px; height: 42px; border: 0; border-radius: 50%; background: var(--card); box-shadow: var(--raised-sm); color: var(--text); display: grid; place-items: center; cursor: pointer; }
 .af-tt { display: flex; gap: 4px; padding: 4px; border-radius: 22px; background: var(--surface); box-shadow: var(--sunken); }

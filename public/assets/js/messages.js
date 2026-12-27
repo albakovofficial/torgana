@@ -2,7 +2,7 @@
 import { $, $$, MONTHS, NF, S, api, app, ava, hm, html, plural, price, rub, shortWhen } from './core.js';
 import { P, ic, svg } from './icons.js';
 import { helpSheet, paintHelp } from './chat-safety.js';
-import { chatDraft, mountChat, supportAva, tickMark } from './chat-view.js';
+import { chatDraft, mountChat, supportAva, supportName, supportWelcome, tickMark } from './chat-view.js';
 import { confirmModal, openModal, pickList, toast } from './ui.js';
 import { go, requireAuth, setCleanup, setTitle } from './router.js';
 import { bindDeal, dealBar, dealWow } from './trades.js';
