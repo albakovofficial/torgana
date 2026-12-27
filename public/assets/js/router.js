@@ -56,9 +56,12 @@ document.addEventListener('submit', (e) => {
   if (!f) return;
   e.preventDefault(); goSearch({ q: f.q.value.trim() });
 });
+// Новый человек (в этом браузере ещё не входили) нажал «Разместить» — ему регистрация, а не «С возвращением» (27.12).
+const KNOWN = 'tg_known';
+const newcomer = () => { try { return location.pathname === '/new' && !localStorage.getItem(KNOWN); } catch { return false; } };
 export function requireAuth() {
   if (S.user) return true;
-  go(`/login?next=${encodeURIComponent(location.pathname + location.search)}`, true);
+  go(`/${newcomer() ? 'register' : 'login'}?next=${encodeURIComponent(location.pathname + location.search)}`, true);
   return false;
 }
 
@@ -108,6 +111,7 @@ export async function render() {
   S.from = S.here || null; // предыдущая страница — источник перехода в объявление
   S.here = location.pathname + location.search;
   const path = location.pathname.replace(/\/+$/, '') || '/';
+  if (S.user) try { localStorage.setItem(KNOWN, '1'); } catch { /* приватный режим */ }
   renderHeader();
   renderBottomNav();
   // 9.12: на телефоне сайт как приложение — шапки нет, подвал только на главной (app.css, «как в приложении»)
