@@ -207,3 +207,10 @@ test('переключатели людей: «Сделки» и «Бизнес 
   assert.equal(after.pushDeals, true, 'сделки не выключились вместе с объявлениями');
   await anna.patch('/api/me', { pushModeration: true });
 });
+
+test('тексты о тарифе и оплате не зовут платить: их видно и в приложении (App Store 3.1.1)', () => {
+  const { CATALOG } = require('../lib/push-texts');
+  const money = CATALOG.filter((c) => (c.group || c[1]) === 'money');
+  assert.ok(money.length > 10, 'группа «Бизнес и оплата» на месте');
+  for (const c of money) assert.doesNotMatch(JSON.stringify(c), /[Пп]родлите|[Пп]одключите|[Оо]платите|[Кк]упите|\{действие\}/);
+});
