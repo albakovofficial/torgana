@@ -13,12 +13,13 @@ const { startServer, registerUser, client, fakeS3, publish } = require('./helper
 // 23.12: черновик подачи на сервере (/api/my/draft) с нужным шагом — так новое объявление открывается сразу на шаге N.
 async function newDraft(page, step) {
   if (!/\/new$/.test(page.url())) return false;
-  await page.evaluate(async (st) => {
-    await fetch('/api/my/draft', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: 'web', draft: {
+  const id = await page.evaluate(async (st) => {
+    const r = await fetch('/api/my/draft', { method: 'PUT', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ source: 'web', new: true, draft: {
       category: 'hobby', subcategory: 'bikes', attrs: { bikeType: 'Горный', model: 'Stels Navigator 500' }, city: 'Казань', price: '15000',
       description: 'Почти новый, катался одно лето. Тормоза дисковые, вилка с амортизатором.', step: st } }) });
+    return (await r.json()).id;
   }, step);
-  await page.reload({ waitUntil: 'networkidle' });
+  await page.goto(`${page.url()}?draft=${id}`, { waitUntil: 'networkidle' });
   await page.waitForTimeout(400);
   return true;
 }
@@ -437,6 +438,8 @@ function pages(d) {
     ['new-step-publish', '/new', d.seller, 'step:4'],
     ['edit-step-publish', `/edit/${d.ids[0]}`, d.seller, 'step:4'],
     ['my-scheduled', '/profile?status=scheduled', d.seller],
+    ['my-drafts', '/profile?status=drafts', d.seller], // 1.139.0
+    ['my-archive', '/profile?status=archived', d.seller],
     ['listing-scheduled', `/l/${d.scheduled}`, d.seller],
     ['search-exchange', '/search?exchange=1', null],
     // 1.21: продвижение в ленте — XL, рамка, метки; выбор при подаче и «Продвинуть»; 1.40: всё уже куплено — одна карточка

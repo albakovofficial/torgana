@@ -9,7 +9,7 @@ const TTL = 6000;
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 let srv; let admin; let seller; let buyer;
 before(async () => {
-  srv = await startServer({ LISTING_TTL_MS: String(TTL), LISTING_TICK_MS: '200' });
+  srv = await startServer({ LISTING_TTL_MS: String(TTL), LISTING_TICK_MS: '200', RENEW_EVERY_MS: '1200' });
   admin = await registerUser(srv.base, { name: 'Модератор', email: 'admin@test.local' });
   seller = await registerUser(srv.base, { name: 'Олег', email: 'oleg@test.local' });
   buyer = await registerUser(srv.base, { name: 'Анна', email: 'anna@test.local' });
@@ -86,4 +86,42 @@ test('срок показа: снимается сам, «Опубликоват
   const fresh = (await seller.get(`/api/listings/${id}`)).data.listing;
   assert.ok(fresh.expiresAt > Date.now() + TTL - 1000, 'новый срок');
   assert.ok(fresh.createdAt > first.createdAt, 'снова среди свежих');
+});
+
+// 27.12 (владелец): сняли и вернули — дата новая и снова 30 дней, но не чаще раза в 7 дней (здесь — 1,2 с).
+test('повторная публикация: раньше срока дата прежняя, потом — новая; правка снятого — по тем же правилам', async () => {
+  const id = await publish(seller, admin, { ...base, title: 'Палатка двухместная' });
+  const get = async () => (await seller.get(`/api/listings/${id}`)).data.listing;
+  const first = await get();
+  await seller.patch(`/api/listings/${id}`, { status: 'archived' });
+  const quick = (await seller.patch(`/api/listings/${id}`, { status: 'active' })).data;
+  assert.deepEqual([quick.createdAt, quick.expiresAt], [first.createdAt, first.expiresAt], 'сразу вернули — дата и срок прежние');
+  await seller.patch(`/api/listings/${id}`, { status: 'archived' });
+  await wait(1300);
+  const again = (await seller.patch(`/api/listings/${id}`, { status: 'active' })).data;
+  assert.ok(again.createdAt > first.createdAt + 1000 && again.expiresAt > first.expiresAt + 1000, 'дата и срок новые');
+  await seller.patch(`/api/listings/${id}`, { status: 'archived' });
+  await wait(1300);
+  await seller.patch(`/api/listings/${id}`, { ...base, title: 'Палатка двухместная с тентом' });
+  await admin.post(`/api/admin/listings/${id}/restore`);
+  assert.ok((await get()).createdAt > again.createdAt + 1000, 'исправили снятое — вышло с новой датой');
+});
+
+test('автопубликация: включена — через 30 дней выходит снова с новой датой, выключена по умолчанию', async () => {
+  const on = await publish(seller, admin, { ...base, title: 'Гамак подвесной', autoRenew: true });
+  const off = await publish(seller, admin, { ...base, title: 'Котелок походный' });
+  const get = async (id) => (await seller.get(`/api/listings/${id}`)).data.listing;
+  const [a, b] = [await get(on), await get(off)];
+  assert.deepEqual([a.autoRenew, b.autoRenew], [true, false]);
+  assert.equal((await buyer.get(`/api/listings/${on}`)).data.listing.autoRenew, undefined, 'покупателю не видно');
+  await wait(TTL + 800);
+  assert.equal((await get(off)).status, 'archived');
+  const x = await get(on);
+  assert.equal(x.status, 'active');
+  assert.ok(x.createdAt > a.createdAt, 'с новой датой');
+  const bell = (await seller.get('/api/notices')).data.items.filter((n) => n.body.includes('Гамак')).map((n) => n.title);
+  assert.ok(bell.includes('Опубликовали снова') && bell.includes('Скоро опубликуем снова'), bell.join());
+  assert.equal((await seller.patch(`/api/listings/${on}`, { autoRenew: false })).data.autoRenew, false);
+  assert.equal((await get(on)).status, 'active', 'переключатель на проверку не отправляет');
+  assert.equal((await buyer.patch(`/api/listings/${on}`, { autoRenew: true })).status, 404);
 });

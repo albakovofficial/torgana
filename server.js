@@ -95,7 +95,7 @@ Object.assign(h, { photoUrl: uploads.photoUrl, setAvatar: uploads.setAvatar });
 const cards = mod('cards');
 Object.assign(h, { cardFromRow: cards.cardFromRow, attrsOf: cards.attrsOf });
 const listings = mod('listings', { cards, uploads, ttl: LISTING_TTL });
-Object.assign(h, { loadListing: listings.loadListing, publishListing: listings.publishListing, marketEstimate: listings.marketEstimate, attachPhotos: listings.attachPhotos });
+Object.assign(h, { loadListing: listings.loadListing, publishListing: listings.publishListing, renewable: listings.renewable, marketEstimate: listings.marketEstimate, attachPhotos: listings.attachPhotos });
 const chat = mod('chat');
 Object.assign(h, { replyStats: chat.replyStats, unreadCount: chat.unreadCount, chatPhoto: chat.chatPhoto, loadConversation: chat.loadConversation });
 
@@ -178,6 +178,7 @@ const server = http.createServer((req, res) => {
 // Раз в час: просроченные сессии и брошенные загрузки.
 setInterval(() => {
   db.prepare('DELETE FROM sessions WHERE expires_at < ?').run(now());
+  h.drafts.cleanup();
   uploads.cleanup();
   h.video.cleanup();
   h.attach.cleanup();

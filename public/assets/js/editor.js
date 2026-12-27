@@ -9,7 +9,7 @@ import { catIc, ic } from './icons.js';
 const CAT_3D = new Set(['transport', 'realty', 'jobs', 'services', 'electronics', 'personal', 'home', 'hobby', 'collectibles', 'animals', 'business']);
 const ED_SHORT = { home: 'Дом и дача', collectibles: 'Коллекции' };
 import { confirmModal, toast } from './ui.js';
-import { go, render, requireAuth, setCleanup, setTitle, viewNotFound } from './router.js';
+import { go, requireAuth, setCleanup, setTitle, viewNotFound } from './router.js';
 import { BOOST, bindBoostPicker, boostBusy, boostOn, boostPay, boostPicker, boostPrices, boostQuote } from './boost.js';
 import { metrikaGoal } from './layout.js';
 import { onIphone, openStore } from './appinvite.js';
@@ -17,7 +17,8 @@ import { mediaPart } from './editor-media.js';
 import { attrsPart } from './editor-attrs.js';
 import { dealPart } from './editor-deal.js';
 import { variantsPart, varsFrom } from './editor-variants.js';
-import { ED_STEPS, draftDrop, draftLoad, readyPart } from './editor-ready.js';
+import { ED_STEPS, draftClose, draftDrop, draftLoad, draftWrote, readyPart } from './editor-ready.js';
+import { loadDrafts, pickDraft } from './myarchive.js';
 import { catPart } from './editor-cat.js';
 
 // Отпечаток фото (dHash, 64 бита): одинаковые снимки дают почти одинаковый отпечаток даже после пересжатия.
@@ -51,6 +52,8 @@ const mskDay = (ts) => new Date(ts + MSK).toISOString().slice(0, 10);
 const mskTs = (day, time) => Date.parse(`${day}T${time}:00Z`) - MSK;
 const dayLabelLong = (day) => { const t = new Date(`${day}T12:00:00Z`).toLocaleDateString('ru-RU', { weekday: 'short', day: 'numeric', month: 'long', timeZone: 'UTC' }); return t[0].toUpperCase() + t.slice(1); };
 
+const autoNote = (on) => (on ? 'Через 30 дней выложим с новой датой' : 'Через 30 дней уйдёт в Архив'); // 1.139.0
+
 // Разметка страницы: шапка, полоска шагов, три шага формы, панель справа (компьютер) и нижняя панель (телефон).
 function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
   const rules = S.config.listingRules || { on: false, loose: [] }; // 1.106.0: цена, описание, сколько фото
@@ -72,7 +75,7 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
       <a class="pf-back" href="${l ? `/l/${l.id}` : '/'}" ${l ? '' : raw('data-ed-back')}>${ic('left', 18, 2)}${l ? 'К объявлению' : 'Назад'}</a>
       <h1>${l ? 'Редактирование' : 'Новое объявление'}</h1>
       <p>${l ? 'После сохранения объявление снова проверит модератор — обычно несколько часов. Пока идёт проверка, его не видно в поиске.' : 'Бесплатно и без лимитов. Каждое объявление проверяет модератор — обычно это несколько часов.'}</p>
-      ${draft ? html`<div class="ed-draft">${ic('refresh', 15, 2.2)}<span>${draft.source === 'ios' ? 'Черновик с iPhone' : 'Черновик'} от ${when(draft.at)}</span><button type="button" id="draft-drop">Сбросить</button></div>` : ''}
+      ${draft ? html`<div class="ed-draft">${ic('refresh', 15, 2.2)}<span>${draft.source === 'ios' ? 'Черновик с iPhone' : 'Черновик'} от ${when(draft.at)}</span><button type="button" id="draft-drop">Удалить</button></div>` : ''}
     </div>
     <nav class="ed-steps" aria-label="Шаги">${ED_STEPS.map(([sid, t], i) => html`<button type="button" data-step="${i}" aria-controls="${sid}" aria-label="Шаг ${i + 1}: ${t}"><i></i><span>${ic('check', 14, 2.6)}${t}</span></button>`)}</nav>
     <div class="ed-grid">
@@ -137,6 +140,7 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
               <div class="field"><label for="w-time">Время, МСК</label><select id="w-time" class="select">${times.map((t) => html`<option value="${t}" ${t === atClock ? raw('selected') : ''}>${t}</option>`)}</select></div>
             </div>
           </fieldset>` : ''}
+          <label class="switch my-auto"><span><b>Публиковать снова автоматически</b><small id="auto-t">${autoNote(src.autoRenew)}</small></span><input type="checkbox" role="switch" name="autoRenew" ${src.autoRenew ? 'checked' : ''}><span class="track"></span></label>
           ${canBoost ? html`<details class="ed-boost" id="ed-boost"><summary><span class="eb-ic">${ic('bolt', 18, 2.2)}</span><span class="eb-t"><b>Продвинуть</b><small>по желанию · 7 дней</small></span>${(() => { const from = `от ${rub(Math.min(...BOOST.filter(([k]) => !busyBoost[k]).map(([k]) => boostPrices()[k])))}`; return html`<em id="eb-sum" data-from="${from}">${from}</em>`; })()}${ic('down', 18, 2)}</summary>
             ${boostPicker(busyBoost)}
             <p class="ed-boost-note">${ic('lock', 13, 2)}Не опубликуем за 7 дней — вернём деньги</p></details>` : ''}
@@ -158,7 +162,7 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
   </div>`);
 }
 
-export async function viewEditor(id) {
+export async function viewEditor(id, q) {
   if (!requireAuth()) return;
   let l = null;
   if (id) {
@@ -168,7 +172,9 @@ export async function viewEditor(id) {
     l = data.listing;
   }
   setTitle(l ? 'Редактирование' : 'Новое объявление');
-  const draft = l ? null : await draftLoad();
+  // 1.139.0: /new?draft=N — продолжить этот черновик; просто /new, а черновики есть — сначала спросим (pickDraft ниже).
+  const want = l ? 0 : Number(q && q.get('draft')) || 0;
+  const [draft, others] = l ? [null, []] : await Promise.all([draftLoad(want), want || (q && q.get('fresh')) ? [] : loadDrafts()]);
   // 1.70.0: у объявления с вариантами в поле «Цена» — общая цена (variants.base), а не самая низкая из вариантов.
   const basePrice = l && l.variants ? l.variants.base : l ? l.price : null;
   const src = l ? { ...l, price: basePrice, photos: l.photos.map((u) => ({ file: u.split('/').pop(), url: u })), negotiable: basePrice === null } : draft || {};
@@ -205,13 +211,14 @@ export async function viewEditor(id) {
     subcategory: st.sub, attrs: st.attrs, variants: ed.variantsBody(), metro: $('#metro-field').classList.contains('hidden') ? '' : form.metro.value,
     district: st.place.text, point: st.place.point, video: st.video && st.video.file ? st.video.file : '',
     bargain: form.bargain.checked, exchange: form.exchange.checked, vin: st.sub === 'cars' ? st.vin : '',
-    publishAt: laterOn() ? mskTs($('#w-day').value, $('#w-time').value) : null
+    publishAt: laterOn() ? mskTs($('#w-day').value, $('#w-time').value) : null, autoRenew: form.autoRenew.checked
   });
   ed.body = body;
   form.description.oninput = ed.changed;
   form.delivery.onchange = ed.changed;
   form.bargain.onchange = ed.changed;
   form.exchange.onchange = ed.changed;
+  form.autoRenew.onchange = () => { $('#auto-t').textContent = autoNote(form.autoRenew.checked); ed.changed(); };
   if (canSchedule) {
     $$('input[name="pub-when"]').forEach((r) => { r.onchange = () => { $('#when-at').classList.toggle('hidden', !laterOn()); ed.changed(); }; });
     $('#w-day').onchange = ed.changed; $('#w-time').onchange = ed.changed;
@@ -239,7 +246,7 @@ export async function viewEditor(id) {
   { const eb = $('[data-ed-back]'); if (eb) eb.onclick = (e) => { if (S.from) { e.preventDefault(); history.back(); } }; }
   $$('[data-step]').forEach((b) => { b.onclick = () => goStep(Number(b.dataset.step), true); });
   const dd = $('#draft-drop');
-  if (dd) dd.onclick = async () => { await draftDrop(); render(); };
+  if (dd) dd.onclick = async () => { await draftDrop(); go('/new?fresh=1', true); };
   ed.goStep = goStep;
 
   // ---------- отправка ----------
@@ -258,10 +265,11 @@ export async function viewEditor(id) {
     $$('[data-submit]').forEach((x) => { x.disabled = true; });
     try {
       // Своё название не шлём: сервер соберёт его из характеристик (непустое — признак старого клиента, lib/listings.js).
-      const send = { ...b, title: '' };
+      const send = { ...b, title: '', ...(l ? {} : { draftId: await draftClose() }) };
       const go5 = $('#dock-send'); const press = go5 && go5.offsetWidth ? go5 : null;
       const post = () => (l ? api('PATCH', `/api/listings/${l.id}`, send) : api('POST', '/api/listings', send));
       const r = press ? await morph(press, post, { aside: [$('.ed-dock [data-prev]')] }) : await post();
+      st.sent = true;
       if (!l) { draftDrop(); metrikaGoal('listing_published'); }
       const lid = l ? l.id : r.id;
       if (canBoost && boostQuote(st.boost).any) {
@@ -271,7 +279,7 @@ export async function viewEditor(id) {
       if (l) { toast(b.publishAt ? 'Отправлено на проверку — опубликуем в выбранное время' : 'Отправлено на проверку модератору'); go(`/l/${lid}`, true); return; }
       const photo = (st.photos.find((p) => p.url) || {}).url || '';
       doneScreen({ fig: 'card', photo, title: 'Отправили на проверку', sub: b.publishAt ? 'Модератор проверит объявление, и мы опубликуем его в выбранное время.' : 'Модератор проверит объявление и опубликует его. Мы пришлём уведомление.',
-        buttons: [['Мои объявления', () => go('/profile?status=pending', true)], ['Подать ещё', () => { if (location.pathname === '/new') render(); else go('/new', true); }], ...(onIphone ? [['Скачать приложение', openStore]] : [])] });
+        buttons: [['Мои объявления', () => go('/profile?status=pending', true)], ['Подать ещё', () => go('/new?fresh=1', true)], ...(onIphone ? [['Скачать приложение', openStore]] : [])] });
     } catch (ex) {
       toast(ex.message, true);
       sending = false;
@@ -281,7 +289,7 @@ export async function viewEditor(id) {
   form.onsubmit = (e) => { e.preventDefault(); submit(); };
   $$('[data-submit]').forEach((x) => { x.onclick = submit; });
 
-  setCleanup(() => { document.body.classList.remove('editing'); ed.stopDraft(); if (st.video && st.video.local) URL.revokeObjectURL(st.video.local); st.video = null; });
+  setCleanup(() => { document.body.classList.remove('editing'); const kept = !l && !st.sent && draftWrote(); ed.stopDraft(); if (kept) toast('Сохранено в Черновиках'); if (st.video && st.video.local) URL.revokeObjectURL(st.video.local); st.video = null; });
   ed.setCat(st.category); ed.setCond(st.condition); ed.setUnit(st.priceUnit); ed.setNeg(st.negotiable);
   if (canBoost) bindBoostPicker($('#s-publish'), st.boost, ed.changed);
   ed.bindVariants();
@@ -289,4 +297,5 @@ export async function viewEditor(id) {
   if (st.video || st.vin || (subOf(st.sub) || { fields: [] }).fields.some((f) => !f.req && st.attrs[f.key] !== undefined)) $('#ed-more').open = true;
   goStep(st.step);
   if (l) ed.fetchHint();
+  if (others.length) pickDraft(others);
 }

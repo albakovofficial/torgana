@@ -17,6 +17,8 @@ import { renderBusinessHub } from './business.js';
 import { openNotices } from './layout.js';
 import { refreshMe } from './main.js';
 import { renderMyListings } from './mylist.js';
+import { loadDrafts } from './myarchive.js';
+import { draftFlush } from './editor-ready.js';
 import { airHero, bindAbout, bindTools, dayMonth, infoCard, navTiles, planPill, toolsBlock, whiteBtn } from './air.js';
 import { renderCompany } from './company.js';
 import { ideaCard, openIdeas } from './ideas.js';
@@ -200,7 +202,7 @@ export async function viewProfile(section, q) {
   const BIZ_TITLE = { '': 'Для бизнеса', shop: 'Настройка витрины', stats: 'Статистика магазина', staff: 'Сотрудники', replies: 'Быстрые ответы' };
   setTitle(sec === 'business' ? BIZ_TITLE[bizSub] : { stats: 'Статистика', reviews: 'Отзывы и сделки', following: 'Подписки' }[sec] || 'Профиль');
   const u = S.user;
-  const { items } = await api('GET', '/api/my/listings');
+  const [{ items }, drafts] = await Promise.all([api('GET', '/api/my/listings'), hub ? draftFlush().then(loadDrafts) : []]);
   const count = (st) => items.filter((i) => i.status === st).length;
   const fix = items.filter((i) => i.status === 'rejected' && !i.rejectFinal); // отклонённое насовсем исправить нельзя
   const attention = fix.length ? html`<div class="pf-attn">
@@ -255,13 +257,14 @@ export async function viewProfile(section, q) {
       <div id="box"></div>
     </section>
   </div>`);
-  const again = () => viewProfile(section, q);
+  // Раздел и статус объявлений могли сменить на месте — берём их из адреса; остаёмся там же, где были.
+  const again = async () => { const y = window.scrollY; await viewProfile(section, new URLSearchParams(location.search)); window.scrollTo(0, y); };
   if (hub) { bindIdCard(again); bindTools(); bindAbout(); }
   if (sec === 'stats') return renderStats(statId, days);
   if (sec === 'business') return renderBusinessHub(bizSub, bizDays, again);
   if (sec === 'reviews') return renderMyTrades(again);
   if (sec === 'following') return renderFollowing(again);
-  return renderMyListings(items, q.get('status') || 'active', again);
+  return renderMyListings(items, drafts, q.get('status') || 'active', again);
 }
 
 // 1.46.0: свой раздел «Отзывы и сделки» (21.12): отзывы обо мне, мои сделки, жалобы на меня (можно объясниться) и мои жалобы.
