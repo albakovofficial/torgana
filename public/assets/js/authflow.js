@@ -38,9 +38,10 @@ export const badCode = (e) => { if (e.status === 400) e.bad = { title: 'Неве
 function authFlow(register, q) {
   const next = q.get('next') || '';
   if (S.user) { go(safePath(next), true); return; }
+  const post = /^\/new\b/.test(next); // пришёл разместить объявление
   const v = { name: '', email: '', password: '' }; let until = 0;
   const mail = (t) => { v.email = t.trim().toLowerCase(); };
-  const signedIn = (up) => ({ done: { title: up ? 'Аккаунт создан' : 'Вы вошли', sub: up ? 'Добро пожаловать в Торгану.' : 'Рады видеть вас снова.', pill: up ? 'Почта подтверждена' : 'Вход выполнен', safe: up ? 'Аккаунт защищён паролем' : 'Вход защищён', then: () => openTorgana(safePath(next)) } });
+  const signedIn = (up) => ({ done: { title: up ? 'Аккаунт создан' : 'Вы вошли', sub: post ? 'Теперь — ваше объявление.' : up ? 'Добро пожаловать в Торгану.' : 'Рады видеть вас снова.', pill: up ? 'Почта подтверждена' : 'Вход выполнен', safe: up ? 'Аккаунт защищён паролем' : 'Вход защищён', then: () => openTorgana(safePath(next)) } });
   const toCode = (r, step, mid) => { if (r.email) v.email = r.email; until = Date.now() + 60000; return { to: step, mid }; };
   const codeStep = (up) => ({
     fig: 'mail', kind: 'code', title: up ? 'Код подтверждения' : 'Подтвердите почту', sub: () => mailChip(v.email), note: () => codeNote(until), cta: 'Подтвердить', busy: 'Проверяем код…', ok: (t) => t.length === 6,
@@ -50,7 +51,7 @@ function authFlow(register, q) {
   });
   const MAIL = { kind: 'email', name: 'email', label: 'Почта', ac: 'username', cta: 'Продолжить', ok: looksLikeMail, instant: true, value: () => v.email };
   const steps = {
-    inMail: { ...MAIL, fig: 'user', seg: 'in', dy: -23, title: 'С возвращением', sub: 'Войдите в Торгану', dots: [1, 2], submit: (t) => { mail(t); return { to: 'inPass' }; } },
+    inMail: { ...MAIL, fig: 'user', seg: 'in', dy: -23, title: 'С возвращением', sub: post ? 'Войдите, чтобы разместить' : 'Войдите в Торгану', dots: [1, 2], submit: (t) => { mail(t); return { to: 'inPass' }; } },
     inPass: {
       fig: 'lock', kind: 'password', name: 'password', label: 'Пароль', ac: 'current-password', user: () => v.email, title: 'Введите пароль', sub: () => mailChip(v.email), note: S.config.mail ? '<a href="/forgot">Забыли пароль?</a>' : '',
       cta: 'Войти', busy: 'Проверяем пароль…', ok: (t) => t.length > 0, dots: [2, 2], prev: 'inMail',
@@ -62,7 +63,7 @@ function authFlow(register, q) {
       }
     },
     inCode: codeStep(false),
-    upName: { fig: 'user', seg: 'up', kind: 'text', name: 'name', max: 60, label: 'Как вас зовут', ac: 'given-name', dy: -23, title: 'Создать аккаунт', sub: 'Это займёт полминуты', cta: 'Продолжить', ok: (t) => t.trim().length > 1, dots: [1, 4], instant: true, value: () => v.name, submit: (t) => { v.name = t.trim(); return { to: 'upMail' }; } },
+    upName: { fig: 'user', seg: 'up', kind: 'text', name: 'name', max: 60, label: 'Как вас зовут', ac: 'given-name', dy: -23, title: post ? 'Создайте аккаунт' : 'Создать аккаунт', sub: post ? 'Полминуты — и сразу к объявлению' : 'Это займёт полминуты', cta: 'Продолжить', ok: (t) => t.trim().length > 1, dots: [1, 4], instant: true, value: () => v.name, submit: (t) => { v.name = t.trim(); return { to: 'upMail' }; } },
     upMail: { ...MAIL, fig: 'mail', title: 'Ваша почта', sub: S.config.mail ? 'Пришлём код подтверждения.' : 'По ней вы будете входить.', note: 'Почту никто не увидит', dots: [2, 4], prev: 'upName', submit: (t) => { mail(t); return { to: 'upPass' }; } },
     upPass: {
       fig: 'lock', shut: true, kind: 'password', name: 'password', label: 'Пароль', ac: 'new-password', user: () => v.email, title: 'Придумайте пароль', sub: 'Он защитит ваш аккаунт.', rules: true, consent: true,
