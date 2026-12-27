@@ -120,6 +120,7 @@ function eventText(e) {
     case 'approved': return 'Опубликовано после проверки';
     case 'published': return 'Опубликовано в выбранное автором время';
     case 'expired': return 'Снято: прошло 30 дней';
+    case 'renewed': return 'Опубликовано снова: автопубликация';
     case 'rejected': return html`<span class="danger-t">На исправление:</span> ${d.reason}`;
     case 'declined': return html`<span class="danger-t">Отклонено:</span> ${d.reason}`;
     case 'photos-edited': return `Модератор поправил фото: ${d.what}`;

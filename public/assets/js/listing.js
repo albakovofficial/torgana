@@ -15,6 +15,7 @@ import { MY_TAG, atTime, isExpired, shareLink } from './profile.js';
 import { nameSeal, trustBadges } from './badges.js';
 import { mountVariantPicker } from './listing-variants.js';
 import { saleChip, wasPrice } from './sale.js';
+import { repostSheet } from './myarchive.js';
 import { videoPlayer } from './video-player.js';
 // Старая цена зачёркнута «от руки» (1.94.0): две неровные линии цвета улыбки рисуются по очереди.
 
@@ -366,6 +367,7 @@ export async function viewListing(id) {
   });
   $$('[data-status]').forEach((b) => {
     b.onclick = async () => {
+      if (b.dataset.status === 'active' && l.status !== 'scheduled') { repostSheet({ ...l, price: l.price }, render); return; } // 1.139.0: новая дата и автопубликация
       try {
         await api('PATCH', `/api/listings/${l.id}`, { status: b.dataset.status });
         toast({ sold: 'Отмечено как проданное', active: l.status === 'scheduled' ? 'Объявление опубликовано' : 'Объявление снова опубликовано', archived: l.status === 'scheduled' ? 'Публикация отменена' : 'Снято с публикации' }[b.dataset.status]);

@@ -67,7 +67,7 @@ test('черновик: через 2 часа, с тем, что осталос�
   assert.equal((await P.quiet.get('/api/me')).data.user.pushHints, false);
   await pause();
   assert.equal(hints('drafter').length, 0, 'ещё заполняет');
-  sql('UPDATE drafts SET updated_at = updated_at - ?', 2 * H + 60000);
+  sql('UPDATE my_drafts SET updated_at = updated_at - ?', 2 * H + 60000);
   const m = (await wait('drafter', 1))[0];
   assert.equal(m.title, 'Черновик ждёт 📝');
   assert.match(m.body, /Осталось добавить фото и указать цену$/);

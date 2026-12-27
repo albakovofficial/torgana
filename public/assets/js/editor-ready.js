@@ -12,27 +12,49 @@ import { axisOf, previewOf, priceFrom, variantsText } from './variants.js';
 export const ED_STEPS = [['s-cat', 'Раздел'], ['s-photos', 'Фото'], ['s-specs', 'Характеристики'], ['s-price', 'Цена и описание'], ['s-publish', 'Проверка']];
 // 23.12 (пункт 5): черновик нового объявления — на сервере, у аккаунта (/api/my/draft, lib/drafts.js): начали на iPhone —
 // продолжили на сайте, и наоборот. Пишем не чаще раза в секунду и только если что-то поменялось.
-let saveTimer = null; let pending = null; let lastSent = ''; let stored = false;
+// 1.139.0: черновиков несколько — у открытого есть номер. Новый получает его после первой записи, поэтому записи идут
+// строго по очереди (chain): две подряд не создадут два черновика.
+let saveTimer = null; let pending = null; let lastSent = ''; let draftId = 0; let chain = Promise.resolve(); let wrote = false;
 const sendDraft = () => {
   clearTimeout(saveTimer); saveTimer = null;
   const d = pending; pending = null;
-  if (!d) return;
+  if (!d) return chain;
   const j = JSON.stringify(d);
-  if (j === lastSent) return;
-  lastSent = j; stored = true;
-  api('PUT', '/api/my/draft', { draft: d, source: 'web' }).catch(() => { lastSent = ''; });
+  if (j === lastSent) return chain;
+  const first = !lastSent; lastSent = j;
+  // Открыли черновик и ничего не поменяли — дату «изменён» не трогаем.
+  if (first && draftId) return chain;
+  wrote = true;
+  chain = chain.then(async () => {
+    const put = (x) => api('PUT', '/api/my/draft', { draft: d, source: 'web', ...x });
+    const was = draftId;
+    try { draftId = (await put(draftId ? { id: draftId } : { new: true })).id; } catch (e) {
+      if (e.status !== 404) { lastSent = ''; return; }
+      try { draftId = (await put({ new: true })).id; } catch { lastSent = ''; } // удалили на другом устройстве — сохраняем заново
+    }
+    // Номер — в адресе: обновили страницу — откроется этот же черновик, без вопроса «Продолжить черновик?».
+    if (draftId !== was && location.pathname === '/new') { history.replaceState(history.state, '', `/new?draft=${draftId}`); S.here = location.pathname + location.search; }
+  });
+  return chain;
 };
 const draftSave = (d) => { pending = d; clearTimeout(saveTimer); saveTimer = setTimeout(sendDraft, 1000); };
 export const draftFlush = sendDraft;
-export const draftLoad = async () => {
-  try { const r = await api('GET', '/api/my/draft'); if (!r.draft) return null; stored = true; return { ...r.draft, at: r.draft.updatedAt }; } catch { return null; }
+document.addEventListener('visibilitychange', () => { if (document.hidden) sendDraft(); }); // свернули браузер или закрыли вкладку — дописываем сразу
+// Открыли подачу: id — продолжаем этот черновик, без него — новое объявление.
+export const draftLoad = async (id) => {
+  await sendDraft();
+  draftId = 0; lastSent = ''; wrote = false;
+  if (!id) return null;
+  try { const { draft } = await api('GET', `/api/my/draft?id=${id}`); if (!draft) return null; draftId = draft.id; return { ...draft, at: draft.updatedAt }; } catch { return null; }
 };
-export const draftDrop = () => {
-  clearTimeout(saveTimer); pending = null; lastSent = '';
-  if (!stored) return Promise.resolve();
-  stored = false;
-  return api('DELETE', '/api/my/draft').catch(() => {});
+export const draftDrop = async () => {
+  clearTimeout(saveTimer); pending = null; await chain;
+  const id = draftId; draftId = 0; lastSent = ''; wrote = false;
+  if (id) await api('DELETE', `/api/my/draft?id=${id}`).catch(() => {});
 };
+// Публикуем: дописывать черновик больше не нужно, сервер удалит его вместе с публикацией (draftId).
+export const draftClose = async () => { clearTimeout(saveTimer); pending = null; await chain; return draftId; };
+export const draftWrote = () => wrote || !!pending;
 // 1.48.0: советы, что добавить, — под раздел; только то, что правда помогает (без обещаний «в N раз больше просмотров»).
 const PHOTO_TIP = { cars: 'салон, приборную панель с пробегом, багажник, колёса', moto: 'с обеих сторон, приборы с пробегом, двигатель', phones: 'включённый экран и корпус со всех сторон',
   laptops: 'включённый экран, клавиатуру, корпус', flats: 'каждую комнату, кухню, санузел, вид из окна', flats_rent: 'каждую комнату, кухню, санузел, вид из окна', daily: 'каждую комнату, кухню, санузел, вид из окна',
@@ -120,6 +142,7 @@ export function readyPart(ed) {
   // 1.70.0: объявление с вариантами — цена «от …» по самой дешёвой в наличии, кружки цветов и «S–XL».
   const pvOf = (b) => (b.variants ? previewOf(b.subcategory, st.vars.items, b.price ? Number(b.price) : null) : null);
   function changed() {
+    if (!form.isConnected) return; // название пришло с сервера, когда со страницы уже ушли
     const b = ed.body();
     ed.renderAuto(); renderAdvice(b);
     if (b.title !== st.autoT) { st.autoT = b.title; setTimeout(() => ed.fetchHintSoon(), 0); } // цена похожих — по новому названию
@@ -161,9 +184,9 @@ export function readyPart(ed) {
     const eb = $('#ed-boost');
     if (eb) { if (q.any) eb.open = true; eb.classList.toggle('on', q.any); const es = $('#eb-sum'); es.textContent = q.any ? rub(q.amount) : es.dataset.from; }
     if (st.tried) for (const sid of Object.keys(ERR)) showErr(sid, ERR[sid](b));
-    const has = b.title || b.photos.length || b.description || b.price;
-    if (!l && !has) draftDrop();
-    if (!l && has) { draftSave({ ...b, price: b.price, negotiable: st.negotiable, step: st.step, photos: st.photos.filter((p) => p.file).map((p) => ({ file: p.file, url: p.url })), video: st.video && st.video.file ? { file: st.video.file, url: st.video.url, duration: st.video.duration } : null }); }
+    const has = b.title || b.photos.length || b.description || b.price || b.subcategory;
+    if (!l && !st.sent && !has && draftWrote()) draftDrop();
+    if (!l && !st.sent && has) { draftSave({ ...b, price: b.price, negotiable: st.negotiable, step: st.step, photos: st.photos.filter((p) => p.file).map((p) => ({ file: p.file, url: p.url })), video: st.video && st.video.file ? { file: st.video.file, url: st.video.url, duration: st.video.duration } : null }); }
   }
   // 23.12: на шаге «Проверка» — список, как в приложении (EditorReviewStep): готово, обязательно (красным),
   // по желанию (жёлтым, с «Добавить»). Нажали строку — переходим к шагу.

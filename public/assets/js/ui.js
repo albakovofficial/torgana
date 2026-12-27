@@ -4,12 +4,18 @@ import { ic } from './icons.js';
 import { render } from './router.js';
 
 // ================= уведомления и окна =================
-export function toast(text, err = false) {
+// act — кнопка в плашке: { label: 'Вернуть', run } (1.139.0). С кнопкой плашка висит дольше.
+export function toast(text, err = false, act = null) {
   const el = document.createElement('div');
   el.className = `toast${err ? ' err' : ''}`;
   el.textContent = text;
+  if (act) {
+    const b = document.createElement('button');
+    b.type = 'button'; b.textContent = act.label; b.onclick = () => { el.remove(); act.run(); };
+    el.appendChild(b); el.classList.add('has-act');
+  }
   $('#toasts').appendChild(el);
-  setTimeout(() => el.remove(), 3200);
+  setTimeout(() => el.remove(), act ? 6000 : 3200);
 }
 
 export function openModal(content, onMount) {

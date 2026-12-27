@@ -7,7 +7,7 @@ const path = require('node:path');
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
-const { startServer, registerUser } = require('./helpers');
+const { startServer, registerUser, client } = require('./helpers');
 
 const PHOTO = path.join(__dirname, 'fixtures/photo.jpg');
 const PHOTO2 = path.join(__dirname, 'fixtures/photo2.jpg');
@@ -28,7 +28,9 @@ before(async () => {
 });
 after(async () => { await browser.close(); await srv.stop(); });
 
-async function page() {
+// keep — не убирать черновики прошлой проверки (иначе /new сначала спросит «Продолжить черновик?»).
+async function page({ keep = false } = {}) {
+  if (!keep) for (const d of (await seller.get('/api/my/drafts')).data.items) await seller.del(`/api/my/draft?id=${d.id}`);
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ru-RU' });
   const [k, v] = seller.cookie.split('=');
   await ctx.addCookies([{ name: k, value: v, url: srv.base }]);
@@ -131,7 +133,7 @@ test('без раздела дальше не пускает и показыва
   await p.context().close();
 });
 
-test('черновик на сервере: после перезагрузки страница возвращает введённое и шаг; «Сбросить» — чистая форма', async () => {
+test('черновик на сервере: после перезагрузки страница возвращает введённое и шаг; «Удалить» — чистая форма', async () => {
   const p = await page();
   await p.goto(`${srv.base}/new`);
   await pick(p, 'hobby', 'music');
@@ -155,14 +157,47 @@ test('черновик на сервере: после перезагрузки 
 
 test('черновик с iPhone открывается на сайте с тем же шагом', async () => {
   await seller.put('/api/my/draft', { source: 'ios', draft: { category: 'hobby', subcategory: 'music', attrs: { instrument: 'Гитара', model: 'Cort AD810' }, city: 'Казань', price: '9000', step: 3 } });
-  const p = await page();
+  const p = await page({ keep: true });
   await p.goto(`${srv.base}/new`);
+  await p.click('.mls-pick [data-d]'); // «Продолжить черновик?»
   await p.waitForSelector('#draft-drop');
   assert.match(await p.textContent('.ed-draft'), /с iPhone/);
   await at(p, 's-price');
   assert.equal((await p.inputValue('#price')).replace(/\s/g, ''), '9000');
   await p.click('#draft-drop');
   await p.waitForFunction(() => !document.querySelector('#draft-drop'));
+  await p.context().close();
+});
+
+// 1.139.0: «Черновики» и «Архив» в «Моих объявлениях».
+test('черновики и архив: ушли с подачи — черновик в списке; сняли и вернули, «Опубликовать снова» с автопубликацией', async () => {
+  const p = await page();
+  await p.goto(`${srv.base}/new`);
+  await pick(p, 'hobby', 'bikes');
+  await p.click('[data-ed-back]');
+  await p.waitForSelector('.toast:has-text("Сохранено в Черновиках")');
+  await p.goto(`${srv.base}/profile?status=drafts`);
+  assert.match(await p.innerText('.mls-row'), /Без названия · Велосипеды[\s\S]*Заполнено 1 из 5[\s\S]*Осталось: фото, характеристики, цена и описание/);
+  await p.click('.mls-row .air-lact.go');
+  await at(p, 's-photos');
+  const admin = client(srv.base);
+  await admin.post('/api/auth/login', { email: 'admin@test.local', password: 'Password123' });
+  const id = (await seller.post('/api/listings', { title: 'Самокат', category: 'hobby', city: 'Казань', price: '3000', description: 'Почти новый', draftId: 0 })).data.id;
+  await admin.post(`/api/admin/listings/${id}/restore`);
+  await p.goto(`${srv.base}/profile`);
+  await p.click(`[data-off="${id}"]`);
+  await p.click('.toast button'); // «Вернуть»
+  await p.waitForSelector(`[data-off="${id}"]`);
+  await p.click(`[data-off="${id}"]`);
+  await p.waitForSelector('.toast.has-act');
+  await p.click('.my-seg [data-st="archived"]');
+  await p.click(`[data-repost="${id}"]`);
+  await p.click('.mls-re .switch');
+  await p.click('.mls-re [data-ok]');
+  await p.waitForSelector('.toast:has-text("Опубликовано до")');
+  const l = await listing(id);
+  assert.deepEqual([l.status, l.autoRenew], ['active', true]);
+  assert.deepEqual(p.errors, []);
   await p.context().close();
 });
 
