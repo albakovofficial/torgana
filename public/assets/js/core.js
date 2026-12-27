@@ -30,7 +30,10 @@ export const $$ = (sel, root = document) => [...root.querySelectorAll(sel)];
 export const app = $('#app');
 
 export async function api(method, url, body) {
-  const r = await fetch(url, {
+  // Ответ, за которым theme.js сходил ещё до загрузки модулей, — один раз; не дошёл — спрашиваем как обычно.
+  const early = method === 'GET' ? (window.tgEarly || {})[url] : null;
+  if (early) delete window.tgEarly[url];
+  const r = (early && await early) || await fetch(url, {
     method,
     headers: body ? { 'content-type': 'application/json' } : {},
     body: body ? JSON.stringify(body) : undefined,
