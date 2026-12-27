@@ -383,7 +383,7 @@ tests/              — сценарии API, почты, документов, 
 
 - Selectel, облачный сервер **`torgana`**: Санкт-Петербург, ru-9a, 1 vCPU / 2 ГБ / 20 ГБ, Ubuntu 24.04, **IP 46.148.229.106**.
 - Сайт: `/var/www/torgana` (пользователь `torgana`), данные `/var/lib/torgana` (`data/torgana.db`, `uploads/`, `backups/`), настройки `/var/www/torgana/.env`.
-- nginx + **HTTPS Let's Encrypt** (выпущен 06.11.2026, действует до 04.02.2027, продление — `certbot.timer`), http → https. **HTTP/2** — `bash /var/www/torgana/deploy/http2.sh` (на 27.12 ещё не включён: нужен вход root).
+- nginx + **HTTPS Let's Encrypt** (выпущен 06.11.2026, действует до 04.02.2027, продление — `certbot.timer`), http → https. **HTTP/2** — `bash /var/www/torgana/deploy/http2.sh` (включён 27.12, владелец набрал команду в консоли; проверено снаружи — ALPN h2).
 - Службы: `torgana` (сайт), `torgana-update.timer` (автообновление каждые 30 с, таймауты на `git fetch`), `torgana-backup.timer` (04:00).
 - После изменений в `deploy/*.service|*.timer` на сервере выполнить `bash /var/www/torgana/deploy/apply-units.sh` (ставит службы и ограничивает журналы сервера 6 месяцами, как написано в политике ПД).
 - Доступ: веб-консоль Selectel (сервер → «Консоль», root). В консоли нет вставки текста; SSH-ключ владельца `albakov-selectel` после пересоздания сервера не проверялся.
