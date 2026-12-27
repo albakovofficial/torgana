@@ -94,9 +94,10 @@ ufw allow OpenSSH >/dev/null; ufw allow 'Nginx Full' >/dev/null; ufw --force ena
 log "HTTPS-сертификат"
 if certbot --nginx -n --agree-tos --register-unsafely-without-email --redirect -d "$DOMAIN" -d "www.$DOMAIN"; then
   echo "HTTPS включён."
+  bash "$APP_DIR/deploy/http2.sh"   # все запросы — по одному соединению
 else
   echo "Сертификат пока не выдан: домен ещё не указывает на этот сервер."
-  echo "Когда DNS обновится, выполните на сервере: certbot --nginx --redirect -d $DOMAIN -d www.$DOMAIN"
+  echo "Когда DNS обновится, выполните на сервере: certbot --nginx --redirect -d $DOMAIN -d www.$DOMAIN && bash $APP_DIR/deploy/http2.sh"
 fi
 
 sleep 2
