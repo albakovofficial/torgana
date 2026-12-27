@@ -8,3 +8,8 @@
   var m = document.querySelector('meta[name="theme-color"]');
   if (m) m.setAttribute('content', dark ? '#0F121B' : '#FFFFFF');
 })();
+// 27.12: кто вошёл и настройки сайта — спрашиваем сразу, пока грузятся модули; эти ответы один раз забирает api() в core.js.
+window.tgEarly = {};
+['/api/config', '/api/me'].forEach(function (u) {
+  if (window.fetch) window.tgEarly[u] = fetch(u, { credentials: 'same-origin' }).catch(function () { return null; });
+});
