@@ -399,31 +399,9 @@ export const bizState = (b) => (!b ? ['off', 'Не начато'] : { verified: 
 export const tmState = (b, tm) => (tm && tm.live ? ['ok', 'Готово'] : tm && tm.status === 'pending' ? ['wait', 'На проверке'] : tm && tm.status === 'rejected' ? ['bad', 'Исправить']
   : b && ['pending', 'verified'].includes(b.status) ? ['off', 'Не начато'] : ['off', 'После ИП']);
 export const trustRow = (icon, t, sub, [cls, word], href) => html`<${href ? 'a' : 'div'} class="trust-row"${href ? raw(` href="${href}"`) : ''}><span class="tr-ic">${icon}</span><span class="tr-txt"><b>${t}</b><small>${sub}</small></span><span class="ml-tag ${cls}"><i></i>${word}</span></${href ? 'a' : 'div'}>`;
-export function bizBlock(b, tm) {
-  const bizDone = b && b.status === 'verified';
-  const bizSent = b && ['pending', 'verified'].includes(b.status);
-  const head = html`<div class="trust-rows">
-      ${trustRow(ic('shield', 20, 2), bizDone && b.kind !== 'ip' ? 'Компания проверена' : 'ИП или компания', 'Значок у имени · сверим с ЕГРЮЛ/ЕГРИП', bizState(b))}
-      ${trustRow(verifiedSeal(20), 'Галочка бренда', 'Для владельцев товарного знака из реестра Роспатента', tmState(b, tm))}
-    </div>`;
-  // Шаг 1 — данные компании (как раньше, отдельная плашка «ИП проверен / Компания проверена»).
-  const bizStatus = bizDone ? html`<div class="biz-ok">${ic('shield', 22, 2)}<span><b>${b.name} — ${b.kind === 'ip' ? 'ИП проверен' : 'компания проверена'}</b><span>ИНН ${b.inn} · ${b.kind === 'ip' ? 'ОГРНИП' : 'ОГРН'} ${b.ogrn}</span></span><button type="button" class="btn btn-line btn-sm" data-biz-del>Убрать</button></div>`
-    : b && b.status === 'pending' ? html`<div class="banner warn"><strong>${b.name}</strong> — данные на проверке с ${when(b.at)}, обычно в течение дня. <button type="button" class="link-btn" data-biz-del>Отозвать</button></div>` : '';
-  const bizForm = html`${b && b.status === 'rejected' ? html`<div class="banner danger"><strong>Проверка не пройдена:</strong> ${b.note}</div>` : ''}
-    <form id="bf" class="biz-form" novalidate>
-      <div class="field"><label for="b-name">Название</label><input id="b-name" name="name" class="input" maxlength="120" value="${(b && b.name) || ''}" placeholder="ИП Иванов И. И. или ООО «Ромашка»"></div>
-      <div class="row">
-        <div class="field" style="flex:1"><label for="b-inn">ИНН</label><input id="b-inn" name="inn" class="input" inputmode="numeric" maxlength="12" value="${(b && b.inn) || ''}" placeholder="10 или 12 цифр"></div>
-        <div class="field" style="flex:1"><label for="b-ogrn">ОГРН или ОГРНИП</label><input id="b-ogrn" name="ogrn" class="input" inputmode="numeric" maxlength="15" value="${(b && b.ogrn) || ''}" placeholder="13 или 15 цифр"></div>
-      </div>
-      <p class="muted" style="margin:0;font-size:13px">Название и ИНН — те же, что у правообладателя товарного знака. ИНН видит только модератор.</p>
-      <div class="set-btns"><button class="btn btn-dark" type="submit">Отправить на проверку</button>${b ? html`<button type="button" class="btn btn-soft" data-biz-del>Отозвать</button>` : ''}</div>
-    </form>`;
-  // Шаг 2 — товарный знак с документами: грузится отдельно (renderTmBox), нужен код заявки и список файлов.
-  return html`${head}
-    ${bizSent ? bizStatus : bizForm}
-    ${bizSent ? html`<div id="cv-box" class="tm-box cv-box"></div><div id="tm-box" class="tm-box"><div class="loader"></div></div>` : ''}`;
-}
+/** «Галочка бренда» — под статусом продавца: только у ИП и компаний. Грузится отдельно (renderTmBox): нужен код заявки и список файлов. */
+export const brandBlock = (b, tm) => (b && b.kind !== 'self' && ['pending', 'verified'].includes(b.status) ? html`<div class="trust-rows ss-brand">${trustRow(verifiedSeal(20), 'Галочка бренда', 'Для владельцев товарного знака из реестра Роспатента', tmState(b, tm))}</div>
+    <div id="cv-box" class="tm-box cv-box"></div><div id="tm-box" class="tm-box"><div class="loader"></div></div>` : '');
 const TM_STATUS = { pending: ['wait', 'На проверке'], rejected: ['bad', 'Нужно исправить'], verified: ['ok', 'Подтверждено'] };
 async function renderTmBox(reload) {
   const box = $('#tm-box');
@@ -491,25 +469,8 @@ async function renderTmBox(reload) {
     };
   });
 }
-export function bindBizForm(reload) {
-  const f = $('#bf');
-  if (f) {
-    f.onsubmit = async (e) => {
-      e.preventDefault();
-      const sent = Object.fromEntries(new FormData(f).entries());
-      try {
-        await morph($('[type="submit"]', f), () => api('POST', '/api/me/business', sent));
-        await refreshMe();
-        doneScreen({ fig: 'badge', title: 'Отправлено на проверку', sub: 'Обычно проверяем за день — пришлём уведомление.', buttons: [['Готово', reload]] });
-      } catch (ex) { toast(ex.message, true); }
-    };
-  }
+export function bindBrand(reload) {
+  if (!$('#tm-box')) return;
   renderCompany($('#cv-box')); // 1.109.0: почта на домене компании и домен — до заявки на бренд
   renderTmBox(reload).catch((ex) => { const x = $('#tm-box'); if (x) x.innerHTML = String(html`<div class="banner danger">${ex.message}</div>`); });
-  $$('[data-biz-del]').forEach((b) => {
-    b.onclick = async () => {
-      if (!(await confirmModal('Убрать данные бизнеса?', 'Плашка проверенного бизнеса и галочка бренда пропадут. Бизнес-аккаунт и тариф останутся. Отправить заявку можно будет заново.', 'Убрать', true))) return;
-      try { await api('DELETE', '/api/me/business'); toast('Данные убраны'); await refreshMe(); reload(); } catch (ex) { toast(ex.message, true); }
-    };
-  });
 }

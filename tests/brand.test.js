@@ -87,7 +87,8 @@ test('снять галочку с причиной; убрали данные �
   assert.equal((await admin.post(`/api/admin/users/${shop.user.id}/trademark`, { decision: 'approve', checks: ALL })).status, 200);
   assert.ok((await badges(shop)).tm);
   // Тот же знак с другого аккаунта: заявку не примем, пока у первого галочка.
-  await other.post('/api/me/business', { name: 'ООО «Ромашка»', inn: '7707083893', ogrn: '1027700132195' });
+  assert.equal((await other.post('/api/me/business', { name: 'ООО «Ромашка»', inn: '7707083893', ogrn: '1027700132195' })).status, 409, '1.146.0: чужой подтверждённый ИНН не принимаем сразу');
+  await other.post('/api/me/business', { name: 'ИП Смирнова А. А.', inn: '500100732259', ogrn: '304500116000157' });
   await doc(other, 'cert'); await doc(other, 'letter');
   assert.equal((await tm(other, { number: '912345', name: 'Ромашка', until: inYears(5) })).status, 409);
   // Изменили данные компании — галочка снимается до новой проверки.

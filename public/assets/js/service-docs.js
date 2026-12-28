@@ -1,22 +1,12 @@
 // Документы на услуги (1.144.0, макет владельца 28.12): плашка «Проверен» в объявлении — лицензия именно на эту услугу,
 // «Документы проверены» в профиле — все лицензии человека; по нажатию — что проверено. Поля документа — для подачи и настроек.
 import { $, $$, api, dateLong, html, plural, raw } from './core.js';
+import { docMedal, mesh } from './medal.js';
 import { ic } from './icons.js';
 import { openModal, toast } from './ui.js';
 
-// ---------- рисунок: медаль и сетка, как на бланках лицензий ----------
-const curve = (n, at) => { let d = ''; for (let t = 0; t <= n; t += 1) { const [x, y] = at(t / n); d += `${t ? 'L' : 'M'}${x.toFixed(1)} ${y.toFixed(1)}`; } return d; };
-const mesh = (w, h, n = 9) => raw(`<span class="dv-net" aria-hidden="true"><svg viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${Array.from({ length: n }, (_, k) => `<path d="${curve(60, (t) => [t * w, h / 2 + h * 0.42 * (0.55 + 0.45 * Math.sin(t * Math.PI * 3)) * Math.sin(t * Math.PI * 5 + (k * Math.PI * 2) / n)])}"/>`).join('')}</svg></span>`);
-const ROSE = Array.from({ length: 4 }, (_, k) => `<path d="${curve(120, (t) => { const a = t * Math.PI * 2; const r = 26.5 + 4 * Math.sin(a * 12 + (k * Math.PI) / 2); return [32 + r * Math.cos(a), 32 + r * Math.sin(a)]; })}Z"/>`).join('');
-let medalN = 0; // у каждой медали свой градиент: общий ломается, если первая на странице скрыта
-export function docMedal(size = 56) {
-  const g = `dv${++medalN}`;
-  return raw(`<svg class="dv-medal" width="${size}" height="${size}" viewBox="0 0 64 64" aria-hidden="true"><defs><linearGradient id="${g}" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#2FB98A"/><stop offset=".55" stop-color="#0F7A58"/><stop offset="1" stop-color="#0A5440"/></linearGradient></defs>
-    <circle class="dv-base" cx="32" cy="32" r="30.5"/><g class="dv-rose">${ROSE}</g><circle cx="32" cy="32" r="21.5" fill="url(#${g})"/><circle cx="32" cy="32" r="18.6" fill="none" stroke="#fff" stroke-opacity=".38"/>
-    <path class="dv-check" d="M23.5 32.8l6 6 11.5-12.6"/></svg>`);
-}
 // lic: false — не лицензия, а аттестация, аккредитация или запись в реестре: так и называем (1.145.0).
-const many = (list, n = list.length) => (list.every((d) => d.lic) ? `${n} ${plural(n, 'лицензия', 'лицензии', 'лицензий')}` : `${n} ${plural(n, 'документ', 'документа', 'документов')}`);
+export const many = (list, n = list.length) => (list.every((d) => d.lic) ? `${n} ${plural(n, 'лицензия', 'лицензии', 'лицензий')}` : `${n} ${plural(n, 'документ', 'документа', 'документов')}`);
 const badgeOf = (d) => d.badge || ['Проверен', d.lic ? 'Лицензия на эту услугу' : 'Документ на эту услугу'];
 export const docMark = () => html`<span class="dv-mark">${docMedal(20)}Документ проверен</span>`;
 
@@ -27,34 +17,35 @@ export function docBadge(docs, kind = '') {
   return html`<button type="button" class="dv-badge" data-docs="${kind || 'all'}">${mesh(360, 74)}${docMedal(56)}<span class="dv-t"><b>${t}</b><small>${s}</small></span>${ic('right', 20, 2.2)}</button>`;
 }
 const head = (t, s) => html`<div class="dv-head">${mesh(360, 170, 11)}${docMedal(84)}<h2>${t}</h2><p>${s}</p></div>`;
-const line = (t, s) => html`<li><i>${ic('check', 14, 3)}</i><span><b>${t}</b>${s ? html`<small>${s}</small>` : ''}</span></li>`;
+export const line = (t, s) => html`<li><i>${ic('check', 14, 3)}</i><span><b>${t}</b>${s ? html`<small>${s}</small>` : ''}</span></li>`;
 const facts = (d) => html`${d.registry ? `${d.registry[0].toUpperCase()}${d.registry.slice(1)}, ` : ''}№ ${d.number}<br>На кого: ${d.holder}`;
 const person = (docs) => html`${docs.biz ? line(docs.biz, 'По ИНН в реестре ФНС') : ''}${docs.email ? line('Почта подтверждена', 'Кодом из письма') : ''}`;
 const registry = (d, cls) => (d.url ? html`<a class="${cls}" href="${d.url}" target="_blank" rel="noopener">${ic('search', 18, 2)}Посмотреть в реестре</a>` : '');
-const sheet = (content, onMount) => openModal(String(content), (m, close) => {
+export const sheet = (content, onMount) => openModal(String(content), (m, close) => {
   m.classList.add('sheet', 'dv-sheet'); m.parentElement.classList.add('sheet-back');
   $$('[data-x]', m).forEach((b) => { b.onclick = close; });
   if (onMount) onMount(m, close);
 });
-function openOne(docs, kind) {
+function openOne(docs, kind, row) {
   const d = docs.list.find((x) => x.kind === kind); const more = docs.list.length - 1;
   sheet(html`${d.badge ? head(...d.badge) : head('Исполнитель проверен', d.lic ? 'Есть лицензия на эту услугу' : 'Есть документ на эту услугу')}
-    <ul class="dv-list">${line(d.doc, facts(d))}${line('Документы сверил модератор', dateLong(d.at))}${person(docs)}</ul>
+    <ul class="dv-list">${line(d.doc, facts(d))}${line('Документы сверил модератор', dateLong(d.at))}${row ? '' : person(docs)}</ul>${row ? row.html : ''}
     ${registry(d, 'btn btn-soft btn-block')}${more ? html`<button type="button" class="btn btn-soft btn-block" data-more>Ещё ${many(docs.list, more)}</button>` : ''}
     <p class="dv-foot">Мы проверили документы, а не качество услуги: о нём расскажут отзывы. Сам файл видит только модератор.</p>
-    <button type="button" class="btn btn-dark btn-block" data-x>Понятно</button>`, (m, close) => { const b = $('[data-more]', m); if (b) b.onclick = () => { close(); openAll(docs); }; });
+    <button type="button" class="btn btn-dark btn-block" data-x>Понятно</button>`, (m, close) => { const b = $('[data-more]', m); if (b) b.onclick = () => { close(); openAll(docs, row); }; bindRow(m, close, row); });
 }
-function openAll(docs) {
+export function openAll(docs, row = null) {
   const one = docs.list.length === 1;
   sheet(html`${head('Документы проверены', one ? 'Документ сверил модератор Торганы' : 'Каждый документ сверил модератор')}
     <div class="dv-lics">${docs.list.map((d) => html`<details ${one ? raw('open') : ''}><summary>${docMedal(40)}<span><b>${d.title}</b><small>Проверено ${dateLong(d.at)}</small></span>${ic('right', 18, 2.2)}</summary>
       <div><b>${d.doc}</b><p>${facts(d)}</p>${registry(d, 'dv-link')}</div></details>`)}</div>
-    ${docs.biz || docs.email ? html`<ul class="dv-list">${person(docs)}</ul>` : ''}
+    ${row ? row.html : docs.biz || docs.email ? html`<ul class="dv-list">${person(docs)}</ul>` : ''}
     <p class="dv-foot">Документ относится только к своей услуге. Мы проверили документы, а не качество работы.</p>
-    <button type="button" class="btn btn-dark btn-block" data-x>Понятно</button>`);
+    <button type="button" class="btn btn-dark btn-block" data-x>Понятно</button>`, (m, close) => bindRow(m, close, row));
 }
-export function bindDocBadge(root, docs) {
-  $$('[data-docs]', root).forEach((b) => { b.onclick = () => (b.dataset.docs === 'all' ? openAll(docs) : openOne(docs, b.dataset.docs)); });
+const bindRow = (m, close, row) => { const b = row && $('[data-st-row]', m); if (b) b.onclick = () => { close(); row.open(); }; };
+export function bindDocBadge(root, docs, row = null) {
+  $$('[data-docs]', root).forEach((b) => { b.onclick = () => (b.dataset.docs === 'all' ? openAll(docs, row) : openOne(docs, b.dataset.docs, row)); });
 }
 
 // ---------- поля документа: подача объявления и настройки ----------

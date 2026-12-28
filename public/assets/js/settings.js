@@ -9,16 +9,17 @@ import { go, setTitle } from './router.js';
 import { appleGo } from './auth.js';
 import { leaveModal } from './account-delete.js';
 import { passwordSheet, verifyModal } from './authsheet.js';
-import { NOTIFY_ROWS, bindBizForm, bindIdCard, bizBlock, idCard, notifyCell, pickAvatar, removeAvatar } from './profile.js';
+import { bindStatus, statusBlock } from './seller-status.js';
+import { NOTIFY_ROWS, bindBrand, bindIdCard, brandBlock, idCard, notifyCell, pickAvatar, removeAvatar } from './profile.js';
 import { refreshMe } from './main.js';
 import { renderDocs } from './settings-docs.js';
 
 // ================= настройки =================
 // Слева карточка и пять разделов, справа открыт один. Раздел — в #якоре, старая ссылка #s-photo ведёт в «Профиль».
 // На телефоне без якоря — карточка и список разделов; раздел открывается своим экраном со ссылкой «Настройки».
-export const SET_SECTIONS = [['sf', 'user', 'Профиль'], ['sn', 'bell', 'Уведомления'], ['sp', 'lock', 'Пароль и вход'], ['s-look', 'moon', 'Оформление'], ['s-docs', 'doc', 'Документы'], ['s-block', 'ban', 'Чёрный список'], ['s-biz', 'shield', 'Для бизнеса'], ['s-acc', 'mail', 'Аккаунт']];
+export const SET_SECTIONS = [['sf', 'user', 'Профиль'], ['sn', 'bell', 'Уведомления'], ['sp', 'lock', 'Пароль и вход'], ['s-look', 'moon', 'Оформление'], ['s-biz', 'shield', 'Статус продавца'], ['s-docs', 'doc', 'Документы'], ['s-block', 'ban', 'Чёрный список'], ['s-acc', 'mail', 'Аккаунт']];
 const SET_ALIAS = { 's-photo': 'sf' };
-const SET_TONE = { sf: 'blue', sn: 'red', sp: 'gray', 's-look': 'purple', 's-docs': 'green', 's-block': 'gray', 's-biz': 'green', 's-acc': 'blue' };
+const SET_TONE = { sf: 'blue', sn: 'red', sp: 'gray', 's-look': 'purple', 's-docs': 'green', 's-block': 'gray', 's-biz': 'blue', 's-acc': 'blue' };
 export function viewSettings() {
   setTitle('Настройки');
   const u = S.user;
@@ -32,7 +33,7 @@ export function viewSettings() {
     sf: 'Фото, имя, город, телефон',
     sn: `Включено ${nOn} из ${nAll}`,
     sp: u.oauth.includes('apple') ? 'Пароль, Apple' : 'Пароль',
-    's-biz': b ? { verified: b.kind === 'ip' ? 'ИП проверен' : 'Компания проверена', pending: 'Заявка на проверке', rejected: 'Проверка не пройдена' }[b.status] : 'Значок «ИП проверен»',
+    's-biz': b ? { verified: b.title, pending: 'Заявка на проверке', rejected: 'Не подтверждён' }[b.status] : 'Самозанятый, ИП или компания',
     's-look': { auto: 'Как на устройстве', light: 'Светлое', dark: 'Тёмное' }[themeGet()],
     's-docs': 'Лицензии на услуги',
     's-block': 'Кому нельзя вам писать',
@@ -97,7 +98,7 @@ function renderSettings(sec, reload) {
       ${NATIVE || u.oauth.includes('apple') ? html`<div class="set-block"><h3>Apple ID</h3><div class="set-list"><div class="set-row oauth-apple"><span class="oauth-mark" aria-hidden="true"><span class="apple-glyph">\uF8FF</span></span><div><span class="set-v">Войти с Apple</span><span class="set-k">${u.oauth.includes('apple') ? 'Привязан' : 'Не привязан'}</span></div>
         ${u.oauth.includes('apple') ? html`<button type="button" class="btn btn-line btn-sm" data-unlink="apple">Отвязать</button>` : NATIVE ? html`<button type="button" class="btn btn-soft btn-sm" data-link-apple>Привязать</button>` : ''}</div></div></div>` : ''}
       <div class="set-block" id="sp"><h3>Пароль</h3><div class="set-list">${row('lock', 'Пароль', '••••••••', html`<button type="button" class="btn btn-soft btn-sm" data-password>Сменить</button>`)}</div></div>`,
-    's-biz': () => html`${head('Для бизнеса', 'Значки доверия у имени — бесплатно и без тарифа')}${PAY ? html`<a class="trust-row shop-link" href="/profile/business"><span class="tr-ic">${ic('store', 20, 2)}</span><span class="tr-txt"><b>Мой магазин</b><small>Тариф, витрина, статистика, продвижение и платежи</small></span>${ic('right', 18, 2)}</a>` : ''}${bizBlock(u.business, u.trademark)}`,
+    's-biz': () => html`${head('Статус продавца', 'Кто вы как продавец. Это увидят в профиле и объявлениях')}${statusBlock(u.business, u.status)}${brandBlock(u.business, u.trademark)}${PAY ? html`<a class="trust-row shop-link" href="/profile/business"><span class="tr-ic">${ic('store', 20, 2)}</span><span class="tr-txt"><b>Мой магазин</b><small>Тариф, витрина, статистика, продвижение и платежи</small></span>${ic('right', 18, 2)}</a>` : ''}`,
     's-look': () => html`${head('Оформление', 'Светлое, тёмное или как на устройстве. Сохраняется на этом устройстве')}
       <div class="look" role="radiogroup" aria-label="Оформление">${THEMES.map(([v, icon, t, sub]) => html`<button type="button" role="radio" class="look-it${themeGet() === v ? ' on' : ''}" aria-checked="${themeGet() === v ? 'true' : 'false'}" data-theme-set="${v}">
         <span class="look-pv lp-${v}" aria-hidden="true"><i></i><i></i><i></i></span><span class="look-t">${ic(icon, 18, 2)}<b>${t}</b></span><small>${sub}</small></button>`)}</div>`,
@@ -139,7 +140,8 @@ function renderSettings(sec, reload) {
       const f = e.target;
       try {
         const r = await api('PATCH', '/api/me', { name: f.name.value, phone: f.phone.value });
-        S.user = r.user; toast('Сохранено'); renderHeader(); reload();
+        const b0 = u.business; const b1 = r.user.business; S.user = r.user;
+        toast(b0 && b0.status === 'verified' && b1.status === 'pending' ? 'Сохранено. Имя не совпало со справкой, статус снова на проверке' : 'Сохранено'); renderHeader(); reload();
       } catch (ex) { toast(ex.message, true); }
     };
   }
@@ -157,7 +159,7 @@ function renderSettings(sec, reload) {
     });
     $('[data-password]').onclick = () => passwordSheet();
   }
-  if (sec === 's-biz') bindBizForm(reload);
+  if (sec === 's-biz') { bindStatus(reload); bindBrand(reload); }
   const va = $('#verify-again');
   if (va) va.onclick = () => verifyModal(reload);
 }

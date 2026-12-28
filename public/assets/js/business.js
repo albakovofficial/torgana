@@ -47,7 +47,7 @@ function payModal({ title, lines, amount, url, body, auto = null }) {
 // 1.45.0: страница упрощена до шагов; 1.61.0: тариф (первым — 0 ₽) → витрина → значки доверия, без «бизнес-аккаунта».
 const BIZ_FAQ = [
   ['Нужно ли платить, чтобы продавать?', 'Нет. Объявления бесплатны и без лимитов для всех. Тариф добавляет инструменты магазина.'],
-  ['Кто может подключить тариф?', 'Любой пользователь. Проверка ИНН не обязательна: она даёт значок проверенного бизнеса в профиле.'],
+  ['Кто может подключить тариф?', 'Любой пользователь. Подтверждать статус не обязательно: он даёт плашку в профиле и объявлениях.'],
   ['Что будет после бесплатного периода?', 'Тариф просто закончится — объявления останутся. Продлить можно по обычной цене. Сами по себе деньги не спишутся.'],
   ['Как работает автопродление?', 'Включается при оплате и даёт скидку на каждый платёж. За 3 дня до конца срока напомним, за сутки — спишем за следующий срок. Отключить можно в любой момент в «Для бизнеса».'],
   ['Что такое бюджет «Магазина Про»?', 'Каждые 30 дней оплаченного «Про» — сумма на продвижение объявлений: XL-карточку, рамку, метки или рекламу над поиском. Остаток на следующий месяц не переносится.'],
@@ -240,10 +240,10 @@ export async function renderBusinessHub(sub, days, reload) {
   // 1.61.0 (как в приложении): чек-лист «Запуск магазина», пока не настроен, и «Доверие покупателей» со статусами словами.
   const open = official || !!d.plan;
   const tm = S.user.trademark;
-  const bizSent = !!(d.biz && ['pending', 'verified'].includes(d.biz.status));
+  const bizSent = !!(d.biz && d.biz.kind !== 'self' && ['pending', 'verified'].includes(d.biz.status));
   const steps = [[official ? 'Официальный аккаунт' : `Тариф «${d.plan ? d.plan.name : ''}»`, open, ''],
     ['Обложка и описание', !!(d.shop.cover && d.shop.about), '/profile/business/shop'],
-    ['Подтвердите ИП или компанию', !!(d.biz && d.biz.status === 'verified'), '/profile/settings#s-biz'],
+    ['Подтвердите статус продавца', !!(d.biz && d.biz.status === 'verified'), '/profile/settings#s-biz'],
     ['Галочка бренда — по желанию', !!(tm && tm.live), '/profile/settings#s-biz']];
   const done = steps.filter((x) => x[1]).length;
   const checklist = open && !steps.slice(0, 3).every((x) => x[1]) ? html`<section class="st-card launch">
@@ -281,8 +281,8 @@ export async function renderBusinessHub(sub, days, reload) {
     </div>
     ${budget}
     <section class="trust-tiles"><h2>Доверие покупателей</h2><div class="tt-grid">
-      ${trustTile({ icon: ic('shield', 24, 2), tone: 'green', title: d.biz && d.biz.status === 'verified' && d.biz.kind !== 'ip' ? 'Компания проверена' : 'ИП или компания',
-    text: 'Значок «ИП проверен» у имени и в объявлениях. Бесплатно, обычно за день.', state: bizState(d.biz), done: !!(d.biz && d.biz.status === 'verified'),
+      ${trustTile({ icon: ic('shield', 24, 2), tone: 'green', title: d.biz && d.biz.status === 'verified' ? d.biz.title : 'Статус продавца',
+    text: 'Самозанятый, ИП или компания: плашка в профиле и объявлениях. Бесплатно, обычно за день.', state: bizState(d.biz), done: !!(d.biz && d.biz.status === 'verified'),
     button: { pending: 'Открыть', rejected: 'Исправить' }[d.biz && d.biz.status] || 'Подтвердить' })}
       ${trustTile({ icon: verifiedSeal(24), tone: 'teal', title: 'Галочка бренда', text: 'Для владельцев товарного знака. Объёмная галочка рядом с именем.',
     done: !!(tm && tm.live), locked: !bizSent, button: bizSent ? 'Подать заявку' : 'После ИП' })}
