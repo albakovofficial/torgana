@@ -89,7 +89,7 @@ export function authFlow(register, q, resume = null) {
   };
   const host = authPageShell(NATIVE ? html`<div class="af-alt" id="af-alt"><small>или</small><button type="button" class="af-apple" data-apple><span class="apple-glyph" aria-hidden="true">\uF8FF</span>Войти с Apple</button></div>` : '');
   const titleOf = (k) => setTitle(k.startsWith('up') ? 'Регистрация' : 'Вход');
-  const first = resume ? 'upCode' : register ? 'upMail' : 'inMail';
+  const first = resume ? (resume.ticket ? 'upName' : 'upCode') : register ? 'upMail' : 'inMail';
   titleOf(first);
   const card = authCard(host, {
     steps, start: first, seg: [['in', 'Вход'], ['up', 'Регистрация']],

@@ -3,7 +3,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { startServer, registerUser, client, PNG_1PX } = require('./helpers');
-const { docRuleOf } = require('../lib/doc-rules');
+const { docRuleOf, noticeOf } = require('../lib/doc-rules');
 const { FIX, docText } = require('../lib/reason-texts');
 const { RULES, OTHER } = require('../lib/doc-rules');
 const { REASON_MAX } = require('../lib/constants');
@@ -17,8 +17,18 @@ after(() => srv.stop());
 test('слова: лицензия нужна лечению и такси, но не обычным услугам', () => {
   const kind = (title, description = '') => { const r = docRuleOf({ category: 'services', title, description }); return r && r.rule.id; };
   for (const [t, d, k] of [['Сиделка', 'Делаю уколы', 'med'], ['Лечебный массаж', '', 'med'], ['Ремонт газовых колонок', '', 'gas'], ['Трансфер в аэропорт', '', 'pass'], ['Уничтожение тараканов', '', 'pest'],
-    ['Массаж для отдыха', 'Расслабляющий', null], ['Грузовое такси', '', null], ['Уборка', 'С дезинфекцией поверхностей', null], ['Лечение деревьев', '', null], ['Ботокс для волос', '', null], ['Репетитор', 'Готовлю к ЕГЭ', null], ['Ремонт холодильников', 'Замена газа', null]]) assert.equal(kind(t, d), k, t);
-  assert.equal(docRuleOf({ category: 'home', title: 'Книга «Лечебный массаж»', description: '' }), null, 'только раздел «Услуги»');
+    ['Массаж для отдыха', 'Расслабляющий', null], ['Грузовое такси', '', null], ['Уборка', 'С дезинфекцией поверхностей', null], ['Лечение деревьев', '', null], ['Ботокс для волос', '', null], ['Репетитор', 'Готовлю к ЕГЭ', null], ['Ремонт холодильников', 'Замена газа', null],
+    ['Установка пластиковых окон', 'Замер и монтаж', null], ['Противопожарные двери и окна', 'Монтаж', 'fire'], ['Поверка счётчиков воды', 'На дому', 'verify'], ['Замена счётчиков воды', '', null], ['Экскурсии по Казани', '', 'guide'], ['Подбор туров', '', 'tour'], ['Организация турниров', '', null],
+    ['Адвокат', '', 'lawyer'], ['Юрист', 'Консультации', null], ['Межевание участка', '', 'cadastre'], ['Установка ГБО', 'Газовое оборудование на авто', null], ['Лазерная эпиляция', '', 'med'], ['Шугаринг', '', null], ['ОСАГО', '', 'insure'], ['Обработка участка от клещей', '', 'pest'], ['Мойка окон', 'В отеле и офисе', null]]) assert.equal(kind(t, d), k, t);
+  assert.equal(docRuleOf({ category: 'home', title: 'Книга «Лечебный массаж»', description: '' }), null, 'другие разделы — только скупка');
+  assert.equal(docRuleOf({ category: 'personal', title: 'Скупка золота', description: '' }).rule.id, 'gold');
+  assert.equal(docRuleOf({ category: 'personal', title: 'Продам золотое кольцо', description: '' }), null);
+  assert.equal(docRuleOf({ category: 'jobs', title: 'Охранник', description: 'Работа в ЧОП' }), null);
+  const stay = (subcategory, title, description = '') => { const r = docRuleOf({ category: 'realty', subcategory, title, description }); return r && r.rule.id; };
+  assert.equal(stay('daily', 'Гостевой дом у моря'), 'stay'); assert.equal(stay('daily', 'Квартира', 'Рядом с гостиницей «Космос»'), null); assert.equal(stay('commercial', 'Гостиница, 20 номеров'), null);
+  const soft = (t) => docRuleOf({ category: 'services', title: t, description: '' }).soft;
+  assert.equal(soft('Вывоз мусора'), true); assert.equal(soft('Ветеринар на дом'), true); assert.equal(soft('Такси'), false);
+  assert.match(noticeOf({ category: 'services', title: 'Банкротство физлиц', description: '' }), /повторное банкротство в течение пяти лет/);
 });
 
 test('без документа объявление не отправить; указал — уходит на проверку', async () => {
@@ -62,6 +72,38 @@ test('лицензия относится только к своей услуг�
   const mine = (await ann.get(`/api/listings/${id}`)).data.listing;
   assert.equal(mine.status, 'rejected'); assert.match(mine.rejectReason, /Номера нет в реестре/); assert.equal(mine.needDoc.doc.status, 'rejected');
   assert.equal((await guest.get(`/api/listings/${id}`)).status, 404);
+});
+
+test('решает модератор: автора не держим, но без решения объявление не выйдет', async () => {
+  const zed = await reg('Захар', 'zed@test.local'); const l = svc({ title: 'Вывоз мусора', description: 'Вывезу строительный мусор на Газели, помогу погрузить.' });
+  const need = (await zed.post('/api/me/service-docs/check', l)).data.need; assert.equal(need.rule.id, 'waste'); assert.equal(need.soft, true);
+  const r = await zed.post('/api/listings', l); assert.equal(r.status, 200);
+  assert.equal((await admin.get(`/api/admin/listings/${r.data.id}`)).data.listing.needDoc.soft, true);
+  assert.equal((await admin.post(`/api/admin/listings/${r.data.id}/restore`)).status, 400);
+  assert.equal((await admin.post(`/api/admin/listings/${r.data.id}/waive-doc`)).status, 200);
+  assert.equal((await admin.post(`/api/admin/listings/${r.data.id}/restore`)).status, 200);
+  assert.equal((await guest.get(`/api/listings/${r.data.id}`)).data.listing.doc, null);
+});
+
+test('гид: нужна ссылка на запись в реестре, она видна в объявлении', async () => {
+  const eva = await reg('Ева', 'eva@test.local'); const l = svc({ title: 'Экскурсии по Казани', description: 'Обзорные и пешие экскурсии по центру города.' });
+  assert.equal((await eva.post('/api/listings', l)).data.needDoc, 'guide');
+  const put = (link) => eva.req('PUT', '/api/me/service-docs/guide', { number: '16-0001', holder: 'Иванова Ева Петровна', link });
+  assert.equal((await put('')).status, 400); assert.equal((await put('javascript:alert(1)')).status, 400);
+  assert.equal((await put('https://example.ru/guide/1')).status, 200);
+  const id = (await eva.post('/api/listings', l)).data.id;
+  const d = (await admin.get(`/api/admin/listings/${id}`)).data.listing.needDoc.doc; assert.equal(d.link, 'https://example.ru/guide/1');
+  await admin.post(`/api/admin/service-docs/${d.id}/decide`, { ok: true }); await admin.post(`/api/admin/listings/${id}/restore`);
+  const r = (await guest.get(`/api/listings/${id}`)).data;
+  assert.equal(r.listing.doc.entry.url, 'https://example.ru/guide/1'); assert.match(r.listing.doc.entry.text, /№ 16-0001, Иванова Ева Петровна/);
+  assert.equal(r.seller.docs.list[0].lic, false);
+});
+
+test('банкротство: предупреждение по закону видно всем', async () => {
+  const kir = await reg('Кирилл', 'kir@test.local');
+  const id = (await kir.post('/api/listings', svc({ title: 'Банкротство физлиц', description: 'Сопровождение процедуры в суде и через МФЦ.' }))).data.id;
+  await admin.post(`/api/admin/listings/${id}/restore`);
+  assert.match((await guest.get(`/api/listings/${id}`)).data.listing.doc.warning, /Банкротство влечёт негативные последствия/);
 });
 
 test('файл видят только автор и модератор', async () => {
