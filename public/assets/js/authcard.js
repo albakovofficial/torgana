@@ -291,4 +291,5 @@ export function authCard(host, { steps, start, seg = null, onLayout = () => {}, 
 // Подпись под клетками кода: «Не пришёл код? Повтор через 0:59».
 export const codeNote = (until) => `Не пришёл код? <b data-wait="${until}">${until > Date.now() ? 'Повтор через минуту' : ''}</b>`;
 // Почта под заголовком и «Изменить» — назад, к шагу почты.
-export const mailChip = (email) => String(html`<span class="ac-mail">${email}</span> <button type="button" data-act="back">Изменить</button>`);
+// Длинный адрес укорачиваем перед «@»: опечатки чаще всего в конце — gmail.con, yanded.ru (28.12).
+export const mailChip = (email) => String(html`<span class="ac-mail cut"><i>${email.split('@')[0]}</i><b>@${email.split('@')[1] || ''}</b></span> <button type="button" data-act="back">Изменить</button>`);
