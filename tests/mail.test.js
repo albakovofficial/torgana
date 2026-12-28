@@ -125,7 +125,8 @@ test('код: 5 неверных попыток, повторная отправ
   for (let i = 0; i < 4; i++) assert.match((await c.post('/api/auth/code', { email: 'boris@test.local', code: wrong })).data.error, /Неверный код/);
   assert.match((await c.post('/api/auth/code', { email: 'boris@test.local', code: wrong })).data.error, /Слишком много попыток/);
   assert.equal((await c.post('/api/auth/code', { email: 'boris@test.local', code: codeOf(m) })).status, 400, 'после 5 ошибок верный код тоже не принимается');
-  assert.deepEqual((await c.post('/api/auth/code/resend', { email: 'nobody@test.local' })).data.ok, true, 'ответ не выдаёт, есть ли аккаунт');
+  // 28.12: отправлять нечего — говорим прямо; раньше отвечали «отправили», и человек ждал письма зря.
+  assert.match((await c.post('/api/auth/code/resend', { email: 'nobody@test.local' })).data.error, /введите почту ещё раз/);
   // Начал заново в другом браузере — сразу новый код.
   boris = client(srv.base);
   await boris.post('/api/auth/register', { name: 'Борис', email: 'boris@test.local', password: 'Password123', consent: true });
@@ -141,7 +142,9 @@ test('восстановление пароля', async () => {
   const n = smtp.inbox.length;
   const yes = await g.post('/api/auth/forgot', { email: 'ANNA@test.local' });
   const no = await g.post('/api/auth/forgot', { email: 'nobody@test.local' });
-  assert.deepEqual(yes.data, no.data, 'ответ не выдаёт, есть ли аккаунт');
+  assert.equal(yes.data.ok, true);
+  assert.equal(no.status, 404);
+  assert.match(no.data.error, /Аккаунта с такой почтой нет/, 'письма не будет — так и скажем (28.12)');
   const m = await smtp.waitFor((x) => smtp.inbox.indexOf(x) >= n && x.to === 'anna@test.local' && /пароля/.test(x.subject));
   assert.ok(!smtp.inbox.slice(n).some((x) => x.to === 'nobody@test.local'));
   const token = link(m, '/reset').searchParams.get('token');
