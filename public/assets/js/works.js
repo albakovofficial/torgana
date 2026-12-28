@@ -34,6 +34,9 @@ export function bindShelf(root, w, uid) {
 /** Объявление: «Примеры работ» того же вида услуги. */
 export const worksInListing = (w, uid) => (w ? html`<section class="lb-card wk-ex"><div class="wk-head"><h2 class="h2">Примеры работ<span>${w.count}</span></h2>${w.total > w.count || w.count > 2 ? html`<a href="/u/${uid}/works">Все ${w.total}</a>` : ''}</div>${rail(w.items)}</section>` : '');
 
+/** Лента и поиск: под обложкой услуги — две работы мастера и сколько их. */
+export const cardWorks = (main, w) => html`${main}<span class="wk-mini n${w.photos.length}">${w.photos.map((src, i) => html`<span><img src="${src}" alt="" loading="lazy">${i === w.photos.length - 1 ? html`<em>${many(w.n)}</em>` : ''}</span>`)}</span>`;
+
 /** Все работы мастера. */
 export async function viewWorks(id) {
   const { name, items } = await api('GET', `/api/users/${id}/works`);

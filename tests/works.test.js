@@ -60,6 +60,11 @@ test('в объявлении — примеры того же вида услу
   await ivan.post('/api/me/works/order', { ids: [ba, el] }); assert.deepEqual((await shelf(ivan)).items.map((x) => x.id), [ba, el]);
 });
 
+test('лента и поиск: у карточки услуги — две работы того же вида и сколько их; у вещей — ничего', async () => {
+  const items = (await guest.get('/api/listings?limit=50')).data.items; const c = items.find((x) => x.id === l1); assert.equal(c.works.n, 1); assert.equal(c.works.photos.length, 1); assert.match(c.works.photos[0], /^\/uploads\//);
+  assert.equal(items.find((x) => x.category === 'home').works, null);
+});
+
 test('«Хочу так же»: чат по подходящему объявлению, работа видна в сообщении', async () => {
   assert.equal((await guest.post(`/api/works/${ba}/chat`, {})).status, 401); assert.equal((await ivan.post(`/api/works/${ba}/chat`, {})).status, 400);
   const { id } = (await olga.post(`/api/works/${ba}/chat`, {})).data; assert.equal((await olga.get(`/api/conversations/${id}`)).data.listing.id, l1);

@@ -1,6 +1,7 @@
 // Карточки объявлений, «избранное» в карточке, учёт показов.
 import { $, $$, NF, PAY, S, api, app, ava, esc, html, lpath, raw, shortWhen } from './core.js';
 import { P, ic, svg } from './icons.js';
+import { cardWorks } from './works.js';
 import { openModal, toast } from './ui.js';
 import { go } from './router.js';
 import { ratingLine } from './reviews.js';
@@ -35,14 +36,15 @@ export function card(it) {
   const xl = !!(bo && bo.xl);
   const tags = bo && bo.tags && bo.tags.length ? bo.tags : null;
   const side = xl ? [...(bo.photos || [])] : [];
+  const wk = !xl && !ad && it.photo && it.seller && it.works; // 1.147.0: услуга с портфолио — обложка и две работы
   // «Скидка» / «Хорошая цена» / «Новое» — внизу слева на фото, где им не мешает сердечко.
   // 1.48.0: «Хорошая цена» — дешевле похожих (lib/goodprice.js). 1.95.0: «Цена упала» убрана, вместо неё — скидка магазина.
   // 1.108.0: «−N ₽» — цену снизили (lib/price-drop.js: от 5 %, неделю, без зачёркивания).
   const low = ad || it.status === 'sold' ? '' : sale ? saleBadge(sale) : it.drop ? html`<span class="tag drop-badge is-drop" title="Цена снижена на ${NF.format(it.drop)} ₽">${ic('arrowDown', 12, 3)}−${NF.format(it.drop)} ₽</span>` : tags ? '' : it.goodPrice ? html`<span class="tag drop-badge is-good" title="Цена ниже, чем у похожих объявлений на Торгане">${ic('check', 12, 3)}Хорошая цена</span>` : it.fresh ? html`<span class="tag drop-badge">Новое</span>` : '';
   return html`<div class="card${ad ? ' is-ad' : ''}${xl ? ' is-xl' : ''}${bo && bo.frame ? ' is-frame' : ''}">
     <a href="${lpath(it)}" class="card-link"${ad ? raw(` data-adid="${Number(ad.id)}"`) : ''}>
-      <div class="card-img${xl ? ' xl-img' : it.photo ? ' ph' : ''}"${!xl && it.photo ? raw(` style="--ph:url('${esc(it.photo)}')"`) : ''}>
-        ${xl ? boostImg(it.photo, 'main') : it.photo ? html`<img src="${it.photo}" alt="" loading="lazy">` : svg(P.image, 40, 1.2)}
+      <div class="card-img${xl ? ' xl-img' : wk ? ' wk-img' : it.photo ? ' ph' : ''}"${!xl && !wk && it.photo ? raw(` style="--ph:url('${esc(it.photo)}')"`) : ''}>
+        ${xl ? boostImg(it.photo, 'main') : wk ? cardWorks(boostImg(it.photo, 'main'), wk) : it.photo ? html`<img src="${it.photo}" alt="" loading="lazy">` : svg(P.image, 40, 1.2)}
         ${xl ? html`<span class="xl-side">${boostImg(side[0])}${boostImg(side[1], '', bo.more ? html`<em>+${bo.more} фото</em>` : '')}</span>` : ''}
         ${xl && tags ? html`<span class="b-tags">${tags.map((t, i) => html`<span class="b-tag${i ? ' alt' : ''}" title="${t}"><span>${t}</span></span>`)}</span>` : ''}
         ${!xl && (low || tags || kmBadge(it.km)) ? html`<span class="c-top">${kmBadge(it.km)}${low}${(tags || []).map((t, i) => html`<span class="b-tag${i ? ' alt' : ''}" title="${t}"><span>${t}</span></span>`)}</span>` : ''}
