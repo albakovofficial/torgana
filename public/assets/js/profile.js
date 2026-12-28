@@ -22,6 +22,7 @@ import { draftFlush } from './editor-ready.js';
 import { airHero, bindAbout, bindTools, dayMonth, infoCard, navTiles, planPill, toolsBlock, whiteBtn } from './air.js';
 import { renderCompany } from './company.js';
 import { ideaCard, openIdeas } from './ideas.js';
+import { fileData, fmtSize } from './service-docs.js';
 
 const canPinNow = () => !!(S.user && S.user.shop && (S.user.shop.official || S.user.shop.plan === 'pro'));
 
@@ -424,8 +425,6 @@ export function bizBlock(b, tm) {
     ${bizSent ? html`<div id="cv-box" class="tm-box cv-box"></div><div id="tm-box" class="tm-box"><div class="loader"></div></div>` : ''}`;
 }
 const TM_STATUS = { pending: ['wait', 'На проверке'], rejected: ['bad', 'Нужно исправить'], verified: ['ok', 'Подтверждено'] };
-const fileData = (f) => new Promise((res, rej) => { const r = new FileReader(); r.onload = () => res(r.result); r.onerror = () => rej(new Error('Не удалось прочитать файл')); r.readAsDataURL(f); });
-const fmtSize = (n) => (n > 1048576 ? `${(n / 1048576).toFixed(1).replace('.', ',')} МБ` : `${Math.max(1, Math.round(n / 1024))} КБ`);
 async function renderTmBox(reload) {
   const box = $('#tm-box');
   if (!box) return;

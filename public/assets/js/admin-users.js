@@ -10,6 +10,7 @@ import { logRow } from './admin-content.js';
 import { bindUserCard, userActions, userAlerts, userHead, userInfo } from './admin-user-card.js';
 import { bindShopReview, shopReviewBlock } from './admin-shop.js';
 import { companyFacts, companyOk } from './admin-company.js';
+import { bindDocs, docsPanel } from './admin-docs.js';
 
 // 1.135.0: главные числа — плитками (они же фильтры), редкие списки — кнопками ниже, только если там кто-то есть.
 // Удалённые навсегда и примеры в общее число не входят (LIVE_USER в lib/constants.js).
@@ -124,6 +125,7 @@ export async function viewAdminUser(id) {
           ${u.trademark.status !== 'rejected' ? html`<button class="btn btn-line btn-sm" data-tm-no>${u.trademark.live ? 'Снять галочку' : 'Вернуть на исправление'}</button>` : ''}
         </div>
       </div>` : ''}
+      ${docsPanel(d.user.serviceDocs)}
       ${shopReviewBlock({ ...u, shopReview: d.user.shopReview })}
       ${u.plan ? html`<div class="adm-biz is-verified"><div class="adm-biz-head"><b>${u.plan.trial ? 'Пробный ' : 'Тариф '}«${u.plan.name}»</b><span class="pf-badge ok">до ${dateLong(u.plan.until)}</span></div>
         ${u.shop && (u.shop.about || u.shop.cover || u.shop.site) ? html`<div class="muted" style="font-size:14px">Витрина: ${u.shop.about ? `«${u.shop.about.slice(0, 140)}${u.shop.about.length > 140 ? '…' : ''}»` : 'без описания'}${u.shop.site ? ` · ${u.shop.site}` : ''}</div>
@@ -158,6 +160,7 @@ export async function viewAdminUser(id) {
   });
   const bizNo = $('[data-biz-no]');
   if (bizNo) bizNo.onclick = () => reasonModal({ title: 'Отказать в подтверждении', hint: 'Причину увидит пользователь — он сможет исправить данные и отправить заявку снова.', url: `/api/admin/users/${u.id}/business`, okLabel: 'Отказать', extra: { decision: 'reject' }, reasons: ['ИНН не найден в ЕГРЮЛ/ЕГРИП', 'Название не совпадает с выпиской', 'ИП или организация прекратили деятельность', 'ОГРН не совпадает с ИНН'], placeholder: 'Что не так — для пользователя' });
+  bindDocs(document, () => render());
   const tmOk = $('[data-tm-ok]');
   if (tmOk) tmOk.onclick = () => openModal(String(html`<h2>Выдать галочку «${u.trademark.name}»</h2>
       <p class="muted" style="margin:0">Свидетельство № ${u.trademark.number}, код заявки ${d.user.tmReview.code}. Отметьте каждый пункт — только после того, как сами проверили.</p>

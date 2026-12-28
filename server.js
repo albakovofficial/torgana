@@ -117,6 +117,9 @@ const { logEvent, audit, setBlocked, inboxCount } = mod('moderation', { mailer }
 Object.assign(h, { logEvent, audit, setBlocked, inboxCount }); // журнал модерации и блокировка нужны и отзывам, и поддержке, и чатам
 h.support = mod('support', { mailer });
 h.stats = mod('stats');
+h.serviceDocs = mod('service-docs', { dataDir: DATA_DIR }); // 1.144.0: документы на услуги, где нужна лицензия
+h.serviceDocs.run();
+mod('reason-texts');
 h.trust = mod('trust', { mailer, dataDir: DATA_DIR }); // «Телефон подтверждён», проверенный бизнес
 h.companyVerify = mod('company-verify', { mailer }); // 1.109.0: почта на домене компании и домен
 h.adminApi = mod('admin', { trust: h.trust }); // сводка, пользователи, журнал, письма модератору

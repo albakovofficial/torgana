@@ -6,6 +6,7 @@ import { go } from './router.js';
 import { ratingLine } from './reviews.js';
 import { cardVariants, priceFrom } from './variants.js';
 import { saleBadge, wasPrice } from './sale.js';
+import { docMark } from './service-docs.js';
 
 // Красный градиент для сердечка «В избранное» (1.35.2) — один на страницу, на него ссылаются стили .fav-btn.
 document.body.insertAdjacentHTML('beforeend', '<svg width="0" height="0" style="position:absolute" aria-hidden="true" focusable="false"><defs><linearGradient id="tg-heart" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#FF7A6E"/><stop offset="1" stop-color="#FF5A4E"/></linearGradient></defs></svg>');
@@ -55,7 +56,7 @@ export function card(it) {
         ${cardVariants(it.variants)}
         ${xl && (bo.desc || it.summary) ? html`<span class="card-desc">${[it.summary, bo.desc].filter(Boolean).join('. ')}</span>` : ''}
         <span class="card-meta">${!xl && sale ? wasPrice(it.price, it.priceUnit, 'sm') : ''}${meta}</span>
-        ${it.seller ? cardSeller(it.seller) : ''}
+        ${it.docOk ? docMark() : ''}${it.seller ? cardSeller(it.seller) : ''}
       </div>
     </a>
     <button type="button" class="fav-btn ${it.isFav ? 'on' : ''}" data-fav="${it.id}" aria-label="${it.isFav ? 'Убрать из избранного' : 'В избранное'}" aria-pressed="${it.isFav ? 'true' : 'false'}">${ic('heart', 20)}</button>
