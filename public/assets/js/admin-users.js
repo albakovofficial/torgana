@@ -13,12 +13,12 @@ import { companyFacts, companyOk } from './admin-company.js';
 
 // 1.135.0: главные числа — плитками (они же фильтры), редкие списки — кнопками ниже, только если там кто-то есть.
 // Удалённые навсегда и примеры в общее число не входят (LIVE_USER в lib/constants.js).
-const USER_TILES = [['all', 'Всего людей', 'без удалённых'], ['new', 'Новые', 'за 7 дней'], ['selling', 'Продают сейчас', 'на сайте'], ['signups', 'Не закончили', 'регистрацию']];
+const USER_TILES = [['all', 'Всего людей', 'без удалённых'], ['new', 'Новые', 'за 7 дней'], ['selling', 'Продают сейчас', 'есть объявления'], ['signups', 'Не закончили', 'регистрацию']];
 const USER_CHIPS = [['nomail', 'Почта не подтверждена'], ['reported', 'С жалобами'], ['blocked', 'Заблокированные'], ['hidden', 'Скрыли профиль'], ['admins', 'Модераторы'], ['deleted', 'Удалённые'], ['demo', 'Примеры']];
 const userAds = (u) => {
   if (!u.listings) return html`<span class="adm-user-ads none">Нет объявлений</span>`;
   const more = [u.pending ? `${u.pending} на проверке` : '', u.listings > u.active + u.pending ? `всего ${NF.format(u.listings)}` : ''].filter(Boolean).join(' · ');
-  return html`<span class="adm-user-ads"><b class="${u.active ? 'live' : ''}">${u.active ? `${NF.format(u.active)} на сайте` : 'Нет на сайте'}</b>${more ? html`<small>${more}</small>` : ''}</span>`;
+  return html`<span class="adm-user-ads"><b class="${u.active ? 'live' : ''}">${u.active ? `${NF.format(u.active)} ${plural(u.active, 'активное объявление', 'активных объявления', 'активных объявлений')}` : 'Нет активных объявлений'}</b>${more ? html`<small>${more}</small>` : ''}</span>`;
 };
 const userRow = (u) => html`<a class="adm-user ${u.deletedAt ? 'gone' : ''}" href="/admin/u/${u.id}">
     ${ava(u)}
