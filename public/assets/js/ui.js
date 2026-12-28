@@ -291,7 +291,7 @@ export function cityModal(onPick) {
     const n = fold(q);
     const all = towns();
     const cities = n ? [...all.filter((c) => fold(c).startsWith(n)), ...all.filter((c) => !fold(c).startsWith(n) && fold(c).includes(n))] : S.config.cities;
-    const custom = n && !cities.some((c) => c.toLowerCase() === n) ? [q.trim()] : [];
+    const custom = n && !cities.some((c) => fold(c) === n) ? [q.trim()] : [];
     return String(html`<button data-city="" class="${S.city ? '' : 'on'}">Вся Россия</button>
       ${[...custom, ...cities].slice(0, 80).map((c) => html`<button data-city="${c}" class="${S.city === c ? 'on' : ''}">${c}</button>`)}`);
   };
