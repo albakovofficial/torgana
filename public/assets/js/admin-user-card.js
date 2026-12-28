@@ -1,7 +1,7 @@
 // 1.130.0 (вариант «Б» владельца, 25.12): карточка пользователя в модерации — всё на одном экране: кто это и цифры,
 // «Написать», контакты с копированием, реклама и тариф, действия плитками, удаление — одной кнопкой с выбором.
 // Окна и запросы блокировки, накрутки и удаления — bindUserCard и bindModActions (admin.js).
-import { $, $$, NF, api, ava, dateLong, dateShort, html, plural, raw, when } from './core.js';
+import { $, $$, NF, api, dateLong, dateShort, html, plural, raw, when } from './core.js';
 import { ic } from './icons.js';
 import { confirmModal, openModal, reasonModal, toast } from './ui.js';
 import { go, render } from './router.js';
@@ -10,6 +10,7 @@ import { eraseModal, pickRow } from './account-delete.js';
 import { MY_STATUS } from './profile.js';
 import { userBadges } from './admin.js';
 import { tileIc } from './cover.js';
+import { avaSeen, seenLine } from './presence.js';
 
 export const fmtPhone = (p) => { const d = String(p || '').replace(/\D/g, ''); return d.length === 11 ? `+7 ${d.slice(1, 4)} ${d.slice(4, 7)}-${d.slice(7, 9)}-${d.slice(9)}` : p; };
 
@@ -25,11 +26,11 @@ function stats(u, d) {
 }
 
 export function userHead(u, d) {
-  const by = ['active', 'pending', 'rejected', 'sold', 'archived'].filter((k) => d.counts[k]).map((k) => `${MY_STATUS[k].toLowerCase()} ${d.counts[k]}`).join(' · ');
+  const by = ['active', 'pending', 'rejected', 'declined', 'sold', 'archived'].filter((k) => d.counts[k]).map((k) => `${MY_STATUS[k].toLowerCase()} ${d.counts[k]}`).join(' · ');
   const gone = d.counts.deleted; // удалённые автором в число объявлений не входят
   return html`<section class="uc-card uc-head">
-    <div class="uc-top">${ava(u, 'xl')}<div class="uc-who">
-      <h1>${nameSeal(u.name, { tm: u.trademark && u.trademark.live ? u.trademark : null })}</h1><div class="muted">№ ${u.id}</div>
+    <div class="uc-top">${avaSeen(u, u.seen, 'xl')}<div class="uc-who">
+      <h1>${nameSeal(u.name, { tm: u.trademark && u.trademark.live ? u.trademark : null })}</h1><div class="muted">№ ${u.id}${u.deletedAt ? '' : html` · ${seenLine(u.seen)}`}</div>
       <div class="pf-badges">${userBadges({ ...u, reports: d.reports.against.filter((r) => !r.resolvedAt).length })}${u.emailVerified ? html`<span class="pf-badge ok">${ic('check', 13, 2.6)} Почта подтверждена</span>` : ''}${trustBadges({ phone: u.phoneVerified, biz: u.business && u.business.status === 'verified' ? { kind: u.business.kind === 'ip' ? 'ИП' : 'Компания', name: u.business.name } : null })}</div>
     </div></div>
     ${stats(u, d)}${by || gone ? html`<p class="uc-by">${[by, gone ? `удалил сам ${gone}` : ''].filter(Boolean).join(' · ')}</p>` : ''}

@@ -60,8 +60,8 @@ export function bindModActions(root, after = () => render()) {
 // Кнопки решения для объявления в зависимости от состояния.
 export const modButtons = (i) => html`
   ${i.status === 'pending' ? html`<button class="btn btn-accent btn-sm" data-restore="${i.id}">Опубликовать</button><button class="btn btn-soft btn-sm" data-reject="${i.id}">На исправление</button><button class="btn btn-line btn-sm danger-t" data-decline="${i.id}">Отклонить</button>` : ''}
-  ${i.status === 'rejected' && !i.rejectFinal ? html`<button class="btn btn-line btn-sm danger-t" data-decline="${i.id}">Отклонить насовсем</button>` : ''}
-  ${i.status === 'rejected' ? html`<button class="btn btn-accent btn-sm" data-restore="${i.id}">${i.appealAt ? 'Одобрить апелляцию' : 'Восстановить'}</button>` : ''}
+  ${i.status === 'rejected' ? html`<button class="btn btn-accent btn-sm" data-restore="${i.id}">${i.appealAt ? 'Одобрить апелляцию' : 'Опубликовать'}</button>${i.rejectFinal ? html`<button class="btn btn-soft btn-sm" data-reject="${i.id}">На исправление</button>`
+    : html`<button class="btn btn-line btn-sm danger-t" data-decline="${i.id}">Отклонить насовсем</button>`}` : ''}
   ${i.appealAt ? html`<button class="btn btn-line btn-sm" data-deny="${i.id}">Отказать по апелляции</button>` : ''}
   ${['active', 'sold', 'archived'].includes(i.status) ? html`<button class="btn btn-danger btn-sm" data-reject="${i.id}">На исправление</button><button class="btn btn-line btn-sm danger-t" data-decline="${i.id}">Отклонить</button>` : ''}
   ${i.reports ? html`<button class="btn btn-soft btn-sm" data-dismiss="${i.id}">Нарушений нет</button>` : ''}`;
@@ -78,7 +78,7 @@ const NAV = [['home', 'inbox', 'Ждут решения', 'inbox', ''], ['pendin
   ['settings', 'gear', 'Настройки', '', 'деньги, журнал, почта, приложение']];
 // Вкладки разделов: [ключ, название, счётчик]
 const TABS = {
-  pending: [['pending', 'На проверке', 'pending'], ['reports', 'Жалобы', 'reports'], ['appeals', 'Апелляции', 'appeals'], ['active', 'Опубликованные'], ['nodocs', 'Без документов', 'nodocs'], ['rejected', 'На исправлении'], ['sold', 'Проданные'], ['archived', 'Снятые']],
+  pending: [['pending', 'На проверке', 'pending'], ['reports', 'Жалобы', 'reports'], ['appeals', 'Апелляции', 'appeals'], ['active', 'Опубликованные'], ['nodocs', 'Без документов', 'nodocs'], ['rejected', 'На исправлении'], ['declined', 'Отклонённые', 'declined'], ['sold', 'Проданные'], ['archived', 'Снятые']],
   users: [['users', 'Люди'], ['rep', 'Сделки и отзывы', 'rep'], ['chats', 'Чаты', 'chats'], ['support', 'Поддержка', 'support'], ['biz', 'Бизнес', 'biz']],
   dash: [['dash', 'Сводка'], ['audience', 'Посещаемость'], ['sources', 'Откуда приходят']],
   money: [['payments', 'Платежи'], ['ads', 'Реклама'], ['billing', 'Настройки оплаты']]
@@ -228,6 +228,7 @@ async function renderListingsAdmin(box, status, q, head) {
         <a href="/admin/l/${i.id}" class="t" style="display:block">${i.title}</a>
         <div class="p">${price(i.price, i.priceUnit)} <span class="muted" style="font-weight:500;font-size:14px">· ${catName(i.category)} · ${i.city}</span></div>
         <div class="m"><a href="/admin/u/${i.user.id}">${i.user.name}</a> (${i.user.email})${i.user.blocked ? ' · заблокирован' : ''} · ${when(i.updatedAt)}</div>
+        ${i.status === 'rejected' && i.rejectReason ? html`<div class="m"><b>${i.rejectFinal ? 'Причина отказа' : 'Что исправить'}:</b> ${i.rejectReason}</div>` : ''}
         ${checkChips(i)}
         ${i.reports ? html`<div class="banner warn" style="margin-top:8px;padding:8px 12px;font-size:14px"><strong>Жалоб:</strong> ${i.reports}</div>` : ''}
         ${i.appealAt ? html`<div class="banner warn" style="margin-top:8px;padding:8px 12px;font-size:14px"><strong>Апелляция:</strong> ${i.appealText}</div>` : ''}
