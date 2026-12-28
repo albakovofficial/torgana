@@ -17,7 +17,8 @@ import { mountVariantPicker } from './listing-variants.js';
 import { saleChip, wasPrice } from './sale.js';
 import { repostSheet } from './myarchive.js';
 import { videoPlayer } from './video-player.js';
-import { bindDocBadge, docBadge, docEntry } from './service-docs.js';
+import { bindSeller, statusLine } from './seller-status.js';
+import { docBadge, docEntry } from './service-docs.js';
 // Старая цена зачёркнута «от руки» (1.94.0): две неровные линии цвета улыбки рисуются по очереди.
 
 // Капсула «Написать» на телефоне: в ней только сумма, единица («/ сутки») — второй строкой («за сутки»).
@@ -168,7 +169,7 @@ export async function viewListing(id) {
   const sellerCard = html`<div class="lb-card lb-seller">
       <a href="/u/${seller.id}" class="lb-who">${ava(seller)}<span><b>${nameSeal(seller.name, seller.badges)}</b>
         <small class="lb-sub">${seller.rep ? ratingLine(seller.rep.rating, { empty: true }) : ''}<span class="lb-fols ${seller.followers ? '' : 'hidden'}"><b data-followers>${NF.format(seller.followers || 0)}</b> <i data-followers-w>${plural(seller.followers || 0, 'подписчик', 'подписчика', 'подписчиков')}</i></span></small></span></a>
-      ${seller.badges && (seller.badges.phone || seller.badges.biz) ? html`<span class="pf-badges">${trustBadges(seller.badges)}</span>` : ''}
+      ${statusLine(seller.status)}${!seller.status && seller.badges && seller.badges.phone ? html`<span class="pf-badges">${trustBadges({ ...seller.badges, biz: null })}</span>` : ''}
       ${l.doc && l.doc.kind ? docBadge(seller.docs, l.doc.kind) : ''}
       <div class="lb-two"><a class="lb-all" href="/u/${seller.id}">Объявления <span>${seller.activeCount}</span></a>${l.isOwner ? '' : followBtn(seller.id, seller.following)}</div>
       ${rated ? ratingCard(seller.rep, { compact: true, href: `/u/${seller.id}?tab=reviews` }) : ''}
@@ -246,7 +247,7 @@ export async function viewListing(id) {
     $('#gallery').classList.toggle('is-video', idx === vIdx);
     $$('.thumb').forEach((t, j) => t.classList.toggle('on', j === idx));
   };
-  bindDocBadge(app, seller.docs);
+  bindSeller(app, seller);
   if (vIdx === 0) {
     $('#gallery').classList.add('is-video');
     // Плеер со своими кнопками (video-player.js): включается сам, без звука и по кругу; ушли со слайда или свернули вкладку — пауза.

@@ -31,7 +31,7 @@ test('проверка бизнеса: контрольные суммы, зая
   assert.equal((await admin.post(`/api/admin/users/${anna.user.id}/business`, { decision: 'approve' })).status, 400, '1.108.0: без пунктов проверки — нельзя');
   assert.equal((await admin.post(`/api/admin/users/${anna.user.id}/business`, { decision: 'approve', checks: { egrul: true, name: true } })).status, 400, 'не все пункты — нельзя');
   assert.equal((await admin.post(`/api/admin/users/${anna.user.id}/business`, { decision: 'approve', checks: { egrul: true, name: true, ogrn: true } })).status, 200);
-  await smtp.waitFor((m) => m.to === 'anna@test.local' && /Бизнес подтверждён/.test(m.subject));
+  await smtp.waitFor((m) => m.to === 'anna@test.local' && /Статус продавца подтверждён/.test(m.subject));
   const id = await publish(anna, admin, { title: 'Шкаф купе', category: 'home', city: 'Казань', price: 15000 });
   const seller = (await client(srv.base).get(`/api/listings/${id}`)).data.seller;
   assert.deepEqual(seller.badges.biz, { kind: 'ИП', name: 'ИП Смирнова А. А.' });

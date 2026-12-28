@@ -19,6 +19,7 @@ export function docPanel(l) {
   const waived = n.by === 'waived'; const s = n.doc.status;
   return html`<section class="adm-biz adm-doc ${waived ? '' : s === 'verified' ? 'is-verified' : 'is-pending'}">
     <div class="adm-biz-head"><b>${ic('shield', 18, 2)} Документ на услугу: ${n.rule.title.toLowerCase()}</b>${waived ? html`<span class="pf-badge">Не нужен</span>` : n.soft && !n.doc.id ? html`<span class="pf-badge warn">Решите: нужен или нет</span>` : chip(s)}</div>
+    ${n.odd && !waived ? html`<div class="banner warn">Такую лицензию выдают только ИП и компаниям, а человек не указал, что он ИП или компания. Сверьте, на кого она выдана.</div>` : ''}
     ${waived ? '' : html`${n.words.length ? html`<div class="adm-doc-w">Слова в тексте: ${n.words.map((w) => html`<mark>${w}</mark> `)}</div>` : ''}${facts(n.rule, n.doc, n.soft)}
     <div class="muted" style="font-size:13.5px">${n.rule.law}${n.rule.registry ? ` · сверить: ${n.rule.registry}` : ''}${s === 'verified' ? ` · проверен ${dateLong(n.doc.decidedAt)}` : ''}</div>
     <div class="adm-person-act">${acts(n.rule, n.doc)}${n.doc.id ? '' : html`<button type="button" class="btn btn-accent btn-sm" data-doc-ask="${l.id}" data-kind="${n.rule.id}">Запросить документ</button>`}<button type="button" class="btn btn-line btn-sm" data-doc-waive="${l.id}">Документ не нужен</button></div>`}
