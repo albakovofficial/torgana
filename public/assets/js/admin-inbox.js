@@ -20,6 +20,7 @@ const KIND = {
   review: ['Отзыв', 'blue', 'star', 'yellow', 'people'], // 21.12: отзывы о продавце и ответы продавцов — до публикации
   pending: ['Проверка', 'blue', 'inbox', 'blue', 'listings'],
   appeal: ['Апелляция', 'amber', 'reply', 'yellow', 'listings'],
+  work: ['Работа', 'blue', 'image', 'teal', 'listings'], // 1.147.0: портфолио мастера
   biz: ['Бизнес', 'violet', 'shield', 'purple', 'biz']
 };
 const ORDER = Object.keys(KIND);
@@ -96,6 +97,9 @@ function tasks(d) {
       { t: 'Открыть', href: `/admin/l/${i.id}` }
     ], { quote: i.appealText ? `«${i.appealText}»` : '' });
   }
+  for (const w of d.works.items) {
+    add('work', w.at, w.title, `${w.user.name} · ${w.kind}`, [{ t: 'Проверить', k: 'accent', href: `/admin?status=works#w${w.id}` }], w.reported ? { flag: `Жалоб: ${w.reported}`, warn: true } : { flag: w.checks.map((c) => c.text).join('. '), warn: true });
+  }
   for (const u of d.biz.items) {
     add('biz', 0, u.name, [u.bizPending && 'Статус продавца', u.tmPending && 'Галочка бренда', u.shopPending && 'Витрина магазина'].filter(Boolean).join(' · '), [{ t: 'Проверить', k: 'accent', href: `/admin/u/${u.id}` }]);
   }
@@ -160,10 +164,10 @@ export function bindBatches(root, done = () => render()) {
 export async function renderInbox(box, q) {
   const f = q.get('f') || '';
   const L = (s) => api('GET', `/api/admin/listings?status=${s}`);
-  const [chats, rep, support, reports, pending, appeals, biz] = await Promise.all([
+  const [chats, rep, support, reports, pending, appeals, biz, works] = await Promise.all([
     api('GET', '/api/admin/chats'), api('GET', '/api/admin/trades'), api('GET', '/api/admin/support'),
-    L('reports'), L('pending'), L('appeals'), api('GET', '/api/admin/users?f=biz')]);
-  const all = tasks({ chats, rep, support, reports, pending, appeals, biz });
+    L('reports'), L('pending'), L('appeals'), api('GET', '/api/admin/users?f=biz'), api('GET', '/api/admin/works')]);
+  const all = tasks({ chats, rep, support, reports, pending, appeals, biz, works });
   const n = (g) => (g ? all.filter((x) => KIND[x.kind][4] === g).length : all.length);
   const list = all.filter((x) => !f || KIND[x.kind][4] === f);
   const batches = batchesOf(list.filter((x) => x.l).map((x) => x.l));

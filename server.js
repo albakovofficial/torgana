@@ -98,7 +98,7 @@ Object.assign(h, { cardFromRow: cards.cardFromRow, attrsOf: cards.attrsOf });
 const listings = mod('listings', { cards, uploads, ttl: LISTING_TTL });
 Object.assign(h, { loadListing: listings.loadListing, publishListing: listings.publishListing, renewable: listings.renewable, marketEstimate: listings.marketEstimate, attachPhotos: listings.attachPhotos });
 const chat = mod('chat');
-Object.assign(h, { replyStats: chat.replyStats, unreadCount: chat.unreadCount, chatPhoto: chat.chatPhoto, loadConversation: chat.loadConversation });
+Object.assign(h, { replyStats: chat.replyStats, unreadCount: chat.unreadCount, chatPhoto: chat.chatPhoto, loadConversation: chat.loadConversation, startChat: chat.startChat, removeUploadFiles: uploads.removeUploadFiles });
 
 h.autoChecks = require('./lib/checks')({ db, marketEstimate: listings.marketEstimate });
 h.goodPrice = require('./lib/goodprice')({ db }); // 1.48.0: «Хорошая цена»
@@ -132,6 +132,7 @@ h.categoryIds = CATEGORY_IDS;
 // Платные услуги: оплата через ЮKassa, тарифы «Магазин» и «Магазин Про», реклама в ленте, продвижение.
 h.billing = mod('billing', { mailer, baseUrl: BASE_URL, testBase: process.env.YOOKASSA_TEST_BASE || '' });
 h.business = mod('business', { billing: h.billing, mailer, stats: h.stats });
+h.works = mod('works'); // 1.147.0: портфолио «Работы» у тех, кто оказывает услуги
 h.shopReview = mod('shop-review', { mailer }); // 1.108.0: витрина — после проверки модератором
 h.shoptools = mod('shoptools', { business: h.business }); // 1.72.0: сотрудники и автоответ «Магазина Про»
 h.promo = mod('promo', { billing: h.billing, business: h.business, stats: h.stats, mailer, searchSpec, specSql, categoryIds: CATEGORY_IDS });
@@ -158,7 +159,7 @@ mod('session', { mailer, codesOn, publicUser: profile.publicUser, adminEmails: A
 h.account = require('./lib/account')({ route, db, h: { ...h, secureCookies: SECURE_COOKIES }, removeListing: listings.removeListing, auth, mailer }); // удаление аккаунта (1.39, 1.142)
 h.account.run(Number(process.env.ACCOUNT_TICK_MS) || undefined);
 mod('demo', { listings, uploads, dir: path.join(ROOT, 'demo'), auto: SECURE_COOKIES }); // 1.67.0: примеры объявлений — добавить и удалить в Модерации
-h.seo = require('./lib/seo')({ db, base: BASE_URL, getSetting: db.setting, statusOf: h.sellerStatus.publicOf });
+h.seo = require('./lib/seo')({ db, base: BASE_URL, getSetting: db.setting, statusOf: h.sellerStatus.publicOf, workOf: h.works.forSeo });
 // 1.58.0: IndexNow — Яндекс узнаёт о новых, изменённых и снятых объявлениях за минуты (lib/indexnow.js).
 h.indexnow = require('./lib/indexnow')({ db, base: PUBLIC_URL, listingPath: h.seo.listingPath, endpoint: process.env.INDEXNOW_URL ?? 'https://yandex.com/indexnow', every: Number(process.env.INDEXNOW_EVERY) || 5 * 60 * 1000 });
 mod('site', { mailer, codesOn, dataDir: DATA_DIR });

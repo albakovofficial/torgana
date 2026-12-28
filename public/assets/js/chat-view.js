@@ -42,9 +42,10 @@ export const tickMark = (read) => html`<i class="tk ${read ? 'rd' : ''}" data-tk
 // «печатает…» показывается в шапке на месте строки с оценкой (класс .is-typing у чата).
 // 1.70.0: черновик первого сообщения — «Интересует: чёрный, M» со страницы объявления с вариантами.
 // Кладут перед переходом в диалог, забирает поле ввода этого диалога (один раз).
+const workChip = (w) => { const inner = html`${w.photo ? html`<img src="${w.photo}" alt="" loading="lazy">` : ic('image', 20, 1.8)}<span><small>${w.gone ? 'Работу убрали' : 'Хочу так же'}</small><b>${w.title}</b></span>`; return w.gone ? html`<span class="wk-chip off">${inner}</span>` : html`<a class="wk-chip" href="/w/${w.id}">${inner}</a>`; };
 export const chatDraft = {
-  set(cid, text) { S.chatDraft = { cid: Number(cid), text }; },
-  take(cid) { const d = S.chatDraft; S.chatDraft = null; return d && d.cid === Number(cid) ? d.text : ''; }
+  set(cid, text, work = null) { S.chatDraft = { cid: Number(cid), text, work }; }, // work — «Хочу так же»: { id, title } (1.147.0)
+  take(cid) { const d = S.chatDraft; S.chatDraft = null; return d && d.cid === Number(cid) ? d : null; }
 };
 
 export function mountChat(box, { head, files = true, top = '', below = '', load, send, safety = null, empty, placeholder = 'Сообщение…', onActivity, back = '/messages', decorate, onData, tools = '', left = '', reply = null, typing = null, receipts = false, draft = '' }) {
@@ -101,7 +102,7 @@ export function mountChat(box, { head, files = true, top = '', below = '', load,
       const auto = m.auto ? html`<span class="msg-auto">${ic('bolt', 12, 2.4)}Автоответ</span><br>` : '';
       const by = m.by ? html`<span class="msg-by">${ic('users', 12, 2.2)}Ответ: ${m.by} · видно только магазину</span>` : '';
       out += d2 ? String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${d2.cls} ${can} ${m.editedAt ? 'msg-edited' : ''}" data-mid="${m.id}">${q}${d2.body}${tm}${can ? rpBtn() : ''}</div>`)
-        : String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${m.photo ? 'has-photo' : ''} ${q ? 'has-q' : ''} ${m.body ? '' : 'no-text'} ${m.editedAt ? 'msg-edited' : ''} ${can}" data-mid="${m.id}">${q}${auto}${m.photo ? html`<a class="msg-photo" href="${m.photo}" target="_blank" rel="noopener" data-pv-src="${m.photo}" data-pv-group="chat"><img src="${m.photo}" alt="Фото" loading="lazy"></a>` : ''}${attachHtml(m)}<span data-mb>${linked(m.body, m.links)}</span>${tm}${can ? rpBtn() : ''}${by}</div>`);
+        : String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${m.photo ? 'has-photo' : ''} ${q ? 'has-q' : ''} ${m.body ? '' : 'no-text'} ${m.editedAt ? 'msg-edited' : ''} ${can}" data-mid="${m.id}">${q}${auto}${m.work ? workChip(m.work) : ''}${m.photo ? html`<a class="msg-photo" href="${m.photo}" target="_blank" rel="noopener" data-pv-src="${m.photo}" data-pv-group="chat"><img src="${m.photo}" alt="Фото" loading="lazy"></a>` : ''}${attachHtml(m)}<span data-mb>${linked(m.body, m.links)}</span>${tm}${can ? rpBtn() : ''}${by}</div>`);
       if (m.risk) out += String(riskCard(m.risk, m.id === actsAt)); // 1.75.0: предупреждение считает сервер
     }
     msgs.insertAdjacentHTML('beforeend', out);
@@ -128,7 +129,8 @@ export function mountChat(box, { head, files = true, top = '', below = '', load,
     ta.style.height = 'auto'; ta.style.height = `${Math.min(ta.scrollHeight, 160)}px`;
     if (typing && ta.value.trim() && Date.now() - tpSent > 3000) { tpSent = Date.now(); typing().catch(() => {}); }
   };
-  if (draft) { ta.value = draft; ta.style.height = `${Math.min(ta.scrollHeight, 160)}px`; } // не отправляем сами — человек может поправить
+  let work = (draft && draft.work) || null; // работа мастера уйдёт с первым сообщением
+  if (draft) { ta.value = draft.text; ta.style.height = `${Math.min(ta.scrollHeight, 160)}px`; } // не отправляем сами — человек может поправить
   ta.onkeydown = (e) => {
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
     if (e.key === 'Escape' && replyTo) { e.preventDefault(); setReply(null); }
@@ -140,13 +142,14 @@ export function mountChat(box, { head, files = true, top = '', below = '', load,
     const m = id ? known.get(Number(id)) : null;
     replyTo = m ? m.id : null;
     if (!bar) return;
-    bar.classList.toggle('hidden', !m);
+    bar.classList.toggle('hidden', !m && !work);
+    if (!m && work) { $('[data-rb-who]', bar).textContent = 'Хочу так же'; $('[data-rb-text]', bar).textContent = work.title; }
     if (!m) return;
     $('[data-rb-who]', bar).textContent = m.mine ? 'Ответ себе' : `Ответ ${reply.other}`;
     $('[data-rb-text]', bar).textContent = qText(m);
     ta.focus();
   };
-  if (bar) $('[data-rb-x]', bar).onclick = () => setReply(null);
+  if (bar) { $('[data-rb-x]', bar).onclick = () => { if (!replyTo) work = null; setReply(null); }; if (work) setReply(null); }
   msgs.addEventListener('click', (e) => {
     const a = e.target.closest('a[data-ext]');
     if (a) { e.preventDefault(); confirmLeave(a.href); return; }
@@ -193,7 +196,7 @@ export function mountChat(box, { head, files = true, top = '', below = '', load,
     msgs.addEventListener('contextmenu', (e) => { if (e.target.closest('.msg.can-rp') && matchMedia('(hover: none)').matches) e.preventDefault(); });
   }
   // send получает { body, photo, replyTo }: текст, фото (имя файла из /api/uploads) или и то и другое.
-  const deliver = async (msg) => { append([await send(replyTo ? { ...msg, replyTo } : msg)]); setReply(null); if (onActivity) onActivity(); };
+  const deliver = async (msg) => { append([await send({ ...msg, ...(replyTo ? { replyTo } : {}), ...(work ? { workId: work.id } : {}) })]); work = null; setReply(null); if (onActivity) onActivity(); };
   form.onsubmit = async (e) => {
     e.preventDefault();
     const body = ta.value.trim();

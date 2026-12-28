@@ -5,6 +5,49 @@ import { toast } from './ui.js';
 import { resizeImage } from './photos.js';
 import { isHlsUrl } from './video-player.js';
 
+// ---------- видео: одно, до минуты, загрузка частями с продолжением после обрыва ----------
+const MB = 1024 * 1024;
+export const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+const videoDuration = (url) => new Promise((done) => {
+  const v = document.createElement('video');
+  const t = setTimeout(() => done(null), 6000);
+  v.preload = 'metadata'; v.muted = true;
+  v.onloadedmetadata = () => { clearTimeout(t); done(Number.isFinite(v.duration) ? v.duration : null); };
+  v.onerror = () => { clearTimeout(t); done(null); };
+  v.src = url;
+});
+async function putChunk(file, offset, blob) {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      const r = await fetch(`/api/videos/${file}?offset=${offset}`, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream' }, body: blob });
+      const data = await r.json().catch(() => ({}));
+      if (!r.ok) { const e = new Error(data.error || 'Не удалось загрузить видео'); e.final = r.status < 500; throw e; }
+      return data;
+    } catch (e) {
+      if (e.final || attempt >= 4) throw e;
+      await new Promise((ok) => setTimeout(ok, 1500 * (attempt + 1))); // плохая связь — пробуем ещё раз с того же места
+    }
+  }
+}
+/** Видео до минуты: проверка, загрузка частями, продолжение после обрыва. on(state) — { local, duration } и { progress }; alive() — ещё нужно? */
+export async function sendVideo(f, { on = () => {}, alive = () => true } = {}) {
+  if (!/^video\/(mp4|quicktime)$/.test(f.type) && !/\.(mp4|mov|m4v)$/i.test(f.name)) throw new Error('Видео — в формате MP4 или MOV');
+  if (f.size > 100 * MB) throw new Error(`Видео ${Math.round(f.size / MB)} МБ — нужно до 100 МБ. Сократите или сожмите его`);
+  const local = URL.createObjectURL(f);
+  const duration = await videoDuration(local);
+  if (duration && duration > 61) { URL.revokeObjectURL(local); throw new Error(`Видео длится ${mmss(duration)} — обрежьте его до минуты`); }
+  on({ local, duration });
+  const s = await api('POST', '/api/videos', { name: f.name, type: f.type, size: f.size, ...(duration ? { duration } : {}) });
+  let off = 0;
+  while (off < f.size) {
+    if (!alive()) return null; // убрали или заменили
+    const r = await putChunk(s.file, off, f.slice(off, off + s.chunk));
+    off = r.received; on({ progress: off / f.size });
+    if (r.ready) return { file: s.file, url: r.url, duration: r.duration || duration };
+  }
+  return null;
+}
+
 export function mediaPart(ed) {
   const { st, form, l } = ed;
   const fileInput = $('#file');
@@ -58,30 +101,7 @@ export function mediaPart(ed) {
   };
   fileInput.onchange = () => { addFiles([...fileInput.files]); fileInput.value = ''; };
 
-  // ---------- видео: одно, до минуты, загрузка частями с продолжением после обрыва ----------
-  const MB = 1024 * 1024;
-  const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
-  const videoDuration = (url) => new Promise((done) => {
-    const v = document.createElement('video');
-    const t = setTimeout(() => done(null), 6000);
-    v.preload = 'metadata'; v.muted = true;
-    v.onloadedmetadata = () => { clearTimeout(t); done(Number.isFinite(v.duration) ? v.duration : null); };
-    v.onerror = () => { clearTimeout(t); done(null); };
-    v.src = url;
-  });
-  async function putChunk(file, offset, blob) {
-    for (let attempt = 0; ; attempt++) {
-      try {
-        const r = await fetch(`/api/videos/${file}?offset=${offset}`, { method: 'PUT', credentials: 'same-origin', headers: { 'Content-Type': 'application/octet-stream' }, body: blob });
-        const data = await r.json().catch(() => ({}));
-        if (!r.ok) { const e = new Error(data.error || 'Не удалось загрузить видео'); e.final = r.status < 500; throw e; }
-        return data;
-      } catch (e) {
-        if (e.final || attempt >= 4) throw e;
-        await new Promise((ok) => setTimeout(ok, 1500 * (attempt + 1))); // плохая связь — пробуем ещё раз с того же места
-      }
-    }
-  }
+  // ---------- видео ----------
   const paintVideoProgress = () => {
     const v = st.video; if (!v || !v.uploading) return;
     const pct = Math.round((v.progress || 0) * 100);
@@ -122,28 +142,16 @@ export function mediaPart(ed) {
     if (rm) rm.onclick = () => { if (st.video && st.video.local) URL.revokeObjectURL(st.video.local); st.video = null; renderVideo(); ed.changed(); };
   };
   async function addVideo(f) {
-    if (!/^video\/(mp4|quicktime)$/.test(f.type) && !/\.(mp4|mov|m4v)$/i.test(f.name)) { toast('Видео — в формате MP4 или MOV', true); return; }
-    if (f.size > 100 * MB) { toast(`Видео ${Math.round(f.size / MB)} МБ — нужно до 100 МБ. Сократите или сожмите его`, true); return; }
-    const local = URL.createObjectURL(f);
-    const duration = await videoDuration(local);
-    if (duration && duration > 61) { URL.revokeObjectURL(local); toast(`Видео длится ${mmss(duration)} — обрежьте его до минуты`, true); return; }
-    if (st.video && st.video.local) URL.revokeObjectURL(st.video.local);
-    const v = { local, uploading: true, progress: 0, duration };
-    st.video = v; renderVideo(); ed.changed();
+    let v = null; // появляется, когда файл прошёл проверку
     try {
-      const s = await api('POST', '/api/videos', { name: f.name, type: f.type, size: f.size, ...(duration ? { duration } : {}) });
-      let off = 0;
-      while (off < f.size) {
-        if (st.video !== v) return; // убрали или заменили
-        const r = await putChunk(s.file, off, f.slice(off, off + s.chunk));
-        off = r.received; v.progress = off / f.size; paintVideoProgress();
-        if (r.ready) { v.file = s.file; v.url = r.url; if (r.duration) v.duration = r.duration; break; }
-      }
-      if (st.video !== v) return;
-      v.uploading = false; // local оставляем: показываем выбранный файл, пока сервер готовит видео к показу
+      const r = await sendVideo(f, { alive: () => st.video === v, on: (x) => {
+        if (x.local) { if (st.video && st.video.local) URL.revokeObjectURL(st.video.local); v = { ...x, uploading: true, progress: 0 }; st.video = v; renderVideo(); ed.changed(); } else { v.progress = x.progress; paintVideoProgress(); }
+      } });
+      if (!r || st.video !== v) return;
+      Object.assign(v, { file: r.file, url: r.url, uploading: false }, r.duration ? { duration: r.duration } : {}); // local оставляем: показываем выбранный файл, пока сервер готовит видео к показу
       renderVideo(); ed.changed();
     } catch (e) {
-      if (st.video === v) { st.video = null; renderVideo(); ed.changed(); }
+      if (v && st.video === v) { st.video = null; renderVideo(); ed.changed(); }
       toast(e.message, true);
     }
   }

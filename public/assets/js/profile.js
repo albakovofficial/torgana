@@ -22,6 +22,7 @@ import { draftFlush } from './editor-ready.js';
 import { airHero, bindAbout, bindTools, dayMonth, infoCard, navTiles, planPill, toolsBlock, whiteBtn } from './air.js';
 import { renderCompany } from './company.js';
 import { ideaCard, openIdeas } from './ideas.js';
+import { renderMyWorks, worksInvite } from './my-works.js';
 import { fileData, fmtSize } from './service-docs.js';
 
 const canPinNow = () => !!(S.user && S.user.shop && (S.user.shop.official || S.user.shop.plan === 'pro'));
@@ -197,13 +198,14 @@ export async function viewProfile(section, q) {
   const hub = !section || section === 'listings';
   const statId = section && section.startsWith('stats/') ? section.slice(6) : null;
   const bizSub = section && section.startsWith('business') ? section.split('/')[1] || '' : null;
-  const sec = statId ? 'stats' : bizSub !== null ? 'business' : section || 'listings';
+  const work = section && section.startsWith('works') ? section.split('/')[1] || '' : null; // 1.147.0: «Мои работы»
+  const sec = statId ? 'stats' : bizSub !== null ? 'business' : work !== null ? 'works' : section || 'listings';
   // значок и цвет обложки раздела — как в приложении (BizSection.tone)
   const BIZ_COVER = { '': ['store', 'yellow'], shop: ['store', 'blue'], stats: ['chart', 'purple'], staff: ['users', 'green'], replies: ['bolt', 'teal'] };
   const BIZ_TITLE = { '': 'Для бизнеса', shop: 'Настройка витрины', stats: 'Статистика магазина', staff: 'Сотрудники', replies: 'Быстрые ответы' };
-  setTitle(sec === 'business' ? BIZ_TITLE[bizSub] : { stats: 'Статистика', reviews: 'Отзывы и сделки', following: 'Подписки' }[sec] || 'Профиль');
+  setTitle(sec === 'business' ? BIZ_TITLE[bizSub] : { stats: 'Статистика', reviews: 'Отзывы и сделки', following: 'Подписки', works: 'Мои работы' }[sec] || 'Профиль');
   const u = S.user;
-  const [{ items }, drafts] = await Promise.all([api('GET', '/api/my/listings'), hub ? draftFlush().then(loadDrafts) : []]);
+  const [{ items }, drafts] = await Promise.all([work !== null ? { items: [] } : api('GET', '/api/my/listings'), hub ? draftFlush().then(loadDrafts) : []]);
   const count = (st) => items.filter((i) => i.status === st).length;
   const fix = items.filter((i) => i.status === 'rejected' && !i.rejectFinal); // отклонённое насовсем исправить нельзя
   const attention = fix.length ? html`<div class="pf-attn">
@@ -223,6 +225,8 @@ export async function viewProfile(section, q) {
       side: bizSub === '' ? html`<a class="btn btn-soft" href="/business">${ic('tag', 18, 2)}<span>Тарифы и цены</span></a>` : '' })
     : sec === 'stats'
     ? pageCover({ title: 'Статистика', back: '/profile', icon: 'chart', tone: 'teal', below: seg([['7', '7 дней'], ['30', '30 дней'], ['0', 'Всё время']], days, (v) => `/profile/stats/${statId}?days=${v}`) })
+    : sec === 'works'
+    ? pageCover({ title: work === 'new' ? 'Новая работа' : work ? 'Изменить работу' : 'Мои работы', back: work ? '/profile/works' : '/profile', icon: 'image', tone: 'teal' })
     : sec === 'following'
     ? pageCover({ title: 'Подписки', back: '/profile', icon: 'users', tone: 'purple' })
     : sec === 'reviews'
@@ -246,7 +250,7 @@ export async function viewProfile(section, q) {
       </aside>
       <section class="air-main">
         ${toolsBlock(u.plan)}
-        ${attention}
+        ${attention}${worksInvite()}
         <div class="air-mhead"><h2>Мои объявления</h2>${sh && canPinNow() ? html`<span class="air-pins">${tileIc('pushpin', 'green', 12)}Закреплено ${(sh.pins || []).length} из 3</span>` : ''}<a class="air-pill tint" href="/new">${ic('plus', 17, 2.4)}Разместить</a></div>
         <div id="box"></div>
       </section>
@@ -264,6 +268,7 @@ export async function viewProfile(section, q) {
   if (sec === 'stats') return renderStats(statId, days);
   if (sec === 'business') return renderBusinessHub(bizSub, bizDays, again);
   if (sec === 'reviews') return renderMyTrades(again);
+  if (sec === 'works') return renderMyWorks(work);
   if (sec === 'following') return renderFollowing(again);
   return renderMyListings(items, drafts, q.get('status') || 'active', again);
 }

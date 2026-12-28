@@ -9,7 +9,7 @@ const fs = require('node:fs');
 const path = require('node:path');
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, registerUser, client, publish } = require('./helpers');
+const { startServer, registerUser, client, publish, PNG_1PX } = require('./helpers');
 
 const ROOT = path.join(__dirname, '..');
 const ROUTES = [];
@@ -28,7 +28,8 @@ const PUBLIC = new Set([
   'POST /api/auth/start', 'POST /api/auth/start/code', 'POST /api/auth/finish', 'POST /api/auth/pending', 'GET /api/auth/letter', 'GET /api/guest/support', 'POST /api/guest/support', // 28.12: регистрация без кода (letter — вернулось ли письмо, только своей попытке) и вопрос в поддержку до аккаунта
   'POST /api/auth/apple/nonce', 'POST /api/auth/apple',
   'GET /api/listings', 'GET /api/listings/map', 'GET /api/listings/:id', 'POST /api/listings/title', 'GET /api/price-hint',
-  'GET /api/users/:id', 'GET /api/users/:id/reviews', 'GET /api/ads', 'POST /api/stats/ads', 'POST /api/visit', 'POST /api/stats/view', 'POST /api/stats/impressions',
+  'GET /api/users/:id', 'GET /api/users/:id/reviews', 'GET /api/users/:id/works', 'GET /api/works/:id', // 1.147.0: портфолио
+   'GET /api/ads', 'POST /api/stats/ads', 'POST /api/visit', 'POST /api/stats/view', 'POST /api/stats/impressions',
   'POST /api/pay/yookassa', 'GET /api/payments/:id',
   'GET /api/news' // 1.112.0: новости Торганы видны всем (у гостя без точки «непрочитано»)
 ]);
@@ -69,6 +70,7 @@ test('чужой пользователь: объявления, диалоги,
   const conv = (await buyer.post('/api/conversations', { listingId: active })).data.id;
   const msg = (await buyer.post(`/api/conversations/${conv}/messages`, { body: 'Здравствуйте, ещё продаёте?' })).data.message.id;
 
+  const work = (await owner.post('/api/listings', { title: 'Плитка', category: 'services', subcategory: 'repair', attrs: { service: 'Плитка' }, city: 'Казань', price: 1000 })) && (await owner.post('/api/me/works', { title: 'Ванная под ключ', sub: 'repair', service: 'Плитка', photos: [(await owner.post('/api/uploads', { data: `data:image/png;base64,${PNG_1PX}` })).data.file] })).data.id;
   const denied = [
     ['GET', `/api/listings/${draft}`], ['PATCH', `/api/listings/${active}`], ['DELETE', `/api/listings/${active}`],
     ['GET', `/api/listings/${active}/boost`], ['POST', `/api/listings/${active}/boost`], ['GET', `/api/listings/${active}/promote`],
@@ -76,7 +78,8 @@ test('чужой пользователь: объявления, диалоги,
     ['GET', `/api/conversations/${conv}`], ['POST', `/api/conversations/${conv}/messages`], ['PATCH', `/api/conversations/${conv}/messages/${msg}`],
     ['POST', `/api/conversations/${conv}/typing`], ['POST', `/api/conversations/${conv}/deal`], ['POST', `/api/conversations/${conv}/offer`],
     ['POST', `/api/conversations/${conv}/issue`],
-    ['GET', '/api/me/verify-docs/1'], ['DELETE', '/api/me/verify-docs/1'], ['POST', '/api/issues/1/reply']
+    ['GET', '/api/me/verify-docs/1'], ['DELETE', '/api/me/verify-docs/1'], ['POST', '/api/issues/1/reply'],
+    ['GET', `/api/works/${work}`], ['POST', `/api/works/${work}/chat`], ['POST', `/api/works/${work}/deal`], ['POST', `/api/works/${work}/report`], ['GET', `/api/me/works/${work}`], ['PATCH', `/api/me/works/${work}`], ['DELETE', `/api/me/works/${work}`], ['POST', `/api/me/works/${work}/pin`]
   ];
   const open = [];
   for (const [m, p] of denied) {

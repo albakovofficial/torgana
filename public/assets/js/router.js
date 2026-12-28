@@ -14,6 +14,7 @@ import { viewForgot, viewReset } from './forgot.js';
 import { viewProfile } from './profile.js';
 import { viewDeactivated } from './account-delete.js';
 import { viewUser } from './seller.js';
+import { viewWork, viewWorks } from './works.js';
 import { viewBusiness, viewPay } from './business.js';
 import { viewPage } from './pages.js';
 
@@ -94,10 +95,12 @@ const ROUTES = [
   [/^\/confirm$/, viewConfirm],
   [/^\/favorites$/, viewFavorites],
   [/^\/messages(?:\/(\d+|support))?$/, viewMessages],
-  [/^\/profile(?:\/(listings|settings|reputation|reviews|following|stats\/\d+|business(?:\/(?:shop|stats|staff|replies))?))?$/, viewProfile],
+  [/^\/profile(?:\/(listings|settings|reputation|reviews|following|works(?:\/(?:new|\d+))?|stats\/\d+|business(?:\/(?:shop|stats|staff|replies))?))?$/, viewProfile],
   [/^\/business$/, viewBusiness],
   [/^\/pay\/([\w-]+)$/, viewPay],
   [/^\/u\/(\d+)$/, viewUser],
+  [/^\/u\/(\d+)\/works$/, viewWorks],
+  [/^\/w\/(\d+)$/, viewWork],
   [/^\/admin$/, viewAdmin],
   [/^\/admin\/l\/(\d+)$/, viewAdminListing],
   [/^\/admin\/device$/, viewDevice],

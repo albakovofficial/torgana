@@ -14,6 +14,7 @@ import { batchCard, batchesOf, bindBatches, pendCard, renderInbox } from './admi
 import { renderLogAdmin, renderModPane, renderRepAdmin, renderSiteAdmin } from './admin-content.js';
 import { renderSupportAdmin } from './admin-support.js';
 import { renderNewsAdmin } from './admin-news.js';
+import { renderWorksAdmin } from './admin-works.js';
 import { renderApnsAdmin, renderBackupAdmin, renderBillingAdmin, renderDemoAdmin, renderMailAdmin, renderNotifyAdmin, renderPaymentsAdmin, renderSeoAdmin, renderSourcesAdmin } from './admin-settings.js';
 
 // ================= модерация =================
@@ -78,7 +79,7 @@ const NAV = [['home', 'inbox', 'Ждут решения', 'inbox', ''], ['pendin
   ['settings', 'gear', 'Настройки', '', 'деньги, журнал, почта, приложение']];
 // Вкладки разделов: [ключ, название, счётчик]
 const TABS = {
-  pending: [['pending', 'На проверке', 'pending'], ['reports', 'Жалобы', 'reports'], ['appeals', 'Апелляции', 'appeals'], ['active', 'Опубликованные'], ['nodocs', 'Без документов', 'nodocs'], ['rejected', 'На исправлении'], ['sold', 'Проданные'], ['archived', 'Снятые']],
+  pending: [['pending', 'На проверке', 'pending'], ['reports', 'Жалобы', 'reports'], ['appeals', 'Апелляции', 'appeals'], ['works', 'Работы', 'works'], ['active', 'Опубликованные'], ['nodocs', 'Без документов', 'nodocs'], ['rejected', 'На исправлении'], ['sold', 'Проданные'], ['archived', 'Снятые']],
   users: [['users', 'Люди'], ['rep', 'Сделки и отзывы', 'rep'], ['chats', 'Чаты', 'chats'], ['support', 'Поддержка', 'support'], ['biz', 'Бизнес', 'biz']],
   dash: [['dash', 'Сводка'], ['audience', 'Посещаемость'], ['sources', 'Откуда приходят']],
   money: [['payments', 'Платежи'], ['ads', 'Реклама'], ['billing', 'Настройки оплаты']]
@@ -169,6 +170,7 @@ export async function viewAdmin(_, q) {
     backup: () => renderBackupAdmin(box),
     demo: () => renderDemoAdmin(box),
     news: () => renderNewsAdmin(box),
+    works: () => renderWorksAdmin(box),
     payments: () => renderPaymentsAdmin(box, q),
     billing: () => renderBillingAdmin(box),
     ads: () => renderAdsAdmin(box, q),

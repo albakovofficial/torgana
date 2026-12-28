@@ -88,6 +88,7 @@ export function navTiles(active = 'listings', { accounts = false } = {}) {
       ${t('listings', '/profile', 'tag', 'blue', 'Мои объявления')}
       ${t('deals', '/profile/reviews#my-deals', 'list', 'green', 'Мои сделки')}
       ${t('reviews', '/profile/reviews', 'star', 'teal', 'Отзывы')}
+      ${S.user && S.user.works && S.user.works.can ? t('works', '/profile/works', 'image', 'teal', 'Мои работы') : ''}
       ${PAY ? t('business', '/profile/business', 'store', 'yellow', 'Для бизнеса') : ''}
     </div>
     <span class="air-cap">Аккаунт</span>

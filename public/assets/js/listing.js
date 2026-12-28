@@ -19,6 +19,7 @@ import { repostSheet } from './myarchive.js';
 import { videoPlayer } from './video-player.js';
 import { bindSeller, statusLine } from './seller-status.js';
 import { docBadge, docEntry } from './service-docs.js';
+import { worksInListing } from './works.js';
 // Старая цена зачёркнута «от руки» (1.94.0): две неровные линии цвета улыбки рисуются по очереди.
 
 // Капсула «Написать» на телефоне: в ней только сумма, единица («/ сутки») — второй строкой («за сутки»).
@@ -199,7 +200,7 @@ export async function viewListing(id) {
         <div class="lb-head lb-m">${priceBlock}<h1 class="item-title">${l.title}</h1><p class="lb-where">${l.metro ? '' : ic('pin', 16, 2.1)}${where.filter((x) => String(x)).map((x, k) => html`${k ? ', ' : ''}${x}`)}</p>
           ${chips.length ? html`<div class="lb-chips">${chips}</div>` : ''}</div>
         ${ribbon}
-        ${partCard}${vin}
+        ${partCard}${vin}${worksInListing(seller.works, seller.id)}
         ${l.description ? html`<section class="lb-card"><h2 class="h2">Описание</h2><p class="desc">${l.description}</p></section>` : ''}
         ${l.doc && l.doc.warning ? html`<p class="lb-warn">${l.doc.warning}</p>` : ''}${l.doc ? docEntry(l.doc.entry) : ''}
         ${rest.length ? html`<section class="lb-card"><h2 class="h2">Характеристики</h2>${rest.length <= 3 ? html`<div class="kv-one">${kv(rest)}</div>` : kv(rest)}</section>` : ''}
