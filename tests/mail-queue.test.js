@@ -62,6 +62,19 @@ test('опечатка в адресе: домена нет — подсказк
   assert.equal(await mailDomain({ off: true })('a@gmail.con'), '');
 });
 
+test('справочник доменов: сервера за записью нет — почты нет; справочник сломан — никому не отказываем', async () => {
+  const err = (code) => Promise.reject(Object.assign(new Error(code), { code }));
+  const make = (mx, ip = {}) => ({ resolveMx: (d) => (mx[d] ? Promise.resolve(mx[d].map((exchange) => ({ exchange }))) : err(mx.code || 'ENOTFOUND')), resolve4: (h) => (ip[h] ? Promise.resolve([ip[h]]) : err('ENOTFOUND')), resolve6: () => err('ENODATA') });
+  const ok = mailDomain({ resolver: make({ 'gmail.com': ['g'], 'jmail.com': ['mx.jmail.com'], 'yanded.ru': ['mx.y'], 'zavod.ru': ['mx.z'], 'zakryto.ru': ['.'] }, { g: '1', 'mx.y': '2', 'mx.z': '3' }) });
+  assert.match(await ok('a@jmail.com'), /Почты «jmail.com» не бывает. Может быть, gmail.com/, 'как в журнале SMTP.BZ 24 и 28 декабря');
+  assert.match(await ok('a@yanded.ru'), /Может быть, yandex.ru\? Если всё верно/);
+  assert.equal(await ok('a@zavod.ru'), '');
+  assert.match(await ok('a@zakryto.ru'), /не бывает/);
+  const broken = mailDomain({ resolver: make({ code: 'ENODATA' }) });
+  assert.equal(await broken('a@zavod.ru'), '', 'справочник не знает и gmail.com — пропускаем');
+  assert.equal(await mailDomain({ resolver: make({ code: 'ETIMEOUT' }) })('a@zavod.ru'), '');
+});
+
 describe('регистрация целиком', () => {
   let srv; let smtp;
   before(async () => {

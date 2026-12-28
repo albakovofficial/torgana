@@ -5551,6 +5551,7 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .ac-help button.new::before { content: ''; width: 8px; height: 8px; border-radius: 50%; background: var(--danger); }
 .modal.gs { display: flex; flex-direction: column; height: min(640px, 100%); max-width: 460px; padding: 0; overflow: hidden; } .gs .chat-back { display: none; } .gs .chat-msgs { background: var(--bg); } .gs .gs-t { flex: 1; min-width: 0; } .gs .gs-t small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--muted); font-size: 13px; }
 .ac-mail { display: inline-block; max-width: 68%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; vertical-align: bottom; } .ac-mail:only-child { max-width: 100%; }
+.ac-mail.cut { display: inline-flex; } .ac-mail.cut i { min-width: 0; overflow: hidden; text-overflow: ellipsis; font-style: normal; } .ac-mail.cut b { flex: none; max-width: calc(100% - 3ch); overflow: hidden; text-overflow: ellipsis; font-weight: inherit; }
 .ac-rule { margin: 0 6px; font-size: 13px; white-space: nowrap; transition: color .2s; } .ac .ac-rule svg { width: 14px; height: 14px; margin-right: 4px; vertical-align: -2.5px; } .ac-rule circle { transition: fill .2s, stroke .2s; } .ac-rule path { stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset .25s .05s; }
 .ac-rule.on { color: var(--ok-ink); } .ac-rule.on circle { fill: #27B45F; stroke: #27B45F; } .ac-rule.on path { stroke-dashoffset: 0; }
 .ac-row { position: absolute; left: 22px; right: 22px; top: 228px; height: 58px; }

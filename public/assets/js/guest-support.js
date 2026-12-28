@@ -1,4 +1,4 @@
-// Код не пришёл (28.12, владелец): под клетками кода — «Проверьте папку «Спам»» и «Написать в поддержку». Аккаунта ещё нет,
+// Код не пришёл (28.12, владелец): под клетками кода — «Проверьте «Спам» и адрес» и «Написать в поддержку». Аккаунта ещё нет,
 // поэтому переписка — своя, по метке браузера (/api/guest/support, lib/support.js); после регистрации она остаётся в «Сообщениях».
 import { $, S, api, html } from './core.js';
 import { ic } from './icons.js';
@@ -12,7 +12,7 @@ let wrote = false; let unread = false;
 // Для шага с кодом: строки помощи, место под них и что делать по нажатию. leave — закрыть окно, если карточка поверх страницы.
 export const codeHelp = (email, name = () => '', leave = () => {}) => ({
   dy: 50,
-  help: () => String(html`<span>Проверьте папку «Спам»</span><button type="button" data-act="help" class="${unread ? 'new' : ''}">${ic('headset', 16, 2)}${unread ? 'Поддержка ответила' : wrote ? 'Открыть чат с поддержкой' : 'Написать в поддержку'}</button>`),
+  help: () => String(html`<span>Проверьте «Спам» и адрес: нет ли опечатки</span><button type="button" data-act="help" class="${unread ? 'new' : ''}">${ic('headset', 16, 2)}${unread ? 'Поддержка ответила' : wrote ? 'Открыть чат с поддержкой' : 'Написать в поддержку'}</button>`),
   onHelp: () => { if (S.user) { leave(); go('/messages/support'); return Promise.resolve(); } return guestChat(email(), name()); },
   // Пока человек на экране с кодом: ответила ли поддержка. true — слова на экране пора обновить.
   peek: async () => { if (!wrote) return false; const was = unread; unread = !!(await api('GET', '/api/guest/support?peek=1')).unread; return was !== unread; }
