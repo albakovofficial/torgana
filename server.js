@@ -121,6 +121,8 @@ h.serviceDocs = mod('service-docs', { dataDir: DATA_DIR }); // 1.144.0: доку
 h.serviceDocs.run();
 mod('reason-texts');
 h.trust = mod('trust', { mailer, dataDir: DATA_DIR }); // «Телефон подтверждён», проверенный бизнес
+h.sellerStatus = mod('seller-status', { mailer, npdUrl: process.env.NPD_URL || undefined, gap: Number(process.env.NPD_GAP_MS) || undefined, retry: Number(process.env.NPD_RETRY_MS) || undefined }); // 1.146.0: частное лицо, самозанятый, ИП, компания
+h.sellerStatus.run(Number(process.env.NPD_TICK_MS) || undefined);
 h.companyVerify = mod('company-verify', { mailer }); // 1.109.0: почта на домене компании и домен
 h.adminApi = mod('admin', { trust: h.trust }); // сводка, пользователи, журнал, письма модератору
 h.sources = mod('sources'); // откуда пришли люди (1.38)
@@ -156,7 +158,7 @@ mod('session', { mailer, codesOn, publicUser: profile.publicUser, adminEmails: A
 h.account = require('./lib/account')({ route, db, h: { ...h, secureCookies: SECURE_COOKIES }, removeListing: listings.removeListing, auth, mailer }); // удаление аккаунта (1.39, 1.142)
 h.account.run(Number(process.env.ACCOUNT_TICK_MS) || undefined);
 mod('demo', { listings, uploads, dir: path.join(ROOT, 'demo'), auto: SECURE_COOKIES }); // 1.67.0: примеры объявлений — добавить и удалить в Модерации
-h.seo = require('./lib/seo')({ db, base: BASE_URL, getSetting: db.setting });
+h.seo = require('./lib/seo')({ db, base: BASE_URL, getSetting: db.setting, statusOf: h.sellerStatus.publicOf });
 // 1.58.0: IndexNow — Яндекс узнаёт о новых, изменённых и снятых объявлениях за минуты (lib/indexnow.js).
 h.indexnow = require('./lib/indexnow')({ db, base: PUBLIC_URL, listingPath: h.seo.listingPath, endpoint: process.env.INDEXNOW_URL ?? 'https://yandex.com/indexnow', every: Number(process.env.INDEXNOW_EVERY) || 5 * 60 * 1000 });
 mod('site', { mailer, codesOn, dataDir: DATA_DIR });

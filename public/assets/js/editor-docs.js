@@ -29,7 +29,7 @@ export function docsPart(ed) {
     box.innerHTML = String(html`<div class="ed-doc-h">${ic('shield', 24, 2)}<div><b>${need.soft ? 'Возможно, нужен' : 'Нужен'} документ: ${r.doc[0].toLowerCase()}${r.doc.slice(1)}</b>
         <p>${need.words.length ? html`В тексте есть ${need.words.map((w, i) => html`${i ? ', ' : ''}<mark>${w}</mark>`)}. ` : ''}${need.by === 'moderator' ? 'Документ запросил модератор.' : need.soft ? 'Если для вашей услуги он обязателен, укажите его. Если нет, отправляйте так: модератор проверит.' : `Такие услуги оказывают по документу: ${r.law}.`}</p></div></div>
       ${d.note ? html`<div class="banner danger"><strong>Прошлый не подошёл:</strong> ${d.note}</div>` : ''}
-      ${docFields(d, r)}
+      ${need.odd ? html`<p class="dv-odd">Такую лицензию выдают только ИП и компаниям. Укажите статус: «Настройки» → <a href="/profile/settings#s-biz" target="_blank">«Статус продавца»</a>.</p>` : ''}${docFields(d, r)}
       <details class="ed-doc-no"><summary>У меня нет такого документа</summary><p>${r.without}</p>${need.words.length ? html`<button type="button" class="btn btn-soft btn-sm" data-doc-find>Показать слова в тексте</button>` : ''}</details>`);
     files = [...(d.files || [])]; bindDocFields(box, r.id, files);
     box.oninput = () => ed.changed();
@@ -39,7 +39,7 @@ export function docsPart(ed) {
     const n = ++run; const sent = { id: l ? l.id : 0, category: b.category, subcategory: b.subcategory, title: b.title, description: b.description, attrs: b.attrs };
     let r; try { r = await api('POST', '/api/me/service-docs/check', sent); } catch { return; } // не ответил — проверит сервер при отправке
     if (n !== run || !form.isConnected) return;
-    const same = need && r.need && need.rule.id === r.need.rule.id && need.doc.status === r.need.doc.status && !!need.soft === !!r.need.soft && need.words.join() === r.need.words.join();
+    const same = need && r.need && need.rule.id === r.need.rule.id && need.doc.status === r.need.doc.status && !!need.soft === !!r.need.soft && !!need.odd === !!r.need.odd && need.words.join() === r.need.words.join();
     if (same) return;
     // Слова поменялись, а документ тот же — введённое не теряем.
     const keep = open() && r.need && need.rule.id === r.need.rule.id ? ['num', 'who', 'link'].map((x) => ($(`#dv-${x}`, box) || { value: '' }).value) : null;
