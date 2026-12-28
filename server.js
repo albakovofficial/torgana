@@ -193,7 +193,7 @@ ops.start(Number(process.env.OPS_TICK_MS) || undefined);
 mailer.start();
 require('./lib/migrations')({ db, mailer, searchText: listings.searchText, autoChecks: h.autoChecks });
 h.alerts.start({ tickMs: Number(process.env.DIGEST_TICK_MS) || undefined, minAge: process.env.DIGEST_MIN_AGE_MS ? Number(process.env.DIGEST_MIN_AGE_MS) : undefined, anyHour: process.env.DIGEST_ANY_HOUR === '1' });
-h.signup.start(Number(process.env.SIGNUP_TICK_MS) || undefined);
+h.signup.run(Number(process.env.SIGNUP_TICK_MS) || undefined);
 h.hints.start({ tickMs: Number(process.env.HINT_TICK_MS) || undefined, anyHour: process.env.HINT_ANY_HOUR === '1' });
 // Раз в минуту: запланированные публикуются, у кого прошло 30 дней — снимаются (lib/listings.js listingTick).
 setInterval(() => { try { listings.listingTick(); } catch (e) { console.error('listings:', e.message); } }, Number(process.env.LISTING_TICK_MS) || 60 * 1000).unref();

@@ -4,7 +4,7 @@
 //
 // Шаг: { fig, title, sub, label, kind: 'text' | 'email' | 'password' | 'code', ac, note, cta, ok(v), dots: [n, из], prev,
 //   seg — показать переключатель «Вход / Регистрация», rules — условия пароля, consent — галочка согласия,
-//   shut — замок открыт и защёлкнется, help / onHelp / peek — помощь под подсказкой (guest-support.js), submit(v) }.
+//   fill — подставить value() и при ходе вперёд, shut — замок открыт и защёлкнется, help / onHelp / peek — помощь под подсказкой (guest-support.js), submit(v) }.
 // submit возвращает { to, mid } — следующий шаг (mid — что получилось: «Код отправлен», показывается с галочкой) или { done: { title, sub, pill, safe } }.
 // instant: true — без запроса. Ошибка с полем bad: { title, sub, note } — «не подошло»: поле очищается; прочие — текст под заголовком.
 import { $, $$, html, raw } from './core.js';
@@ -190,7 +190,7 @@ export function authCard(host, { steps, start, seg = null, onLayout = () => {}, 
     swap('.ac-title', text(st.title), 0, dir); swap('.ac-sub', text(st.sub), 40, dir); swap('.ac-note', note || noteOf(), 0, dir, 260); swap('.ac-help', text(st.help), 0, dir, 260); if (from.cta !== st.cta || cur(q('.ac-lab'), 'opacity') !== '1') swap('.ac-lab', st.cta, 0, dir);
     paint(null, 200); layout(); onStep(k);
     await pause(200); if (!alive) return;
-    busy = false; mount(dir < 0 && st.value ? st.value() : ''); an(field, { filter: ['none', 'none'] }, 1);
+    busy = false; mount((dir < 0 || st.fill) && st.value ? st.value() : ''); an(field, { filter: ['none', 'none'] }, 1);
     if (st.kind === 'code') cells.forEach((c, i) => an(c.e, { opacity: [0, 1], transform: [`translateY(${22 * dir}px) scale(.86)`, 'none'] }, 420, POP, i * 38)); else an(field, { opacity: [0, 1], transform: [`translateY(${24 * dir}px) scale(.96)`, 'none'] }, 400);
     timer(); if (document.activeElement !== input) input.focus({ preventScroll: true }); lights(focused); label(); keepVisible(480);
   }

@@ -32,10 +32,10 @@ const userRow = (u) => html`<a class="adm-user ${u.deletedAt ? 'gone' : ''}" hre
 // 28.12: начали регистрацию, но не ввели код, — это ещё не люди Торганы (lib/signup.js): отдельный список, без карточки.
 const days = (t) => Math.max(1, Math.ceil((t - Date.now()) / 86400000));
 const signupRow = (s) => html`<div class="adm-user signup">
-    ${ava({ name: s.name })}
-    <span class="adm-user-main"><b>${s.name}</b><span>${s.email}</span></span>
+    ${ava({ name: s.name || s.email })}
+    <span class="adm-user-main"><b>${s.name || s.email}</b><span>${s.name ? s.email : 'имя ещё не указано'}</span></span>
     <span class="adm-user-since"><b>${dateShort(s.startedAt)}</b><small>в ${hm(s.startedAt)}</small></span>
-    <span class="adm-user-badges">${s.letterError ? html`<span class="pf-badge bad" title="${s.letterError}">Письмо не ушло</span>` : html`<span class="pf-badge ${s.remindedAt ? 'ok' : ''}">${s.remindedAt ? 'Напомнили письмом' : 'Напомним через час'}</span>`}<span class="pf-badge">Удалится через ${days(s.expiresAt)} ${plural(days(s.expiresAt), 'день', 'дня', 'дней')}</span></span>
+    <span class="adm-user-badges">${s.letterError ? html`<span class="pf-badge bad" title="${s.letterError}">Письмо не ушло</span>` : html`<span class="pf-badge ${s.stage === 'password' || s.stage === 'reminded' ? 'ok' : ''}">${{ password: 'Почта подтверждена', reminded: 'Напомнили письмом', remind: 'Напомним письмом' }[s.stage] || 'Не ввели код'}</span>`}<span class="pf-badge">Удалится через ${days(s.expiresAt)} ${plural(days(s.expiresAt), 'день', 'дня', 'дней')}</span></span>
   </div>`;
 
 export async function renderUsersAdmin(box, q, title = 'Люди') {
@@ -60,7 +60,7 @@ export async function renderUsersAdmin(box, q, title = 'Люди') {
     ${biz ? '' : html`<div class="adm-nums">${tiles.map(([k, t, sub]) => link(k, 'adm-num', html`<b>${NF.format(d.counts[k])}</b><span>${t}</span><small>${sub}</small>`))}</div>`}
     <form id="us" class="search adm-search">${ic('search', 18)}<label class="sr" for="uq">Поиск</label><input id="uq" name="q" placeholder="Имя, почта, телефон или №" value="${search}">${search ? html`<a class="adm-reset" href="${url({ q: '' })}">Сбросить</a>` : ''}</form>
     ${!biz && chips.length ? html`<div class="tabs adm-chips adm-more-f">${chips.map(([k, t]) => link(k, 'chip', html`${t}<span class="cnt">${NF.format(d.counts[k])}</span>`))}</div>` : ''}
-    ${wait ? html`<p class="adm-lead">Начали регистрацию, но не ввели код из письма. Войти они не могут. Через час напоминаем одним письмом с новым кодом, через 7 дней запись удаляется сама.</p>` : ''}
+    ${wait ? html`<p class="adm-lead">Начали регистрацию, но не закончили: не ввели код из письма или не придумали пароль. Войти они не могут. Через 7 дней запись удаляется сама.</p>` : ''}
     ${d.items.length ? html`<div class="adm-users ${wait ? 'signups' : ''}"><div class="adm-users-h" aria-hidden="true"><span>Человек</span>${wait ? '' : html`<span>Объявления</span>`}<span>${wait ? 'Начали' : 'На Торгане с'}</span></div><div id="ul">${d.items.map(line)}</div></div>`
       : html`<div class="empty"><h3>${search ? 'Никого не нашли' : biz ? 'Заявок нет' : 'Здесь пусто'}</h3><p>${search ? 'Проверьте написание или сбросьте поиск.' : biz ? 'Новые заявки появятся здесь и в «Ждут решения».' : 'В этом списке пока никого.'}</p></div>`}
     <div class="more ${d.items.length < d.total ? '' : 'hidden'}"><button class="btn btn-soft btn-lg" type="button" id="um">${left(d.items.length)}</button></div>`);

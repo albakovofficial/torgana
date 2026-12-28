@@ -1,5 +1,5 @@
 'use strict';
-// 28.12: аккаунт появляется только после кода из письма; начатая регистрация — отдельно, с одним напоминанием; гость пишет в поддержку.
+// 28.12: почта → код → имя и пароль; аккаунт появляется только после кода из письма; начатая регистрация — отдельно, с одним напоминанием; гость пишет в поддержку.
 const test = require('node:test');
 const { before, after } = test;
 const assert = require('node:assert/strict');
@@ -7,9 +7,11 @@ const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
 const { DatabaseSync } = require('node:sqlite');
-const { PNG_1PX, client, codeOf, registerUser, startServer, startSmtp } = require('./helpers');
+const { PNG_1PX, client: rawClient, codeOf, registerUser, startServer, startSmtp } = require('./helpers');
 
-let srv; let smtp; let admin;
+let srv; let smtp; let admin; let ips = 0;
+// У каждого браузера свой адрес: ограничение регистраций — по адресу.
+const client = (base) => { const c = rawClient(base); const ip = { 'x-forwarded-for': `10.0.${ips >> 8}.${ips++ & 255}` }; return { get: (u) => c.get(u, ip), post: (u, b) => c.post(u, b, ip), put: (u, b) => c.put(u, b, ip) }; };
 const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
 const letters = (to, re = /./) => smtp.inbox.filter((x) => x.to === to && re.test(x.subject));
 const reg = (c, email, o = {}) => c.post('/api/auth/register', { name: 'Анна', email, password: 'Password123', consent: true, ...o });
@@ -18,13 +20,57 @@ const other = (code) => (code === '000000' ? '111111' : '000000');
 
 before(async () => {
   smtp = await startSmtp();
-  srv = await startServer({ PUBLIC_URL: 'http://torgana.test', MAIL_TICK_MS: '60', SIGNUP_TICK_MS: '100', SIGNUP_REMIND_MS: '1500', SIGNUP_ANY_HOUR: '1' });
+  srv = await startServer({ PUBLIC_URL: 'http://torgana.test', MAIL_TICK_MS: '60', SIGNUP_TICK_MS: '100', SIGNUP_REMIND_MS: '1500', SIGNUP_ANY_HOUR: '1', TRUST_PROXY: '1' });
   admin = await registerUser(srv.base, { name: 'Модератор', email: 'admin@test.local' }); // почта ещё не подключена
   await admin.put('/api/admin/mail', { host: '127.0.0.1', port: smtp.port, security: 'none', user: 'smtp-user', pass: 'smtp-pass', from: 'no-reply@torgana.ru', fromName: 'Торгана' });
 });
 after(async () => { await srv.stop(); smtp.close(); });
 
-test('аккаунт — только после кода: до него нет ни пользователя, ни входа', async () => {
+test('новый порядок: почта → код → имя и пароль; без кода дальше не пускает', async () => {
+  const c = client(srv.base);
+  assert.equal((await c.post('/api/auth/start', { email: 'не-почта' })).status, 400);
+  const s = (await c.post('/api/auth/start', { email: 'NEW@test.local', src: 'yandex|зима' })).data;
+  assert.equal(s.needCode, true); assert.equal(s.email, 'new@test.local'); assert.equal(s.wait, 60);
+  assert.equal((await admin.get('/api/admin/signups?q=new@test')).data.items[0].stage, 'code');
+  const code = await codeFor('new@test.local');
+  assert.equal((await c.post('/api/auth/code', { email: 'new@test.local', code })).status, 400, 'старым адресом без имени и пароля не войти');
+  assert.match((await c.post('/api/auth/start/code', { email: 'new@test.local', code: other(code) })).data.error, /Неверный код/);
+  assert.equal((await client(srv.base).post('/api/auth/start/code', { email: 'new@test.local', code })).status, 400, 'код — только своей попытке');
+  const { ticket } = (await c.post('/api/auth/start/code', { email: 'new@test.local', code })).data;
+  assert.equal((await c.get('/api/me')).data.user, null, 'код — ещё не вход');
+  assert.equal((await c.post('/api/auth/start/code', { email: 'new@test.local', code })).status, 400, 'код одноразовый');
+  assert.equal((await admin.get('/api/admin/signups?q=new@test')).data.items[0].stage, 'password');
+  const fin = (o) => c.post('/api/auth/finish', { ticket, name: 'Нина', password: 'Password123', consent: true, ...o });
+  assert.equal((await fin({ ticket: 'a'.repeat(48) })).status, 410);
+  assert.match((await fin({ password: 'слабый' })).data.error, /минимум 8/);
+  assert.equal((await fin({ consent: false })).status, 400);
+  assert.equal((await fin({ name: 'Торгана' })).status, 400, 'служебное имя занять нельзя');
+  const ok = (await fin({})).data;
+  assert.equal(ok.created, true); assert.equal(ok.user.name, 'Нина'); assert.equal(ok.user.emailVerified, true);
+  assert.equal((await c.get('/api/me')).data.user.email, 'new@test.local');
+  assert.equal((await fin({})).status, 410, 'ключ одноразовый');
+  const n = letters('new@test.local').length;
+  assert.deepEqual((await client(srv.base).post('/api/auth/start', { email: 'new@test.local' })).data, { exists: true, email: 'new@test.local' }, 'почта занята — предложим войти');
+  await pause(300); assert.equal(letters('new@test.local').length, n, 'письма хозяину не шлём');
+  assert.ok((await client(srv.base).post('/api/auth/login', { email: 'new@test.local', password: 'Password123' })).data.user);
+});
+
+test('чужая регистрация на мою почту не оставит в аккаунте чужой пароль', async () => {
+  const thief = client(srv.base); const me = client(srv.base);
+  await reg(thief, 'mine@test.local', { name: 'Чужой', password: 'Stranger123' });
+  const code = await codeFor('mine@test.local');
+  assert.equal((await me.post('/api/auth/code', { email: 'mine@test.local', code })).status, 400, 'код чужой попытки у меня не подходит');
+  for (let i = 0; i < 100 && !letters('mine@test.local', /закончить регистрацию/).length; i++) await pause(50);
+  const [m] = letters('mine@test.local', /закончить регистрацию/);
+  await me.post('/api/auth/pending', { k: /\/confirm\?k=([a-f0-9]{32})/.exec(m.html)[1] });
+  const t = (await me.post('/api/auth/start/code', { email: 'mine@test.local', code: /^(\d{6}) — код/.exec(m.subject)[1] })).data;
+  assert.equal(t.name, 'Чужой', 'имя подставим, его можно поправить');
+  assert.equal((await me.post('/api/auth/finish', { ticket: t.ticket, name: 'Настя', password: 'MyOwn12345', consent: true })).data.user.name, 'Настя');
+  assert.equal((await client(srv.base).post('/api/auth/login', { email: 'mine@test.local', password: 'Stranger123' })).status, 401);
+  assert.ok((await client(srv.base).post('/api/auth/login', { email: 'mine@test.local', password: 'MyOwn12345' })).data.user);
+});
+
+test('старые версии приложения: аккаунт — только после кода: до него нет ни пользователя, ни входа', async () => {
   const c = client(srv.base);
   assert.deepEqual((await reg(c, 'anna@test.local')).data, { needCode: true, email: 'anna@test.local' });
   assert.equal((await admin.get('/api/admin/users?q=anna@test.local')).data.total, 0, 'в «Людях» его нет');
@@ -64,7 +110,7 @@ test('вход и «Забыли пароль?» с незаконченной �
   await reg(client(srv.base), 'gleb@test.local');
   const f = client(srv.base);
   await f.post('/api/auth/forgot', { email: 'gleb@test.local' });
-  const r = await f.post('/api/auth/forgot/code', { email: 'gleb@test.local', code: await codeFor('gleb@test.local') });
+  const r = await f.post('/api/auth/forgot/code', { email: 'gleb@test.local', code: await codeFor('gleb@test.local', 2) });
   assert.equal((await f.post('/api/auth/reset', { token: r.data.token, password: 'Password999' })).data.user.emailVerified, true);
 });
 

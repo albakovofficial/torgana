@@ -7,7 +7,7 @@ import { confirmModal, openModal, pickList, toast } from './ui.js';
 import { go, requireAuth, setCleanup, setTitle } from './router.js';
 import { bindDeal, dealBar, dealWow } from './trades.js';
 import { ratingCard, ratingLine } from './reviews.js';
-import { nameSeal, verifiedSeal } from './badges.js';
+import { nameSeal } from './badges.js';
 import { refreshMe } from './main.js';
 
 // Время в строке списка, как в мессенджерах и в приложении: сегодня — «15:17», «вчера», «3 нояб.», давнее — «03.11.25».
