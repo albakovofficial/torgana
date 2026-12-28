@@ -1,9 +1,10 @@
 // Модерация → Поддержка (1.81.0, холст «Торгана — поддержка в модерации»).
 // Телефон: список → переписка → «Кто пишет» шторкой. Компьютер: три колонки — список, переписка, карточка.
-import { $, $$, NF, api, ava, esc, html, plural, shortWhen } from './core.js';
+import { $, $$, NF, api, ava, esc, html, plural, shortWhen, when } from './core.js';
 import { ic } from './icons.js';
-import { openModal, toast } from './ui.js';
-import { mountChat, supportAva } from './chat-view.js';
+import { confirmModal, openModal, toast } from './ui.js';
+import { mountChat, supportAva, tickMark } from './chat-view.js';
+import { avaSeen, seenFull, seenLine } from './presence.js';
 import { go, setCleanup } from './router.js';
 import { bindModActions, statusLabel } from './admin.js';
 
@@ -24,7 +25,7 @@ const ads = (n) => `${NF.format(n)} ${plural(n, 'объявление', 'объ�
 const fmtPhone = (p) => { const d = String(p).replace(/\D/g, ''); return d.length === 11 ? `+7 ${d.slice(1, 4)} ••• •• ${d.slice(9)}` : p; };
 
 const listingsText = (l) => {
-  const parts = [['активных', l.active], ['на проверке', l.pending], ['на исправлении', l.rejected], ['других', l.other]].filter(([, n]) => n).map(([k, n]) => `${k} ${n}`);
+  const parts = [['активных', l.active], ['на проверке', l.pending], ['на исправлении', l.rejected], ['отклонено', l.declined || 0], ['других', l.other]].filter(([, n]) => n).map(([k, n]) => `${k} ${n}`);
   return !l.total ? 'нет' : parts.length === 1 ? ads(l.total) + (l.active === l.total ? ', все активные' : ` · ${parts[0]}`) : `${l.total}: ${parts.join(' · ')}`;
 };
 const stateText = (x) => (x.waiting ? `ждёт ответа ${ago(x.waitSince)}` : x.closed ? 'закрыто' : 'отвечено');
@@ -44,10 +45,10 @@ export async function renderSupportAdmin(box, q) {
 
   const summary = () => (d.counts.waiting ? `${d.counts.waiting} ${plural(d.counts.waiting, 'ждёт', 'ждут', 'ждут')} ответа · самое старое — ${ago(d.oldest)}` : 'Все ответы даны');
   const row = (x) => html`<a href="${url({ t: x.id })}" class="sp-row ${x.id === tid ? 'on' : ''}" data-tid="${x.id}">
-      ${ava(x.user)}
+      ${avaSeen(x.user, x.seen)}
       <span class="sp-rb">
         <span class="sp-r1"><b>${x.user.name}</b>${x.pro ? html`<span class="pro-mark">Магазин Про</span>` : ''}<span class="sp-gap"></span>${chip(x)}</span>
-        <span class="sp-tx">${x.lastStaff ? 'Вы: ' : ''}${x.lastBody || '—'}</span>
+        <span class="sp-tx">${x.lastStaff ? html`${tickMark(x.lastRead)} Вы: ` : ''}${x.lastBody || '—'}</span>
         <span class="sp-meta"><span>${meta(x)}</span>${x.unread ? html`<b class="badge">${x.unread}</b>` : ''}</span>
       </span></a>`;
   const empty = () => html`<div class="sp-empty">${s ? 'Ничего не нашлось.' : f === 'waiting' ? 'Все ответы даны — никто не ждёт.' : f === 'closed' ? 'Закрытых обращений нет.' : 'Обращений пока нет. Пользователи пишут в закреплённый диалог «Поддержка Торганы».'}</div>`;
@@ -80,15 +81,26 @@ export async function renderSupportAdmin(box, q) {
   const u = first.user;
   let th = first.thread;
   const firstName = (u.name || '').split(' ')[0];
-  const head = () => html`<button type="button" class="sp-who" data-who aria-label="Кто пишет">${ava(u)}<span class="sp-wt"><b>${u.name}</b><span data-state>${stateText(th)}</span></span></button>
+  const head = () => html`<button type="button" class="sp-who" data-who aria-label="Кто пишет">${avaSeen(u, th.seen)}<span class="sp-wt"><b>${u.name}</b><span>${seenLine(th.seen)} · ${stateText(th)}</span></span></button>
     <button type="button" class="icon-btn sp-info" data-who aria-label="Кто пишет">${ic('info', 20, 2)}</button>
     <button type="button" class="btn btn-sm ${th.closed ? 'btn-line' : 'sp-done'}" data-done>${th.closed ? 'Открыть снова' : html`${ic('check', 16, 2.6)}Решено`}</button>`;
+  // Последнее слово за поддержкой: прочитал ли его человек.
+  const readLine = () => (!th.reply ? '' : html`${tickMark(!!th.reply.readAt)}${th.reply.readAt ? `Прочитано ${when(th.reply.readAt)}` : 'Ещё не прочитано'}`);
+  let headWas = '';
+  const paint = () => { const now = String(head()); if (now !== headWas) { headWas = now; bindHead(); } const p = $('[data-read]', box); if (p) p.innerHTML = String(html`${readLine()}`); const s2 = $('[data-seen]', box); if (s2) s2.textContent = seenFull(th.seen); };
+  const mark = async (id, act) => { const m = (await api('POST', `/api/admin/support/${tid}/messages/${id}/${act}`)).message; redraw(); return m; };
   const stop = mountChat($('#support-chat'), {
     back: url({ t: '' }),
     head: html`<div class="sp-head" data-head>${head()}</div>`,
-    tools: html`<div class="chat-quick sp-quick">${QUICK.map(([t], i) => html`<button type="button" class="chip" data-quick="${i}">${t}</button>`)}</div>`,
-    load: async (after) => { const r = await api('GET', `/api/admin/support/${tid}?after=${after}`); th = r.thread; const st = $('[data-state]'); if (st) st.textContent = stateText(th); return r; },
-    send: async (msg) => { const m = (await api('POST', `/api/admin/support/${tid}/messages`, msg)).message; th = { ...th, waiting: false, closed: false, waitSince: null }; bindHead(); redraw(); return m; },
+    tools: html`<p class="sp-read" data-read>${readLine()}</p><div class="chat-quick sp-quick">${QUICK.map(([t], i) => html`<button type="button" class="chip" data-quick="${i}">${t}</button>`)}</div>`,
+    load: async (after) => { const r = await api('GET', `/api/admin/support/${tid}?after=${after}`); th = r.thread; return r; },
+    onData: () => paint(),
+    send: async (msg) => { const m = (await api('POST', `/api/admin/support/${tid}/messages`, msg)).message; th = { ...th, waiting: false, closed: false, waitSince: null, reply: { at: m.createdAt, readAt: null } }; paint(); redraw(); return m; },
+    receipts: true,
+    manage: {
+      remove: async (id) => (await confirmModal('Удалить сообщение?', 'У пользователя оно пропадёт из чата. У модераторов останется с пометкой, вернуть можно в любой момент.', 'Удалить', true) ? mark(id, 'remove') : null),
+      restore: (id) => mark(id, 'restore')
+    },
     placeholder: 'Ответ поддержки…'
   });
   setCleanup(() => { clearInterval(iv); stop(); });
@@ -100,6 +112,7 @@ export async function renderSupportAdmin(box, q) {
       <div class="sp-ch">${ava(u)}<div><b>${u.name}</b><span>Ещё без аккаунта</span></div></div>
       <div class="sp-badges"><span class="sp-b">${SG.going ? 'Регистрация не закончена' : 'Регистрации нет'}</span></div>
       <dl class="sp-dl">
+        <div><dt>В Торгане</dt><dd data-seen>${seenFull(th.seen)}</dd></div>
         <div><dt>Почта</dt><dd>${u.email}</dd></div>
         <div><dt>Последнее письмо</dt><dd class="${SG.error ? 'bad' : ''}">${SG.error ? `не ушло: ${SG.error}` : { sent: 'отправлено', pending: 'отправляется', failed: 'не ушло' }[SG.letter] || 'не отправляли'}</dd></div>
         <div><dt>Написал(а)</dt><dd>${shortWhen(u.since)}</dd></div>
@@ -116,6 +129,7 @@ export async function renderSupportAdmin(box, q) {
         ${u.blocked ? html`<span class="sp-b bad">Заблокирован</span>` : ''}
       </div>
       <dl class="sp-dl">
+        <div><dt>В Торгане</dt><dd data-seen>${seenFull(th.seen)}</dd></div>
         <div><dt>Почта</dt><dd>${u.email}${u.emailVerified ? ' · подтверждена' : ' · не подтверждена'}</dd></div>
         ${u.phone ? html`<div><dt>Телефон</dt><dd>${fmtPhone(u.phone)}</dd></div>` : ''}
         <div><dt>Объявления</dt><dd>${listingsText(u.listings)}</dd></div>

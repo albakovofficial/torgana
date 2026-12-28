@@ -5895,3 +5895,25 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .ss-steps { --dv-dot: var(--st-dot); margin: 0; } .ss-steps .wait i { background: var(--bg); color: var(--muted); }
 .ss-brand { margin-top: 26px; } .dv-odd { margin: 12px 0 0; font-size: 15px; font-weight: 500; } .dv-odd a { color: var(--accent); font-weight: 600; } .adm-biz-t { display: flex; align-items: center; gap: 9px; }
 [data-st-file]:empty { display: none; }
+
+/* ---------- 28.12: модерация — в Торгане ли человек, прочитано ли, удаление сообщений поддержки ---------- */
+.seen-ava { position: relative; flex: none; display: grid; align-self: flex-start; }
+.sp-who .seen-ava, .adm-user .seen-ava { align-self: center; }
+.seen-ava.on::after { content: ''; position: absolute; right: 0; bottom: 0; width: 26%; aspect-ratio: 1; min-width: 11px; border-radius: 50%; background: var(--good); border: 2px solid var(--card); box-sizing: border-box; }
+.seen.on { color: var(--good); font-weight: 600; }
+.sp-wt > span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.sp-wt .seen { font-size: inherit; } .sp-wt .seen.on { color: var(--good); }
+.sp-tx .tk { margin: 0 2px 0 0; }
+.sp-read { display: flex; justify-content: flex-end; align-items: center; gap: 5px; margin: 0; padding: 6px 20px; font-size: 13px; color: var(--muted); background: var(--c-f9f8ff); } .sp-read:empty { display: none; } .sp-read .tk { margin: 0; vertical-align: 0; }
+.chat.can-manage .msg { --tw: 74px; } .chat.can-manage .msg.out { --tw: 94px; }
+.msg-del { display: grid; place-items: center; width: 32px; height: 32px; margin: -11px 0; border: 0; border-radius: 50%; background: none; color: var(--muted); cursor: pointer; } .msg-del:hover, .msg-del:focus-visible { background: var(--danger-soft); color: var(--danger); }
+.msg.in .t .msg-del { order: 2; }
+.msg.is-gone { background: transparent; box-shadow: none; border: 1.5px dashed var(--faint, var(--muted)); color: var(--muted); }
+.msg.is-gone .msg-photo, .msg.is-gone .msg-video, .msg.is-gone .msg-file { opacity: .5; }
+.msg-gone { display: block; margin-top: 6px; font-size: 13px; line-height: 1.4; white-space: normal; } .msg-gone svg { margin-right: 5px; vertical-align: -2px; }
+.msg-gone button { padding: 4px 0 4px 8px; border: 0; background: none; color: var(--accent); font: inherit; font-weight: 700; cursor: pointer; }
+/* Телефон: открытое обращение занимает весь экран — раньше поле ответа пряталось под нижним меню. */
+@media (max-width: 900px) {
+  .adm:has(.sp.has-chat) :is(.adm-cover, .adm-tabs, .adm-head, .adm-arm) { display: none; }
+  .sp.has-chat { height: calc(100dvh - 158px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); min-height: 0; margin-bottom: 0; }
+}

@@ -41,3 +41,20 @@ test('«На исправление» не насовсем; модератор 
   assert.deepEqual([l.status, l.rejectFinal], ['active', false]);
   assert.equal((await seller.patch(`/api/listings/${id}`, { status: 'sold' })).status, 200);
 });
+
+test('28.12: отклонённые — отдельным разделом; оттуда можно вернуть на исправление или опубликовать', async () => {
+  const has = async (st, id) => (await admin.get(`/api/admin/listings?status=${st}`)).data.items.some((x) => x.id === id);
+  const id = await publish(seller, admin, item);
+  await admin.post(`/api/admin/listings/${id}/reject`, { final: true, reason: 'Повторное объявление' });
+  assert.deepEqual([await has('rejected', id), await has('declined', id)], [false, true]);
+  assert.ok((await admin.get('/api/admin/stats')).data.declined >= 1);
+  const uid = (await seller.get('/api/me')).data.user.id;
+  assert.ok((await admin.get(`/api/admin/users/${uid}`)).data.counts.declined >= 1);
+  assert.equal((await admin.post(`/api/admin/listings/${id}/reject`, { reason: 'Уберите телефон с фото' })).status, 200);
+  assert.deepEqual([await has('rejected', id), await has('declined', id)], [true, false]);
+  assert.equal((await seller.patch(`/api/listings/${id}`, { ...item, title: 'Рубль 1924' })).status, 200, 'автор снова может исправить');
+  await admin.post(`/api/admin/listings/${id}/reject`, { final: true, reason: 'Повторное объявление' });
+  assert.equal((await admin.post(`/api/admin/listings/${id}/restore`)).status, 200);
+  assert.equal((await seller.get(`/api/listings/${id}`)).data.listing.status, 'active');
+  assert.deepEqual([await has('rejected', id), await has('declined', id)], [false, false]);
+});

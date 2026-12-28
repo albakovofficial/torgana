@@ -12,6 +12,7 @@ import { bindUserCard, userActions, userAlerts, userHead, userInfo } from './adm
 import { bindShopReview, shopReviewBlock } from './admin-shop.js';
 import { companyFacts, companyOk } from './admin-company.js';
 import { bindDocs, docsPanel } from './admin-docs.js';
+import { avaSeen } from './presence.js';
 
 // 1.135.0: главные числа — плитками (они же фильтры), редкие списки — кнопками ниже, только если там кто-то есть.
 // Удалённые навсегда и примеры в общее число не входят (LIVE_USER в lib/constants.js).
@@ -23,7 +24,7 @@ const userAds = (u) => {
   return html`<span class="adm-user-ads"><b class="${u.active ? 'live' : ''}">${u.active ? `${NF.format(u.active)} ${plural(u.active, 'активное объявление', 'активных объявления', 'активных объявлений')}` : 'Нет активных объявлений'}</b>${more ? html`<small>${more}</small>` : ''}</span>`;
 };
 const userRow = (u) => html`<a class="adm-user ${u.deletedAt ? 'gone' : ''}" href="/admin/u/${u.id}">
-    ${ava(u)}
+    ${avaSeen(u, u.seen)}
     <span class="adm-user-main"><b>${u.name}</b><span>${u.deletedAt ? `данные стёрты ${dateShort(u.deletedAt)}` : u.email}</span></span>
     ${userAds(u)}
     <span class="adm-user-since"><b>${dateShort(u.createdAt)}</b><small>№ ${u.id}</small></span>

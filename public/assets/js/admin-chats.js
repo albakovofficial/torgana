@@ -6,6 +6,7 @@ import { ic } from './icons.js';
 import { confirmModal, reasonModal, toast } from './ui.js';
 import { setCleanup } from './router.js';
 import { BLOCK_REASONS } from './admin.js';
+import { seenLine } from './presence.js';
 
 const KIND = { help: ['Зовут на помощь', 'headset', 'accent'], spam: ['Рассылка', 'megaphone', 'danger'] };
 const SIDE = { buyer: 'Покупатель', seller: 'Продавец' };
@@ -14,7 +15,7 @@ const RISK = { link: 'ссылка', card: 'номер карты', prepay: 'п�
 const kindTag = (k) => html`<span class="ac-kind ${KIND[k][2]}">${ic(KIND[k][1], 13, 2.4)}${KIND[k][0]}</span>`;
 const caseLine = (c) => (c.kind === 'help' ? (c.author ? `${c.author.name} позвал(а) поддержку` : 'Модератор подключился сам') : `${c.target.name}: ${c.reason}`);
 const person = (p, side) => html`<div class="ac-person"><span class="muted">${SIDE[side]}</span><a href="/admin/u/${p.id}"><b>${p.name}</b></a>
-  <small>${p.phone ? 'телефон подтверждён' : 'без телефона'} · с ${shortWhen(p.createdAt)}${p.blocked ? ' · заблокирован' : ''}${p.holdUntil && p.holdUntil > Date.now() ? ` · диалоги закрыты до ${hm(p.holdUntil)}` : ''}</small>
+  <small>${seenLine(p.seen)} · ${p.phone ? 'телефон подтверждён' : 'без телефона'} · с ${shortWhen(p.createdAt)}${p.blocked ? ' · заблокирован' : ''}${p.holdUntil && p.holdUntil > Date.now() ? ` · диалоги закрыты до ${hm(p.holdUntil)}` : ''}</small>
   ${p.blocked ? '' : html`<button type="button" class="btn btn-line btn-sm" data-ac-block="${p.id}" data-name="${p.name}">${ic('ban', 15, 2)}Заблокировать</button>`}</div>`;
 
 // Рассылка: снять запрет на новые диалоги или закрыть дело (запрет истечёт сам).

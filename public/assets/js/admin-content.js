@@ -59,14 +59,14 @@ const LOG_TEXT = {
   approved: 'Опубликовал объявление', restored: 'Восстановил объявление', 'appeal-approved': 'Одобрил апелляцию', 'appeal-denied': 'Отказал по апелляции', 'photos-edited': 'Поправил фото объявления',
   'reports-dismissed': 'Закрыл жалобы на объявление', 'plan-gift': 'Подарил тариф', 'push-text': 'Изменил текст уведомления', 'news-add': 'Опубликовал новость', 'news-edit': 'Изменил новость', 'news-delete': 'Удалил новость', 'promo-gift': 'Подарил рекламу над поиском', 'boost-gift': 'Подарил продвижение в ленте', 'avatar-removed': 'Убрал фото профиля', 'user-blocked': 'Заблокировал пользователя', 'user-unblocked': 'Разблокировал пользователя',
   'service-doc-ok': 'Проверил документ на услугу', 'service-doc-no': 'Отказал в документе на услугу', 'service-doc-viewed': 'Открыл документ на услугу', 'service-doc-waived': 'Снял требование документа',
-  'biz-verified': 'Подтвердил бизнес', 'biz-rejected': 'Отказал в подтверждении бизнеса', 'support-reply': 'Ответил в поддержке',
+  'biz-verified': 'Подтвердил бизнес', 'biz-rejected': 'Отказал в подтверждении бизнеса', 'support-reply': 'Ответил в поддержке', 'support-close': 'Закрыл обращение', 'support-reopen': 'Снова открыл обращение', 'support-msg-remove': 'Удалил сообщение в поддержке', 'support-msg-restore': 'Вернул сообщение в поддержке',
   'billing-settings': 'Изменил настройки оплаты', 'billing-prices': 'Изменил цены', 'payment-refund': 'Оформил возврат', 'promo-erid': 'Указал erid и запустил рекламу',
   'promo-stopped': 'Отключил рекламу над поиском', 'plan-stopped': 'Отключил тариф', 'boost-stopped': 'Отключил продвижение', 'user-deactivated': 'Удалил аккаунт', 'user-restored': 'Восстановил аккаунт', 'user-erased': 'Стёр аккаунт навсегда', 'seo-settings': 'Изменил настройки поиска и Метрики', 'ads-settings': 'Изменил настройки рекламы', 'shop-cleared': 'Очистил витрину магазина', 'starter-settings': 'Изменил бесплатный старт', 'issue-confirmed': 'Подтвердил жалобу по сделке', 'issue-dismissed': 'Закрыл жалобу по сделке', 'deal-counted': 'Засчитал подозрительную сделку', 'deal-dropped': 'Не засчитал подозрительную сделку', 'tm-verified': 'Выдал галочку бренда', 'shop-approved': 'Одобрил витрину', 'shop-rejected': 'Вернул витрину на исправление', 'tm-rejected': 'Вернул заявку на галочку на исправление', 'tm-doc-viewed': 'Открыл документ заявки на галочку',
   'fraud-hide': 'Скрыл оценку за накрутку', 'fraud-undo': 'Вернул оценку', 'review-approved': 'Опубликовал отзыв', 'review-rejected': 'Отклонил отзыв', 'reply-approved': 'Опубликовал ответ на отзыв', 'reply-rejected': 'Отклонил ответ на отзыв', 'chat-joined': 'Подключился к чату', 'chat-closed': 'Завершил разговор в чате', 'chat-spam-approved': 'Снял запрет на новые диалоги', 'chat-spam-dismissed': 'Закрыл дело о рассылке'
 };
 const LOG_TONE = { 'promo-erid': 'ok', 'promo-stopped': 'bad', 'plan-stopped': 'bad', 'boost-stopped': 'bad', 'user-deactivated': 'bad', 'user-erased': 'bad', 'user-restored': 'ok', 'shop-cleared': 'bad', 'service-doc-ok': 'ok', 'service-doc-no': 'bad', 'biz-verified': 'ok', 'biz-rejected': 'bad', 'tm-verified': 'ok', 'tm-rejected': 'bad', 'shop-approved': 'ok', 'shop-rejected': 'bad', rejected: 'bad', 'appeal-denied': 'bad', 'user-blocked': 'bad', approved: 'ok', restored: 'ok', 'appeal-approved': 'ok', 'user-unblocked': 'ok' };
 export function logRow(e) {
-  const act = e.action === 'rejected' ? (e.data.from === 'pending' ? 'Отправил на исправление' : 'Снял с публикации на исправление') : LOG_TEXT[e.action] || e.action;
+  const act = e.action === 'rejected' ? (e.data.from === 'pending' ? 'Отправил на исправление' : e.data.from === 'declined' ? 'Вернул из отклонённых на исправление' : 'Снял с публикации на исправление') : LOG_TEXT[e.action] || e.action;
   const target = e.listing ? html`<a href="/admin/l/${e.listing.id}">«${e.listing.title}»</a>`
     : '';
   const who = e.user && !e.listing ? html`<a href="/admin/u/${e.user.id}">${e.user.name}</a>` : '';
@@ -182,6 +182,7 @@ function modParts(d) {
             <span>На проверке</span><b>${u.counts.pending}</b>
             <span>Всего объявлений</span><b>${u.counts.total}</b>
             <span>Ждут исправления</span><b class="${u.counts.rejected ? 'danger-t' : ''}">${u.counts.rejected}</b>
+            ${u.counts.declined ? html`<span>Отклонены</span><b class="danger-t">${u.counts.declined}</b>` : ''}
             <span>Жалобы на продавца</span><b class="${u.reportsAgainst ? 'warn-t' : ''}">${u.reportsAgainst}</b>
             <span>Статус</span><b class="${u.blocked ? 'danger-t' : ''}">${u.blocked ? 'заблокирован' : 'активен'}</b>
           </div>
