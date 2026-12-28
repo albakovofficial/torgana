@@ -104,7 +104,7 @@ describe('документы', () => {
   test('для приложения: удаление профиля самостоятельно, нетерпимость к недопустимому контенту, блокировка', async () => {
     const t = (await guest.get('/api/pages/terms')).data.html;
     assert.match(t, /приложением «Торгана» для iPhone/);
-    assert.match(t, /Удалить навсегда/);
+    assert.match(t, /Удалить аккаунт/);
     assert.doesNotMatch(t, /Удалить аккаунт можно по запросу/);
     assert.match(t, /Нетерпимость к недопустимому контенту/);
     assert.match(t, /заблокировать собеседника/);

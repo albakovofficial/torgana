@@ -2887,23 +2887,40 @@ body.pv-open { overflow: hidden; }
 .adm-svc-txt span { font-size: 13px; color: var(--text-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .adm-svc-txt a { color: inherit; text-decoration: underline; }
 
-/* 1.39.0: удаление профиля — в «Аккаунте» и экран «Профиль временно удалён» */
+/* 1.142.0: удаление аккаунта — строка в «Аккаунте», окно с выбором и датой, экран после входа (account-delete.js) */
 .acc-del { display: grid; gap: 10px; margin-top: 18px; }
-.acc-del h3 { margin: 0 0 2px; font-size: 16px; }
 .acc-del-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; padding: 14px 16px; border-radius: 20px; background: var(--surface); }
-.acc-del-row.danger { background: var(--danger-soft); }
 .acc-del-ic { flex: none; width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px; background: var(--card); color: var(--text-2); }
-.acc-del-row.danger .acc-del-ic { color: var(--danger); }
 .acc-del-txt { flex: 1 1 240px; min-width: 0; display: grid; gap: 3px; }
 .acc-del-txt b { font-size: 15px; }
-.acc-del-row.danger .acc-del-txt b { color: var(--danger); }
 .acc-del-txt span { font-size: 13.5px; color: var(--text-2); line-height: 1.4; }
+.acc-why .uc-del { padding: 15px 16px; }
+.acc-why .uc-del b { font-weight: 600; }
+.acc-date { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; }
+.acc-date h2 { margin: 0; }
+.acc-date p { margin: 3px 0 0; }
+.acc-day { flex: none; width: 84px; height: 84px; display: grid; align-content: center; justify-items: center; border-radius: 26px; background: var(--danger-soft); color: var(--danger); }
+.acc-day b { font-size: 34px; line-height: 1; font-weight: 800; letter-spacing: -.02em; }
+.acc-day span { margin-top: 5px; font-size: 13px; font-weight: 600; }
+.acc-facts { list-style: none; margin: 0 0 16px; padding: 0; display: grid; gap: 12px; font-size: 15px; line-height: 1.4; }
+.acc-facts li { display: flex; gap: 12px; }
+.acc-facts svg { flex: none; margin-top: 1px; color: var(--text-2); }
+.acc-forgot { justify-self: start; margin-top: 8px; font-size: 14px; }
 .acc-gone { max-width: 480px; margin: 48px auto; text-align: center; display: grid; justify-items: center; gap: 12px; }
-.acc-gone-ic { width: 72px; height: 72px; display: grid; place-items: center; border-radius: 24px; background: var(--surface); color: var(--text-2); }
-.acc-gone h1 { margin: 6px 0 0; font-size: 28px; }
-.acc-gone p { margin: 0; color: var(--text-2); line-height: 1.5; }
+.acc-gone .acc-day { width: 104px; height: 104px; border-radius: 32px; }
+.acc-gone .acc-day b { font-size: 44px; }
+.acc-gone .acc-day span { font-size: 15px; }
+.acc-gone-ic { width: 84px; height: 84px; display: grid; place-items: center; border-radius: 28px; background: var(--surface); color: var(--text-2); }
+.acc-gone-ic.bad { background: var(--danger-soft); color: var(--danger); }
+.acc-gone h1 { margin: 6px 0 0; font-size: 28px; text-wrap: balance; }
+.acc-gone p { margin: 0; color: var(--text-2); line-height: 1.5; text-wrap: pretty; }
+.acc-gone p b { color: var(--text); }
+.acc-reason { width: 100%; box-sizing: border-box; padding: 14px 18px; border-radius: 20px; background: var(--surface); text-align: left; overflow-wrap: anywhere; }
+.acc-reason small { display: block; margin-bottom: 3px; font-size: 13px; color: var(--text-2); }
 .acc-gone-act { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; margin-top: 8px; }
 .acc-gone-erase { margin-top: 10px; border: 0; background: none; color: var(--danger); font: inherit; font-size: 14px; text-decoration: underline; cursor: pointer; }
+.demo-who.off { background: var(--surface); color: var(--text-2); padding: 6px 14px 6px 6px; }
+@media (max-width: 560px) { .acc-gone-act { justify-self: stretch; display: grid; justify-content: stretch; } .acc-del-row .btn { width: 100%; } }
 .adm-del { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; padding-top: 14px; border-top: 1px solid var(--line); }
 .adm-del-note { flex: 1 1 200px; display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--text-2); }
 

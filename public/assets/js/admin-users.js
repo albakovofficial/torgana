@@ -4,7 +4,7 @@ import { P, ic, svg } from './icons.js';
 import { openModal, reasonModal, toast } from './ui.js';
 import { go, render, requireAuth, setTitle, viewNotFound } from './router.js';
 import { MY_TAG } from './profile.js';
-import { nameSeal, verifiedSeal } from './badges.js';
+import { nameSeal, offBadge, verifiedSeal } from './badges.js';
 import { adminShell, bindModActions, checkChips, statusLabel, userBadges } from './admin.js';
 import { logRow } from './admin-content.js';
 import { bindUserCard, userActions, userAlerts, userHead, userInfo } from './admin-user-card.js';
@@ -13,8 +13,8 @@ import { companyFacts, companyOk } from './admin-company.js';
 
 // 1.135.0: главные числа — плитками (они же фильтры), редкие списки — кнопками ниже, только если там кто-то есть.
 // Удалённые навсегда и примеры в общее число не входят (LIVE_USER в lib/constants.js).
-const USER_TILES = [['all', 'Всего людей', 'без удалённых'], ['new', 'Новые', 'за 7 дней'], ['selling', 'Продают сейчас', 'есть объявления'], ['signups', 'Не закончили', 'регистрацию']];
-const USER_CHIPS = [['nomail', 'Почта не подтверждена'], ['reported', 'С жалобами'], ['blocked', 'Заблокированные'], ['hidden', 'Скрыли профиль'], ['admins', 'Модераторы'], ['deleted', 'Удалённые'], ['demo', 'Примеры']];
+const USER_TILES = [['all', 'Всего людей', 'без стёртых'], ['new', 'Новые', 'за 7 дней'], ['selling', 'Продают сейчас', 'есть объявления'], ['signups', 'Не закончили', 'регистрацию']];
+const USER_CHIPS = [['nomail', 'Почта не подтверждена'], ['reported', 'С жалобами'], ['blocked', 'Заблокированные'], ['modoff', 'Удалены модератором'], ['leaving', 'Удаляют аккаунт'], ['hidden', 'Скрыли профиль'], ['admins', 'Модераторы'], ['deleted', 'Стёрты навсегда'], ['demo', 'Примеры']];
 const userAds = (u) => {
   if (!u.listings) return html`<span class="adm-user-ads none">Нет объявлений</span>`;
   const more = [u.pending ? `${u.pending} на проверке` : '', u.listings > u.active + u.pending ? `всего ${NF.format(u.listings)}` : ''].filter(Boolean).join(' · ');
@@ -25,7 +25,7 @@ const userRow = (u) => html`<a class="adm-user ${u.deletedAt ? 'gone' : ''}" hre
     <span class="adm-user-main"><b>${u.name}</b><span>${u.deletedAt ? `данные стёрты ${dateShort(u.deletedAt)}` : u.email}</span></span>
     ${userAds(u)}
     <span class="adm-user-since"><b>${dateShort(u.createdAt)}</b><small>№ ${u.id}</small></span>
-    <span class="adm-user-badges">${u.deletedAt ? html`<span class="pf-badge">Удалён</span>` : userBadges(u)}${u.deactivatedAt ? html`<span class="pf-badge">Профиль скрыт</span>` : ''}</span>
+    <span class="adm-user-badges">${u.deletedAt ? offBadge(u) : userBadges(u)}</span>
     <span class="chev">${ic('right', 18, 2)}</span>
   </a>`;
 

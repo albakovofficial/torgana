@@ -6,7 +6,7 @@ import { ic } from './icons.js';
 import { confirmModal, openModal, reasonModal, toast } from './ui.js';
 import { go, render } from './router.js';
 import { nameSeal, trustBadges } from './badges.js';
-import { eraseModal } from './settings.js';
+import { eraseModal, pickRow } from './account-delete.js';
 import { MY_STATUS } from './profile.js';
 import { userBadges } from './admin.js';
 import { tileIc } from './cover.js';
@@ -42,8 +42,12 @@ export function userHead(u, d) {
 /** Важное сразу под именем: заблокирован, оценка скрыта, профиль удалён. */
 export function userAlerts(u, d) {
   const by = d.log.find((e) => e.action === 'user-blocked');
-  return html`${u.deletedAt ? html`<div class="banner danger"><strong>Профиль удалён навсегда ${when(u.deletedAt)}.</strong> Личные данные стёрты, объявления удалены; платежи сохранены обезличенно.</div>`
-    : u.deactivatedAt ? html`<div class="banner danger"><strong>Профиль временно удалён ${when(u.deactivatedAt)}.</strong> Его можно восстановить — кнопка в «Действиях».</div>` : ''}
+  const who = (action) => { const e = d.log.find((x) => x.action === action); return e && e.admin ? ` · ${e.admin.name}` : ''; };
+  const off = u.off || {}; const mod = off.by === 'moderator'; const why = off.reason ? `Причина: ${off.reason}. ` : '';
+  return html`${u.deletedAt ? html`<div class="banner danger"><strong>${mod ? 'Стёрт навсегда модератором' : 'Человек удалил аккаунт — стёрт навсегда'} ${when(u.deletedAt)}${mod ? who('user-erased') : ''}.</strong> Личных данных и объявлений больше нет; платежи сохранены без имени.</div>`
+    : !u.deactivatedAt ? '' : mod ? html`<div class="banner danger"><strong>Удалён модератором ${when(u.deactivatedAt)}${who('user-deactivated')}.</strong> ${why}Для других профиля нет, вам видно всё. Восстановить можно в любой день.</div>`
+      : off.deleteAt ? html`<div class="banner warn"><strong>Человек удаляет аккаунт: ${dateLong(off.deleteAt)} сотрётся навсегда.</strong> ${why}До этого дня он может передумать сам, а вы — восстановить.</div>`
+        : html`<div class="banner soft"><strong>Человек скрыл профиль ${when(u.deactivatedAt)}.</strong> Вернётся сам, когда войдёт.</div>`}
     ${u.blocked ? html`<div class="banner danger"><strong>Заблокирован${u.blockedAt ? ` ${when(u.blockedAt)}` : ''}${by && by.admin ? ` · ${by.admin.name}` : ''}.</strong> ${u.blockReason || 'Причина не указана.'}</div>` : ''}
     ${u.fraud ? html`<div class="banner danger"><strong>Оценка скрыта за накрутку до ${dateLong(u.fraud.until)}.</strong> ${u.fraud.note}</div>` : ''}`;
 }
@@ -67,30 +71,30 @@ export function userActions(u) {
     can && tile('data-fraud', 'warn', 'yellow', u.fraud ? 'Вернуть оценку' : 'Накрутка'),
     can && (u.blocked ? tile(`data-block="${u.id}" data-blocked="1"`, 'check', 'green', 'Разблокировать') : tile(`data-block="${u.id}" data-blocked=""`, 'lock', 'red', 'Заблокировать', 'red')),
     can && u.deactivatedAt && tile('data-u-restore', 'refresh', 'green', 'Восстановить'),
-    can && tile('data-u-del', 'trash', 'gray', 'Удалить')
+    can && (u.deactivatedAt ? tile('data-u-erase', 'trash', 'gray', 'Стереть навсегда') : tile('data-u-del', 'trash', 'red', 'Удалить', 'red'))
   ].filter(Boolean);
   return list.length ? html`<h2 class="uc-cap">Действия</h2><div class="uc-acts">${list}</div>` : '';
 }
 
-const delRow = (attr, icon, tone, title, sub, cls = '') => html`<button type="button" class="uc-del ${cls}" ${raw(attr)}>${tileIc(icon, tone, 19)}<span><b>${title}</b><small>${sub}</small></span>${ic('right', 16, 2.4)}</button>`;
-const deactivate = (u) => reasonModal({ title: `Удалить профиль ${u.name} временно?`, hint: 'Профиль и объявления скроются, пользователь выйдет на всех устройствах. Вернуть можно здесь же или сам пользователь — войдя и нажав «Восстановить».', url: `/api/admin/users/${u.id}/deactivate`, okLabel: 'Удалить временно', minText: 0, reasons: ['Просьба пользователя', 'Нарушение правил площадки', 'Подозрение на мошенничество'], placeholder: 'Причина — для журнала (необязательно)' });
-const erase = (u) => eraseModal(`Удалить профиль ${u.name} навсегда?`, 'Личные данные сотрутся, объявления с фото, избранное и подписки удалятся. Платежи останутся обезличенными для учёта и возвратов. Отменить нельзя.', async (word) => { await api('POST', `/api/admin/users/${u.id}/erase`, { confirm: word }); toast('Профиль удалён навсегда'); render(); });
+const remove = (u) => reasonModal({ title: `Удалить аккаунт «${u.name}»?`, hint: 'Профиль и объявления скроются от всех, человек выйдет на всех устройствах. У вас всё останется, вернуть можно в любой день. Причину он увидит в письме и при входе.', url: `/api/admin/users/${u.id}/deactivate`, okLabel: 'Удалить', minText: 0, reasons: ['Просьба пользователя', 'Нарушение правил площадки', 'Подозрение на мошенничество'], placeholder: 'Причина (необязательно)' });
+const erase = (u) => eraseModal(`Стереть «${u.name}» навсегда?`, 'Личные данные, объявления с фото, избранное и подписки сотрутся. Платежи останутся без имени — для учёта и возвратов. Вернуть будет нельзя.', async (word) => { await api('POST', `/api/admin/users/${u.id}/erase`, { confirm: word }); toast('Аккаунт стёрт навсегда'); render(); });
 
 export function bindUserCard(u) {
   const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
   const run = async (url, body, ok) => { try { await api('POST', url, body); toast(ok); render(); } catch (e) { toast(e.message, true); } };
   $$('[data-copy]').forEach((b) => { b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Скопировано'); } catch { toast('Не получилось скопировать', true); } }; });
   on('[data-support]', async () => { try { const r = await api('POST', `/api/admin/users/${u.id}/support`); go(`/admin?status=support&t=${r.thread}`); } catch (e) { toast(e.message, true); } });
-  // Удаление: временно (можно восстановить) или навсегда — со словом УДАЛИТЬ.
-  on('[data-u-del]', () => openModal(String(html`<h2>Удалить профиль ${u.name}?</h2><div class="uc-dels">
-      ${u.deactivatedAt ? '' : delRow('data-u-off', 'clock', 'gray', 'Временно', 'Профиль скроется, его можно восстановить')}
-      ${delRow('data-u-erase', 'trash', 'red', 'Навсегда', 'Личные данные и объявления сотрутся', 'red')}</div>
+  // Удалить (вернуть можно когда угодно) или стереть навсегда — со словом УДАЛИТЬ.
+  on('[data-u-del]', () => openModal(String(html`<h2>Удалить аккаунт «${u.name}»?</h2><div class="uc-dels">
+      ${pickRow('data-u-off', 'trash', 'red', 'Удалить аккаунт', 'Скроется от всех, вам всё видно. Вернуть можно в любой день', 'red')}
+      ${pickRow('data-u-erase', 'ban', 'gray', 'Стереть навсегда', 'Личные данные и объявления сотрутся, вернуть нельзя')}</div>
       <div class="modal-actions"><button class="btn btn-soft" data-x>Отмена</button></div>`), (m, close) => {
     $('[data-x]', m).onclick = close;
-    const off = $('[data-u-off]', m); if (off) off.onclick = () => { close(); deactivate(u); };
+    $('[data-u-off]', m).onclick = () => { close(); remove(u); };
     $('[data-u-erase]', m).onclick = () => { close(); erase(u); };
   }));
-  on('[data-u-restore]', async () => { if (await confirmModal('Восстановить профиль?', 'Профиль снова будет виден. Объявления останутся в архиве — пользователь опубликует их сам.', 'Восстановить')) run(`/api/admin/users/${u.id}/restore`, {}, 'Профиль восстановлен'); });
+  on('.uc-act[data-u-erase]', () => erase(u));
+  on('[data-u-restore]', async () => { if (await confirmModal('Восстановить аккаунт?', 'Профиль и объявления вернутся, как были до удаления. Человеку придёт письмо.', 'Восстановить')) run(`/api/admin/users/${u.id}/restore`, {}, 'Аккаунт восстановлен'); });
   // 1.77.0: накрутка — оценка по отзывам скрыта на 6 месяцев; пояснение увидит продавец у себя (покупатели — «Пока без отзывов»).
   on('[data-fraud]', u.fraud
     ? async () => { if (await confirmModal('Вернуть оценку?', 'Оценка по отзывам снова будет видна покупателям.', 'Вернуть')) run(`/api/admin/users/${u.id}/fraud`, { undo: true }, 'Оценка возвращена'); }
