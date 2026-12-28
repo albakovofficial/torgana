@@ -5,7 +5,7 @@ import { P, ic, svg } from './icons.js';
 import { confirmModal, reasonModal, toast } from './ui.js';
 import { go, render, requireAuth, setTitle, viewNotFound } from './router.js';
 import { navLink } from './profile.js';
-import { verifiedSeal } from './badges.js';
+import { offBadge, verifiedSeal } from './badges.js';
 import { pageCover } from './cover.js';
 import { renderAdsAdmin, renderUsersAdmin } from './admin-users.js';
 import { renderChatsAdmin } from './admin-chats.js';
@@ -312,7 +312,7 @@ async function renderFunnel(el, days) {
 }
 
 // ---------- пользователи ----------
-export const userBadges = (u) => html`${u.isAdmin ? html`<span class="pf-badge">${ic('shield', 13, 2)} ${u.isOwner ? 'Владелец' : 'Модератор'}</span>` : ''}
+export const userBadges = (u) => html`${offBadge(u)}${u.isAdmin ? html`<span class="pf-badge">${ic('shield', 13, 2)} ${u.isOwner ? 'Владелец' : 'Модератор'}</span>` : ''}
   ${u.blocked ? html`<span class="pf-badge bad">${ic('lock', 13, 2)} Заблокирован</span>` : ''}
   ${u.reports ? html`<span class="pf-badge warn">${ic('flag', 13, 2)} Жалоб: ${u.reports}</span>` : ''}
   ${u.bizPending ? html`<span class="pf-badge warn">${ic('shield', 13, 2)} Заявка бизнеса</span>` : ''}${u.tmPending ? html`<span class="pf-badge warn">${verifiedSeal(13)} Заявка на бренд</span>` : ''}${u.shopPending ? html`<span class="pf-badge warn">${ic('store', 13, 2)} Витрина на проверке</span>` : ''}

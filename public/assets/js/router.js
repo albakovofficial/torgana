@@ -12,7 +12,7 @@ import { viewConfirm, viewMailLink } from './auth.js';
 import { viewLogin, viewRegister } from './authflow.js';
 import { viewForgot, viewReset } from './forgot.js';
 import { viewProfile } from './profile.js';
-import { viewDeactivated } from './settings.js';
+import { viewDeactivated } from './account-delete.js';
 import { viewUser } from './seller.js';
 import { viewBusiness, viewPay } from './business.js';
 import { viewPage } from './pages.js';

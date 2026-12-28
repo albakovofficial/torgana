@@ -10,6 +10,7 @@ import { go, setCleanup, setTitle } from './router.js';
 import { listingFeed } from './home.js';
 import { paintReviews } from './reviews.js';
 import { shareLink } from './profile.js';
+import { offBadge } from './badges.js';
 import { airHero, bindAbout, capsMenu, followChip, infoCard, moreBtn, numWord, planPill, sinceLine, whiteBtn, writeBtn } from './air.js';
 
 // 1.54.0: «Написать магазину / продавцу» из профиля. Переписка на Торгане всегда о конкретном объявлении,
@@ -53,6 +54,7 @@ export async function viewUser(id, q) {
   app.innerHTML = String(html`<div class="wrap air air-pub">
     ${airHero({ u, sh, name, chips, actions, corner: own ? '' : html`<button type="button" class="air-circ" data-air-back aria-label="Назад">${ic('left', 20, 2.4)}</button>` })}
     ${u.demo ? html`<p class="demo-who">${ic('info', 15, 2)}Пример продавца — так выглядит профиль на Торгане</p>` : ''}
+    ${u.off ? html`<p class="demo-who off">${offBadge(u)}<span>видно модераторам</span></p>` : ''}
     <div id="pub-block"></div>
     <div class="air-cols">
       <aside class="air-side">

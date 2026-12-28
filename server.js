@@ -150,7 +150,8 @@ const profile = mod('profile', { cards, secureCookies: SECURE_COOKIES });
 h.badgesOf = profile.badgesOf;
 h.signup = mod('signup', { mailer, remindAfter: Number(process.env.SIGNUP_REMIND_MS) || undefined, anyHour: process.env.SIGNUP_ANY_HOUR === '1' }); // 28.12: аккаунт — только после кода из письма
 mod('session', { mailer, codesOn, publicUser: profile.publicUser, adminEmails: ADMIN_EMAILS, secureCookies: SECURE_COOKIES });
-h.account = require('./lib/account')({ route, db, h: { ...h, secureCookies: SECURE_COOKIES }, removeListing: listings.removeListing, auth }); // удаление профиля (1.39)
+h.account = require('./lib/account')({ route, db, h: { ...h, secureCookies: SECURE_COOKIES }, removeListing: listings.removeListing, auth, mailer }); // удаление аккаунта (1.39, 1.142)
+h.account.run(Number(process.env.ACCOUNT_TICK_MS) || undefined);
 mod('demo', { listings, uploads, dir: path.join(ROOT, 'demo'), auto: SECURE_COOKIES }); // 1.67.0: примеры объявлений — добавить и удалить в Модерации
 h.seo = require('./lib/seo')({ db, base: BASE_URL, getSetting: db.setting });
 // 1.58.0: IndexNow — Яндекс узнаёт о новых, изменённых и снятых объявлениях за минуты (lib/indexnow.js).
