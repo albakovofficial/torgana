@@ -1671,7 +1671,7 @@ a.pf-num:hover { color: var(--text); box-shadow: 0 6px 18px rgba(16, 16, 16, .07
 .seo-desc { white-space: pre-line; max-width: 720px; }
 .seo-list { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
 .seo a { color: var(--text); }
-.cookie-bar { position: fixed; z-index: 60; left: 50%; bottom: 24px; width: min(720px, calc(100% - 24px)); display: flex; align-items: center; gap: 16px; padding: 16px 16px 16px 18px; border: 1px solid var(--line); border-radius: 24px; background: rgba(255, 255, 255, .97); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 16px 48px rgba(16, 16, 16, .16); transform: translate(-50%, 16px); opacity: 0; transition: transform .25s ease, opacity .25s ease; }
+.cookie-bar { position: fixed; z-index: 60; left: 50%; bottom: 24px; width: min(720px, calc(100% - 24px)); display: flex; align-items: center; gap: 16px; padding: 16px 16px 16px 18px; border: 1px solid var(--line); border-radius: 24px; background: var(--card); box-shadow: 0 16px 48px rgba(16, 16, 16, .16); transform: translate(-50%, 16px); opacity: 0; transition: transform .25s ease, opacity .25s ease; }
 .cookie-bar.show { transform: translate(-50%, 0); opacity: 1; }
 .cookie-bar p { flex: 1; margin: 0; font-size: 13.5px; line-height: 1.5; color: var(--text-2); }
 .cookie-bar p b { color: var(--text); }
