@@ -17,7 +17,7 @@ import { mountVariantPicker } from './listing-variants.js';
 import { saleChip, wasPrice } from './sale.js';
 import { repostSheet } from './myarchive.js';
 import { videoPlayer } from './video-player.js';
-import { bindDocBadge, docBadge } from './service-docs.js';
+import { bindDocBadge, docBadge, docEntry } from './service-docs.js';
 // Старая цена зачёркнута «от руки» (1.94.0): две неровные линии цвета улыбки рисуются по очереди.
 
 // Капсула «Написать» на телефоне: в ней только сумма, единица («/ сутки») — второй строкой («за сутки»).
@@ -169,7 +169,7 @@ export async function viewListing(id) {
       <a href="/u/${seller.id}" class="lb-who">${ava(seller)}<span><b>${nameSeal(seller.name, seller.badges)}</b>
         <small class="lb-sub">${seller.rep ? ratingLine(seller.rep.rating, { empty: true }) : ''}<span class="lb-fols ${seller.followers ? '' : 'hidden'}"><b data-followers>${NF.format(seller.followers || 0)}</b> <i data-followers-w>${plural(seller.followers || 0, 'подписчик', 'подписчика', 'подписчиков')}</i></span></small></span></a>
       ${seller.badges && (seller.badges.phone || seller.badges.biz) ? html`<span class="pf-badges">${trustBadges(seller.badges)}</span>` : ''}
-      ${l.doc ? docBadge(seller.docs, l.doc.kind) : ''}
+      ${l.doc && l.doc.kind ? docBadge(seller.docs, l.doc.kind) : ''}
       <div class="lb-two"><a class="lb-all" href="/u/${seller.id}">Объявления <span>${seller.activeCount}</span></a>${l.isOwner ? '' : followBtn(seller.id, seller.following)}</div>
       ${rated ? ratingCard(seller.rep, { compact: true, href: `/u/${seller.id}?tab=reviews` }) : ''}
     </div>`;
@@ -200,7 +200,7 @@ export async function viewListing(id) {
         ${ribbon}
         ${partCard}${vin}
         ${l.description ? html`<section class="lb-card"><h2 class="h2">Описание</h2><p class="desc">${l.description}</p></section>` : ''}
-        ${l.doc && l.doc.warning ? html`<p class="lb-warn">${l.doc.warning}</p>` : ''}
+        ${l.doc && l.doc.warning ? html`<p class="lb-warn">${l.doc.warning}</p>` : ''}${l.doc ? docEntry(l.doc.entry) : ''}
         ${rest.length ? html`<section class="lb-card"><h2 class="h2">Характеристики</h2>${rest.length <= 3 ? html`<div class="kv-one">${kv(rest)}</div>` : kv(rest)}</section>` : ''}
         <div class="lb-m lb-mseller">${sellerCard}${safety}${buyer ? html`<button type="button" class="lb-report" data-report>${ic('warn', 16, 2)}Пожаловаться на объявление</button>` : ''}</div>
       </div>
