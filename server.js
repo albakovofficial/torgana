@@ -62,7 +62,7 @@ const SECURITY_HEADERS = require('./lib/headers')({ publicUrl: PUBLIC_URL });
 let ops = null; // lib/ops.js — подключается ниже; до него ошибки только в журнал
 const api = require('./lib/router')({
   db, trustProxy: process.env.TRUST_PROXY === '1', headers: SECURITY_HEADERS, onError: (e) => ops && ops.onError(e),
-  onUser: (id, ip) => h.trades && h.trades.seen(id, ip) // 1.77.0: сеть аккаунта — для проверки сделок
+  onUser: (id, ip, req) => { if (h.trades) h.trades.seen(id, ip); if (h.presence) h.presence.seen(id, req); } // 1.77.0: сеть аккаунта — для проверки сделок; 28.12: в Торгане ли человек
 });
 const { route } = api;
 
@@ -141,6 +141,7 @@ h.blocks = mod('blocks'); // 1.48.0: чёрный список
 require('./lib/gender').dropMedal(db); // 21.12: медали «Один из первых» больше нет — убрать её колонки
 h.deals = mod('deals', { alerts: h.alerts }); // предложение цены, быстрые ответы, подписки
 h.trades = mod('trades', { replyStats: chat.replyStats }); // 1.46.0: сделки в чате и жалобы по сделке
+h.presence = require('./lib/presence')({ db, now });
 h.style = mod('style'); // 27.12: награды и коллекция оформления, стикеры
 h.reviews = mod('reviews'); // 21.12: отзывы о продавце вместо уровней
 h.safety = mod('safety'); // 1.75.0: защита переписки от мошенников и помощь поддержки в чате

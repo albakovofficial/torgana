@@ -35,7 +35,7 @@ export async function api(method, url, body) {
   if (early) delete window.tgEarly[url];
   const r = (early && await early) || await fetch(url, {
     method,
-    headers: body ? { 'content-type': 'application/json' } : {},
+    headers: { ...(body ? { 'content-type': 'application/json' } : {}), ...(document.hidden ? { 'x-torgana-bg': '1' } : {}) }, // свёрнутая вкладка: сообщения не прочитаны, человека здесь нет
     body: body ? JSON.stringify(body) : undefined,
     credentials: 'same-origin'
   });

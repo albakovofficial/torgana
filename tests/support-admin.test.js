@@ -71,3 +71,55 @@ test('поиск по имени, почте и тексту; «Кто пише�
   assert.equal(r.user.rating, ''); // 21.12: без отзывов — пусто (оценка по отзывам вместо уровня)
   assert.equal((await anna.get(`/api/admin/support/${a.id}`)).status, 403);
 });
+
+test('28.12: модератор удаляет своё сообщение и сообщение пользователя — у пользователя они пропадают, вернуть можно', async () => {
+  const vera = await registerUser(srv.base, { name: 'Вера', email: 'vera@test.local' });
+  await vera.post('/api/support/messages', { body: 'Мой телефон 8 900 000-00-00' });
+  const t = (await list('?f=all')).items.find((x) => x.user.name === 'Вера').id;
+  await admin.post(`/api/admin/support/${t}/messages`, { body: 'Ответ не туда' });
+  const all = async () => (await admin.get(`/api/admin/support/${t}`)).data;
+  const [his, mine] = (await all()).messages;
+  assert.equal((await vera.get('/api/me')).data.supportUnread ?? (await vera.get('/api/conversations')).data.support.unread, 1);
+
+  assert.equal((await vera.post(`/api/admin/support/${t}/messages/${mine.id}/remove`)).status, 403, 'удаляет только модератор');
+  assert.equal((await admin.post(`/api/admin/support/${t}/messages/999999/remove`)).status, 404);
+  const gone = (await admin.post(`/api/admin/support/${t}/messages/${mine.id}/remove`)).data.message;
+  assert.ok(gone.removed.at); assert.equal(gone.removed.readAt, null, 'не успел прочитать');
+  const conv = (await vera.get('/api/conversations')).data.support;
+  assert.equal(conv.unread, 0); assert.match(conv.lastBody, /Мой телефон/, 'в списке — то, что осталось');
+  let d = (await vera.get('/api/support')).data;
+  assert.deepEqual(d.messages.map((m) => m.id), [his.id]); assert.deepEqual(d.gone, [mine.id]);
+  assert.equal((await all()).thread.waiting, true, 'ответа больше нет — снова ждёт');
+
+  await admin.post(`/api/admin/support/${t}/messages/${his.id}/remove`);
+  d = (await vera.get('/api/support')).data;
+  assert.equal(d.messages.length, 0); assert.equal((await vera.get('/api/conversations')).data.support, null);
+  assert.ok(!(await list()).items.some((x) => x.id === t), 'ждать нечего');
+  assert.equal((await list('?f=all')).items.find((x) => x.id === t).lastBody, '');
+  const m = (await all()).messages;
+  assert.deepEqual(m.map((x) => [x.body, !!x.removed]), [['Мой телефон 8 900 000-00-00', true], ['Ответ не туда', true]], 'модератор видит оба с пометкой');
+
+  await admin.post(`/api/admin/support/${t}/messages/${mine.id}/restore`);
+  assert.deepEqual((await vera.get('/api/support')).data.messages.map((x) => x.body), ['Ответ не туда']);
+  assert.ok((await admin.get('/api/admin/log')).data.items.some((x) => x.action === 'support-msg-remove' && x.data.whose === 'пользователя'));
+});
+
+test('28.12: модератор видит, прочитан ли ответ и в Торгане ли человек; свёрнутая вкладка не считается', async () => {
+  const igor = await registerUser(srv.base, { name: 'Игорь', email: 'igor@test.local' });
+  await igor.post('/api/support/messages', { body: 'Вопрос' });
+  const t = (await list('?f=all')).items.find((x) => x.user.name === 'Игорь').id;
+  await admin.post(`/api/admin/support/${t}/messages`, { body: 'Ответ' });
+  const th = async () => (await admin.get(`/api/admin/support/${t}`)).data;
+  let d = await th();
+  const id = d.messages[1].id;
+  assert.equal(d.thread.reply.readAt, null); assert.ok(d.readUpTo < id);
+  assert.equal(d.thread.seen.online, true); assert.equal(d.thread.seen.app, false);
+  await igor.get('/api/support', { 'x-torgana-bg': '1' });
+  assert.equal((await th()).thread.reply.readAt, null, 'вкладка свёрнута — не прочитано');
+  await igor.get('/api/support', { 'user-agent': 'TorganaApp/2.4 (iOS; native)' });
+  d = await th();
+  assert.ok(d.thread.reply.readAt); assert.equal(d.readUpTo, id); assert.equal(d.messages[1].read, true); assert.equal(d.thread.seen.app, true);
+  assert.equal((await list('?f=all')).items.find((x) => x.id === t).lastRead, true);
+  assert.equal((await admin.get(`/api/admin/users/${d.user.id}`)).data.user.seen.online, true);
+  assert.ok(!('seen' in (await anna.get(`/api/users/${d.user.id}`)).data.user), 'другим людям не показываем');
+});

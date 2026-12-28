@@ -38,6 +38,8 @@ export const tickMark = (read) => html`<i class="tk ${read ? 'rd' : ''}" data-tk
 // 1.76.0: ссылки в тексте (m.links) кликаются, перед переходом — предупреждение (confirmLeave).
 // 1.55.0: как в мессенджерах — у своих сообщений ✓ (отправлено) и ✓✓ синим (прочитано, r.readUpTo), строка
 // «… печатает» (r.typing) и отметка собеседнику, пока я набираю (typing — функция, шлёт не чаще раза в 3 секунды).
+// 28.12: manage — { remove(m), restore(m) } — модератор в поддержке: у каждого сообщения корзина; удалённое остаётся у него
+// с пометкой, у пользователя пропадает (r.gone — номера удалённых).
 // 27.11: шапка — обложка, как у внутренних страниц: строка «‹ … » (head) и под ней top (карточка объявления).
 // «печатает…» показывается в шапке на месте строки с оценкой (класс .is-typing у чата).
 // 1.70.0: черновик первого сообщения — «Интересует: чёрный, M» со страницы объявления с вариантами.
@@ -47,7 +49,8 @@ export const chatDraft = {
   take(cid) { const d = S.chatDraft; S.chatDraft = null; return d && d.cid === Number(cid) ? d.text : ''; }
 };
 
-export function mountChat(box, { head, files = true, top = '', below = '', load, send, safety = null, empty, placeholder = 'Сообщение…', onActivity, back = '/messages', decorate, onData, tools = '', left = '', reply = null, typing = null, receipts = false, draft = '' }) {
+export function mountChat(box, { head, files = true, top = '', below = '', load, send, safety = null, empty, placeholder = 'Сообщение…', onActivity, back = '/messages', decorate, onData, tools = '', left = '', reply = null, typing = null, receipts = false, draft = '', manage = null }) {
+  box.classList.toggle('can-manage', !!manage);
   box.innerHTML = String(html`
     <div class="chat-head">
       <div class="chat-row"><a href="${back}" class="pc-back chat-back" aria-label="Назад">${ic('left', 20, 2.2)}</a>${head}</div>
@@ -78,6 +81,21 @@ export function mountChat(box, { head, files = true, top = '', below = '', load,
   const edMark = (m) => html`<span class="msg-ed ${m.editedAt ? '' : 'hidden'}" data-ed title="Изменено"><span aria-hidden="true">изм. · </span><span class="sr">изменено, </span></span>`; // не .ed — это форма объявления
   const quote = (q) => html`<button type="button" class="msg-q" data-goto="${q.id}"><b>${q.mine ? 'Вы' : reply.other}</b><span>${q.photo ? ic('camera', 13, 2) : ''}${qText(q)}</span></button>`;
   const rpBtn = () => (reply ? html`<button type="button" class="msg-rp" data-rp aria-label="Ответить">${ic('reply', 16, 2.2)}</button>` : '');
+  const delBtn = () => html`<button type="button" class="msg-del" data-del aria-label="Удалить сообщение" title="Удалить">${ic('trash', 15, 2)}</button>`;
+  // Удалено модератором: видно только модераторам. Прочитанное до удаления отмечаем — человек его видел.
+  const goneBar = (m) => html`<span class="msg-gone">${ic('eyeOff', 14, 2)}<span>${m.removed.readAt ? 'Удалено, но пользователь успел прочитать' : 'Удалено, пользователь не видит'}</span><button type="button" data-back>Вернуть</button></span>`;
+  const bubble = (m) => {
+    const tm = html`<span class="t">${manage && !m.removed ? delBtn() : ''}${edMark(m)}${hm(m.createdAt)}${receipts && m.mine && !m.removed ? tickMark(m.read) : ''}</span>`;
+    if (m.support) return String(supportMsg(m, supportAva(30), tm)); // на сообщение поддержки не отвечают
+    const d2 = decorate ? decorate(m) : null;
+    const q = reply && m.reply ? quote(m.reply) : '';
+    const can = reply && m.kind !== 'offer' ? 'can-rp' : ''; // на карточку предложения не отвечают — у неё свои кнопки
+    // 1.72.0: автоответ магазина и подпись сотрудника (её видит только магазин)
+    const auto = m.auto ? html`<span class="msg-auto">${ic('bolt', 12, 2.4)}Автоответ</span><br>` : '';
+    const by = m.by ? html`<span class="msg-by">${ic('users', 12, 2.2)}Ответ: ${m.by} · видно только магазину</span>` : '';
+    return d2 ? String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${d2.cls} ${can} ${m.editedAt ? 'msg-edited' : ''}" data-mid="${m.id}">${q}${d2.body}${tm}${can ? rpBtn() : ''}</div>`)
+      : String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${m.photo ? 'has-photo' : ''} ${q ? 'has-q' : ''} ${m.body ? '' : 'no-text'} ${m.editedAt ? 'msg-edited' : ''} ${can} ${m.removed ? 'is-gone' : ''}" data-mid="${m.id}">${q}${auto}${m.photo ? html`<a class="msg-photo" href="${m.photo}" target="_blank" rel="noopener" data-pv-src="${m.photo}" data-pv-group="chat"><img src="${m.photo}" alt="Фото" loading="lazy"></a>` : ''}${attachHtml(m)}<span data-mb>${linked(m.body, m.links)}</span>${m.removed ? goneBar(m) : ''}${tm}${can ? rpBtn() : ''}${by}</div>`);
+  };
   const append = (list) => {
     if (!list.length) return;
     const e = $('[data-empty]', msgs); if (e) e.remove();
@@ -91,22 +109,32 @@ export function mountChat(box, { head, files = true, top = '', below = '', load,
       if (d !== lastDay) { lastDay = d; out += String(html`<div class="chat-day">${shortWhen(m.createdAt)}</div>`); }
       lastId = Math.max(lastId, m.id);
       if (m.kind === 'sys') { out += String(sysLine(m)); continue; } // 1.75.0: строки поддержки и системы
-      const tm = html`<span class="t">${edMark(m)}${hm(m.createdAt)}${receipts && m.mine ? tickMark(m.read) : ''}</span>`;
-      if (m.support) { out += String(supportMsg(m, supportAva(30), tm)); continue; } // на сообщение поддержки не отвечают
-      const d2 = decorate ? decorate(m) : null;
-      known.set(m.id, { id: m.id, mine: m.mine, body: m.body, photo: !!m.photo, video: !!m.video, file: !!m.file, kind: m.kind || '' });
-      const q = reply && m.reply ? quote(m.reply) : '';
-      const can = reply && m.kind !== 'offer' ? 'can-rp' : ''; // на карточку предложения не отвечают — у неё свои кнопки
-      // 1.72.0: автоответ магазина и подпись сотрудника (её видит только магазин)
-      const auto = m.auto ? html`<span class="msg-auto">${ic('bolt', 12, 2.4)}Автоответ</span><br>` : '';
-      const by = m.by ? html`<span class="msg-by">${ic('users', 12, 2.2)}Ответ: ${m.by} · видно только магазину</span>` : '';
-      out += d2 ? String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${d2.cls} ${can} ${m.editedAt ? 'msg-edited' : ''}" data-mid="${m.id}">${q}${d2.body}${tm}${can ? rpBtn() : ''}</div>`)
-        : String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${m.photo ? 'has-photo' : ''} ${q ? 'has-q' : ''} ${m.body ? '' : 'no-text'} ${m.editedAt ? 'msg-edited' : ''} ${can}" data-mid="${m.id}">${q}${auto}${m.photo ? html`<a class="msg-photo" href="${m.photo}" target="_blank" rel="noopener" data-pv-src="${m.photo}" data-pv-group="chat"><img src="${m.photo}" alt="Фото" loading="lazy"></a>` : ''}${attachHtml(m)}<span data-mb>${linked(m.body, m.links)}</span>${tm}${can ? rpBtn() : ''}${by}</div>`);
+      if (!m.support) known.set(m.id, { id: m.id, mine: m.mine, body: m.body, photo: !!m.photo, video: !!m.video, file: !!m.file, kind: m.kind || '' });
+      out += bubble(m);
       if (m.risk) out += String(riskCard(m.risk, m.id === actsAt)); // 1.75.0: предупреждение считает сервер
     }
     msgs.insertAdjacentHTML('beforeend', out);
     if (nearBottom || list.some((m) => m.mine)) msgs.scrollTop = msgs.scrollHeight;
   };
+  const repaint = (m) => { const el = $(`[data-mid="${m.id}"]`, msgs); if (el) el.outerHTML = bubble(m); };
+  // Модератор удалил или вернул сообщение, пока чат открыт: у пользователя оно пропадает, у другого модератора меняется пометка.
+  const applyGone = async (r) => {
+    const gone = new Set(r.gone || []); const at = (el) => Number(el.dataset.mid);
+    if (manage) {
+      const diff = $$('.msg[data-mid]', msgs).filter((el) => gone.has(at(el)) !== el.classList.contains('is-gone')).map(at);
+      if (diff.length) (await load(0)).messages.filter((m) => diff.includes(m.id)).forEach(repaint);
+      return;
+    }
+    if (!gone.size) return;
+    $$('.msg[data-mid]', msgs).filter((el) => gone.has(at(el))).forEach((el) => el.remove());
+    $$('.chat-day', msgs).filter((el) => !el.nextElementSibling || el.nextElementSibling.matches('.chat-day')).forEach((el) => { if (!el.nextElementSibling) lastDay = ''; el.remove(); });
+    if (!msgs.children.length && empty) msgs.innerHTML = String(html`<div data-empty>${empty}</div>`);
+  };
+  if (manage) msgs.addEventListener('click', async (e) => {
+    const b = e.target.closest('[data-del], [data-back]'); if (!b) return;
+    const id = Number(b.closest('[data-mid]').dataset.mid);
+    try { const m = await (b.dataset.del === undefined ? manage.restore(id) : manage.remove(id)); if (m) repaint(m); } catch (ex) { toast(ex.message, true); }
+  });
   // Прочитано: все мои сообщения до readUpTo — ✓✓. Печатает: класс у чата (шапка — «печатает…»).
   const live = (r) => {
     if (receipts && r.readUpTo) $$('.msg.out[data-mid] [data-tk]:not(.rd)', msgs).forEach((t) => { if (Number(t.closest('[data-mid]').dataset.mid) <= r.readUpTo) { t.classList.add('rd'); t.innerHTML = String(tickSvg(true)); t.setAttribute('aria-label', 'Прочитано'); } });
@@ -122,7 +150,7 @@ export function mountChat(box, { head, files = true, top = '', below = '', load,
     const ed = $('[data-ed]', el); if (ed) ed.classList.remove('hidden');
     el.classList.add('msg-edited'); el.classList.toggle('no-text', !e.body); // под «изм.» рядом с временем нужно больше места
   });
-  const poll = async () => { const r = await load(lastId, editsSince); if (r.messages.length) { append(r.messages); if (onActivity) onActivity(); } applyEdits(r.edited); if (r.now) editsSince = r.now; live(r); if (onData) onData(r); return r; };
+  const poll = async () => { const r = await load(lastId, editsSince); if (r.messages.length) { append(r.messages); if (onActivity) onActivity(); } applyEdits(r.edited); if (r.now) editsSince = r.now; await applyGone(r); live(r); if (onData) onData(r); return r; };
   let tpSent = 0;
   ta.oninput = () => {
     ta.style.height = 'auto'; ta.style.height = `${Math.min(ta.scrollHeight, 160)}px`;

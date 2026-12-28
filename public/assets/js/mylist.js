@@ -69,7 +69,7 @@ function card(i) {
   </article>`;
 }
 
-const EMPTY = { active: 'Нет опубликованных объявлений.', scheduled: 'Нет объявлений, ждущих выбранного времени.', pending: 'Сейчас ничего не ждёт проверки.', rejected: 'Нет объявлений, которые нужно исправить.', sold: 'Отметьте объявление «Продано», и оно появится здесь.', off: 'Снятые с публикации объявления появятся здесь.', expired: 'Здесь — те, у которых прошло 30 дней.' };
+const EMPTY = { active: 'Нет опубликованных объявлений.', scheduled: 'Нет объявлений, ждущих выбранного времени.', pending: 'Сейчас ничего не ждёт проверки.', rejected: 'Нет объявлений, которые нужно исправить.', declined: 'Отклонённых объявлений нет.', sold: 'Отметьте объявление «Продано», и оно появится здесь.', off: 'Снятые с публикации объявления появятся здесь.', expired: 'Здесь — те, у которых прошло 30 дней.' };
 // 16.12, вариант A «Стопка»: пока объявлений нет — заготовки карточек веером, три шага и одна кнопка.
 const ghost = (cls) => html`<span class="air-ghost ${cls}"><i></i><b></b><s></s></span>`;
 const firstListing = () => html`<div class="air-card air-first">
@@ -83,16 +83,17 @@ const newTile = () => html`<a class="air-lnew" href="/new">${tileIc('plus', 'blu
 
 // 1.139.0 (владелец выбрал по макету 27.12): переключатель «Объявления · Черновики · Архив», под ним — статусы этого раздела.
 // Проданные живут в Архиве: в «Объявлениях» — только то, что сейчас в работе. Прежние ссылки (?status=sold, archived…) ведут туда же.
-const LIVE = ['active', 'scheduled', 'pending', 'rejected'];
+const LIVE = ['active', 'scheduled', 'pending', 'rejected', 'declined'];
+const stOf = (i) => (i.rejectFinal ? 'declined' : i.status); // 28.12 (владелец): отклонённые — отдельно от тех, что на исправлении
 const seg = (tab, n) => html`<div class="my-seg" role="tablist">${[['live', 'Объявления', 'active'], ['drafts', 'Черновики', 'drafts'], ['arch', 'Архив', 'archived']].map(([k, t, st]) => html`<a role="tab" data-st="${st}" aria-selected="${k === tab ? 'true' : 'false'}" class="${k === tab ? 'on' : ''}" href="/profile?status=${st}">${t}${n[k] ? html`<span>${n[k]}</span>` : ''}</a>`)}</div>`;
 const chips = (list, cur) => html`<div class="air-tabs ${ARCHIVE[cur] ? 'arc' : ''}" role="tablist">${list.map(([k, t, n]) => html`<a role="tab" data-st="${k}" aria-selected="${k === cur ? 'true' : 'false'}" class="air-tab ${k === cur ? 'on' : ''}" href="/profile?status=${k}">${t}<span>${n}</span></a>`)}</div>`;
 const empty = (t, p) => html`<div class="pf-empty sm"><h3>${t}</h3><p>${p}</p></div>`;
 
 export function renderMyListings(items, drafts, status, reload) {
-  const live = items.filter((i) => LIVE.includes(i.status)); const arch = items.filter((i) => !LIVE.includes(i.status));
+  const live = items.filter((i) => LIVE.includes(stOf(i))); const arch = items.filter((i) => !LIVE.includes(stOf(i)));
   const tab = status === 'drafts' ? 'drafts' : ARCHIVE[status] ? 'arch' : 'live';
   const st = tab === 'live' && !LIVE.includes(status) ? 'active' : status;
-  const of = (k) => live.filter((i) => i.status === k);
+  const of = (k) => live.filter((i) => stOf(i) === k);
   const kind = (k) => arch.filter((i) => k === 'archived' || archiveKind(i) === k);
   const show = tab === 'live' ? of(st) : kind(st);
   const body = tab === 'drafts'
