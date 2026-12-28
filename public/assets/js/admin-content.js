@@ -10,6 +10,7 @@ import { stemHits } from './admin-settings.js';
 import { listingVariantsText, priceFrom } from './variants.js';
 import { changesPanel } from './admin-changes.js';
 import { videoPlayer } from './video-player.js';
+import { bindDocs, docPanel, waitAttr } from './admin-docs.js';
 // Видео на проверке — тем же плеером, что и в объявлении, но само не включается.
 const mountModVideo = (root, l) => { const box = $('[data-mod-video]', root); if (box) videoPlayer(box, { src: l.video, info: l.videoInfo, poster: (l.videoInfo && l.videoInfo.poster) || '', autoplay: false, loop: false }); };
 
@@ -57,12 +58,13 @@ export async function renderRepAdmin(box) {
 const LOG_TEXT = {
   approved: 'Опубликовал объявление', restored: 'Восстановил объявление', 'appeal-approved': 'Одобрил апелляцию', 'appeal-denied': 'Отказал по апелляции', 'photos-edited': 'Поправил фото объявления',
   'reports-dismissed': 'Закрыл жалобы на объявление', 'plan-gift': 'Подарил тариф', 'push-text': 'Изменил текст уведомления', 'news-add': 'Опубликовал новость', 'news-edit': 'Изменил новость', 'news-delete': 'Удалил новость', 'promo-gift': 'Подарил рекламу над поиском', 'boost-gift': 'Подарил продвижение в ленте', 'avatar-removed': 'Убрал фото профиля', 'user-blocked': 'Заблокировал пользователя', 'user-unblocked': 'Разблокировал пользователя',
+  'service-doc-ok': 'Проверил документ на услугу', 'service-doc-no': 'Отказал в документе на услугу', 'service-doc-viewed': 'Открыл документ на услугу', 'service-doc-waived': 'Снял требование документа',
   'biz-verified': 'Подтвердил бизнес', 'biz-rejected': 'Отказал в подтверждении бизнеса', 'support-reply': 'Ответил в поддержке',
   'billing-settings': 'Изменил настройки оплаты', 'billing-prices': 'Изменил цены', 'payment-refund': 'Оформил возврат', 'promo-erid': 'Указал erid и запустил рекламу',
   'promo-stopped': 'Отключил рекламу над поиском', 'plan-stopped': 'Отключил тариф', 'boost-stopped': 'Отключил продвижение', 'user-deactivated': 'Удалил аккаунт', 'user-restored': 'Восстановил аккаунт', 'user-erased': 'Стёр аккаунт навсегда', 'seo-settings': 'Изменил настройки поиска и Метрики', 'ads-settings': 'Изменил настройки рекламы', 'shop-cleared': 'Очистил витрину магазина', 'starter-settings': 'Изменил бесплатный старт', 'issue-confirmed': 'Подтвердил жалобу по сделке', 'issue-dismissed': 'Закрыл жалобу по сделке', 'deal-counted': 'Засчитал подозрительную сделку', 'deal-dropped': 'Не засчитал подозрительную сделку', 'tm-verified': 'Выдал галочку бренда', 'shop-approved': 'Одобрил витрину', 'shop-rejected': 'Вернул витрину на исправление', 'tm-rejected': 'Вернул заявку на галочку на исправление', 'tm-doc-viewed': 'Открыл документ заявки на галочку',
   'fraud-hide': 'Скрыл оценку за накрутку', 'fraud-undo': 'Вернул оценку', 'review-approved': 'Опубликовал отзыв', 'review-rejected': 'Отклонил отзыв', 'reply-approved': 'Опубликовал ответ на отзыв', 'reply-rejected': 'Отклонил ответ на отзыв', 'chat-joined': 'Подключился к чату', 'chat-closed': 'Завершил разговор в чате', 'chat-spam-approved': 'Снял запрет на новые диалоги', 'chat-spam-dismissed': 'Закрыл дело о рассылке'
 };
-const LOG_TONE = { 'promo-erid': 'ok', 'promo-stopped': 'bad', 'plan-stopped': 'bad', 'boost-stopped': 'bad', 'user-deactivated': 'bad', 'user-erased': 'bad', 'user-restored': 'ok', 'shop-cleared': 'bad', 'biz-verified': 'ok', 'biz-rejected': 'bad', 'tm-verified': 'ok', 'tm-rejected': 'bad', 'shop-approved': 'ok', 'shop-rejected': 'bad', rejected: 'bad', 'appeal-denied': 'bad', 'user-blocked': 'bad', approved: 'ok', restored: 'ok', 'appeal-approved': 'ok', 'user-unblocked': 'ok' };
+const LOG_TONE = { 'promo-erid': 'ok', 'promo-stopped': 'bad', 'plan-stopped': 'bad', 'boost-stopped': 'bad', 'user-deactivated': 'bad', 'user-erased': 'bad', 'user-restored': 'ok', 'shop-cleared': 'bad', 'service-doc-ok': 'ok', 'service-doc-no': 'bad', 'biz-verified': 'ok', 'biz-rejected': 'bad', 'tm-verified': 'ok', 'tm-rejected': 'bad', 'shop-approved': 'ok', 'shop-rejected': 'bad', rejected: 'bad', 'appeal-denied': 'bad', 'user-blocked': 'bad', approved: 'ok', restored: 'ok', 'appeal-approved': 'ok', 'user-unblocked': 'ok' };
 export function logRow(e) {
   const act = e.action === 'rejected' ? (e.data.from === 'pending' ? 'Отправил на исправление' : 'Снял с публикации на исправление') : LOG_TEXT[e.action] || e.action;
   const target = e.listing ? html`<a href="/admin/l/${e.listing.id}">«${e.listing.title}»</a>`
@@ -161,7 +163,7 @@ function modParts(d) {
   return row('bad', html`${m.title}: ${(found.length ? found : m.words).map((w) => html`<mark>${w}</mark> `)}`);
 })}${l.checks.map((c) => row('warn', html`${c.text}${c.ref ? html` · <a href="/admin/l/${c.ref}" target="_blank">открыть</a>` : ''}`))}${bad || warn ? '' : row('ok', 'Ничего не нашла: запрещённых слов, контактов и повторов нет')}</ul>
         ${bad ? html`<p class="ma-foot">Слова подсвечены в тексте. Проверьте по <a href="/page/rules" target="_blank">правилам</a>.</p>` : ''}</section>`;
-  const mtop = html`${photoTools(l, colorOf)}${auto}`;
+  const mtop = html`${photoTools(l, colorOf)}${auto}${docPanel(l)}`;
   const main = html`
         <h1 class="mod-title">${highlight(l.title, words)}</h1>
         ${l.video ? html`<div class="mod-video"><div class="mod-video-pl" data-mod-video></div><span class="muted">${ic('video', 16)}Видео — проверьте так же, как фото: только этот товар, без контактов и ссылок</span></div>` : ''}
@@ -191,7 +193,7 @@ function modParts(d) {
           <ol class="timeline">${[...events].reverse().map((e) => html`<li><span class="tl-dot"></span><div>${eventText(e)}<div class="muted" style="font-size:12px;margin-top:2px">${when(e.at)}${e.actor ? ` · ${e.actor.name}${e.actor.isAdmin ? ' (модератор)' : ''}` : ''}</div></div></li>`)}</ol></div>`;
   const side = html`${sellerP}${reportsP}${historyP}`;
   // На проверке — три решения словами и цветом, как в очереди (pendCard); остальное — прежние кнопки.
-  const decBar = html`<div class="mod-dec ${bad ? 'risky' : ''}"><button type="button" class="md-ok" data-restore="${l.id}">${ic('check', 17, 2.6)}Опубликовать</button><button type="button" class="md-fix" data-reject="${l.id}">На исправление</button><button type="button" class="md-no" data-decline="${l.id}">Отклонить</button></div>`;
+  const decBar = html`<div class="mod-dec ${bad ? 'risky' : ''}"><button type="button" class="md-ok" data-restore="${l.id}" ${waitAttr(l)}>${ic('check', 17, 2.6)}Опубликовать</button><button type="button" class="md-fix" data-reject="${l.id}">На исправление</button><button type="button" class="md-no" data-decline="${l.id}">Отклонить</button></div>`;
   const changesP = changesPanel(d.edit, u); // 1.104.0: «Изменения» — что продавец изменил с последнего решения
   return { l, mtop, main, side, sellerP, reportsP, historyP, changesP, edit: d.edit, pending: l.status === 'pending', buttons: l.status === 'pending' ? decBar : modButtons({ ...l, reports: open.length }), back: l.status === 'pending' ? 'pending' : open.length ? 'reports' : l.status };
 }
@@ -239,7 +241,7 @@ export async function viewAdminListing(id) {
   // После решения — сразу следующее объявление из очереди; после правки фото — это же объявление заново.
   mountModVideo(app, l);
   bindModActions(app, () => go(nextUrl, true));
-  bindPhotoTools(app, () => render());
+  bindPhotoTools(app, () => render()); bindDocs(app, () => render(), () => go(nextUrl, true));
 }
 
 // Правая колонка очереди на компьютере: объявление целиком, решение — в панели снизу. after — что открыть после решения.
@@ -253,7 +255,7 @@ export async function renderModPane(el, id, after) {
     <div class="adm-pane-bar">${buttons}</div>`);
   mountModVideo(el, l);
   bindModActions(el, after);
-  bindPhotoTools(el, () => renderModPane(el, id, after));
+  bindPhotoTools(el, () => renderModPane(el, id, after)); bindDocs(el, () => renderModPane(el, id, after), after);
 }
 
 // Модерация → Поддержка: диалоги слева, чат и карточка пользователя справа.

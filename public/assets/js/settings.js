@@ -11,13 +11,14 @@ import { leaveModal } from './account-delete.js';
 import { passwordSheet, verifyModal } from './authsheet.js';
 import { NOTIFY_ROWS, bindBizForm, bindIdCard, bizBlock, idCard, notifyCell, pickAvatar, removeAvatar } from './profile.js';
 import { refreshMe } from './main.js';
+import { renderDocs } from './settings-docs.js';
 
 // ================= настройки =================
 // Слева карточка и пять разделов, справа открыт один. Раздел — в #якоре, старая ссылка #s-photo ведёт в «Профиль».
 // На телефоне без якоря — карточка и список разделов; раздел открывается своим экраном со ссылкой «Настройки».
-export const SET_SECTIONS = [['sf', 'user', 'Профиль'], ['sn', 'bell', 'Уведомления'], ['sp', 'lock', 'Пароль и вход'], ['s-look', 'moon', 'Оформление'], ['s-block', 'ban', 'Чёрный список'], ['s-biz', 'shield', 'Для бизнеса'], ['s-acc', 'mail', 'Аккаунт']];
+export const SET_SECTIONS = [['sf', 'user', 'Профиль'], ['sn', 'bell', 'Уведомления'], ['sp', 'lock', 'Пароль и вход'], ['s-look', 'moon', 'Оформление'], ['s-docs', 'doc', 'Документы'], ['s-block', 'ban', 'Чёрный список'], ['s-biz', 'shield', 'Для бизнеса'], ['s-acc', 'mail', 'Аккаунт']];
 const SET_ALIAS = { 's-photo': 'sf' };
-const SET_TONE = { sf: 'blue', sn: 'red', sp: 'gray', 's-look': 'purple', 's-block': 'gray', 's-biz': 'green', 's-acc': 'blue' };
+const SET_TONE = { sf: 'blue', sn: 'red', sp: 'gray', 's-look': 'purple', 's-docs': 'green', 's-block': 'gray', 's-biz': 'green', 's-acc': 'blue' };
 export function viewSettings() {
   setTitle('Настройки');
   const u = S.user;
@@ -33,6 +34,7 @@ export function viewSettings() {
     sp: u.oauth.includes('apple') ? 'Пароль, Apple' : 'Пароль',
     's-biz': b ? { verified: b.kind === 'ip' ? 'ИП проверен' : 'Компания проверена', pending: 'Заявка на проверке', rejected: 'Проверка не пройдена' }[b.status] : 'Значок «ИП проверен»',
     's-look': { auto: 'Как на устройстве', light: 'Светлое', dark: 'Тёмное' }[themeGet()],
+    's-docs': 'Лицензии на услуги',
     's-block': 'Кому нельзя вам писать',
     's-acc': u.email
   };
@@ -99,6 +101,7 @@ function renderSettings(sec, reload) {
     's-look': () => html`${head('Оформление', 'Светлое, тёмное или как на устройстве. Сохраняется на этом устройстве')}
       <div class="look" role="radiogroup" aria-label="Оформление">${THEMES.map(([v, icon, t, sub]) => html`<button type="button" role="radio" class="look-it${themeGet() === v ? ' on' : ''}" aria-checked="${themeGet() === v ? 'true' : 'false'}" data-theme-set="${v}">
         <span class="look-pv lp-${v}" aria-hidden="true"><i></i><i></i><i></i></span><span class="look-t">${ic(icon, 18, 2)}<b>${t}</b></span><small>${sub}</small></button>`)}</div>`,
+    's-docs': () => html`${head('Документы', 'Лицензии на услуги — одна на все объявления этого вида')}<div id="docs-box"><div class="loader"></div></div>`,
     's-block': () => html`${head('Чёрный список', 'Заблокированные не могут писать вам и предлагать цену, их объявлений нет в вашей ленте и поиске')}<div id="blocks" class="set-list"><div class="loader"></div></div>`,
     's-acc': () => html`${head('Аккаунт', 'Почта для входа и писем от Торганы')}
       <div class="set-list">
@@ -115,6 +118,7 @@ function renderSettings(sec, reload) {
   if (to) { const field = to.matches('input'); to.scrollIntoView({ block: 'center' }); if (field) to.focus(); }
   const lv = $('[data-leave]'); if (lv) lv.onclick = () => leaveModal();
   if (sec === 's-look') $$('[data-theme-set]').forEach((b) => { b.onclick = () => { themeSet(b.dataset.themeSet); renderSettings(sec, reload); const h = $('[data-sec="s-look"] small'); if (h) h.textContent = { auto: 'Как на устройстве', light: 'Светлое', dark: 'Тёмное' }[themeGet()]; }; });
+  if (sec === 's-docs') renderDocs();
   if (sec === 's-block') {
     const paint = async () => {
       const box = $('#blocks'); if (!box) return;

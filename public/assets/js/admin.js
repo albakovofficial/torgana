@@ -19,7 +19,9 @@ import { renderApnsAdmin, renderBackupAdmin, renderBillingAdmin, renderDemoAdmin
 // ================= модерация =================
 // 1.79.0: «Отклонить» → «На исправление» (макет «Торгана — фото и исправление в модерации»): причина обязательна.
 export const REASONS = ['Нужны свои фото товара, не из интернета', 'Нужны качественные фото: чёткие и светлые', 'Укажите цену', 'Контакты или QR-код на фото', 'Контакты или ссылки в тексте', 'Фото не соответствует описанию', 'Неверный раздел', 'Неполное описание', 'Неверная цена', 'Повторное объявление', 'Запрещённый товар или услуга'];
-export const fixModal = (id) => ({ title: 'Отправить на исправление', hint: 'Объявление скроется с показа. Автор получит уведомление с причиной и кнопку «Исправить», после правки оно снова придёт на проверку.', url: `/api/admin/listings/${id}/reject`, okLabel: 'Отправить', reasons: REASONS, minText: 3, placeholder: 'Что исправить — увидит автор', danger: false });
+let textsLoad = null; // официальные тексты — с сервера (lib/reason-texts.js), один раз за заход
+export const reasonTexts = () => { textsLoad = textsLoad || api('GET', '/api/admin/reason-texts'); return textsLoad.catch((e) => { textsLoad = null; throw e; }); };
+export const fixModal = (id) => ({ texts: () => reasonTexts().then((r) => r.fix), title: 'Отправить на исправление', hint: 'Объявление скроется с показа. Автор получит уведомление с причиной и кнопку «Исправить», после правки оно снова придёт на проверку.', url: `/api/admin/listings/${id}/reject`, okLabel: 'Отправить', reasons: REASONS, minText: 3, placeholder: 'Что исправить — увидит автор', danger: false });
 // 1.82.0: «Отклонить» (решение владельца 14 декабря) — насовсем: автор не сможет исправить или обжаловать, только удалить.
 export const DECLINE_REASONS = ['Запрещённый товар или услуга', 'Мошенничество', 'Чужие фото или подделка', 'Повторное объявление', 'Не товар и не услуга'];
 export const declineModal = (id) => ({ title: 'Отклонить объявление', hint: 'Объявление снимется насовсем: автор не сможет его исправить или снова опубликовать — только удалить. Причину он увидит в уведомлении.', url: `/api/admin/listings/${id}/reject`, extra: { final: true }, okLabel: 'Отклонить', reasons: DECLINE_REASONS, minText: 3, placeholder: 'Причина — увидит автор' });
@@ -76,7 +78,7 @@ const NAV = [['home', 'inbox', 'Ждут решения', 'inbox', ''], ['pendin
   ['settings', 'gear', 'Настройки', '', 'деньги, журнал, почта, приложение']];
 // Вкладки разделов: [ключ, название, счётчик]
 const TABS = {
-  pending: [['pending', 'На проверке', 'pending'], ['reports', 'Жалобы', 'reports'], ['appeals', 'Апелляции', 'appeals'], ['active', 'Опубликованные'], ['rejected', 'На исправлении'], ['sold', 'Проданные'], ['archived', 'Снятые']],
+  pending: [['pending', 'На проверке', 'pending'], ['reports', 'Жалобы', 'reports'], ['appeals', 'Апелляции', 'appeals'], ['active', 'Опубликованные'], ['nodocs', 'Без документов', 'nodocs'], ['rejected', 'На исправлении'], ['sold', 'Проданные'], ['archived', 'Снятые']],
   users: [['users', 'Люди'], ['rep', 'Сделки и отзывы', 'rep'], ['chats', 'Чаты', 'chats'], ['support', 'Поддержка', 'support'], ['biz', 'Бизнес', 'biz']],
   dash: [['dash', 'Сводка'], ['audience', 'Посещаемость'], ['sources', 'Откуда приходят']],
   money: [['payments', 'Платежи'], ['ads', 'Реклама'], ['billing', 'Настройки оплаты']]

@@ -107,7 +107,7 @@ export function readyPart(ed) {
   const needPhotos = (b) => (rules.on && !loose(b) ? rules.minPhotos : 1);
   const descLen = (b) => b.description.replace(/\s+/g, ' ').trim().length;
   const condNeed = (b) => rules.on && (rules.condCats || []).includes(b.category); // 1.108.0: состояние у товаров
-  const CHECK = [
+  const CHECKS = [
     ['s-cat', 'Категория', (b) => !!b.category, true],
     ['s-cat', 'Раздел', (b) => !!b.subcategory || (!!b.category && !subsOf(b.category).length), true],
     ['s-photos', 'Фото', (b) => b.photos.length >= needPhotos(b), () => rules.on && !loose(ed.body())],
@@ -116,8 +116,10 @@ export function readyPart(ed) {
     ['s-specs', 'Состояние', (b) => !condNeed(b) || !!b.condition, () => condNeed(ed.body())],
     ['s-price', 'Цена', (b) => !!b.price || (st.negotiable && (!rules.on || loose(b))), () => rules.on && !loose(ed.body())],
     ['s-price', 'Город', (b) => b.city.length >= 2, true],
-    ['s-price', 'Описание', (b) => descLen(b) >= (rules.on ? rules.minDesc : 20), () => rules.on]
+    ['s-price', 'Описание', (b) => descLen(b) >= (rules.on ? rules.minDesc : 20), () => rules.on],
+    ['s-price', 'Документ', () => !ed.docMsg(), true] // 1.144.0: услуга по лицензии; в списке — только когда нужен
   ];
+  const checks = () => CHECKS.filter((c) => c[1] !== 'Документ' || ed.docNeed());
   // 1.71.0: название собирается на сервере — пока оно в пути, не ругаемся; не собралось — подсказываем, что заполнить.
   const titleField = (sub) => (subOf(sub) || { fields: [] }).fields.find((f) => f.type === 'text' && f.title);
   const titleErr = (b) => {
@@ -134,7 +136,7 @@ export function readyPart(ed) {
       || (condNeed(b) && !b.condition ? 'Укажите состояние: новое или б/у.' : '')),
     's-price': (b) => ((rules.on && !loose(b) && !b.price ? 'Укажите цену. Отдаёте бесплатно — поставьте 0 ₽.' : '')
       || (b.city.length < 2 ? 'Укажите город.' : '')
-      || (rules.on && descLen(b) < rules.minDesc ? `Опишите подробнее — хотя бы ${rules.minDesc} символов: состояние, комплектация, почему продаёте.` : '')),
+      || (rules.on && descLen(b) < rules.minDesc ? `Опишите подробнее — хотя бы ${rules.minDesc} символов: состояние, комплектация, почему продаёте.` : '') || ed.docMsg()),
     // Раздел выбирают первым шагом; без него («Работа» и «Услуги» бывают и без фото) фото не проверяем.
     's-photos': (b) => (st.busy || !b.category ? '' : b.photos.length < needPhotos(b) && rules.on && !loose(b) ? `Добавьте хотя бы ${rules.minPhotos} фото — свои и качественные: чёткие, светлые, товар целиком и детали.` : ''),
     's-publish': (b) => (b.publishAt !== null && b.publishAt < Date.now() + 5 * 60 * 1000 ? 'Выберите время позже — хотя бы через несколько минут.' : boostErr(st.boost))
@@ -144,9 +146,10 @@ export function readyPart(ed) {
   function changed() {
     if (!form.isConnected) return; // название пришло с сервера, когда со страницы уже ушли
     const b = ed.body();
-    ed.renderAuto(); renderAdvice(b);
+    ed.renderAuto(); renderAdvice(b); ed.docSoon(b);
     if (b.title !== st.autoT) { st.autoT = b.title; setTimeout(() => ed.fetchHintSoon(), 0); } // цена похожих — по новому названию
     $('#desc-count').textContent = `${form.description.value.length}/4000`;
+    const CHECK = checks();
     const done = CHECK.filter((c) => c[2](b)).length;
     const pct = Math.round((done / CHECK.length) * 100);
     const reqOf = (c) => (typeof c[3] === 'function' ? c[3]() : c[3]);
@@ -192,7 +195,7 @@ export function readyPart(ed) {
   // по желанию (жёлтым, с «Добавить»). Нажали строку — переходим к шагу.
   const renderReviewCheck = (b, reqOf) => {
     const box = $('#rv-check'); if (!box) return;
-    box.innerHTML = String(html`${CHECK.map((c) => {
+    box.innerHTML = String(html`${checks().map((c) => {
       const [sid, t, ok] = c; const done = ok(b);
       // Главные характеристики заполнены, не хватает только тех, что по желанию, — это жёлтое «по желанию», а не красное.
       const req = reqOf(c) && !(t === 'Характеристики' && b.subcategory && !attrsMissing(b).length);
@@ -230,7 +233,7 @@ export function readyPart(ed) {
     const f = sid === 's-cat' ? (b.category ? $('#subs [data-sub]') : $('#cat-q'))
       : sid === 's-specs' && titleErr(b) && titleField(b.subcategory) ? $(`#at-${titleField(b.subcategory).key}`) : sid === 's-specs' && b.vin && !vinOk(b.vin) ? $('#vin')
         : miss ? $(`#at-${miss.key}`) || $(`[data-field="${miss.key}"] button`)
-          : sid === 's-price' ? (rules.on && !loose(b) && !b.price ? form.price : b.city.length < 2 ? form.city : form.description) : sid === 's-publish' ? $('#w-time + .pick-btn') : null;
+          : sid === 's-price' ? (rules.on && !loose(b) && !b.price ? form.price : b.city.length < 2 ? form.city : ed.docFocus() || form.description) : sid === 's-publish' ? $('#w-time + .pick-btn') : null;
     if (f) setTimeout(() => { f.focus({ preventScroll: true }); if (miss) f.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, 60);
   };
   const stopDraft = () => draftFlush(); // ушли со страницы — дописываем последнее
