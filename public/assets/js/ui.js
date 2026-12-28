@@ -1,5 +1,5 @@
 // Окна (подтверждение, причина, город), уведомления, выбор из списка, поля характеристик.
-import { $, $$, S, api, attrText, html, raw, viewLabel } from './core.js';
+import { $, $$, S, api, attrText, fold, html, raw, viewLabel } from './core.js';
 import { ic } from './icons.js';
 import { render } from './router.js';
 
@@ -18,6 +18,17 @@ export function toast(text, err = false, act = null) {
   setTimeout(() => el.remove(), act ? 6000 : 3200);
 }
 
+/** Esc закрывает окно. Возвращает отписку — позвать при закрытии. */
+export function onEscape(close) {
+  const onKey = (e) => { if (e.key === 'Escape') close(); };
+  document.addEventListener('keydown', onKey);
+  return () => document.removeEventListener('keydown', onKey);
+}
+/** Кнопка модератора: отправить, сказать, что вышло, и перерисовать страницу. */
+export const postThen = async (url, body, msg) => { try { await api('POST', url, body); toast(msg); render(); } catch (e) { toast(e.message, true); } };
+/** Настройки сайта сохранены: перечитать их, сказать и перерисовать. */
+export const configSaved = async (msg) => { S.config = await api('GET', '/api/config'); toast(msg); render(); };
+
 export function openModal(content, onMount) {
   const back = document.createElement('div');
   back.className = 'modal-back';
@@ -26,12 +37,11 @@ export function openModal(content, onMount) {
   document.documentElement.classList.add('modal-open');
   const prevFocus = document.activeElement;
   const close = () => {
-    back.remove(); document.removeEventListener('keydown', onKey);
+    back.remove(); offKey();
     if (!document.querySelector('.modal-back')) document.documentElement.classList.remove('modal-open');
     if (prevFocus) prevFocus.focus();
   };
-  const onKey = (e) => { if (e.key === 'Escape') close(); };
-  document.addEventListener('keydown', onKey);
+  const offKey = onEscape(close);
   back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
   const modal = $('.modal', back);
   if (onMount) onMount(modal, close);
@@ -42,13 +52,13 @@ export function openModal(content, onMount) {
 
 // ================= выбор из списка (1.22) =================
 // Вместо системного выпадающего списка: на телефоне — шторка снизу, на компьютере — меню под полем.
-// Поиск — когда вариантов больше 10. items: [{ value, label, sub, color }].
+// Поиск — когда вариантов больше 10. items: [{ value, label, sub, color, icon }].
 export function pickList({ anchor, title = '', items, value = '', onPick, search = items.length > 10, placeholder = 'Найти' }) {
   const mobile = window.matchMedia('(max-width: 600px)').matches;
   const wrap = document.createElement('div');
   wrap.className = mobile ? 'pick-back' : 'pick-layer';
   const dot = (c) => (c ? html`<i class="pick-dot" style="background:${c}"></i>` : '');
-  const row = (it) => html`<button type="button" role="option" class="pick-it${it.value === value ? ' on' : ''}" data-v="${it.value}" aria-selected="${it.value === value ? 'true' : 'false'}">${dot(it.color)}<span class="pick-t"><b>${it.label}</b>${it.sub ? html`<small>${it.sub}</small>` : ''}</span>${it.value === value ? ic('check', 18, 2.4) : ''}</button>`;
+  const row = (it) => html`<button type="button" role="option" class="pick-it${it.value === value ? ' on' : ''}" data-v="${it.value}" aria-selected="${it.value === value ? 'true' : 'false'}">${dot(it.color)}${it.icon ? html`<i class="pick-ic">${ic(it.icon, 20, 2)}</i>` : ''}<span class="pick-t"><b>${it.label}</b>${it.sub ? html`<small>${it.sub}</small>` : ''}</span>${it.value === value ? ic('check', 18, 2.4) : ''}</button>`;
   wrap.innerHTML = String(html`<div class="pick ${mobile ? 'sheet' : 'pop'}" role="dialog" aria-label="${title || 'Выбор'}">
     ${mobile ? html`<div class="pick-grip"></div>${title ? html`<div class="pick-h">${title}</div>` : ''}` : ''}
     ${search ? html`<label class="pick-search">${ic('search', 18)}<input type="search" placeholder="${placeholder}" autocomplete="off" enterkeyhint="done"></label>` : ''}
@@ -85,10 +95,9 @@ export function pickList({ anchor, title = '', items, value = '', onPick, search
   box.addEventListener('click', (e) => { const b = e.target.closest('[data-v]'); if (b) { close(); onPick(b.dataset.v); } });
   const q = $('.pick-search input', box);
   if (q) {
-    const norm = (t) => t.toLowerCase().replace(/ё/g, 'е');
     q.oninput = () => {
-      const t = norm(q.value.trim()); let any = false;
-      $$('.pick-it', box).forEach((b) => { const ok = !t || norm(b.textContent).includes(t); b.hidden = !ok; any = any || ok; });
+      const t = fold(q.value.trim()); let any = false;
+      $$('.pick-it', box).forEach((b) => { const ok = !t || fold(b.textContent).includes(t); b.hidden = !ok; any = any || ok; });
       $('.pick-empty', box).hidden = any;
     };
     if (!mobile) q.focus();
@@ -138,7 +147,6 @@ function enhanceCity(inp) {
   const id = `cs-${Math.random().toString(36).slice(2, 8)}`;
   inp.setAttribute('role', 'combobox'); inp.setAttribute('aria-autocomplete', 'list'); inp.setAttribute('aria-expanded', 'false'); inp.setAttribute('aria-controls', id);
   let box = null; let items = []; let act = -1;
-  const norm = (t) => String(t).toLowerCase().replace(/ё/g, 'е');
   const close = () => { if (box) { box.remove(); box = null; } inp.setAttribute('aria-expanded', 'false'); inp.removeAttribute('aria-activedescendant'); window.removeEventListener('scroll', place, true); window.removeEventListener('resize', place); };
   function place() {
     if (!box) return;
@@ -159,11 +167,11 @@ function enhanceCity(inp) {
     if (el) { el.scrollIntoView({ block: 'nearest' }); inp.setAttribute('aria-activedescendant', el.id); }
   };
   function open() {
-    const t = norm(inp.value.trim());
+    const t = fold(inp.value.trim());
     const cur = inp.value.trim();
     const all = towns();
     // Сначала города, которые начинаются с набранного, потом — где оно встречается внутри.
-    const hit = t && !all.some((c) => norm(c) === t) ? [...all.filter((c) => norm(c).startsWith(t)), ...all.filter((c) => !norm(c).startsWith(t) && norm(c).includes(t))] : all;
+    const hit = t && !all.some((c) => fold(c) === t) ? [...all.filter((c) => fold(c).startsWith(t)), ...all.filter((c) => !fold(c).startsWith(t) && fold(c).includes(t))] : all;
     items = [...(inp.dataset.any && (!t || hit.length === all.length) ? [{ v: '', label: inp.dataset.any }] : []), ...hit.map((c) => ({ v: c, label: c }))];
     if (!items.length) { close(); return; }
     if (!box) {
@@ -280,10 +288,10 @@ const towns = () => { if (!townList) { townList = S.config.cities || []; api('GE
 export function cityModal(onPick) {
   towns();
   const list = (q) => {
-    const n = q.trim().toLowerCase().replace(/ё/g, 'е');
-    const all = towns(); const k = (c) => c.toLowerCase().replace(/ё/g, 'е');
-    const cities = n ? [...all.filter((c) => k(c).startsWith(n)), ...all.filter((c) => !k(c).startsWith(n) && k(c).includes(n))] : S.config.cities;
-    const custom = n && !cities.some((c) => c.toLowerCase() === n) ? [q.trim()] : [];
+    const n = fold(q);
+    const all = towns();
+    const cities = n ? [...all.filter((c) => fold(c).startsWith(n)), ...all.filter((c) => !fold(c).startsWith(n) && fold(c).includes(n))] : S.config.cities;
+    const custom = n && !cities.some((c) => fold(c) === n) ? [q.trim()] : [];
     return String(html`<button data-city="" class="${S.city ? '' : 'on'}">Вся Россия</button>
       ${[...custom, ...cities].slice(0, 80).map((c) => html`<button data-city="${c}" class="${S.city === c ? 'on' : ''}">${c}</button>`)}`);
   };

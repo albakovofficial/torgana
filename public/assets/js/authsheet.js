@@ -1,6 +1,6 @@
 // Карточка входа поверх настроек (26.12): смена пароля и подтверждение почты. Телефон — снизу, компьютер — по центру.
 import { $, S, api, html } from './core.js';
-import { toast } from './ui.js';
+import { onEscape, toast } from './ui.js';
 import { refreshMe } from './main.js';
 import { codeHelp } from './guest-support.js';
 import { authCard, codeNote, strong } from './authcard.js';
@@ -13,10 +13,9 @@ function openSheet(opts) {
   const prev = document.activeElement;
   const card = authCard($('.ac-sheet-box', back), opts);
   let open = true;
-  const onKey = (e) => { if (e.key === 'Escape') close(); };
   const close = (force = false) => {
     if (!open || (card.busy && !force)) return;
-    open = false; back.classList.remove('on'); document.removeEventListener('keydown', onKey); window.removeEventListener('torgana:route', leave);
+    open = false; back.classList.remove('on'); offKey(); window.removeEventListener('torgana:route', leave);
     if (vv) { vv.removeEventListener('resize', lift); vv.removeEventListener('scroll', lift); }
     document.documentElement.classList.remove('modal-open'); if (prev && prev.isConnected) prev.focus({ preventScroll: true });
     setTimeout(() => { card.destroy(); back.remove(); }, 380);
@@ -27,7 +26,7 @@ function openSheet(opts) {
   const lift = () => { back.style.paddingBottom = vv && window.innerHeight - vv.height > 80 ? `${Math.max(0, Math.round(window.innerHeight - vv.height - vv.offsetTop)) + 12}px` : ''; };
   if (vv) { vv.addEventListener('resize', lift); vv.addEventListener('scroll', lift); }
   back.onclick = (e) => { if (e.target === back) close(); };
-  document.addEventListener('keydown', onKey); window.addEventListener('torgana:route', leave);
+  const offKey = onEscape(close); window.addEventListener('torgana:route', leave);
   card.focus(); void back.offsetWidth; back.classList.add('on');
   return () => close(true);
 }

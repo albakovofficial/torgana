@@ -1,11 +1,10 @@
 // 1.112.0: Модерация → Настройки → «Новости Торганы»: написать, изменить, удалить новость. Люди видят её в колокольчике
 // на капсуле «Торгана» (картинка на всю ширину — если есть, иначе просто текст). Без push и без числа на иконке.
-import { $, $$, api, html } from './core.js';
+import { $, $$, api, dateShort, html } from './core.js';
 import { ic } from './icons.js';
 import { confirmModal, toast } from './ui.js';
 import { resizeImage } from './photos.js';
 
-const dayOf = (t) => new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 
 export async function renderNewsAdmin(box) {
   const { items } = await api('GET', '/api/admin/news');
@@ -21,7 +20,7 @@ export async function renderNewsAdmin(box) {
       <p class="muted" style="margin:0;font-size:13px">Картинка — по желанию: без неё новость покажется красивым текстом. Лучше широкая, примерно 9 : 5.</p>
     </section>
     <section class="nwa-list" style="max-width:640px">${items.map((n) => html`<article class="nwa-it" data-id="${n.id}">
-      ${n.image ? html`<img src="${n.image}" alt="" loading="lazy">` : ''}<div><small>${dayOf(n.at)}</small><b>${n.title}</b><p>${n.body}</p></div>
+      ${n.image ? html`<img src="${n.image}" alt="" loading="lazy">` : ''}<div><small>${dateShort(n.at)}</small><b>${n.title}</b><p>${n.body}</p></div>
       <span class="nwa-acts"><button type="button" class="btn btn-soft btn-sm" data-edit>Изменить</button><button type="button" class="btn btn-soft btn-sm" data-del aria-label="Удалить">${ic('trash', 16, 2)}</button></span></article>`)}</section>`);
   const f = $('.nwa-form', box);
   const paintPic = () => {

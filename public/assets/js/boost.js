@@ -1,7 +1,7 @@
 // Продвижение: XL-карточка, рамка, метки — выбор, цена и оплата.
-import { $, $$, NF, PAY, S, api, dateShort, html, raw, rub } from './core.js';
+import { $, $$, NF, PAY, S, api, dateShort, daysLeft, html, raw, rub } from './core.js';
 import { ic } from './icons.js';
-import { dayWord, daysLeft, goPay } from './business.js';
+import { dayWord, goPay } from './business.js';
 
 // ================= продвижение в ленте (1.21) =================
 // Один выбор для формы объявления и окна «Продвинуть»: XL-карточка, рамка, метки (до двух) и пакет «Всё в одном».

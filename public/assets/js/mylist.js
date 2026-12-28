@@ -1,7 +1,7 @@
 // «Мои объявления» — 1.100.0, дизайн «Воздух»: вкладки по статусам и крупные карточки. Под фото — цена, название,
 // город; строка «просмотры · в избранном · до …», полоска «Продвинуть» и кнопки «Продано» / «Изменить».
 // Остальное (статистика, скидка, закрепить, поделиться, удалить…) — в «⋯», как раньше.
-import { $, $$, PAY, S, api, dateShort, esc, html, lpath, price, raw, rub, shortWhen, NF } from './core.js';
+import { $, $$, NF, PAY, S, api, canPin, dateShort, daysLeft, esc, html, lpath, price, raw, rub, shortWhen } from './core.js';
 import { P, ic, svg } from './icons.js';
 import { openModal, toast } from './ui.js';
 import { reviewLine } from './messages.js';
@@ -11,13 +11,12 @@ import { BOOST, boostBusy, boostOn, boostPrices, mlBoostRow } from './boost.js';
 import { boostModal } from './boost-modal.js';
 import { priceFrom } from './variants.js';
 import { openSale, saleBadge, saleUntil, wasPrice } from './sale.js';
-import { dayWord, daysLeft, setPin } from './business.js';
+import { dayWord, setPin } from './business.js';
 import { tileIc } from './cover.js';
 import { MY_STATUS, MY_TAG, atTime, shareLink } from './profile.js';
 import { ARCHIVE, archiveCard, archiveKind, autoSwitch, bindAuto, dayOf, deleteDraft, draftCard, repostSheet } from './myarchive.js';
 
 const pinnedIds = () => (S.user && S.user.shop ? S.user.shop.pins || [] : []);
-const canPin = () => !!(S.user && S.user.shop && (S.user.shop.official || S.user.shop.plan === 'pro'));
 // 1.95.0: скидки на товары — в тарифах «Магазин» и «Магазин Про».
 const canSale = () => !!(S.user && S.user.plan);
 

@@ -5,6 +5,7 @@
 // плашки взлетают на места, верхняя первой. Движение считается по времени в requestAnimationFrame (как PasswordFall);
 // цели (места и стопка) пересчитываются каждый кадр, поэтому плашки едут вместе со сворачивающимся разделом.
 // В стопке плашки «призрачные» (.ghost: пунктир, серые значки) — этого нет в «Магазине»; взлетая, снова цветные.
+import { reduced } from './motion.js';
 const PITCH = 36; // шаг стопки: плашки 44 px лежат внахлёст, у каждой видна строка
 const CHIP = 44;
 const SLOT = [[2, 0.6], [-5, -0.8], [6, 1], [-4, -0.6], [4, 0.7], [-3, -0.5]]; // сдвиг по x и наклон; 0 — нижняя
@@ -26,7 +27,6 @@ export function tariffFx(box, { onPick, footText }) {
   const n = chips.length;
   const st = chips.map(() => ({ x: 0, y: 0, r: 0 }));
   let key = null; let anims = []; let raf = 0;
-  const reduce = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
   const base = () => box.getBoundingClientRect();
   const rel = (el, b) => { const r = el.getBoundingClientRect(); return { x: r.left - b.left, y: r.top - b.top, w: r.width }; };
   const home = (i, b = base()) => ({ ...rel(rows[i], b), r: 0 });
@@ -83,7 +83,7 @@ export function tariffFx(box, { onPick, footText }) {
     if (fall) dy = Math.max(0, foot.getBoundingClientRect().top - sect.scrollHeight + footH('shop') - low);
     else dy = Math.min(0, box.getBoundingClientRect().top - high);
     if (Math.abs(dy) < 4) return;
-    if (reduce()) { window.scrollBy(0, dy); return; }
+    if (reduced()) { window.scrollBy(0, dy); return; }
     const y0 = window.scrollY; const t0 = now() + (fall ? 300 : 0); const dur = fall ? 900 : 450;
     const step = () => { const u = clamp((now() - t0) / dur); window.scrollTo(0, y0 + dy * io(u)); if (u < 1) scrollRaf = requestAnimationFrame(step); };
     scrollRaf = requestAnimationFrame(step);
@@ -120,7 +120,7 @@ export function tariffFx(box, { onPick, footText }) {
     if (k === key) return;
     const was = key; key = k;
     box.dataset.k = k;
-    if (!was || !animate || reduce() || !n) { setNote(k, false); snap(); return; }
+    if (!was || !animate || reduced() || !n) { setNote(k, false); snap(); return; }
     cancelAnimationFrame(raf);
     const t = now(); const b = base();
     const fall = k !== 'pro';

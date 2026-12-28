@@ -1,6 +1,6 @@
 // Подсказка раздела по словам — как в приложении (EditorCategoryStep.swift, CatGuess): «айфон» → Телефоны, «няня» → Няни и сиделки.
 // Начала слов короткие, чтобы ловить падежи: «дивана», «диваны». Словарь общий с приложением — менять в обоих местах.
-import { S, subsOf } from './core.js';
+import { S, fold, subsOf } from './core.js';
 
 const WORDS = {
   'айфон': 'phones', 'iphone': 'phones', 'телефон': 'phones', 'смартфон': 'phones', 'самсунг': 'phones', 'samsung': 'phones', 'xiaomi': 'phones', 'сяоми': 'phones',
@@ -30,11 +30,10 @@ const WORDS = {
   'марк': 'stamps', 'пластинк': 'vinyl', 'винил': 'vinyl', 'картин': 'paintings', 'антиквар': 'antiques', 'собак': 'dogs', 'щен': 'dogs', 'кошк': 'cats', 'кот': 'cats',
   'котен': 'cats', 'попуга': 'birds', 'аквариум': 'aquarium', 'рыбк': 'aquarium', 'корм': 'pet_goods', 'лежанк': 'pet_goods', 'бизнес': 'ready', 'оборудовани': 'equipment',
 };
-const norm = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').trim();
 
 // → [{ cat, sub }] — лучшее первым, не больше limit.
 export function catGuess(text, limit = 3) {
-  const q = norm(text);
+  const q = fold(text);
   if (q.length < 2) return [];
   const tokens = q.split(/\s+/).filter((t) => t.length >= 2);
   const score = {};
@@ -47,9 +46,9 @@ export function catGuess(text, limit = 3) {
   for (const c of S.config.categories) {
     for (const s of subsOf(c.id)) {
       all[s.id] = { cat: c, sub: s };
-      const name = norm(s.name).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
+      const name = fold(s.name).split(/[^\p{L}\p{N}]+/u).filter(Boolean);
       for (const t of tokens) if (t.length >= 3 && name.some((x) => x.startsWith(t) || (t.startsWith(x) && x.length >= 4))) add(s.id, 3);
-      if (tokens.some((t) => t.length >= 3 && norm(c.name).startsWith(t))) add(s.id, 1);
+      if (tokens.some((t) => t.length >= 3 && fold(c.name).startsWith(t))) add(s.id, 1);
     }
   }
   return Object.entries(score).filter(([id, n]) => all[id] && n > 1)

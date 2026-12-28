@@ -1,5 +1,5 @@
 // Сообщения: список, переписка, торг, быстрые ответы, подписка на продавца, поддержка.
-import { $, $$, MONTHS, NF, S, api, app, ava, hm, html, plural, price, rub, shortWhen } from './core.js';
+import { $, $$, MONTHS, NF, S, api, app, ava, hm, html, plural, price, rub, shortWhen, supportLoad, supportSend } from './core.js';
 import { P, ic, svg } from './icons.js';
 import { helpSheet, paintHelp } from './chat-safety.js';
 import { chatDraft, mountChat, supportAva, supportName, supportWelcome, tickMark } from './chat-view.js';
@@ -346,8 +346,9 @@ export async function viewMessages(cid) {
   if (isSupport) {
     stopChat = mountChat($('#chat'), {
       head: html`${supportAva(44)}<div style="flex:1;min-width:0"><div class="support-name">${supportName()}</div><span class="muted" style="font-size:14px">Отвечают люди, а не боты</span></div>`,
-      load: (after) => api('GET', `/api/support?after=${after}`),
-      send: async (msg) => (await api('POST', '/api/support/messages', msg)).message,
+      files: 'docs',
+      load: supportLoad,
+      send: supportSend,
       empty: supportWelcome(SUPPORT_TOPICS, S.user.name),
       placeholder: 'Опишите вопрос…',
       onActivity: () => { refreshMe(); loadList().catch(() => {}); } // новое сообщение — сразу и в строке списка

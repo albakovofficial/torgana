@@ -171,6 +171,25 @@ describe('файлы, видео, правка', () => {
     assert.equal(chat.messages.at(-1).file.name, 'Договор купли-продажи.pdf');
   });
 
+  test('28.12: поддержка отправляет файл и фото; удалили сообщение — файл по ссылке не открывается, вернули — открывается', async () => {
+    await boris.post('/api/support/messages', { body: 'Пришлите образец договора' });
+    const t = (await admin.get('/api/admin/support?f=all')).data.items.find((x) => x.user.name === 'Борис').id;
+    const f = (await uploadFile(admin, 'Образец.docx', Buffer.from('PK\x03\x04 образец'))).data;
+    const m = (await admin.post(`/api/admin/support/${t}/messages`, { body: 'Вот образец', file: f.file })).data.message;
+    assert.equal(m.file.name, 'Образец.docx');
+    const jpg = `data:image/jpeg;base64,${Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(200, 1)]).toString('base64')}`;
+    const ph = (await admin.post('/api/uploads', { data: jpg })).data.file;
+    assert.equal((await admin.post(`/api/admin/support/${t}/messages`, { photo: ph })).status, 200);
+    const got = (await boris.get('/api/support')).data.messages.slice(-2);
+    assert.deepEqual([got[0].body, got[0].file.name, got[1].photo], ['Вот образец', 'Образец.docx', `/uploads/${ph}`]);
+    const code = async () => (await fetch(srv.base + f.url)).status;
+    assert.equal(await code(), 200);
+    await admin.post(`/api/admin/support/${t}/messages/${m.id}/remove`);
+    assert.equal(await code(), 404);
+    await admin.post(`/api/admin/support/${t}/messages/${m.id}/restore`);
+    assert.equal(await code(), 200);
+  });
+
   test('видео: та же загрузка частями, в переписке и в поддержке', async () => {
     const v = await uploadVideo(boris);
     const r = await boris.post(`/api/conversations/${cid}/messages`, { video: v, body: 'Вот как ездит' });

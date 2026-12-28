@@ -1,6 +1,6 @@
 // Модерация Торганы — отдельные модули: грузятся только при заходе в /admin, покупатели и продавцы их не скачивают.
 // Этот — вход: меню и разделы, очередь проверки, сводка, воронка продавцов.
-import { $, $$, MONTHS, NF, S, api, app, ava, catName, html, plural, price, raw, when } from './core.js';
+import { $, $$, MONTHS, NF, S, api, app, ava, catName, html, isNarrow, plural, price, raw, when } from './core.js';
 import { P, ic, svg } from './icons.js';
 import { confirmModal, reasonModal, toast } from './ui.js';
 import { go, render, requireAuth, setTitle, viewNotFound } from './router.js';
@@ -95,7 +95,6 @@ const adminLabel = (k) => { const x = NAV.find(([key]) => key === k) || ADMIN_SE
 const LISTING_TABS = TABS.pending.map(([k]) => k);
 const QUEUES = ['pending', 'reports', 'appeals'];
 // Как у телефона в вёрстке модерации (app.css, max-width: 900px).
-const isPhone = () => window.matchMedia('(max-width: 900px)').matches;
 const waitText = (n) => (n ? `${n} ${plural(n, 'ждёт', 'ждут', 'ждут')} решения` : 'Всё разобрано');
 export function adminShell(active, stats, body, { title = '', back = '' } = {}) {
   const on = ADMIN_PARENT[active] || active;
@@ -197,7 +196,7 @@ export const checkChips = (i) => (i.flags || (i.checks && i.checks.length) ? htm
 async function renderListingsAdmin(box, status, q, head) {
   const search = q.get('q') || '';
   const { items } = await api('GET', `/api/admin/listings?${new URLSearchParams({ status, q: search })}`);
-  const split = QUEUES.includes(status) && !isPhone() && items.length;
+  const split = QUEUES.includes(status) && !isNarrow() && items.length;
   const empty = html`<div class="empty"><h3>${status === 'pending' ? 'Очередь пуста' : 'Здесь пусто'}</h3><p>${status === 'pending' ? 'Все объявления проверены.' : 'Нет объявлений в этом разделе.'}</p></div>`;
   const searchForm = html`<form id="as" class="search adm-search">${ic('search', 18)}<label class="sr" for="aq">Поиск</label><input id="aq" name="q" placeholder="Текст объявления или email автора" value="${search}"></form>`;
   if (split) {
