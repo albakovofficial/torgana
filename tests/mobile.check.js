@@ -563,8 +563,8 @@ async function main() {
           if ((await page.$$('.modal.drawer [data-logout]')).length > 1) errors.push('«Выйти» в меню ≡ больше одного раза');
           if (name === 'menu-admin') { await page.waitForTimeout(400); if (!(await page.isVisible('.menu-mod [data-mod-sub]')) || (await page.textContent('[data-mod-sub]')) === 'Загружаем…') errors.push('у модератора нет плашки «Модерация» со счётчиками'); }
         } else if (open === 'code') {
-          await page.evaluate(() => sessionStorage.setItem('tg_confirm', JSON.stringify({ email: 'new.user@test.local', next: '' })));
-          await page.reload({ waitUntil: 'networkidle' });
+          await page.route('**/api/auth/pending', (r) => r.fulfill({ json: { email: 'new.user@test.local', name: '' } })); // кнопка из письма
+          await page.goto(`${srv.base}/confirm?k=${'a'.repeat(32)}`, { waitUntil: 'networkidle' });
           await page.keyboard.type('12');
           if ((await page.$$('.ac-cell')).length !== 6) errors.push('нет шести клеток для кода');
         } else if (open === 'submit') {

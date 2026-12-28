@@ -25,6 +25,7 @@ const PUBLIC = new Set([
   'GET /api/config', 'GET /api/net', 'GET /api/metro', 'GET /api/cities', 'GET /api/cities/center', 'POST /api/near', 'POST /api/near/map', 'GET /api/me', 'GET /api/sections/info', 'GET /api/sections/tiles', 'GET /api/pages/:slug',
   'POST /api/auth/register', 'POST /api/auth/login', 'POST /api/auth/logout', 'POST /api/auth/forgot', 'POST /api/auth/forgot/code', 'GET /api/auth/reset',
   'POST /api/auth/reset', 'POST /api/auth/verify', 'POST /api/auth/code', 'POST /api/auth/code/resend', 'POST /api/unsubscribe',
+  'POST /api/auth/start', 'POST /api/auth/start/code', 'POST /api/auth/finish', 'POST /api/auth/pending', 'GET /api/guest/support', 'POST /api/guest/support', // 28.12: регистрация без кода и вопрос в поддержку до аккаунта
   'POST /api/auth/apple/nonce', 'POST /api/auth/apple',
   'GET /api/listings', 'GET /api/listings/map', 'GET /api/listings/:id', 'POST /api/listings/title', 'GET /api/price-hint',
   'GET /api/users/:id', 'GET /api/users/:id/reviews', 'GET /api/ads', 'POST /api/stats/ads', 'POST /api/visit', 'POST /api/stats/view', 'POST /api/stats/impressions',

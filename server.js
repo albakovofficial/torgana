@@ -85,6 +85,7 @@ function requireAdmin(ctx) {
 const h = { HttpError, readJson, rateLimit, requireUser, requireAdmin, str, now, norm, taxonomy, OWNER_EMAIL, redirect: api.redirect, file: api.file, PUBLIC_URL: BASE_URL };
 const mod = (name, deps = {}) => require(`./lib/${name}`)({ route, db, h, ...deps });
 
+h.guest = require('./lib/guest')({ secureCookies: SECURE_COOKIES }); // 28.12: человек без аккаунта — метка браузера
 h.metro = require('./lib/metro')({ dataDir: DATA_DIR }); // станции метро (справочник hh.ru)
 h.place = require('./lib/place')({ metro: h.metro, HttpError: h.HttpError }); // место объявления на карте
 // Видео перекодируется ffmpeg из системы (lib/transcode.js); FFMPEG_PATH=off — не перекодировать.
@@ -147,6 +148,7 @@ ops = mod('ops', { mailer, codesOn, root: ROOT, dataDir: DATA_DIR, uploadDir: UP
   deviceCheck: process.env.ADMIN_DEVICE_CHECK !== '0' });
 const profile = mod('profile', { cards, secureCookies: SECURE_COOKIES });
 h.badgesOf = profile.badgesOf;
+h.signup = mod('signup', { mailer, remindAfter: Number(process.env.SIGNUP_REMIND_MS) || undefined, anyHour: process.env.SIGNUP_ANY_HOUR === '1' }); // 28.12: аккаунт — только после кода из письма
 mod('session', { mailer, codesOn, publicUser: profile.publicUser, adminEmails: ADMIN_EMAILS, secureCookies: SECURE_COOKIES });
 h.account = require('./lib/account')({ route, db, h: { ...h, secureCookies: SECURE_COOKIES }, removeListing: listings.removeListing, auth }); // удаление профиля (1.39)
 mod('demo', { listings, uploads, dir: path.join(ROOT, 'demo'), auto: SECURE_COOKIES }); // 1.67.0: примеры объявлений — добавить и удалить в Модерации
@@ -191,6 +193,7 @@ ops.start(Number(process.env.OPS_TICK_MS) || undefined);
 mailer.start();
 require('./lib/migrations')({ db, mailer, searchText: listings.searchText, autoChecks: h.autoChecks });
 h.alerts.start({ tickMs: Number(process.env.DIGEST_TICK_MS) || undefined, minAge: process.env.DIGEST_MIN_AGE_MS ? Number(process.env.DIGEST_MIN_AGE_MS) : undefined, anyHour: process.env.DIGEST_ANY_HOUR === '1' });
+h.signup.run(Number(process.env.SIGNUP_TICK_MS) || undefined);
 h.hints.start({ tickMs: Number(process.env.HINT_TICK_MS) || undefined, anyHour: process.env.HINT_ANY_HOUR === '1' });
 // Раз в минуту: запланированные публикуются, у кого прошло 30 дней — снимаются (lib/listings.js listingTick).
 setInterval(() => { try { listings.listingTick(); } catch (e) { console.error('listings:', e.message); } }, Number(process.env.LISTING_TICK_MS) || 60 * 1000).unref();

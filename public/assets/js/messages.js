@@ -2,12 +2,12 @@
 import { $, $$, MONTHS, NF, S, api, app, ava, hm, html, plural, price, rub, shortWhen } from './core.js';
 import { P, ic, svg } from './icons.js';
 import { helpSheet, paintHelp } from './chat-safety.js';
-import { chatDraft, mountChat, supportAva, tickMark } from './chat-view.js';
+import { chatDraft, mountChat, supportAva, supportName, supportWelcome, tickMark } from './chat-view.js';
 import { confirmModal, openModal, pickList, toast } from './ui.js';
 import { go, requireAuth, setCleanup, setTitle } from './router.js';
 import { bindDeal, dealBar, dealWow } from './trades.js';
 import { ratingCard, ratingLine } from './reviews.js';
-import { nameSeal, verifiedSeal } from './badges.js';
+import { nameSeal } from './badges.js';
 import { refreshMe } from './main.js';
 
 // Время в строке списка, как в мессенджерах и в приложении: сегодня — «15:17», «вчера», «3 нояб.», давнее — «03.11.25».
@@ -35,8 +35,6 @@ export async function blockFlow(user, blocked) {
     return true;
   } catch (e) { toast(e.message, true); return undefined; }
 }
-// Функция, а не готовая строка: галочка (verifiedSeal) объявлена ниже и у каждой — свои id градиентов.
-const supportName = () => html`<span class="support-nm">Поддержка Торганы</span><span class="name-seal" title="Официальный аккаунт Торганы">${verifiedSeal(18)}</span>`;
 const SUPPORT_TOPICS = ['Почему отклонили объявление?', 'Не приходит письмо', 'Подозреваю мошенника', 'Как удалить аккаунт?'];
 
 // ---------- торг: предложение цены ----------
@@ -200,11 +198,6 @@ document.addEventListener('click', async (e) => {
 });
 export const followBtn = (id, on, cls = 'btn-soft') => html`<button type="button" class="btn ${cls} btn-block follow-btn ${on ? 'on' : ''}" data-follow="${id}" aria-pressed="${on ? 'true' : 'false'}">${followLabel(on)}</button>`;
 
-const supportWelcome = () => html`<div class="msg in support-hello">
-    <strong>Здравствуйте${S.user ? `, ${S.user.name}` : ''}!</strong> Это поддержка Торганы. Напишите вопрос — ответит человек, а не бот.
-    Никогда не сообщайте пароль и коды из СМС — мы их не спрашиваем.
-    <span class="chat-quick">${SUPPORT_TOPICS.map((t) => html`<button type="button" class="chip" data-topic="${t}">${t}</button>`)}</span></div>`;
-
 // 27.11: нажали на имя в шапке — карточка собеседника (вместо колонки справа): 21.12 — оценка по отзывам,
 // «Телефон подтверждён», сделки / ответ / жалобы, комплименты, напоминание о безопасности, ссылка на профиль.
 async function repPopover(btn, o, role) {
@@ -355,7 +348,7 @@ export async function viewMessages(cid) {
       head: html`${supportAva(44)}<div style="flex:1;min-width:0"><div class="support-name">${supportName()}</div><span class="muted" style="font-size:14px">Отвечают люди, а не боты</span></div>`,
       load: (after) => api('GET', `/api/support?after=${after}`),
       send: async (msg) => (await api('POST', '/api/support/messages', msg)).message,
-      empty: supportWelcome(),
+      empty: supportWelcome(SUPPORT_TOPICS, S.user.name),
       placeholder: 'Опишите вопрос…',
       onActivity: () => { refreshMe(); loadList().catch(() => {}); } // новое сообщение — сразу и в строке списка
     });

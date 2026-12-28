@@ -2,6 +2,7 @@
 // Вынесено из messages.js (1.75.0); здесь же аватарка Торганы и галочки «отправлено / прочитано».
 import { $, $$, S, api, hm, html, raw, shortWhen } from './core.js';
 import { MARK, ic } from './icons.js';
+import { verifiedSeal } from './badges.js';
 import { toast } from './ui.js';
 import { resizeImage } from './photos.js';
 import { confirmLeave, linked, riskCard, supportMsg, sysLine } from './chat-safety.js';
@@ -13,6 +14,13 @@ export const torganaAva = (size) => {
     <g transform="translate(30.45 26.3) scale(.7)">${MARK}</g></svg>`);
 };
 export const supportAva = (size = 52) => html`<span class="conv-img support-ava" style="width:${size}px;height:${size}px" aria-hidden="true">${torganaAva(size)}</span>`;
+
+// Поддержка: имя с галочкой и приветствие — в чате поддержки и у гостя на экране с кодом (guest-support.js).
+export const supportName = () => html`<span class="support-nm">Поддержка Торганы</span><span class="name-seal" title="Официальный аккаунт Торганы">${verifiedSeal(18)}</span>`;
+export const supportWelcome = (topics, name = '') => html`<div class="msg in support-hello">
+    <strong>Здравствуйте${name ? `, ${name}` : ''}!</strong> Это поддержка Торганы. Напишите вопрос — ответит человек, а не бот.
+    Никогда не сообщайте пароль и коды из писем и СМС — мы их не спрашиваем.
+    <span class="chat-quick">${topics.map((t) => html`<button type="button" class="chip" data-topic="${t}">${t}</button>`)}</span></div>`;
 
 // 1.55.0: галочки у своих сообщений — ✓ отправлено, ✓✓ (синие) прочитано.
 export const tickSvg = (read) => raw(read
@@ -39,7 +47,7 @@ export const chatDraft = {
   take(cid) { const d = S.chatDraft; S.chatDraft = null; return d && d.cid === Number(cid) ? d.text : ''; }
 };
 
-export function mountChat(box, { head, top = '', below = '', load, send, safety = null, empty, placeholder = 'Сообщение…', onActivity, back = '/messages', decorate, onData, tools = '', left = '', reply = null, typing = null, receipts = false, draft = '' }) {
+export function mountChat(box, { head, files = true, top = '', below = '', load, send, safety = null, empty, placeholder = 'Сообщение…', onActivity, back = '/messages', decorate, onData, tools = '', left = '', reply = null, typing = null, receipts = false, draft = '' }) {
   box.innerHTML = String(html`
     <div class="chat-head">
       <div class="chat-row"><a href="${back}" class="pc-back chat-back" aria-label="Назад">${ic('left', 20, 2.2)}</a>${head}</div>
@@ -51,7 +59,7 @@ export function mountChat(box, { head, top = '', below = '', load, send, safety 
     ${reply ? html`<div class="chat-reply hidden" data-reply-bar><span class="cr-ic">${ic('reply', 18, 2.2)}</span><div class="cr-tx"><b data-rb-who></b><span data-rb-text></span></div><button type="button" class="icon-btn cr-x" data-rb-x aria-label="Отменить ответ">${ic('close', 18, 2)}</button></div>` : ''}
     <form class="chat-form" data-send>
       ${left}
-      <label class="icon-btn chat-attach" title="Отправить фото"><input type="file" accept="image/jpeg,image/png,image/webp" data-photo hidden>${ic('camera', 20)}<span class="sr">Отправить фото</span></label>
+      ${files ? html`<label class="icon-btn chat-attach" title="Отправить фото"><input type="file" accept="image/jpeg,image/png,image/webp" data-photo hidden>${ic('camera', 20)}<span class="sr">Отправить фото</span></label>` : ''}
       <label class="sr" for="chat-body">Сообщение</label>
       <textarea id="chat-body" rows="1" maxlength="4000" placeholder="${placeholder}"></textarea>
       <button class="btn chat-send" type="submit" aria-label="Отправить">${ic('right', 20, 2.2)}<span class="chat-send-t">Отправить</span></button>
@@ -195,7 +203,7 @@ export function mountChat(box, { head, top = '', below = '', load, send, safety 
   };
   // Фото: уменьшаем в браузере, загружаем и отправляем вместе с набранным текстом.
   const pick = $('[data-photo]', box);
-  pick.onchange = async () => {
+  if (pick) pick.onchange = async () => {
     const file = pick.files[0];
     pick.value = '';
     if (!file) return;

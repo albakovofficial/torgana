@@ -30,7 +30,7 @@ const listingsText = (l) => {
 const stateText = (x) => (x.waiting ? `ждёт ответа ${ago(x.waitSince)}` : x.closed ? 'закрыто' : 'отвечено');
 const chip = (x) => (x.waiting ? html`<span class="sp-wait ${late(x.waitSince) ? 'late' : ''}">ждёт ${ago(x.waitSince)}</span>`
   : html`<span class="sp-wait ${x.closed ? '' : 'ok'}">${x.closed ? 'закрыто' : 'отвечено'}</span>`);
-const meta = (x) => (x.waiting ? [x.rating, x.biz, ads(x.listings)].filter(Boolean).join(' · ')
+const meta = (x) => (x.guest ? `${x.waiting ? '' : `${shortWhen(x.updatedAt)} · `}ещё без аккаунта` : x.waiting ? [x.rating, x.biz, ads(x.listings)].filter(Boolean).join(' · ')
   : x.closed ? `закрыто · ${shortWhen(x.updatedAt)}` : `${shortWhen(x.updatedAt)} · закроется само через ${left(x.closesAt)}`);
 
 export async function renderSupportAdmin(box, q) {
@@ -94,7 +94,19 @@ export async function renderSupportAdmin(box, q) {
   setCleanup(() => { clearInterval(iv); stop(); });
 
   // «Кто пишет»: колонка справа на широком экране, шторка — на остальных.
-  const card = () => html`<div class="sp-card">
+  // 28.12: пишет человек без аккаунта (не пришёл код) — что с регистрацией и ушло ли письмо.
+  const SG = u.signup || {};
+  const guestCard = () => html`<div class="sp-card">
+      <div class="sp-ch">${ava(u)}<div><b>${u.name}</b><span>Ещё без аккаунта</span></div></div>
+      <div class="sp-badges"><span class="sp-b">${SG.going ? 'Регистрация не закончена' : 'Регистрации нет'}</span></div>
+      <dl class="sp-dl">
+        <div><dt>Почта</dt><dd>${u.email}</dd></div>
+        <div><dt>Последнее письмо</dt><dd class="${SG.error ? 'bad' : ''}">${SG.error ? `не ушло: ${SG.error}` : { sent: 'отправлено', pending: 'отправляется', failed: 'не ушло' }[SG.letter] || 'не отправляли'}</dd></div>
+        <div><dt>Написал(а)</dt><dd>${shortWhen(u.since)}</dd></div>
+      </dl>
+      <p class="muted sp-hint">Ответ придёт в этот чат и на почту. Частые причины: письмо в «Спаме» или опечатка в адресе — тогда пусть нажмёт «Изменить» на экране с кодом.</p>
+    </div>`;
+  const card = () => (u.guest ? guestCard() : html`<div class="sp-card">
       <div class="sp-ch">${ava(u)}<div><b>${u.name}</b><span>На Торгане с ${since(u.since)}${u.city ? ` · ${u.city}` : ''}</span></div></div>
       <div class="sp-badges">
         ${u.rating ? html`<span class="sp-b ok">${u.rating}${u.deals ? ` · ${u.deals} ${plural(u.deals, 'сделка', 'сделки', 'сделок')}` : ''}</span>` : ''}
@@ -116,7 +128,7 @@ export async function renderSupportAdmin(box, q) {
         <a class="btn btn-soft" href="/admin/u/${u.id}">Профиль в модерации</a>
         ${u.blocked ? '' : html`<button type="button" class="btn btn-danger" data-block="${u.id}">Заблокировать</button>`}
       </div>
-    </div>`;
+    </div>`);
   const side = $('[data-side]', box);
   side.innerHTML = String(card());
   bindModActions(side);
