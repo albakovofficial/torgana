@@ -6,6 +6,7 @@ import { resizeImage } from './photos.js';
 import { mmss, sendVideo } from './editor-media.js';
 import { monthWord } from './works.js';
 import { refreshMe } from './main.js';
+import { sheet } from './service-docs.js';
 import { go } from './router.js';
 
 const TAG = { pending: 'wait', active: 'ok', rejected: 'bad' };
@@ -29,7 +30,7 @@ function paintList(box, d) {
   if (!d.can) { box.innerHTML = String(html`<div class="pf-empty"><h3>Портфолио — для услуг</h3><p>Разместите объявление об услуге, и здесь можно будет показать свои работы.</p><a class="btn btn-accent" href="/new">Разместить услугу</a></div>`); return; }
   box.innerHTML = String(html`<div class="wk-mine">${d.stats ? (d.stats.deals === null ? stat2(d.stats) : path3(d.stats)) : ''}
     ${items.length ? html`<div class="wk-mhead"><h2>${items.length} из ${limits.works}</h2>${items.length > 1 ? html`<button type="button" class="btn btn-soft" data-wk-order>${order ? 'Готово' : 'Порядок'}</button>` : ''}${full || order ? '' : html`<a class="btn btn-accent" href="/profile/works/new">${ic('plus', 18, 2.4)}Добавить</a>`}</div>
-      ${full ? html`<p class="muted">${items.length} из ${limits.works}. Чтобы добавить новую, уберите одну.</p>` : ''}<div class="wk-list">${items.map((w, i) => row(w, i, items.length, limits.pins))}</div>`
+      ${full ? html`<p class="muted">${items.length} из ${limits.works}. Чтобы добавить новую, уберите одну.</p>` : ''}${items.length > 2 ? html`<p class="muted wk-hint">Первые две работы каждого вида видны прямо на главной и в поиске, под фото вашего объявления.</p>` : ''}<div class="wk-list">${items.map((w, i) => row(w, i, items.length, limits.pins))}</div>`
     : html`<div class="lb-card wk-first"><span>${ic('image', 34, 1.7)}</span><h2>Покажите, как вы работаете</h2><p>Клиенты выбирают по примерам. Добавьте фото, срок и стоимость — работа появится в профиле и в объявлениях об этой услуге.</p><a class="btn btn-accent btn-lg" href="/profile/works/new">Добавить работу</a></div>`}
     ${PAY && !NATIVE && MORE[d.plan] ? html`<a class="wk-more" href="/business">${ic('store', 18, 2)}<span>${MORE[d.plan]}</span>${ic('right', 16, 2.2)}</a>` : ''}</div>`);
   const redo = (r) => { const y = window.scrollY; paintList(box, { ...d, ...r }); window.scrollTo(0, y); };
@@ -47,6 +48,8 @@ async function renderForm(box, sub) {
   const kinds = w && !d.kinds.some((k) => k.sub === w.sub && k.service === w.service) ? [{ sub: w.sub, service: w.service, label: w.kind }, ...d.kinds] : d.kinds;
   const st = { photos: w ? w.files.map((f) => ({ ...f })) : [], ba: !!(w && w.ba), kind: w ? kinds.findIndex((k) => k.sub === w.sub && k.service === w.service) : kinds.length === 1 ? 0 : -1, video: w && w.videoFile ? { file: w.videoFile, url: w.video } : null, busy: 0 };
   const maxP = d.limits.photos;
+  const from = isNew && Number(new URLSearchParams(location.search).get('from')); // «Показать эти фото в работах» после подачи услуги
+  if (from) try { const l = (await api('GET', `/api/listings/${from}`)).listing; st.photos = (await api('POST', '/api/me/works/copy', { files: l.photos.slice(0, maxP).map((u) => u.split('/').pop()) })).files; const k = kinds.findIndex((x) => x.sub === l.subcategory && x.service === String((l.attrs || {}).service || '')); if (k >= 0) st.kind = k; } catch { /* начнём с пустой формы */ }
   box.innerHTML = String(html`<form class="wk-form" novalidate>${w && w.status === 'rejected' ? html`<div class="banner danger"><strong>Нужно исправить.</strong> ${w.note}</div>` : ''}
     <section class="lb-card"><h2 class="h2">Фото</h2><div class="wk-add" data-wf-photos></div><input type="file" class="sr" accept="image/jpeg,image/png,image/webp,image/heic" multiple data-wf-file aria-label="Выбрать фото">
       <label class="switch wk-sw"><span><b>Показать «До и после»</b><small>Первые два фото станут ползунком</small></span><input type="checkbox" role="switch" data-wf-ba ${raw(st.ba ? 'checked' : '')}><span class="track"></span></label>
@@ -106,6 +109,20 @@ async function renderForm(box, sub) {
   const del = $('[data-wf-del]', box);
   if (del) del.onclick = async () => { if (!(await confirmModal('Удалить работу?', 'Фото и описание сотрутся, вернуть их нельзя.', 'Удалить', true))) return; try { await api('DELETE', `/api/me/works/${w.id}`); refreshMe().catch(() => {}); toast('Работа удалена'); go('/profile/works', true); } catch (e) { toast(e.message, true); } };
   return null;
+}
+/** Подача услуги: взять фото из своих работ. max — сколько ещё помещается; add получает [{ file, url }]. */
+export async function pickFromWorks(max, add) {
+  let d; try { d = await api('GET', '/api/me/works'); } catch (e) { toast(e.message, true); return; }
+  const list = d.items.filter((w) => w.status !== 'rejected'); const on = new Set();
+  sheet(html`<h2>Фото из моих работ</h2><div class="wk-pick">${list.map((w) => html`<section><b>${w.title}</b><div>${w.files.map((f) => html`<button type="button" data-pk="${f.file}" aria-pressed="false"><img src="${f.url}" alt="" loading="lazy"><i>${ic('check', 14, 3)}</i></button>`)}</div></section>`)}</div>
+    <button type="button" class="btn btn-accent btn-lg btn-block" data-pk-ok disabled>Выберите фото</button>`, (m, close) => {
+    const ok = $('[data-pk-ok]', m);
+    $$('[data-pk]', m).forEach((b) => { b.onclick = () => {
+      const f = b.dataset.pk; if (on.has(f)) on.delete(f); else if (on.size >= max) { toast(`Можно добавить ещё ${max}`, true); return; } else on.add(f);
+      b.classList.toggle('on', on.has(f)); b.setAttribute('aria-pressed', on.has(f) ? 'true' : 'false'); ok.disabled = !on.size; ok.textContent = on.size ? `Добавить ${on.size} фото` : 'Выберите фото';
+    }; });
+    ok.onclick = async () => { ok.disabled = true; try { add((await api('POST', '/api/me/works/copy', { files: [...on] })).files); close(); } catch (e) { toast(e.message, true); ok.disabled = false; } };
+  });
 }
 /** Свой профиль: вход в портфолио — тем, у кого есть услуги. */
 export const worksInvite = () => { const w = S.user && S.user.works; return w && w.can ? html`<a class="wk-invite" href="/profile/works${w.n ? '' : '/new'}"><span>${ic('image', 24, 1.9)}</span><span><b>${w.n ? 'Мои работы' : 'Покажите свои работы'}</b><small>${w.n ? `${w.n} в портфолио` : 'Клиенты выбирают по примерам'}</small></span>${ic('right', 18, 2.2)}</a>` : ''; };

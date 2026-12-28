@@ -282,7 +282,7 @@ export async function viewEditor(id, q) {
       if (l) { toast(b.publishAt ? 'Отправлено на проверку — опубликуем в выбранное время' : 'Отправлено на проверку модератору'); go(`/l/${lid}`, true); return; }
       const photo = (st.photos.find((p) => p.url) || {}).url || '';
       doneScreen({ fig: 'card', photo, title: 'Отправили на проверку', sub: b.publishAt ? 'Модератор проверит объявление, и мы опубликуем его в выбранное время.' : 'Модератор проверит объявление и опубликует его. Мы пришлём уведомление.',
-        buttons: [['Мои объявления', () => go('/profile?status=pending', true)], b.category === 'services' && !S.user.business ? ['Указать статус: самозанятый, ИП', () => go('/profile/settings#s-biz', true)] : ['Подать ещё', () => go('/new?fresh=1', true)], ...(onIphone ? [['Скачать приложение', openStore]] : [])] });
+        buttons: [...(b.category === 'services' && !(S.user.works && S.user.works.n) ? [['Показать эти фото в работах', () => go(`/profile/works/new?from=${lid}`, true)]] : []), ['Мои объявления', () => go('/profile?status=pending', true)], b.category === 'services' && !S.user.business ? ['Указать статус: самозанятый, ИП', () => go('/profile/settings#s-biz', true)] : ['Подать ещё', () => go('/new?fresh=1', true)], ...(onIphone ? [['Скачать приложение', openStore]] : [])] });
     } catch (ex) {
       toast(ex.message, true);
       sending = false;

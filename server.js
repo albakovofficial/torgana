@@ -98,7 +98,7 @@ Object.assign(h, { cardFromRow: cards.cardFromRow, attrsOf: cards.attrsOf });
 const listings = mod('listings', { cards, uploads, ttl: LISTING_TTL });
 Object.assign(h, { loadListing: listings.loadListing, publishListing: listings.publishListing, renewable: listings.renewable, marketEstimate: listings.marketEstimate, attachPhotos: listings.attachPhotos });
 const chat = mod('chat');
-Object.assign(h, { replyStats: chat.replyStats, unreadCount: chat.unreadCount, chatPhoto: chat.chatPhoto, loadConversation: chat.loadConversation, startChat: chat.startChat, removeUploadFiles: uploads.removeUploadFiles });
+Object.assign(h, { replyStats: chat.replyStats, unreadCount: chat.unreadCount, chatPhoto: chat.chatPhoto, loadConversation: chat.loadConversation, startChat: chat.startChat, removeUploadFiles: uploads.removeUploadFiles, copyImage: uploads.copyImage });
 
 h.autoChecks = require('./lib/checks')({ db, marketEstimate: listings.marketEstimate });
 h.goodPrice = require('./lib/goodprice')({ db }); // 1.48.0: «Хорошая цена»

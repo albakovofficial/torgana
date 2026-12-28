@@ -65,6 +65,20 @@ test('лента и поиск: у карточки услуги — две ра
   assert.equal(items.find((x) => x.category === 'home').works, null);
 });
 
+test('карточка услуги: фото с обложки второй раз под обложкой не показываем', async () => {
+  const nina = await registerUser(srv.base, { name: 'Нина Швея', email: 'nina@test.local' }); const hash = 'ff00ff00a1a1a1a1'; const L = { category: 'services', subcategory: 'repair', attrs: { service: 'Отделка' }, city: 'Казань', price: 700 };
+  const id = await publish(nina, admin, { title: 'Отделка стен', ...L, photos: [await photo(nina, hash)] }); const see = async () => (await guest.get('/api/listings?limit=50')).data.items.find((x) => x.id === id).works;
+  await ok(nina, { title: 'Стены в спальне', service: 'Отделка', photos: [await photo(nina, hash)] }); assert.equal(await see(), null, 'единственная работа — то же фото');
+  await ok(nina, { title: 'Стены в детской', service: 'Отделка', photos: [await photo(nina, '0123456789abcdef')] }); const w = await see(); assert.equal(w.n, 2); assert.equal(w.photos.length, 1);
+});
+
+test('фото из работ — в объявление и обратно: копии, чужие нельзя, удалили объявление — работа цела', async () => {
+  const w = (await ivan.get('/api/me/works')).data.items.find((x) => x.id === ba); assert.equal(w.files.length, 2);
+  assert.equal((await olga.post('/api/me/works/copy', { files: [w.files[0].file] })).status, 404); const c = (await ivan.post('/api/me/works/copy', { files: [w.files[0].file] })).data.files[0]; assert.notEqual(c.file, w.files[0].file);
+  const id = await publish(ivan, admin, { title: 'Ванные под ключ', category: 'services', subcategory: 'repair', attrs: { service: 'Плитка' }, city: 'Казань', price: 5000, photos: [c.file] }); assert.equal((await guest.get(c.url)).status, 200);
+  await ivan.del(`/api/listings/${id}`); assert.equal((await guest.get(`/api/works/${ba}`)).data.work.photos.length, 2); assert.equal((await guest.get(w.files[0].url)).status, 200);
+});
+
 test('«Хочу так же»: чат по подходящему объявлению, работа видна в сообщении', async () => {
   assert.equal((await guest.post(`/api/works/${ba}/chat`, {})).status, 401); assert.equal((await ivan.post(`/api/works/${ba}/chat`, {})).status, 400);
   const { id } = (await olga.post(`/api/works/${ba}/chat`, {})).data; assert.equal((await olga.get(`/api/conversations/${id}`)).data.listing.id, l1);

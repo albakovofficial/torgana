@@ -4,6 +4,7 @@ import { ic } from './icons.js';
 import { toast } from './ui.js';
 import { resizeImage } from './photos.js';
 import { isHlsUrl } from './video-player.js';
+import { pickFromWorks } from './my-works.js';
 
 // ---------- видео: одно, до минуты, загрузка частями с продолжением после обрыва ----------
 const MB = 1024 * 1024;
@@ -65,6 +66,10 @@ export function mediaPart(ed) {
       : html`<button type="button" class="ed-drop" data-pick>
         <span class="ed-drop-ic">${ic('camera', 28, 1.7)}</span><b>Добавьте фото</b><span>Нажмите или перетащите сюда · JPG, PNG, WebP</span></button>
       <ul class="ed-photo-tips"><li>${ic('sparkle', 16)}Светлое фото при дневном свете</li><li>${ic('image', 16)}Несколько ракурсов и детали</li><li>${ic('check', 16, 2)}Только ваш товар, без надписей</li></ul>`);
+    // 1.147.0: услуга и свои работы — фото берём оттуда, второй раз загружать не нужно
+    const mine = st.category === 'services' && S.user && S.user.works && S.user.works.n > 0 && n < ed.photoMax();
+    if (mine) box.insertAdjacentHTML('beforeend', String(html`<button type="button" class="btn btn-soft wk-from" data-from-works>${ic('image', 18, 2)}Взять из моих работ</button>`));
+    const fw = $('[data-from-works]', box); if (fw) fw.onclick = () => pickFromWorks(ed.photoMax() - st.photos.length, (files) => { st.photos.push(...files); ed.changed(); renderPhotos(); });
     $$('[data-pick]', box).forEach((b) => { b.onclick = () => fileInput.click(); });
     $$('[data-rm]', box).forEach((b) => { b.onclick = () => { st.photos.splice(Number(b.dataset.rm), 1); ed.changed(); renderPhotos(); }; });
     $$('[data-mv]', box).forEach((b) => { b.onclick = () => { const i = Number(b.dataset.mv); const j = i + Number(b.dataset.d); [st.photos[i], st.photos[j]] = [st.photos[j], st.photos[i]]; ed.changed(); renderPhotos(); }; });

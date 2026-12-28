@@ -86,7 +86,7 @@ export async function viewWork(id) {
       <section class="lb-card"><h1>${w.title}</h1><p class="wk-kind">${w.kind}</p>${w.text ? html`<p class="desc">${w.text}</p>` : ''}${workFacts(w)}</section>
       ${r ? html`<section class="lb-card wk-deal"><span class="wk-ok">${ic('check', 22, 2.8)}</span><div><h2 class="h2">Заказ на Торгане</h2><small>Сделку подтвердили обе стороны</small>${r.stars ? html`${r.text ? html`<p>«${r.text}»</p>` : ''}<small>${r.name}, ${r.stars} из 5</small>` : html`<small>Клиент: ${r.name}</small>`}</div></section>` : ''}
       <section class="lb-card wk-who"><a href="/u/${s.id}">${ava(s)}<span><b>${s.name}</b><small>${many(s.total)}</small></span>${ic('right', 18, 2.2)}</a>${statusLine(s.status)}</section>
-      ${canAsk ? html`<div class="wk-dock"><button type="button" class="btn btn-accent btn-lg btn-block" data-wk-same>${ic('chat', 20)}Хочу так же</button></div>` : ''}
+      ${canAsk && !w.askMe ? html`<div class="wk-dock"><button type="button" class="btn btn-accent btn-lg btn-block" data-wk-same>${ic('chat', 20)}Хочу так же</button></div>` : ''}
       ${w.own ? html`<a class="btn btn-soft btn-block" href="/profile/works/${w.id}">${ic('edit', 18, 2)}Изменить работу</a>` : html`<button type="button" class="lb-report wk-rep" data-wk-report>${ic('warn', 16, 2)}Пожаловаться на работу</button>`}
     </div></div></div>`);
   bindMedia(app, w); bindSeller(app, s);
