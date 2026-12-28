@@ -1,5 +1,5 @@
 // Значки продавца: тариф, галочка бренда, медаль «Один из первых», знаки доверия.
-import { html, raw } from './core.js';
+import { dateShort, html, raw } from './core.js';
 import { ic } from './icons.js';
 
 // 1.50.1: плашка тарифа (или «Официальный аккаунт») в строке плашек — вместо меток на обложке. Не ссылка.
@@ -38,3 +38,7 @@ export const nameSeal = (name, b) => {
   return html`${n.slice(0, cut)}<span class="ns-tail">${n.slice(cut)}<span class="name-seal" title="${title}">${verifiedSeal(22)}</span></span>`;
 };
 export const trustBadges = (b) => (b ? html`${b.shop ? html`<span class="pf-badge dark">${ic('store', 13, 2)} Магазин</span>` : ''}${b.tm ? html`<span class="pf-badge seal" title="Товарный знак «${b.tm.name}», свидетельство Роспатента № ${b.tm.number}">${verifiedSeal(15)} Проверенный бренд</span>` : ''}${b.biz ? html`<span class="pf-badge ok" title="${b.biz.name}">${ic('shield', 13, 2)} ${b.biz.kind === 'ИП' ? 'ИП проверен' : 'Компания проверена'}</span>` : ''}${b.phone ? html`<span class="pf-badge ok">${ic('check', 13, 2.4)} Телефон подтверждён</span>` : ''}` : '');
+
+/** Аккаунт удалён или скрыт (1.142.0): кто это сделал — рядом с именем в списке и в карточке. */
+export const offBadge = (u) => (!u.off ? '' : u.off.by === 'moderator' ? html`<span class="pf-badge bad">${ic('trash', 13, 2)} ${u.deletedAt ? 'Стёрт' : 'Удалён'} модератором</span>`
+  : u.deletedAt ? html`<span class="pf-badge">${ic('trash', 13, 2)} Удалил аккаунт</span>` : u.off.deleteAt ? html`<span class="pf-badge warn">${ic('trash', 13, 2)} Удалится ${dateShort(u.off.deleteAt)}</span>` : html`<span class="pf-badge">${ic('eyeOff', 13, 2)} Скрыл профиль</span>`);

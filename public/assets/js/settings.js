@@ -1,4 +1,4 @@
-// Настройки: фото, имя и город, уведомления, пароль, удаление профиля.
+// Настройки: фото, имя и город, уведомления, пароль, удаление аккаунта (account-delete.js).
 import { $, $$, NATIVE, PAY, S, api, app, ava, dateLong, dateShort, html } from './core.js';
 import { pageCover } from './cover.js';
 import { ic } from './icons.js';
@@ -7,52 +7,10 @@ import { THEMES, renderHeader, themeGet, themeSet } from './layout.js';
 import { blockFlow } from './messages.js';
 import { go, setTitle } from './router.js';
 import { appleGo } from './auth.js';
+import { leaveModal } from './account-delete.js';
 import { passwordSheet, verifyModal } from './authsheet.js';
 import { NOTIFY_ROWS, bindBizForm, bindIdCard, bizBlock, idCard, notifyCell, pickAvatar, removeAvatar } from './profile.js';
 import { refreshMe } from './main.js';
-
-// ================= удаление профиля (1.39) =================
-// «Напишите УДАЛИТЬ» — общее окно для пользователя и модератора.
-export function eraseModal(title, text, onOk) {
-  openModal(String(html`<h2>${title}</h2><p class="muted" style="margin:0">${text}</p>
-    <div class="field" style="margin-top:14px"><label for="er-word">Напишите <b>УДАЛИТЬ</b>, чтобы подтвердить</label><input id="er-word" class="input" autocomplete="off" autocapitalize="characters"></div>
-    <div class="modal-actions"><button class="btn btn-soft" data-x>Отмена</button><button class="btn btn-danger" data-ok disabled>Удалить навсегда</button></div>`), (m, close) => {
-    const inp = $('#er-word', m); const ok = $('[data-ok]', m);
-    inp.oninput = () => { ok.disabled = inp.value.trim().toUpperCase() !== 'УДАЛИТЬ'; };
-    $('[data-x]', m).onclick = close;
-    ok.onclick = async () => { ok.disabled = true; try { await onOk(inp.value.trim()); close(); } catch (e) { ok.disabled = false; toast(e.message, true); } };
-    setTimeout(() => inp.focus(), 50);
-  });
-}
-function bindAccountDelete() {
-  const off = $('[data-acc-off]');
-  if (off) {
-    off.onclick = async () => {
-      if (!(await confirmModal('Удалить профиль временно?', 'Профиль и объявления скроются, вы выйдете на всех устройствах. Вернуться можно в любой момент: войдите и нажмите «Восстановить».', 'Удалить временно', true))) return;
-      try { await api('POST', '/api/me/deactivate'); S.user = null; go('/', true); toast('Профиль удалён временно. Чтобы вернуться — просто войдите'); } catch (e) { toast(e.message, true); }
-    };
-  }
-  const er = $('[data-acc-erase]');
-  if (er) er.onclick = () => eraseModal('Удалить профиль навсегда?', 'Объявления, фото, избранное, подписки и данные профиля удалятся. Восстановить их будет нельзя.', async (word) => {
-    await api('POST', '/api/me/erase', { confirm: word }); S.user = null; go('/', true); toast('Профиль удалён');
-  });
-}
-// После входа во временно удалённый профиль: вернуть или удалить навсегда.
-export function viewDeactivated() {
-  setTitle('Профиль удалён');
-  app.innerHTML = String(html`<div class="wrap"><div class="acc-gone">
-    <span class="acc-gone-ic">${ic('user', 30, 1.9)}</span>
-    <h1>Профиль временно удалён</h1>
-    <p>${dateLong(S.user.deactivatedAt)} вы удалили профиль. Его и ваши объявления никто не видит. Восстановите профиль — объявления будут ждать в архиве, их можно опубликовать снова.</p>
-    <div class="acc-gone-act"><button class="btn btn-accent btn-lg" data-restore>Восстановить профиль</button><button class="btn btn-soft btn-lg" data-logout>Выйти</button></div>
-    <button type="button" class="acc-gone-erase" data-acc-erase>Удалить навсегда</button>
-  </div></div>`);
-  $('[data-restore]').onclick = async (e) => {
-    e.currentTarget.disabled = true;
-    try { await api('POST', '/api/me/restore'); await refreshMe(); toast('С возвращением! Объявления — в архиве «Моих объявлений»'); go('/profile?status=archived', true); } catch (ex) { e.currentTarget.disabled = false; toast(ex.message, true); }
-  };
-  bindAccountDelete();
-}
 
 // ================= настройки =================
 // Слева карточка и пять разделов, справа открыт один. Раздел — в #якоре, старая ссылка #s-photo ведёт в «Профиль».
@@ -148,16 +106,14 @@ function renderSettings(sec, reload) {
         ${row('logout', 'Выйти из аккаунта', 'На этом устройстве', html`<button type="button" class="btn btn-soft btn-sm" data-logout>Выйти</button>`)}
       </div>
       ${u.isOwner ? '' : html`<div class="acc-del">
-        <h3>Удаление профиля</h3>
-        <div class="acc-del-row"><span class="acc-del-ic">${ic('clock', 20, 2)}</span><span class="acc-del-txt"><b>Удалить временно</b><span>Профиль и объявления скроются. Чтобы вернуться, войдите и нажмите «Восстановить» — объявления будут ждать в архиве.</span></span><button type="button" class="btn btn-line btn-sm" data-acc-off>Удалить временно</button></div>
-        <div class="acc-del-row danger"><span class="acc-del-ic">${ic('trash', 20, 2)}</span><span class="acc-del-txt"><b>Удалить навсегда</b><span>Объявления, фото, избранное, подписки и данные профиля удалятся без возможности восстановления.</span></span><button type="button" class="btn btn-danger btn-sm" data-acc-erase>Удалить навсегда</button></div>
+        <div class="acc-del-row"><span class="acc-del-ic">${ic('trash', 20, 2)}</span><span class="acc-del-txt"><b>Скрыть или удалить аккаунт</b><span>Скрыть можно на любое время. После удаления есть 30 дней, чтобы передумать.</span></span><button type="button" class="btn btn-line btn-sm" data-leave>Выбрать</button></div>
       </div>`}`
   };
   $('#box').innerHTML = String(body[sec]());
   // Пришли по ссылке на фото (#s-photo) — покажем его.
   const to = location.hash.length > 1 && location.hash.slice(1) !== sec && document.getElementById(location.hash.slice(1));
   if (to) { const field = to.matches('input'); to.scrollIntoView({ block: 'center' }); if (field) to.focus(); }
-  if (sec === 's-acc') bindAccountDelete();
+  const lv = $('[data-leave]'); if (lv) lv.onclick = () => leaveModal();
   if (sec === 's-look') $$('[data-theme-set]').forEach((b) => { b.onclick = () => { themeSet(b.dataset.themeSet); renderSettings(sec, reload); const h = $('[data-sec="s-look"] small'); if (h) h.textContent = { auto: 'Как на устройстве', light: 'Светлое', dark: 'Тёмное' }[themeGet()]; }; });
   if (sec === 's-block') {
     const paint = async () => {
