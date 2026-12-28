@@ -35,7 +35,7 @@ const signupRow = (s) => html`<div class="adm-user signup">
     ${ava({ name: s.name || s.email })}
     <span class="adm-user-main"><b>${s.name || s.email}</b><span>${s.name ? s.email : 'имя ещё не указано'}</span></span>
     <span class="adm-user-since"><b>${dateShort(s.startedAt)}</b><small>в ${hm(s.startedAt)}</small></span>
-    <span class="adm-user-badges">${s.letterError ? html`<span class="pf-badge bad" title="${s.letterError}">Письмо не ушло</span>` : html`<span class="pf-badge ${s.stage === 'password' || s.stage === 'reminded' ? 'ok' : ''}">${{ password: 'Почта подтверждена', reminded: 'Напомнили письмом', remind: 'Напомним письмом' }[s.stage] || 'Не ввели код'}</span>`}<span class="pf-badge">Удалится через ${days(s.expiresAt)} ${plural(days(s.expiresAt), 'день', 'дня', 'дней')}</span></span>
+    <span class="adm-user-badges">${s.letterError ? html`<span class="pf-badge bad" title="${s.letterError}">Письмо не ушло</span>` : html`<span class="pf-badge ${s.stage === 'password' || s.stage === 'reminded' ? 'ok' : ''}">${s.stage === 'password' ? 'Почта подтверждена' : { reminded: 'Напомнили письмом', remind: 'Напомним письмом' }[s.stage] || 'Не ввели код'}</span>`}<span class="pf-badge">Удалится через ${days(s.expiresAt)} ${plural(days(s.expiresAt), 'день', 'дня', 'дней')}</span></span>
   </div>`;
 
 export async function renderUsersAdmin(box, q, title = 'Люди') {
