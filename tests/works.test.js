@@ -82,6 +82,12 @@ test('«Заказ на Торгане» — только подтверждён
   assert.equal((await ivan.post(`/api/works/${id}/deal`, { ok: true })).status, 403); assert.equal((await olga.post(`/api/works/${id}/deal`, { ok: true })).status, 200);
   const w = (await guest.get(`/api/works/${id}`)).data.work; assert.equal(w.deal, true); assert.equal(w.review.name, 'Ольга'); assert.equal(w.askMe, undefined);
   assert.equal((await olga.post(`/api/works/${id}/deal`, { ok: false })).status, 403, 'ответ один раз');
+  // Новые фото — согласие спрашиваем снова; отказ запоминаем: эту сделку больше не предложим.
+  const cur = (await ivan.get(`/api/me/works/${id}`)).data.work; const body = { title: cur.title, sub: cur.sub, service: cur.service, dealId: cur.dealId, photos: cur.files.map((f) => f.file) };
+  await ivan.patch(`/api/me/works/${id}`, body); await decide(id, { decision: 'approve' }); assert.equal((await guest.get(`/api/works/${id}`)).data.work.deal, true, 'фото те же — согласие в силе');
+  await ivan.patch(`/api/me/works/${id}`, { ...body, photos: await photos(ivan, 1) }); await decide(id, { decision: 'approve' }); assert.equal((await guest.get(`/api/works/${id}`)).data.work.deal, false);
+  assert.equal((await olga.post(`/api/works/${id}/deal`, { ok: false })).status, 200); await ivan.del(`/api/me/works/${id}`); assert.equal((await ivan.get('/api/me/works')).data.deals.length, 0);
+  await ok(ivan, { title: 'Фартук на кухне' });
 });
 
 test('медицинским услугам «До и после» нельзя', async () => {
