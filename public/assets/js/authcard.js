@@ -181,7 +181,7 @@ export function authCard(host, { steps, start, seg = null, onLayout = () => {}, 
   function timer() { // «Повтор через 0:59» → «Отправить ещё раз»
     clearInterval(clock); if (st.kind !== 'code') return;
     let n = 0;
-    clock = setInterval(() => { n += 1; if (st.peek && n % 40 === 0) st.peek().then((x) => { if (x && alive && !busy) swap('.ac-help', text(st.help)); }, () => {}); const b = q('.ac-note > span:last-child [data-wait]'); if (!b) return; const left = Math.max(0, Math.ceil((+b.dataset.wait - Date.now()) / 1000)); if (left) b.textContent = `Повтор через ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; else b.outerHTML = '<button type="button" data-act="resend">Отправить ещё раз</button>'; }, 250);
+    clock = setInterval(() => { n += 1; if (st.peek && (n === 28 || n % 40 === 0)) st.peek().then((x) => { if (x && alive && !busy) swap('.ac-help', text(st.help)); }, () => {}); const b = q('.ac-note > span:last-child [data-wait]'); if (!b) return; const left = Math.max(0, Math.ceil((+b.dataset.wait - Date.now()) / 1000)); if (left) b.textContent = `Повтор через ${Math.floor(left / 60)}:${String(left % 60).padStart(2, '0')}`; else b.outerHTML = '<button type="button" data-act="resend">Отправить ещё раз</button>'; }, 250);
   }
   async function goTo(k, dir = 1, { note = '' } = {}) {
     const from = st; busy = true; failed = false; clearInterval(clock); lights(false); fade(q('.ac-valid'), 0, 120); fade(q('.ac-eye'), 0, 140);
