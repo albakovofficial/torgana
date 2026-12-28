@@ -92,7 +92,7 @@ test('регистрация: без кода из письма войти не�
   const c = client(srv.base);
   const r = await c.post('/api/auth/register', { name: 'Анна', email: 'anna@test.local', password: 'Password123', consent: true });
   assert.deepEqual(r.data, { needCode: true, email: 'anna@test.local' });
-  assert.equal(c.cookie, '', 'сессии нет до кода');
+  assert.ok(!/tg_sid/.test(c.cookie), 'сессии нет до кода');
   assert.equal((await c.get('/api/me')).data.user, null);
   const m = await smtp.waitFor((x) => x.to === 'anna@test.local' && /код подтверждения/.test(x.subject));
   const code = codeOf(m);
@@ -126,13 +126,11 @@ test('код: 5 неверных попыток, повторная отправ
   assert.match((await c.post('/api/auth/code', { email: 'boris@test.local', code: wrong })).data.error, /Слишком много попыток/);
   assert.equal((await c.post('/api/auth/code', { email: 'boris@test.local', code: codeOf(m) })).status, 400, 'после 5 ошибок верный код тоже не принимается');
   assert.deepEqual((await c.post('/api/auth/code/resend', { email: 'nobody@test.local' })).data.ok, true, 'ответ не выдаёт, есть ли аккаунт');
-  // Восстановление пароля по ссылке из письма тоже подтверждает почту и открывает вход.
-  const before = smtp.inbox.length;
-  await client(srv.base).post('/api/auth/forgot', { email: 'boris@test.local' });
-  const rm = await smtp.waitFor((x) => smtp.inbox.indexOf(x) >= before && x.to === 'boris@test.local' && /пароля/.test(x.subject));
+  // Начал заново в другом браузере — сразу новый код.
   boris = client(srv.base);
-  const rr = await boris.post('/api/auth/reset', { token: link(rm, '/reset').searchParams.get('token'), password: 'Password123' });
-  assert.equal(rr.data.user.emailVerified, true);
+  await boris.post('/api/auth/register', { name: 'Борис', email: 'boris@test.local', password: 'Password123', consent: true });
+  let last; for (let i = 0; i < 60; i++) { last = smtp.inbox.filter((x) => x.to === 'boris@test.local'); if (last.length > n) break; await new Promise((r) => setTimeout(r, 50)); }
+  assert.equal((await boris.post('/api/auth/code', { email: 'boris@test.local', code: codeOf(last.at(-1)) })).data.user.emailVerified, true);
 });
 
 test('восстановление пароля', async () => {

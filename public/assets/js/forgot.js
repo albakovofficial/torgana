@@ -5,6 +5,7 @@ import { $, S, api, html } from './core.js';
 import { setCleanup, setTitle } from './router.js';
 import { authPage } from './auth.js';
 import { authPageShell, badCode, bindBack, openTorgana } from './authflow.js';
+import { codeHelp } from './guest-support.js';
 import { authCard, codeNote, looksLikeMail, mailChip, strong } from './authcard.js';
 
 const freshPassword = (tokenOf, emailOf, dots) => ({
@@ -23,7 +24,7 @@ export async function viewForgot() {
   const card = authCard(authPageShell(), { start: 'mail', steps: {
     mail: { fig: 'key', kind: 'email', name: 'email', label: 'Почта аккаунта', ac: 'username', title: 'Забыли пароль?', sub: 'Пришлём код для нового пароля.', note: 'Вспомнили? <a href="/login">Войти</a>', cta: 'Получить код', busy: 'Отправляем код…', ok: looksLikeMail, dots: [1, 3], value: () => email,
       submit: async (t) => { email = t.trim().toLowerCase(); await send(); return { to: 'code', mid: 'Код отправлен' }; } },
-    code: { fig: 'mail', kind: 'code', title: 'Введите код', sub: () => mailChip(email), note: () => codeNote(until), cta: 'Подтвердить', busy: 'Проверяем код…', ok: (t) => t.length === 6, dots: [2, 3], prev: 'mail', resend: send,
+    code: { fig: 'mail', kind: 'code', title: 'Введите код', sub: () => mailChip(email), note: () => codeNote(until), cta: 'Подтвердить', busy: 'Проверяем код…', ok: (t) => t.length === 6, dots: [2, 3], prev: 'mail', resend: send, ...codeHelp(() => email),
       submit: (code) => api('POST', '/api/auth/forgot/code', { email, code }).then((r) => { token = r.token; return { to: 'pass', mid: 'Код принят' }; }, badCode) },
     pass: freshPassword(() => token, () => email, [3, 3])
   } });

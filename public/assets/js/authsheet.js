@@ -2,6 +2,7 @@
 import { $, S, api, html } from './core.js';
 import { toast } from './ui.js';
 import { refreshMe } from './main.js';
+import { codeHelp } from './guest-support.js';
 import { authCard, codeNote, strong } from './authcard.js';
 import { badCode } from './authflow.js';
 
@@ -55,7 +56,7 @@ export async function verifyModal(done) {
   if (r.already) { await refreshMe(); done(); return; }
   let until = Date.now() + (r.wait || 60) * 1000;
   const close = openSheet({ start: 'code', steps: {
-    code: { fig: 'mail', kind: 'code', title: 'Подтвердите почту', sub: String(html`<span class="ac-mail">${r.email}</span>`), note: () => codeNote(until), cta: 'Подтвердить', busy: 'Проверяем код…', ok: (t) => t.length === 6,
+    code: { fig: 'mail', kind: 'code', title: 'Подтвердите почту', sub: String(html`<span class="ac-mail">${r.email}</span>`), note: () => codeNote(until), cta: 'Подтвердить', busy: 'Проверяем код…', ok: (t) => t.length === 6, ...codeHelp(() => r.email, () => S.user.name, () => close()),
       resend: async () => { const x = await api('POST', '/api/me/verify'); until = Date.now() + (x.wait || 60) * 1000; },
       submit: (code) => api('POST', '/api/auth/code', { email: r.email, code }).then(() => ({ done: { title: 'Почта подтверждена', sub: 'Важные письма придут на неё.', pill: 'Код принят', safe: 'Аккаунт защищён', then: async () => { close(); await refreshMe(); done(); } } }), badCode) }
   } });

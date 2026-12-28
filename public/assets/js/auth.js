@@ -2,34 +2,20 @@
 import { $, S, api, app, html, nativePost, raw } from './core.js';
 import { MARK, MARK_VB } from './icons.js';
 import { toast } from './ui.js';
-import { go, render, setCleanup, setTitle } from './router.js';
+import { go, render, setTitle } from './router.js';
 import { refreshMe, srcOf } from './main.js';
 import { figure } from './figdone.js';
-import { authPageShell, badCode, bindBack, openTorgana } from './authflow.js';
-import { authCard, codeNote, looksLikeMail, mailChip } from './authcard.js';
+import { authFlow } from './authflow.js';
 
-// /confirm — почта ещё не подтверждена. Адрес — из sessionStorage (не в ссылке); нет его — сначала спросим почту.
-const CONFIRM_KEY = 'tg_confirm';
-export async function viewConfirm() {
-  if (S.user && S.user.emailVerified) { go('/', true); return; }
-  setTitle('Подтверждение почты');
-  let st = null;
-  try { st = JSON.parse(sessionStorage.getItem(CONFIRM_KEY) || 'null'); } catch { /* нет хранилища */ }
-  const next = st && st.next && st.next.startsWith('/') && !st.next.startsWith('//') ? st.next : '/';
-  let email = (st && st.email) || ''; let until = Date.now() + 60000;
-  const send = async () => { const r = await api('POST', '/api/auth/code/resend', { email }); until = Date.now() + (r.wait || 60) * 1000; };
-  const card = authCard(authPageShell(), { start: email ? 'code' : 'mail', steps: {
-    mail: { fig: 'mail', kind: 'email', name: 'email', label: 'Почта', ac: 'email', title: 'Подтвердите почту', sub: 'Пришлём на неё код из 6 цифр.', note: 'Та, на которую вы регистрировались', cta: 'Получить код', busy: 'Отправляем код…', ok: looksLikeMail, value: () => email,
-      submit: async (t) => { email = t.trim().toLowerCase(); await send(); return { to: 'code', mid: 'Код отправлен' }; } },
-    code: { fig: 'mail', kind: 'code', title: 'Код подтверждения', sub: () => mailChip(email), note: () => codeNote(until), cta: 'Подтвердить', busy: 'Проверяем код…', ok: (t) => t.length === 6, prev: 'mail', resend: send,
-      submit: (code) => api('POST', '/api/auth/code', { email, code }).then((r) => {
-        try { sessionStorage.removeItem(CONFIRM_KEY); } catch { /* нет хранилища */ }
-        S.user = r.user;
-        return { done: { title: 'Почта подтверждена', sub: 'Добро пожаловать в Торгану.', pill: 'Код принят', safe: 'Аккаунт защищён', then: () => openTorgana(next) } };
-      }, badCode) }
-  } });
-  bindBack(card);
-  setCleanup(() => card.destroy());
+// /confirm?k=… — кнопка из письма-напоминания (28.12): сразу к коду (он в том же письме), потом имя и новый пароль.
+// Без ключа — обычная регистрация: почта ещё раз, новый код.
+export async function viewConfirm(_, q) {
+  const k = q && q.get('k');
+  if (S.user || !k) { go(S.user ? '/' : '/register', true); return; }
+  history.replaceState(history.state, '', location.pathname); // ключ — из адресной строки
+  try { authFlow(true, new URLSearchParams(), await api('POST', '/api/auth/pending', { k })); } catch (e) {
+    authPage('Ссылка устарела', e.message, html`<a class="btn btn-dark btn-lg btn-block" href="/register">Начать заново</a>`, '', ['mail', 'no']);
+  }
 }
 
 // Вход и регистрация — authflow.js, смена пароля и код из профиля — authsheet.js.
