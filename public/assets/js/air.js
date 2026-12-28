@@ -93,7 +93,6 @@ export function navTiles(active = 'listings', { accounts = false } = {}) {
     <span class="air-cap">Аккаунт</span>
     <div class="air-tiles">
       ${t('following', '/profile/following', 'users', 'purple', 'Подписки', fresh ? html`<em class="air-badge">${fresh}</em>` : '')}
-      ${t('block', '/profile/settings#s-block', 'ban', 'red', 'Чёрный список')}
       ${t('settings', '/profile/settings', 'gear', 'gray', 'Настройки')}
       ${t('support', '/messages/support', 'headset', 'blue', 'Поддержка')}
     </div>

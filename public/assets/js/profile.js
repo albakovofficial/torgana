@@ -1,5 +1,5 @@
 // Профиль: карточка, меню, «Мои объявления», «Отзывы и сделки», статистика, бизнес и товарный знак.
-import { $, $$, NATIVE, NF, PAY, S, api, app, ava, dateLong, esc, html, nativePost, plural, price, raw, when } from './core.js';
+import { $, $$, NATIVE, NF, PAY, S, api, app, ava, canPin, dateLong, esc, html, nativePost, plural, price, raw, when } from './core.js';
 import { pageCover, tileIc } from './cover.js';
 import { MARK, MARK_VB, P, ic, logo, svg } from './icons.js';
 import { confirmModal, openModal, toast } from './ui.js';
@@ -24,7 +24,6 @@ import { renderCompany } from './company.js';
 import { ideaCard, openIdeas } from './ideas.js';
 import { fileData, fmtSize } from './service-docs.js';
 
-const canPinNow = () => !!(S.user && S.user.shop && (S.user.shop.official || S.user.shop.plan === 'pro'));
 
 // ================= профиль =================
 export const MY_STATUS = { active: 'Активные', scheduled: 'Запланированы', pending: 'На проверке', rejected: 'На исправлении', declined: 'Отклонённые', sold: 'Проданные', archived: 'Сняты' };
@@ -247,7 +246,7 @@ export async function viewProfile(section, q) {
       <section class="air-main">
         ${toolsBlock(u.plan)}
         ${attention}
-        <div class="air-mhead"><h2>Мои объявления</h2>${sh && canPinNow() ? html`<span class="air-pins">${tileIc('pushpin', 'green', 12)}Закреплено ${(sh.pins || []).length} из 3</span>` : ''}<a class="air-pill tint" href="/new">${ic('plus', 17, 2.4)}Разместить</a></div>
+        <div class="air-mhead"><h2>Мои объявления</h2>${sh && canPin() ? html`<span class="air-pins">${tileIc('pushpin', 'green', 12)}Закреплено ${(sh.pins || []).length} из 3</span>` : ''}<a class="air-pill tint" href="/new">${ic('plus', 17, 2.4)}Разместить</a></div>
         <div id="box"></div>
       </section>
     </div>

@@ -116,10 +116,11 @@ export const attrSummary = (subId, attrs) => {
   const line = (x.card || x.summary).map((k) => { const f = x.fields.find((y) => y.key === k); if (!f) return ''; if (x.card && k === 'floor' && attrs.floor !== undefined && attrs.floors !== undefined) return `${attrs.floor} этаж из ${attrs.floors}`; return attrText(f, attrs[k]); }).filter(Boolean).join(', ');
   return line ? line[0].toUpperCase() + line.slice(1) : '';
 };
-const metroKey = (c) => String(c || '').toLowerCase().replace(/ё/g, 'е').trim();
-export const hasMetro = (city) => (S.config.metroCities || []).includes(metroKey(city));
+/** Для сравнения названий: строчные, «ё» как «е». */
+export const fold = (s) => String(s || '').toLowerCase().replace(/ё/g, 'е').trim();
+export const hasMetro = (city) => (S.config.metroCities || []).includes(fold(city));
 const metroCache = {};
-export const metroOf = async (city) => { const k = metroKey(city); if (!metroCache[k]) metroCache[k] = api('GET', `/api/metro?city=${encodeURIComponent(city)}`).then((r) => r.stations).catch(() => []); return metroCache[k]; };
+export const metroOf = async (city) => { const k = fold(city); if (!metroCache[k]) metroCache[k] = api('GET', `/api/metro?city=${encodeURIComponent(city)}`).then((r) => r.stations).catch(() => []); return metroCache[k]; };
 export const lpath = (it) => `/l/${it.id}${slugify(it.title) ? `-${slugify(it.title)}` : ''}`;
 export const cpath = (cat, city) => `/c/${cat}${city && S.config.cities.includes(city) ? `/${slugify(city)}` : ''}`;
 export const CONDITION_CATS = new Set(['transport', 'electronics', 'personal', 'home', 'hobby', 'business']);
@@ -127,3 +128,15 @@ export const CONDITION_LABEL = { new: 'Новое', used: 'Б/у', '': 'Не у�
 export const rub = (n) => `${NF.format(n)} ₽`;
 export const dateLong = (ts) => new Date(ts).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', year: 'numeric' }).replace(/\s?г\.$/, ''); // «9 ноября 2031» — без «г.», иначе «г..» в конце фразы
 export const dateShort = (ts) => new Date(ts).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
+/** Сколько полных суток осталось до ts; прошло — 0. */
+export const daysLeft = (ts) => Math.max(0, Math.ceil((ts - Date.now()) / 86400000));
+/** «12 объявлений». */
+export const adsN = (n) => `${NF.format(n)} ${plural(n, 'объявление', 'объявления', 'объявлений')}`;
+/** Закрепить свои объявления сверху может «Магазин Про» и официальный магазин. */
+export const canPin = () => !!(S.user && S.user.shop && (S.user.shop.official || S.user.shop.plan === 'pro'));
+export const darkNow = () => document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
+/** Узкий экран: телефон и планшет стоя. */
+export const isNarrow = () => window.matchMedia('(max-width: 900px)').matches;
+/** Чат с поддержкой: загрузить и отправить — одинаково в «Сообщениях» и в окне удалённого аккаунта. */
+export const supportLoad = (after) => api('GET', `/api/support?after=${after}`);
+export const supportSend = async (msg) => (await api('POST', '/api/support/messages', msg)).message;

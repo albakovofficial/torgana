@@ -1,7 +1,7 @@
 // Удаление аккаунта (28.12, порядок «как в Инстаграме» — владелец): скрыть на время или удалить — причина, пароль, точная дата;
 // 30 дней можно войти и передумать. Здесь же экран «аккаунт скрыт или удалён» после входа. Сервер — lib/account.js,
 // в приложении — Screens/Settings/LeaveSheet.swift и DeactivatedView.swift.
-import { $, $$, S, api, app, dateLong, dateShort, html, plural, raw } from './core.js';
+import { $, $$, S, api, app, dateLong, dateShort, daysLeft, html, plural, raw } from './core.js';
 import { ic } from './icons.js';
 import { openModal, toast } from './ui.js';
 import { go, setTitle } from './router.js';
@@ -10,7 +10,6 @@ import { deskChat } from './guest-support.js';
 import { refreshMe } from './main.js';
 
 const KEEP = 30 * 86400000;
-const left = (t) => Math.max(0, Math.ceil((t - Date.now()) / 86400000));
 /** Листок календаря: день, когда аккаунт сотрётся. */
 const dayTile = (t) => { const [d, m] = dateShort(t).split(' '); return html`<div class="acc-day" aria-hidden="true"><b>${d}</b><span>${m}</span></div>`; };
 /** Строка-выбор: плитка, название, пояснение. Она же — в удалении модератором (admin-user-card.js). */
@@ -90,7 +89,7 @@ function doneModal(at) {
 // После входа в скрытый или удалённый аккаунт открыт только этот экран.
 export function viewDeactivated() {
   const u = S.user; const off = u.off || { by: 'self', reason: '', deleteAt: null }; const mod = off.by === 'moderator'; const at = off.deleteAt;
-  const n = at ? left(at) : 0;
+  const n = at ? daysLeft(at) : 0;
   const title = mod ? 'Аккаунт удалён модератором' : at ? `Аккаунт удалится ${dateShort(at)}` : 'Профиль скрыт';
   setTitle(title);
   app.innerHTML = String(html`<div class="wrap"><div class="acc-gone">

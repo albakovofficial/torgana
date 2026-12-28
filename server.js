@@ -10,6 +10,7 @@ const path = require('node:path');
 
 const { openDb } = require('./lib/db');
 const { HttpError, readJson, rateLimit } = require('./lib/http');
+const { str } = require('./lib/util');
 const auth = require('./lib/auth');
 const { CATEGORIES, CATEGORY_IDS } = require('./lib/constants');
 const { norm, searchSpec, specSql } = require('./lib/search');
@@ -67,7 +68,6 @@ const api = require('./lib/router')({
 const { route } = api;
 
 const now = () => Date.now();
-const str = (v, max) => String(v ?? '').trim().slice(0, max);
 function requireUser(ctx) {
   if (!ctx.user) throw new HttpError(401, 'Нужно войти в аккаунт');
   if (ctx.user.is_blocked) throw new HttpError(403, 'Аккаунт заблокирован. Напишите в поддержку.');

@@ -2,7 +2,7 @@
 import { $, $$, api, dateShort, html, raw } from './core.js';
 import { reviewModal, starsRow } from './reviews.js';
 import { ic } from './icons.js';
-import { openModal, toast } from './ui.js';
+import { onEscape, openModal, toast } from './ui.js';
 import { torganaAva } from './chat-view.js';
 import { verifiedSeal } from './badges.js';
 
@@ -85,9 +85,8 @@ export function dealWow(convId, st, slot) {
   document.body.appendChild(back);
   document.documentElement.classList.add('dw-open');
   const prev = document.activeElement;
-  const close = () => { back.remove(); document.documentElement.classList.remove('dw-open'); document.removeEventListener('keydown', onKey); if (prev && prev.focus) prev.focus(); };
-  const onKey = (e) => { if (e.key === 'Escape') close(); };
-  document.addEventListener('keydown', onKey);
+  const close = () => { back.remove(); document.documentElement.classList.remove('dw-open'); offKey(); if (prev && prev.focus) prev.focus(); };
+  const offKey = onEscape(close);
   back.addEventListener('mousedown', (e) => { if (e.target === back) close(); });
   $$('[data-dw-x]', back).forEach((b) => { b.onclick = close; });
   const pr = $('[data-dw-praise]', back);

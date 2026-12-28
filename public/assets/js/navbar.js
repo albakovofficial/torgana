@@ -6,6 +6,7 @@
 // Разметка перерисовывается при каждом переходе (renderBottomNav из router.js), положение шарика живёт здесь.
 import { $, $$, S, ava, html, raw } from './core.js';
 import { ic } from './icons.js';
+import { reduced } from './motion.js';
 
 const H = 64; // высота панели
 const D = 38; // глубина выреза
@@ -13,7 +14,6 @@ const D = 38; // глубина выреза
 const BAR = H + 60; // продолжается под нижний отступ iPhone
 const R = 0; // углы прямые: у крайних иконок вырез доходит до самого края
 const m = { x: null, from: 0, to: 0, t0: 0, dur: 0, depth: 0, dFrom: 0, dTo: 0, pop: -1, raf: 0 };
-const reduce = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const outCubic = (t) => 1 - Math.pow(1 - t, 3);
 const outQuint = (t) => 1 - Math.pow(1 - t, 5);
 // Значок в шарике: из 0,45 в 1 с перелётом ≈7%.
@@ -78,7 +78,7 @@ function step(now) {
 function moveTo(x, on) {
   const now = performance.now();
   const dTo = on ? D : 0;
-  if (m.x === null || reduce()) {
+  if (m.x === null || reduced()) {
     m.x = x; m.depth = dTo; m.pop = -1;
     paint(now);
     return;

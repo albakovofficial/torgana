@@ -1,6 +1,6 @@
 // Код не пришёл (28.12, владелец): под клетками кода — «Проверьте «Спам» и адрес» и «Написать в поддержку». Аккаунта ещё нет,
 // поэтому переписка — своя, по метке браузера (/api/guest/support, lib/support.js); после регистрации она остаётся в «Сообщениях».
-import { $, S, api, html } from './core.js';
+import { $, S, api, html, supportLoad, supportSend } from './core.js';
 import { ic } from './icons.js';
 import { openModal } from './ui.js';
 import { mountChat, supportAva, supportName, supportWelcome } from './chat-view.js';
@@ -33,7 +33,7 @@ const guestChat = (email, name) => chatWindow({
 /** Аккаунт удалён модератором (account-delete.js): остальные страницы закрыты, но написать в свой чат поддержки можно. */
 export const deskChat = () => chatWindow({
   email: S.user.email, name: S.user.name, topics: ['Почему удалили аккаунт?', 'Прошу вернуть аккаунт', 'Сотрите мои данные'],
-  load: (after) => api('GET', `/api/support?after=${after}`), send: async ({ body }) => (await api('POST', '/api/support/messages', { body })).message
+  load: supportLoad, send: supportSend
 });
 
 function chatWindow({ email, name, topics, load, send }) {

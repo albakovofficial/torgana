@@ -1,7 +1,7 @@
 // Модерация: настройки площадки — вход через сервисы, источники, push, ИИ, оплата, поиск, копии, уведомления, почта.
 import { $, $$, NF, S, api, ava, dateShort, hm, html, plural, raw, rub, when } from './core.js';
 import { MARK, MARK_VB, ic } from './icons.js';
-import { confirmModal, openModal, toast } from './ui.js';
+import { configSaved, confirmModal, openModal, toast } from './ui.js';
 import { go, render, setCleanup, setTitle } from './router.js';
 import { authPage } from './auth.js';
 import { codeForm } from './code.js';
@@ -133,14 +133,13 @@ export async function renderBillingAdmin(box) {
       </form>
     </div>`);
   $$('[data-copy]', box).forEach((b) => { b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Скопировано'); } catch { toast(b.dataset.copy); } }; });
-  const after = async (msg) => { S.config = await api('GET', '/api/config'); toast(msg); render(); };
   $('#yk', box).onsubmit = async (e) => {
     e.preventDefault();
     const f = e.target;
-    try { await api('PUT', '/api/admin/billing', { config: { shopId: f.shopId.value, secret: f.secret.value, receipts: f.receipts.checked, vat: f.vat.value, mode: f.mode.value, tax: f.tax.value } }); await after('Сохранено. Проверьте оплату тестовым магазином или на 1 ₽.'); } catch (ex) { toast(ex.message, true); }
+    try { await api('PUT', '/api/admin/billing', { config: { shopId: f.shopId.value, secret: f.secret.value, receipts: f.receipts.checked, vat: f.vat.value, mode: f.mode.value, tax: f.tax.value } }); await configSaved('Сохранено. Проверьте оплату тестовым магазином или на 1 ₽.'); } catch (ex) { toast(ex.message, true); }
   };
   const off = $('[data-yk-off]', box);
-  if (off) off.onclick = async () => { if (!(await confirmModal('Отключить оплату?', 'Кнопки оплаты пропадут с сайта. Уже оплаченные тарифы и продвижение продолжат работать.', 'Отключить', true))) return; try { await api('PUT', '/api/admin/billing', { config: { clear: true } }); await after('Оплата отключена'); } catch (ex) { toast(ex.message, true); } };
+  if (off) off.onclick = async () => { if (!(await confirmModal('Отключить оплату?', 'Кнопки оплаты пропадут с сайта. Уже оплаченные тарифы и продвижение продолжат работать.', 'Отключить', true))) return; try { await api('PUT', '/api/admin/billing', { config: { clear: true } }); await configSaved('Оплата отключена'); } catch (ex) { toast(ex.message, true); } };
 }
 
 // ---------- поиск и статистика: Вебмастер, Search Console, Метрика ----------

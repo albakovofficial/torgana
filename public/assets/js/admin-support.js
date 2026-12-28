@@ -1,6 +1,6 @@
 // Модерация → Поддержка (1.81.0, холст «Торгана — поддержка в модерации»).
 // Телефон: список → переписка → «Кто пишет» шторкой. Компьютер: три колонки — список, переписка, карточка.
-import { $, $$, NF, api, ava, esc, html, plural, shortWhen, when } from './core.js';
+import { $, $$, NF, adsN, api, ava, esc, html, plural, shortWhen, when } from './core.js';
 import { ic } from './icons.js';
 import { confirmModal, openModal, toast } from './ui.js';
 import { mountChat, supportAva, tickMark } from './chat-view.js';
@@ -21,17 +21,16 @@ const dur = (ms) => { const m = Math.max(1, Math.round(ms / 60000)); return m < 
 const ago = (t) => dur(Date.now() - t);
 const left = (t) => dur(t - Date.now());
 const late = (t) => Date.now() - t >= 3600 * 1000;
-const ads = (n) => `${NF.format(n)} ${plural(n, 'объявление', 'объявления', 'объявлений')}`;
 const fmtPhone = (p) => { const d = String(p).replace(/\D/g, ''); return d.length === 11 ? `+7 ${d.slice(1, 4)} ••• •• ${d.slice(9)}` : p; };
 
 const listingsText = (l) => {
   const parts = [['активных', l.active], ['на проверке', l.pending], ['на исправлении', l.rejected], ['отклонено', l.declined || 0], ['других', l.other]].filter(([, n]) => n).map(([k, n]) => `${k} ${n}`);
-  return !l.total ? 'нет' : parts.length === 1 ? ads(l.total) + (l.active === l.total ? ', все активные' : ` · ${parts[0]}`) : `${l.total}: ${parts.join(' · ')}`;
+  return !l.total ? 'нет' : parts.length === 1 ? adsN(l.total) + (l.active === l.total ? ', все активные' : ` · ${parts[0]}`) : `${l.total}: ${parts.join(' · ')}`;
 };
 const stateText = (x) => (x.waiting ? `ждёт ответа ${ago(x.waitSince)}` : x.closed ? 'закрыто' : 'отвечено');
 const chip = (x) => (x.waiting ? html`<span class="sp-wait ${late(x.waitSince) ? 'late' : ''}">ждёт ${ago(x.waitSince)}</span>`
   : html`<span class="sp-wait ${x.closed ? '' : 'ok'}">${x.closed ? 'закрыто' : 'отвечено'}</span>`);
-const meta = (x) => (x.guest ? `${x.waiting ? '' : `${shortWhen(x.updatedAt)} · `}ещё без аккаунта` : x.waiting ? [x.rating, x.biz, ads(x.listings)].filter(Boolean).join(' · ')
+const meta = (x) => (x.guest ? `${x.waiting ? '' : `${shortWhen(x.updatedAt)} · `}ещё без аккаунта` : x.waiting ? [x.rating, x.biz, adsN(x.listings)].filter(Boolean).join(' · ')
   : x.closed ? `закрыто · ${shortWhen(x.updatedAt)}` : `${shortWhen(x.updatedAt)} · закроется само через ${left(x.closesAt)}`);
 
 export async function renderSupportAdmin(box, q) {
