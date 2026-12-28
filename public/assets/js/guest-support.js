@@ -8,14 +8,21 @@ import { go } from './router.js';
 
 const TOPICS = ['Не приходит код', 'Ошибка в почте', 'Не могу войти'];
 let wrote = false; let unread = false;
+let problem = { email: '', text: '' }; // письмо вернулось: «Такого ящика нет — проверьте адрес»
 
 // Для шага с кодом: строки помощи, место под них и что делать по нажатию. leave — закрыть окно, если карточка поверх страницы.
 export const codeHelp = (email, name = () => '', leave = () => {}) => ({
   dy: 50,
-  help: () => String(html`<span>Проверьте «Спам» и адрес: нет ли опечатки</span><button type="button" data-act="help" class="${unread ? 'new' : ''}">${ic('headset', 16, 2)}${unread ? 'Поддержка ответила' : wrote ? 'Открыть чат с поддержкой' : 'Написать в поддержку'}</button>`),
+  help: () => String(html`${problem.text && problem.email === email() ? html`<span class="ac-err">${problem.text}</span>` : html`<span>Проверьте «Спам» и адрес: нет ли опечатки</span>`}<button type="button" data-act="help" class="${unread ? 'new' : ''}">${ic('headset', 16, 2)}${unread ? 'Поддержка ответила' : wrote ? 'Открыть чат с поддержкой' : 'Написать в поддержку'}</button>`),
   onHelp: () => { if (S.user) { leave(); go('/messages/support'); return Promise.resolve(); } return guestChat(email(), name()); },
-  // Пока человек на экране с кодом: ответила ли поддержка. true — слова на экране пора обновить.
-  peek: async () => { if (!wrote) return false; const was = unread; unread = !!(await api('GET', '/api/guest/support?peek=1')).unread; return was !== unread; }
+  // Пока человек на экране с кодом: не вернулось ли письмо и ответила ли поддержка. true — слова на экране пора обновить.
+  peek: async () => {
+    const was = `${unread}${problem.text}`; const mail = email();
+    if (!S.user && problem.email !== mail) problem = { email: mail, text: '' };
+    if (!S.user && !problem.text) problem.text = (await api('GET', `/api/auth/letter?email=${encodeURIComponent(mail)}`)).problem || '';
+    if (wrote) unread = !!(await api('GET', '/api/guest/support?peek=1')).unread;
+    return was !== `${unread}${problem.text}`;
+  }
 });
 
 const guestChat = (email, name) => chatWindow({

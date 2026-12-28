@@ -441,7 +441,7 @@ export function stemHits(text, stems) {
 }
 
 // Модерация → Почта: подключение SMTP, проверка письмом, журнал отправки.
-export function renderMailAdmin(box, { config: c, stats: st, codes }) {
+export function renderMailAdmin(box, { config: c, stats: st, codes, delivery: dv = {} }) {
   const SECURITY = [['ssl', 'SSL (обычно порт 465)'], ['starttls', 'STARTTLS (порт 587 или 2525)']];
   const STATUS = { pending: 'в очереди', sent: 'отправлено', failed: 'не доставлено' };
   const KIND = { device: 'Код для модерации', ops: 'Владельцу о сбое', verify: 'Подтверждение email', reset: 'Восстановление пароля', message: 'Новое сообщение', moderation: 'Модерация', support: 'Ответ поддержки', account: 'Блокировка аккаунта', mod: 'Модератору о новом', billing: 'Оплата и тарифы', code: 'Код подтверждения', test: 'Проверка' };
@@ -467,6 +467,10 @@ export function renderMailAdmin(box, { config: c, stats: st, codes }) {
           <div class="field" style="flex:1"><label for="m-name">Имя отправителя</label><input id="m-name" name="fromName" class="input" value="${c.fromName || ''}" placeholder="Торгана"></div></div>
         <div class="field"><label for="m-reply">Ответы на письма — на адрес</label><input id="m-reply" name="replyTo" class="input" type="email" value="${c.replyTo || ''}" placeholder="${S.config.supportEmail || 'support@torgana.ru'}">
           <span class="help">Если человек ответит на уведомление, письмо придёт сюда, а не на адрес отправителя. По умолчанию — адрес поддержки.</span></div>
+        <div class="field"><label for="m-key">Ключ API SMTP.BZ</label><input id="m-key" name="apiKey" type="password" class="input" autocomplete="new-password" placeholder="${c.hasKey ? 'Сохранён — оставьте пустым, чтобы не менять' : 'Ключ из личного кабинета SMTP.BZ'}">
+          ${c.hasKey && dv.at ? html`<span class="help ${dv.ok ? 'mk-ok' : 'mk-bad'}">${dv.ok ? `Ключ работает. Вернулось писем за 30 дней: ${dv.returned}` : dv.error}</span>` : ''}
+          ${dv.fields ? html`<span class="help mk-bad">Ответ SMTP.BZ незнакомого вида, поля: ${dv.fields}</span>` : ''}
+          <span class="help">С ключом сайт узнаёт, что письмо вернулось, и сразу говорит человеку: «Такого ящика нет — проверьте адрес».</span></div>
         <div class="form-error hidden" id="m-err" role="alert"></div>
         <div style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn btn-dark" type="submit">Сохранить</button></div>
         <p class="muted" style="margin:0;font-size:13px">Чтобы письма не попадали в спам, домен ${domain} подтверждается в SMTP.BZ, а в DNS домена добавляются записи SPF и DKIM, которые выдаст сервис.</p>
@@ -511,9 +515,10 @@ export function renderMailAdmin(box, { config: c, stats: st, codes }) {
     e.preventDefault();
     const err = $('#m-err', box); err.classList.add('hidden');
     try {
-      await api('PUT', '/api/admin/mail', Object.fromEntries(new FormData(f).entries()));
+      const sent = Object.fromEntries(new FormData(f).entries());
+      const { delivery } = await api('PUT', '/api/admin/mail', sent);
       S.config = await api('GET', '/api/config');
-      toast('Сохранено. Отправьте тестовое письмо, чтобы проверить.');
+      if (sent.apiKey) toast(delivery.ok ? 'Ключ подошёл' : delivery.error, !delivery.ok); else toast('Сохранено. Отправьте тестовое письмо, чтобы проверить.');
       render();
     } catch (ex) { err.textContent = ex.message; err.classList.remove('hidden'); }
   };
