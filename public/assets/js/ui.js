@@ -306,17 +306,31 @@ export function cityModal(onPick) {
 
 // Одно окно «выбор причины + текст» — отклонение, отказ по апелляции, закрытие жалоб и жалоба пользователя.
 // pick: причину нужно выбрать из списка (жалоба); иначе список лишь подставляет текст.
-export function reasonModal({ title, hint, url, okLabel, reasons, pick = false, minText = 5, placeholder = 'Объяснение для автора', danger = true, extra = {}, done = () => render() }) {
+// texts — готовые официальные тексты: () => Promise<[{ label, text }]>; встают в поле целиком (28.12). Предел — как на сервере (REASON_MAX).
+export const REASON_MAX = 2000;
+export function reasonModal({ title, hint, url, okLabel, reasons, pick = false, minText = 5, placeholder = 'Объяснение для автора', danger = true, extra = {}, value = '', texts = null, done = () => render() }) {
   openModal(String(html`<h2>${title}</h2><p class="muted" style="margin:0 0 12px">${hint}</p>
-      ${reasons ? html`<div class="reasons">${reasons.map((r) => html`<button type="button" class="chip" data-r="${r}">${r}</button>`)}</div>` : ''}
-      <label class="sr" for="rr">Текст</label><textarea id="rr" class="textarea" style="margin-top:12px;min-height:110px" maxlength="1000" placeholder="${placeholder}"></textarea>
+      ${texts ? html`<div class="reasons rs-texts" data-texts></div>` : ''}${reasons ? html`<div class="reasons">${reasons.map((r) => html`<button type="button" class="chip" data-r="${r}">${r}</button>`)}</div>` : ''}
+      <label class="sr" for="rr">Текст</label><textarea id="rr" class="textarea" style="margin-top:12px;min-height:110px" maxlength="${REASON_MAX}" placeholder="${placeholder}">${value}</textarea><div class="rs-count muted" aria-live="polite"></div>
       <div class="modal-actions"><button class="btn btn-soft" data-x>Отмена</button><button class="btn ${danger ? 'btn-danger' : 'btn-dark'}" data-ok>${okLabel}</button></div>`), (m, close) => {
-    let picked = '';
+    let picked = ''; let more = {}; // more — поля, которые добавляет готовый текст (вид документа)
+    const ta = $('#rr', m); const cnt = $('.rs-count', m);
+    // Счётчик виден, когда текст длинный; поле растёт вместе с ним.
+    const grow = () => { const n = ta.value.length; cnt.textContent = n > 200 ? `${n} из ${REASON_MAX}` : ''; cnt.classList.toggle('full', n >= REASON_MAX); ta.style.height = 'auto'; ta.style.height = `${Math.min(ta.scrollHeight + 2, window.innerHeight * 0.42)}px`; };
+    ta.oninput = grow; setTimeout(grow, 0);
+    const see = () => ta.scrollIntoView({ block: 'nearest', behavior: 'smooth' }); // выбрали причину — текст виден, а не под списком
+    if (texts) {
+      texts().then((list) => {
+        const box = $('[data-texts]', m); if (!box) return;
+        box.innerHTML = String(html`<span class="rs-cap">Официальный текст</span>${list.map((x, i) => html`<button type="button" class="chip" data-t="${i}">${ic('doc', 15, 2)}${x.label}</button>`)}`);
+        $$('[data-t]', box).forEach((c) => { c.onclick = () => { $$('.chip', m).forEach((x) => x.classList.toggle('active', x === c)); const x1 = list[Number(c.dataset.t)]; ta.value = x1.text; more = x1.extra || {}; grow(); ta.scrollTop = 0; see(); }; });
+      }, () => {});
+    }
     $$('[data-r]', m).forEach((c) => {
       c.onclick = () => {
         picked = c.dataset.r;
-        $$('[data-r]', m).forEach((x) => x.classList.toggle('active', x === c));
-        if (!pick) $('#rr', m).value = picked;
+        $$('.chip', m).forEach((x) => x.classList.toggle('active', x === c));
+        if (!pick) { ta.value = picked; more = {}; grow(); see(); }
       };
     });
     $('[data-x]', m).onclick = close;
@@ -324,7 +338,7 @@ export function reasonModal({ title, hint, url, okLabel, reasons, pick = false, 
       const text = $('#rr', m).value.trim();
       if (pick && !picked) { toast('Выберите причину', true); return; }
       if (!pick && text.length < minText) { toast('Напишите объяснение — его увидит автор', true); return; }
-      try { await api('POST', url, { ...extra, ...(pick ? { reason: picked, text } : { reason: text }) }); close(); toast('Готово'); done(); } catch (e) { toast(e.message, true); }
+      try { await api('POST', url, { ...extra, ...more, ...(pick ? { reason: picked, text } : { reason: text }) }); close(); toast('Готово'); done(); } catch (e) { toast(e.message, true); }
     };
   });
 }

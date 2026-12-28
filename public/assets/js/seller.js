@@ -11,6 +11,7 @@ import { listingFeed } from './home.js';
 import { paintReviews } from './reviews.js';
 import { shareLink } from './profile.js';
 import { offBadge } from './badges.js';
+import { bindDocBadge, docBadge } from './service-docs.js';
 import { airHero, bindAbout, capsMenu, followChip, infoCard, moreBtn, numWord, planPill, sinceLine, whiteBtn, writeBtn } from './air.js';
 
 // 1.54.0: «Написать магазину / продавцу» из профиля. Переписка на Торгане всегда о конкретном объявлении,
@@ -56,6 +57,7 @@ export async function viewUser(id, q) {
     ${u.demo ? html`<p class="demo-who">${ic('info', 15, 2)}Пример продавца — так выглядит профиль на Торгане</p>` : ''}
     ${u.off ? html`<p class="demo-who off">${offBadge(u)}<span>видно модераторам</span></p>` : ''}
     <div id="pub-block"></div>
+    ${docBadge(u.docs)}
     <div class="air-cols">
       <aside class="air-side">
         ${infoCard({ sh, rep: sh && sh.official ? null : u.rep, repHref: `/u/${u.id}?tab=reviews`, tail: sinceLine(u.joinedAt),
@@ -67,7 +69,7 @@ export async function viewUser(id, q) {
       </section>
     </div>
   </div>`);
-  bindAbout();
+  bindAbout(); bindDocBadge(app, u.docs);
   const share = () => shareLink(url, `${name} на Торгане`);
   const sb = $('[data-share]'); if (sb) sb.onclick = share;
   const wb = $('[data-pub-write]');

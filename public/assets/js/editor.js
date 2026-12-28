@@ -20,6 +20,7 @@ import { variantsPart, varsFrom } from './editor-variants.js';
 import { ED_STEPS, draftClose, draftDrop, draftLoad, draftWrote, readyPart } from './editor-ready.js';
 import { loadDrafts, pickDraft } from './myarchive.js';
 import { catPart } from './editor-cat.js';
+import { docsPart } from './editor-docs.js';
 
 // Отпечаток фото (dHash, 64 бита): одинаковые снимки дают почти одинаковый отпечаток даже после пересжатия.
 // Нужен модератору — подсказать, что фото уже есть у другого продавца.
@@ -125,7 +126,8 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
           </div>
           <div class="field"><label for="desc">Описание ${rules.on ? html`<small class="muted">— от ${rules.minDesc} символов</small>` : html`<small class="muted">— по желанию</small>`}</label>
           <div class="ed-tips" id="desc-tips" aria-label="Что написать"></div>
-          <div class="ed-input"><label for="desc" class="sr">Описание</label><textarea id="desc" name="description" class="textarea" maxlength="4000" placeholder="Состояние, комплектация, причина продажи, особенности">${src.description || ''}</textarea><span class="ed-count" id="desc-count"></span></div></div>`)}
+          <div class="ed-input"><label for="desc" class="sr">Описание</label><textarea id="desc" name="description" class="textarea" maxlength="4000" placeholder="Состояние, комплектация, причина продажи, особенности">${src.description || ''}</textarea><span class="ed-count" id="desc-count"></span></div></div>
+          <div class="ed-doc hidden" id="ed-doc"></div>`)}
         ${step(5, 's-publish', 'Проверка', l && l.status === 'active' && l.expiresAt ? `Так увидят покупатели · опубликовано до ${dateShort(l.expiresAt)}` : 'Так увидят покупатели · 30 дней бесплатно', html`
           <ul class="rvc" id="rv-check"></ul>
           <div class="ed-advice hidden" id="advice"></div>
@@ -199,7 +201,7 @@ export async function viewEditor(id, q) {
   const form = $('#ed');
   // Части редактора общаются через ed: каждая добавляет в него свои функции, вызовы — ed.имя() в момент вызова.
   const ed = { st, l, src, form, sendLabel };
-  Object.assign(ed, mediaPart(ed), attrsPart(ed), variantsPart(ed), dealPart(ed), readyPart(ed), catPart(ed));
+  Object.assign(ed, mediaPart(ed), attrsPart(ed), variantsPart(ed), dealPart(ed), readyPart(ed), catPart(ed), docsPart(ed));
 
   // Не form.when: у элементов в браузерах появился свой метод when() (Observable API).
   const laterOn = () => canSchedule && !!$('input[name="pub-when"][value="later"]:checked');
@@ -258,12 +260,13 @@ export async function viewEditor(id, q) {
     st.tried = true;
     sending = true; // пока ждём название с сервера, второе нажатие не отправит дважды
     await ed.autoNow(); // название — свежее, с сервера (1.71.0)
-    const b = body();
+    const b = body(); await ed.docNow(b);
     const bad = Object.keys(ed.ERR).find((sid) => ed.ERR[sid](b));
     ed.changed();
     if (bad) { sending = false; goStep(ED_STEPS.findIndex(([sid]) => sid === bad)); ed.focusErr(bad); return; }
     $$('[data-submit]').forEach((x) => { x.disabled = true; });
     try {
+      await ed.docSave(); // 1.144.0: лицензия — до объявления, иначе сервер его не примет
       // Своё название не шлём: сервер соберёт его из характеристик (непустое — признак старого клиента, lib/listings.js).
       const send = { ...b, title: '', ...(l ? {} : { draftId: await draftClose() }) };
       const go5 = $('#dock-send'); const press = go5 && go5.offsetWidth ? go5 : null;
