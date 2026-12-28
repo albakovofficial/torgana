@@ -131,6 +131,20 @@ test('одно напоминание: код и кнопка, которая о
   assert.equal((await phone.post('/api/auth/code', { email: 'dina@test.local', code })).data.user.name, 'Дина');
 });
 
+test('новый порядок: напоминание — и тем, кто не ввёл код, и тем, кто не придумал пароль', async () => {
+  const a = client(srv.base); await a.post('/api/auth/start', { email: 'nora@test.local' });
+  const b = client(srv.base); await b.post('/api/auth/start', { email: 'olga@test.local' });
+  assert.ok((await b.post('/api/auth/start/code', { email: 'olga@test.local', code: await codeFor('olga@test.local') })).data.ticket);
+  const wait = async (e) => { for (let i = 0; i < 100 && !letters(e, /закончить регистрацию/).length; i++) await pause(50); return letters(e, /закончить регистрацию/)[0]; };
+  const key = (m) => /\/confirm\?k=([a-f0-9]{32})/.exec(m.html)[1];
+  const nora = await wait('nora@test.local'); const olga = await wait('olga@test.local');
+  assert.match(nora.html, /не ввели код/); assert.match(olga.html, /Осталось указать имя и придумать пароль/); assert.match(olga.html, /Закончить регистрацию/);
+  assert.equal((await client(srv.base).post('/api/auth/pending', { k: key(nora) })).data.ticket, undefined, 'код ещё нужен');
+  const phone = client(srv.base); const { ticket } = (await phone.post('/api/auth/pending', { k: key(olga) })).data;
+  assert.equal((await phone.post('/api/auth/finish', { ticket, name: 'Ольга', password: 'Password123', consent: true })).data.user.name, 'Ольга');
+  const row = (await admin.get('/api/admin/signups?q=nora')).data.items[0]; assert.equal(row.stage, 'reminded'); assert.ok(row.remindedAt);
+});
+
 test('гость пишет в поддержку, модератор отвечает, после регистрации чат остаётся у человека', async () => {
   const c = client(srv.base);
   assert.deepEqual((await c.get('/api/guest/support')).data, { messages: [], unread: 0 });
