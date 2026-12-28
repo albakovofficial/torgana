@@ -29,4 +29,3 @@ export function changesPanel(e, u) {
     <div class="chg-who">${ava(u)}<div><b>${u.name}</b> ${e.times > 1 ? `изменил(а) объявление ${e.times} раза` : 'изменил(а) объявление'}<div class="muted">${when(e.at)}${e.times > 1 ? ' · показано вместе, с последнего решения' : ''}</div></div></div>
     ${e.rows.map(row)}${e.photos ? photos(e.photos) : ''}</div>`;
 }
-export const changesCount = (e) => (e ? e.count : 0);

@@ -3,7 +3,7 @@
 // Регистрация (28.12, владелец: «сделаем как у других»): почта → код из письма → имя → пароль с условиями и согласием. Почта
 // занята — сразу шаг «Введите пароль». По кнопке из письма-напоминания (/confirm?k=…) — сразу шаг с кодом (resume). Верно — фигура зеленеет, вспышка, «Вы вошли»,
 // затем загрузка (loader.js) — и открывается главная (или ?next). Неверно — всё вздрагивает и краснеет.
-import { $, $$, NATIVE, S, api, app, html } from './core.js';
+import { $, $$, NATIVE, S, api, app, darkNow, html } from './core.js';
 import { ic } from './icons.js';
 import { go, setCleanup, setTitle } from './router.js';
 import { refreshMe, srcOf } from './main.js';
@@ -14,7 +14,6 @@ import { appleGo } from './auth.js';
 import { codeHelp } from './guest-support.js';
 import { authCard, codeNote, looksLikeMail, mailChip, strong } from './authcard.js';
 
-const darkNow = () => document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
 const safePath = (p) => (p.startsWith('/') && !p.startsWith('//') ? p : '/');
 
 export const viewLogin = (_, q) => authFlow(false, q);

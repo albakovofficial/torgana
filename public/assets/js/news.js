@@ -1,12 +1,11 @@
 // 1.112.0: «Что нового» — новости Торганы в колокольчике, капсула «Торгана» (владелец 18.12): картинка на всю ширину
 // карточки, новость без картинки — просто текст. Длинный текст сворачивается, «Подробнее» раскрывает его на месте.
-import { $$, api, html } from './core.js';
+import { $$, api, dateShort, html } from './core.js';
 
-const dayOf = (t) => new Date(t).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' });
 
 const card = (n) => html`<article class="nw-card ${n.image ? 'pic' : 'txt'}">
   ${n.image ? html`<img src="${n.image}" alt="" loading="lazy" decoding="async">` : ''}
-  <div class="nw-in"><small>${dayOf(n.at)}</small><b>${n.title}</b>${n.body ? html`<p>${n.body}</p><button type="button" class="nw-more" hidden>Подробнее</button>` : ''}</div>
+  <div class="nw-in"><small>${dateShort(n.at)}</small><b>${n.title}</b>${n.body ? html`<p>${n.body}</p><button type="button" class="nw-more" hidden>Подробнее</button>` : ''}</div>
 </article>`;
 
 // Лента новостей в box; data — ответ /api/news. Открыли — всё прочитано (точка на капсуле гаснет).

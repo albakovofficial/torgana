@@ -4517,7 +4517,7 @@ a.trust-row:hover { background: var(--surface); }
 .air-num span { font-size: 12.5px; color: var(--muted); }
 .air-tail { font-size: 12.5px; color: var(--muted); text-align: center; } .air-tail a { font-weight: 700; text-decoration: none; }
 
-.air-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.air-tiles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; } .air-tiles > :last-child:nth-child(odd) { grid-column: span 2; }
 .air-tile { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 10px; padding: 12px; border-radius: 18px; background: var(--card); box-shadow: inset 0 0 0 1.5px var(--line); color: var(--text); text-decoration: none; font-size: 14px; font-weight: 700; line-height: 1.2; }
 .air-tile .tile-ic { width: 38px; height: 38px; border-radius: 12px; }
 .air-tile.on { background: var(--accent-soft); box-shadow: inset 0 0 0 2px var(--accent-fill, #2A47C9); color: var(--accent); }
@@ -5917,3 +5917,6 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
   .adm:has(.sp.has-chat) :is(.adm-cover, .adm-tabs, .adm-head, .adm-arm) { display: none; }
   .sp.has-chat { height: calc(100dvh - 158px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); min-height: 0; margin-bottom: 0; }
 }
+.pick-ic { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 13px; background: var(--accent-soft); color: var(--accent); }
+/* Подпись под фото не прижата к краю пузыря. */
+.msg.has-photo:not(.no-text) > [data-mb] { display: block; padding: 2px 8px 4px; }

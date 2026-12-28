@@ -1,7 +1,7 @@
 // «Рядом» (25.12, владелец выбрал вариант «Круг», карта — по кнопке): круг с соседними городами и ползунок 3–100 км,
 // ниже объявления по удалённости: «Можно дойти», «По городу», «Соседние города». Считает сервер (lib/near.js).
 // Геопозиция — только по нажатию «Определить», хранится на устройстве человека (localStorage), в адрес не пишем.
-import { $, $$, NF, S, api, hasMetro, html, metroOf, plural, raw } from './core.js';
+import { $, $$, NF, S, adsN, api, hasMetro, html, metroOf, plural, raw } from './core.js';
 import { ic } from './icons.js';
 import { cityModal, openModal, toast } from './ui.js';
 import { card, grid, skeletonGrid } from './cards.js';
@@ -23,12 +23,11 @@ const locate = () => new Promise((ok, no) => {
   navigator.geolocation.getCurrentPosition((p) => ok({ lat: Math.round(p.coords.latitude * 1000) / 1000, lng: Math.round(p.coords.longitude * 1000) / 1000 }),
     (e) => no(new Error(e.code === 1 ? 'Доступ к геопозиции закрыт — выберите город или метро' : 'Не получилось определить место')), { timeout: 12000, maximumAge: 600000 });
 });
-const count = (n) => `${NF.format(n)} ${plural(n, 'объявление', 'объявления', 'объявлений')}`;
 
 // Кольца, точки и подписи — по координатам с сервера: приложение рисует ровно то же.
 const radarSvg = (r) => html`<svg class="nr-radar" viewBox="0 0 ${r.w} ${r.h}" role="img" aria-label="Соседние города">
   ${[...r.rings].reverse().map((k) => html`<ellipse class="nr-ring" cx="${r.w / 2}" cy="${r.h / 2}" rx="${r.rx * k}" ry="${r.ry * k}"/>`)}
-  ${r.towns.map((t) => html`<a href="/search?${new URLSearchParams({ city: t.name, sort: 'new' })}" aria-label="${t.name}, ${t.km} км: ${count(t.n)}"><circle class="nr-dot" cx="${t.dx}" cy="${t.dy}" r="5"/>
+  ${r.towns.map((t) => html`<a href="/search?${new URLSearchParams({ city: t.name, sort: 'new' })}" aria-label="${t.name}, ${t.km} км: ${adsN(t.n)}"><circle class="nr-dot" cx="${t.dx}" cy="${t.dy}" r="5"/>
     <rect class="nr-lab" x="${t.x - t.w / 2}" y="${t.y - 13}" width="${t.w}" height="26" rx="13"/><text class="nr-name" x="${t.x - t.w / 2 + 11}" y="${t.y + 4.5}">${t.name}</text><text class="nr-n" x="${t.x + t.w / 2 - 11}" y="${t.y + 4.5}" text-anchor="end">${t.n}</text></a>`)}
   <circle class="nr-me" cx="${r.w / 2}" cy="${r.h / 2}" r="17"/><g transform="translate(${r.w / 2 - 9.5} ${r.h / 2 - 9.5})" color="#fff">${ic('pin', 19, 2.2)}</g></svg>`;
 
@@ -119,7 +118,7 @@ export function nearView(box, { cat = '', onCat = () => {}, ads = () => {} } = {
     }
     if (dead || my !== gen || !box.isConnected) return;
     last = d; mark();
-    $('#nr-s', box).textContent = d.total ? `${count(d.total)}${d.cities > 1 ? ` в ${d.cities} ${plural(d.cities, 'городе', 'городах', 'городах')}` : ''}` : 'Пока ничего нет';
+    $('#nr-s', box).textContent = d.total ? `${adsN(d.total)}${d.cities > 1 ? ` в ${d.cities} ${plural(d.cities, 'городе', 'городах', 'городах')}` : ''}` : 'Пока ничего нет';
     $('#nr-from', box).textContent = d.place.by === 'geo' ? 'От вашего места' : d.place.by === 'metro' ? `От метро «${d.place.metro}»` : d.place.known ? 'От центра города' : 'Город не нашёлся на карте';
     picture();
     const list = $('#nr-list', box);

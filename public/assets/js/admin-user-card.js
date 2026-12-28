@@ -3,7 +3,7 @@
 // Окна и запросы блокировки, накрутки и удаления — bindUserCard и bindModActions (admin.js).
 import { $, $$, NF, api, dateLong, dateShort, html, plural, raw, when } from './core.js';
 import { ic } from './icons.js';
-import { confirmModal, openModal, reasonModal, toast } from './ui.js';
+import { confirmModal, openModal, postThen, reasonModal, toast } from './ui.js';
 import { go, render } from './router.js';
 import { nameSeal, trustBadges } from './badges.js';
 import { eraseModal, pickRow } from './account-delete.js';
@@ -82,7 +82,6 @@ const erase = (u) => eraseModal(`Стереть «${u.name}» навсегда?`
 
 export function bindUserCard(u) {
   const on = (sel, fn) => { const el = $(sel); if (el) el.onclick = fn; };
-  const run = async (url, body, ok) => { try { await api('POST', url, body); toast(ok); render(); } catch (e) { toast(e.message, true); } };
   $$('[data-copy]').forEach((b) => { b.onclick = async () => { try { await navigator.clipboard.writeText(b.dataset.copy); toast('Скопировано'); } catch { toast('Не получилось скопировать', true); } }; });
   on('[data-support]', async () => { try { const r = await api('POST', `/api/admin/users/${u.id}/support`); go(`/admin?status=support&t=${r.thread}`); } catch (e) { toast(e.message, true); } });
   // Удалить (вернуть можно когда угодно) или стереть навсегда — со словом УДАЛИТЬ.
@@ -95,9 +94,9 @@ export function bindUserCard(u) {
     $('[data-u-erase]', m).onclick = () => { close(); erase(u); };
   }));
   on('.uc-act[data-u-erase]', () => erase(u));
-  on('[data-u-restore]', async () => { if (await confirmModal('Восстановить аккаунт?', 'Профиль и объявления вернутся, как были до удаления. Человеку придёт письмо.', 'Восстановить')) run(`/api/admin/users/${u.id}/restore`, {}, 'Аккаунт восстановлен'); });
+  on('[data-u-restore]', async () => { if (await confirmModal('Восстановить аккаунт?', 'Профиль и объявления вернутся, как были до удаления. Человеку придёт письмо.', 'Восстановить')) postThen(`/api/admin/users/${u.id}/restore`, {}, 'Аккаунт восстановлен'); });
   // 1.77.0: накрутка — оценка по отзывам скрыта на 6 месяцев; пояснение увидит продавец у себя (покупатели — «Пока без отзывов»).
   on('[data-fraud]', u.fraud
-    ? async () => { if (await confirmModal('Вернуть оценку?', 'Оценка по отзывам снова будет видна покупателям.', 'Вернуть')) run(`/api/admin/users/${u.id}/fraud`, { undo: true }, 'Оценка возвращена'); }
+    ? async () => { if (await confirmModal('Вернуть оценку?', 'Оценка по отзывам снова будет видна покупателям.', 'Вернуть')) postThen(`/api/admin/users/${u.id}/fraud`, { undo: true }, 'Оценка возвращена'); }
     : () => reasonModal({ title: 'Скрыть оценку за накрутку?', hint: 'На 6 месяцев оценка по отзывам скрыта — покупатели увидят «Пока без отзывов». Сначала не засчитайте накрученные сделки в разделе «Сделки и отзывы» — отзывы по ним выпадут из оценки. Пояснение увидит продавец', url: `/api/admin/users/${u.id}/fraud`, okLabel: 'Скрыть', reasons: ['Сделки со своих аккаунтов', 'Сделки с аккаунтами из одной сети', 'Встречные сделки ради отзывов'], placeholder: 'Что нашли — для продавца' }));
 }

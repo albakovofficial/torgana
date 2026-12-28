@@ -1,5 +1,5 @@
 // Каркас страницы: шапка, меню, подвал, оформление (светлое и тёмное), колокольчик уведомлений, cookie и Метрика.
-import { $, $$, NATIVE, PAY, S, api, ava, hm, html, nativePost, raw } from './core.js';
+import { $, $$, NATIVE, PAY, S, api, ava, darkNow, hm, html, nativePost, raw } from './core.js';
 import { MARK, MARK_VB, P, ic, logo } from './icons.js';
 import { openModal } from './ui.js';
 import { openMenu } from './profile.js';
@@ -8,7 +8,6 @@ import { loadNews, paintNews } from './news.js';
 // 1.48.0: оформление — как на устройстве, светлое или тёмное (выбор хранится на этом устройстве; до отрисовки его ставит theme.js).
 export const THEMES = [['auto', 'auto', 'Как на устройстве', 'Само переключится вместе с телефоном или компьютером'], ['light', 'sun', 'Светлое', 'Всегда светлое'], ['dark', 'moon', 'Тёмное', 'Бережёт глаза вечером']];
 export const themeGet = () => { try { const t = localStorage.getItem('theme'); return t === 'light' || t === 'dark' ? t : 'auto'; } catch { return 'auto'; } };
-const darkNow = () => document.documentElement.dataset.theme === 'dark' || (!document.documentElement.dataset.theme && window.matchMedia('(prefers-color-scheme: dark)').matches);
 const themeMeta = () => { const m = $('meta[name="theme-color"]'); if (m) m.setAttribute('content', darkNow() ? '#0F121B' : '#FFFFFF'); };
 export function themeSet(t) {
   try { if (t === 'auto') localStorage.removeItem('theme'); else localStorage.setItem('theme', t); } catch { /* закрытое хранилище — до перезагрузки */ }

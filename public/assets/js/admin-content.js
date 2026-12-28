@@ -2,7 +2,7 @@
 import { pageCover } from './cover.js';
 import { $, $$, CONDITION_LABEL, NF, S, api, app, ava, catName, esc, html, plural, price, raw, subName, when } from './core.js';
 import { ic } from './icons.js';
-import { reasonModal, toast } from './ui.js';
+import { postThen, reasonModal } from './ui.js';
 import { go, render, requireAuth, setTitle, viewNotFound } from './router.js';
 import { bindModActions, modButtons, statusLabel } from './admin.js';
 import { bindPhotoTools, photoTools } from './admin-photos.js';
@@ -45,13 +45,12 @@ export async function renderRepAdmin(box) {
     ${lists.filter(([, l]) => l.length).map(([t, l, sub, row]) => html`<section class="panel tr-adm"><h2 class="h2" style="margin:0">${t} · ${l.length}</h2>${sub ? html`<p class="muted" style="margin:0;font-size:14px">${sub}</p>` : ''}${l.map(row)}</section>`)}
     ${none.length === lists.length ? html`<div class="empty"><h3>Всё разобрано</h3><p>Жалобы по сделкам, отзывы и подозрительные сделки появятся здесь.</p></div>`
     : none.length ? html`<p class="adm-none">${ic('check', 16, 2.6)}<span>Разобрано: ${none.join(', ')}</span></p>` : ''}`);
-  const post = async (url, body, msg) => { try { await api('POST', url, body); toast(msg); render(); } catch (e) { toast(e.message, true); } };
   $$('[data-is-ok]', box).forEach((b) => { b.onclick = () => reasonModal({ title: 'Подтвердить жалобу', hint: 'Увидят обе стороны. Жалоба появится в профиле на год.', url: `/api/admin/issues/${b.dataset.isOk}`, okLabel: 'Подтвердить', extra: { decision: 'confirm' }, reasons: ['Подтверждено перепиской', 'Подтверждено фото', 'Повторные жалобы на одно и то же'], placeholder: 'Что подтвердилось' }); });
-  $$('[data-is-no]', box).forEach((b) => { b.onclick = () => post(`/api/admin/issues/${b.dataset.isNo}`, { decision: 'dismiss' }, 'Жалоба закрыта'); });
-  $$('[data-rv-ok]', box).forEach((b) => { b.onclick = () => post(`/api/admin/reviews/${b.dataset.rvOk}`, { decision: 'ok' }, 'Опубликовано'); });
+  $$('[data-is-no]', box).forEach((b) => { b.onclick = () => postThen(`/api/admin/issues/${b.dataset.isNo}`, { decision: 'dismiss' }, 'Жалоба закрыта'); });
+  $$('[data-rv-ok]', box).forEach((b) => { b.onclick = () => postThen(`/api/admin/reviews/${b.dataset.rvOk}`, { decision: 'ok' }, 'Опубликовано'); });
   $$('[data-rv-no]', box).forEach((b) => { b.onclick = () => reasonModal({ title: 'Отклонить', hint: 'Причину увидит автор — он сможет исправить.', url: `/api/admin/reviews/${b.dataset.rvNo}`, okLabel: 'Отклонить', extra: { decision: 'reject' }, reasons: ['Телефон или ссылка в тексте', 'Оскорбления', 'Отзыв о товаре, а не о продавце', 'Не относится к сделке'], placeholder: 'Причина' }); });
-  $$('[data-dl-ok]', box).forEach((b) => { b.onclick = () => post(`/api/admin/deals/${b.dataset.dlOk}`, { decision: 'count' }, 'Сделка засчитана'); });
-  $$('[data-dl-no]', box).forEach((b) => { b.onclick = () => post(`/api/admin/deals/${b.dataset.dlNo}`, { decision: 'drop' }, 'Не засчитана'); });
+  $$('[data-dl-ok]', box).forEach((b) => { b.onclick = () => postThen(`/api/admin/deals/${b.dataset.dlOk}`, { decision: 'count' }, 'Сделка засчитана'); });
+  $$('[data-dl-no]', box).forEach((b) => { b.onclick = () => postThen(`/api/admin/deals/${b.dataset.dlNo}`, { decision: 'drop' }, 'Не засчитана'); });
 }
 
 // ---------- журнал действий ----------

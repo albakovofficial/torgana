@@ -2,7 +2,7 @@
 import { bindBiz, bizPanel } from './admin-biz.js';
 import { $, $$, NF, S, api, app, ava, dateLong, dateShort, hm, html, plural, price, raw, when } from './core.js';
 import { P, ic, svg } from './icons.js';
-import { openModal, reasonModal, toast } from './ui.js';
+import { configSaved, openModal, reasonModal, toast } from './ui.js';
 import { go, render, requireAuth, setTitle, viewNotFound } from './router.js';
 import { MY_TAG } from './profile.js';
 import { nameSeal, offBadge, verifiedSeal } from './badges.js';
@@ -265,7 +265,6 @@ export async function renderAdsAdmin(box, q) {
         <div class="set-btns"><button class="btn btn-dark" type="submit">Сохранить цены</button><button type="button" class="btn btn-soft" data-defaults>Цены по умолчанию</button></div>
       </form>
     </div>`);
-  const after = async (msg) => { S.config = await api('GET', '/api/config'); toast(msg); render(); };
   $('#ads-find', box).onsubmit = async (e) => {
     e.preventDefault();
     const qv = e.target.q.value.trim();
@@ -280,6 +279,6 @@ export async function renderAdsAdmin(box, q) {
   if (tu) bindGifts(box, tu, target.listings);
   bindStops(box);
   const collect = (f) => { const b = { shop: {}, pro: {}, promo: {}, boost: {} }; for (const [k, v] of new FormData(f).entries()) { const [g, n] = k.split('.'); if (n) b[g][n] = v; else b[g] = parseInt(v, 10); } return b; };
-  $('#prices', box).onsubmit = async (e) => { e.preventDefault(); try { await api('PUT', '/api/admin/billing', { prices: collect(e.target) }); await after('Цены сохранены'); } catch (ex) { toast(ex.message, true); } };
-  $('[data-defaults]', box).onclick = async () => { try { await api('PUT', '/api/admin/billing', { prices: bill.defaults }); await after('Вернули цены по умолчанию'); } catch (ex) { toast(ex.message, true); } };
+  $('#prices', box).onsubmit = async (e) => { e.preventDefault(); try { await api('PUT', '/api/admin/billing', { prices: collect(e.target) }); await configSaved('Цены сохранены'); } catch (ex) { toast(ex.message, true); } };
+  $('[data-defaults]', box).onclick = async () => { try { await api('PUT', '/api/admin/billing', { prices: bill.defaults }); await configSaved('Вернули цены по умолчанию'); } catch (ex) { toast(ex.message, true); } };
 }

@@ -1,5 +1,5 @@
 // Поиск: фильтры, выдача, объявления на карте.
-import { $, $$, NF, S, api, app, attrNum, attrText, ava, catName, hasMetro, html, metroOf, plural, price, raw, rub, subName, subOf, subsOf } from './core.js';
+import { $, $$, NF, S, api, app, attrNum, attrText, ava, catName, hasMetro, html, isNarrow, metroOf, plural, price, raw, rub, subName, subOf, subsOf } from './core.js';
 import { bindSection, chipFields, sectionHref, sectionTop } from './section-page.js';
 import { ic } from './icons.js';
 import { slugify } from './rules.js';
@@ -133,7 +133,6 @@ export async function viewSearch(_, q, sec = null) {
   $('#f-city').addEventListener('change', renderMetro);
   // 1.35: на компьютере фильтры применяются сразу (любой выбор, переключатель, поле — по Enter или уходу из поля);
   // на телефоне панель открывается кнопкой «Фильтры», а «Показать» внизу сразу пишет, сколько найдётся.
-  const narrow = () => window.matchMedia('(max-width: 900px)').matches;
   // 9.12: на телефоне шапки нет — строка поиска с «‹» над результатами, как в приложении
   { const f = $('#m-searchbar'); if (f) { f.onsubmit = (e) => { e.preventDefault(); goSearch({ ...params, q: f.q.value.trim(), page: undefined }); };
     $('[data-m-sback]', f).onclick = (e) => { if (S.from) { e.preventDefault(); history.back(); } }; } }
@@ -142,7 +141,7 @@ export async function viewSearch(_, q, sec = null) {
   $('#filters-open').setAttribute('aria-expanded', String(!$('#filters').classList.contains('collapsed')));
   // 1.47.2: на телефоне «Фильтры» — в одной строке с сортировкой и «Список / Карта»; панель открывается над результатами.
   $('[data-f-close]').onclick = () => { toggle.onclick(); window.scrollTo({ top: 0, behavior: 'smooth' }); };
-  $('#filters-open').onclick = () => { toggle.onclick(); if (narrow() && !$('#filters').classList.contains('collapsed')) $('#filters').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
+  $('#filters-open').onclick = () => { toggle.onclick(); if (isNarrow() && !$('#filters').classList.contains('collapsed')) $('#filters').scrollIntoView({ block: 'start', behavior: 'smooth' }); };
   const formParams = () => {
     const next = {};
     for (const [k, v] of new FormData(ff).entries()) {
@@ -184,10 +183,10 @@ export async function viewSearch(_, q, sec = null) {
       if (t && !c) return;
       if (c) e.target.value = c;
     }
-    if (narrow()) liveCount(); else apply();
+    if (isNarrow()) liveCount(); else apply();
   });
-  ff.addEventListener('input', (e) => { if (narrow() && e.target.matches('input.input')) liveCount(); });
-  ff.onsubmit = (e) => { e.preventDefault(); if (narrow()) { clearTimeout(applyTimer); goSearch(formParams()); } else apply(); };
+  ff.addEventListener('input', (e) => { if (isNarrow() && e.target.matches('input.input')) liveCount(); });
+  ff.onsubmit = (e) => { e.preventDefault(); if (isNarrow()) { clearTimeout(applyTimer); goSearch(formParams()); } else apply(); };
   $('#sort').onchange = (e) => { const p = { ...params, sort: e.target.value }; if (landing) S.keep = { y: window.scrollY, fy: 0, focus: '' }; go(`/search?${new URLSearchParams(Object.entries(p).filter(([, v]) => v))}`); };
 
   if (onMap) {

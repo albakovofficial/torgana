@@ -1,5 +1,5 @@
 // Для бизнеса: тарифы, оплата, витрина, реклама, платежи.
-import { $, $$, NF, S, api, app, dateLong, dateShort, html, plural, raw, rub, when } from './core.js';
+import { $, $$, NF, S, api, app, dateLong, dateShort, daysLeft, html, plural, raw, rub, when } from './core.js';
 import { P, ic, svg } from './icons.js';
 import { confirmModal, openModal, toast } from './ui.js';
 import { resizeImage } from './photos.js';
@@ -11,7 +11,6 @@ import { PLAN_NAME, bindPlans, plansSection } from './plans.js';
 import { tileIc } from './cover.js';
 
 // ================= для бизнеса: тарифы, оплата, продвижение =================
-export const daysLeft = (ts) => Math.max(0, Math.ceil((ts - Date.now()) / 86400000));
 // Подтверждение покупки → страница оплаты ЮKassa.
 // auto — тариф (1.72.0): переключатель «Автопродление −N%» { discount, next } — цена со скидкой, дата следующего списания.
 function payModal({ title, lines, amount, url, body, auto = null }) {
