@@ -1,10 +1,10 @@
 // Окно переписки — одно на весь сайт: диалоги по объявлениям, поддержка у пользователя и у модератора.
 // Вынесено из messages.js (1.75.0); здесь же аватарка Торганы и галочки «отправлено / прочитано».
-import { $, $$, S, api, hm, html, raw, shortWhen } from './core.js';
+import { $, $$, S, hm, html, raw, shortWhen } from './core.js';
 import { MARK, ic } from './icons.js';
 import { verifiedSeal } from './badges.js';
 import { toast } from './ui.js';
-import { resizeImage } from './photos.js';
+import { attachButton, bindAttach } from './chat-attach.js';
 import { confirmLeave, linked, riskCard, supportMsg, sysLine } from './chat-safety.js';
 // 1.47.2: аватарка Торганы — объёмный круг «небо → сирень» с бликом и знаком (та же, что на экране «Сделка состоялась»).
 export const torganaAva = (size) => {
@@ -62,7 +62,7 @@ export function mountChat(box, { head, files = true, top = '', below = '', load,
     ${reply ? html`<div class="chat-reply hidden" data-reply-bar><span class="cr-ic">${ic('reply', 18, 2.2)}</span><div class="cr-tx"><b data-rb-who></b><span data-rb-text></span></div><button type="button" class="icon-btn cr-x" data-rb-x aria-label="Отменить ответ">${ic('close', 18, 2)}</button></div>` : ''}
     <form class="chat-form" data-send>
       ${left}
-      ${files ? html`<label class="icon-btn chat-attach" title="Отправить фото"><input type="file" accept="image/jpeg,image/png,image/webp" data-photo hidden>${ic('camera', 20)}<span class="sr">Отправить фото</span></label>` : ''}
+      ${attachButton(files)}
       <label class="sr" for="chat-body">Сообщение</label>
       <textarea id="chat-body" rows="1" maxlength="4000" placeholder="${placeholder}"></textarea>
       <button class="btn chat-send" type="submit" aria-label="Отправить">${ic('right', 20, 2.2)}<span class="chat-send-t">Отправить</span></button>
@@ -229,21 +229,8 @@ export function mountChat(box, { head, files = true, top = '', below = '', load,
     ta.value = ''; ta.style.height = 'auto';
     try { await deliver({ body }); } catch (ex) { ta.value = body; toast(ex.message, true); }
   };
-  // Фото: уменьшаем в браузере, загружаем и отправляем вместе с набранным текстом.
-  const pick = $('[data-photo]', box);
-  if (pick) pick.onchange = async () => {
-    const file = pick.files[0];
-    pick.value = '';
-    if (!file) return;
-    const attach = pick.parentElement;
-    attach.classList.add('busy');
-    try {
-      const up = await api('POST', '/api/uploads', await resizeImage(file, 1600));
-      const body = ta.value.trim();
-      ta.value = ''; ta.style.height = 'auto';
-      await deliver({ body, photo: up.file });
-    } catch (ex) { toast(ex.message, true); } finally { attach.classList.remove('busy'); }
-  };
+  // Фото уменьшаем в браузере; набранный текст уходит вместе с первым вложением.
+  bindAttach(box, { ta, deliver });
   // Быстрые темы в приветствии: подставляют текст в поле.
   box.addEventListener('click', (e) => {
     const b = e.target.closest('[data-topic]');

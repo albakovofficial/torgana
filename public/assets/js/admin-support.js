@@ -89,6 +89,7 @@ export async function renderSupportAdmin(box, q) {
   const paint = () => { const now = String(head()); if (now !== headWas) { headWas = now; bindHead(); } const p = $('[data-read]', box); if (p) p.innerHTML = String(html`${readLine()}`); const s2 = $('[data-seen]', box); if (s2) s2.textContent = seenFull(th.seen); };
   const mark = async (id, act) => { const m = (await api('POST', `/api/admin/support/${tid}/messages/${id}/${act}`)).message; redraw(); return m; };
   const stop = mountChat($('#support-chat'), {
+    files: 'docs',
     back: url({ t: '' }),
     head: html`<div class="sp-head" data-head>${head()}</div>`,
     tools: html`<p class="sp-read" data-read>${readLine()}</p><div class="chat-quick sp-quick">${QUICK.map(([t], i) => html`<button type="button" class="chip" data-quick="${i}">${t}</button>`)}</div>`,

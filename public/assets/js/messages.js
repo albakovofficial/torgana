@@ -346,6 +346,7 @@ export async function viewMessages(cid) {
   if (isSupport) {
     stopChat = mountChat($('#chat'), {
       head: html`${supportAva(44)}<div style="flex:1;min-width:0"><div class="support-name">${supportName()}</div><span class="muted" style="font-size:14px">Отвечают люди, а не боты</span></div>`,
+      files: 'docs',
       load: supportLoad,
       send: supportSend,
       empty: supportWelcome(SUPPORT_TOPICS, S.user.name),

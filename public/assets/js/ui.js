@@ -52,13 +52,13 @@ export function openModal(content, onMount) {
 
 // ================= выбор из списка (1.22) =================
 // Вместо системного выпадающего списка: на телефоне — шторка снизу, на компьютере — меню под полем.
-// Поиск — когда вариантов больше 10. items: [{ value, label, sub, color }].
+// Поиск — когда вариантов больше 10. items: [{ value, label, sub, color, icon }].
 export function pickList({ anchor, title = '', items, value = '', onPick, search = items.length > 10, placeholder = 'Найти' }) {
   const mobile = window.matchMedia('(max-width: 600px)').matches;
   const wrap = document.createElement('div');
   wrap.className = mobile ? 'pick-back' : 'pick-layer';
   const dot = (c) => (c ? html`<i class="pick-dot" style="background:${c}"></i>` : '');
-  const row = (it) => html`<button type="button" role="option" class="pick-it${it.value === value ? ' on' : ''}" data-v="${it.value}" aria-selected="${it.value === value ? 'true' : 'false'}">${dot(it.color)}<span class="pick-t"><b>${it.label}</b>${it.sub ? html`<small>${it.sub}</small>` : ''}</span>${it.value === value ? ic('check', 18, 2.4) : ''}</button>`;
+  const row = (it) => html`<button type="button" role="option" class="pick-it${it.value === value ? ' on' : ''}" data-v="${it.value}" aria-selected="${it.value === value ? 'true' : 'false'}">${dot(it.color)}${it.icon ? html`<i class="pick-ic">${ic(it.icon, 20, 2)}</i>` : ''}<span class="pick-t"><b>${it.label}</b>${it.sub ? html`<small>${it.sub}</small>` : ''}</span>${it.value === value ? ic('check', 18, 2.4) : ''}</button>`;
   wrap.innerHTML = String(html`<div class="pick ${mobile ? 'sheet' : 'pop'}" role="dialog" aria-label="${title || 'Выбор'}">
     ${mobile ? html`<div class="pick-grip"></div>${title ? html`<div class="pick-h">${title}</div>` : ''}` : ''}
     ${search ? html`<label class="pick-search">${ic('search', 18)}<input type="search" placeholder="${placeholder}" autocomplete="off" enterkeyhint="done"></label>` : ''}
