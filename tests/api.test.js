@@ -156,7 +156,7 @@ describe('регистрация и вход', () => {
     assert.equal(r.status, 200);
     assert.equal(r.data.user.name, 'Анна');
     assert.ok(!('city' in r.data.user) && !('createdAt' in r.data.user));
-    const pub = (await guest.get(`/api/users/${r.data.user.id}`)).data.user;
+    const pub = (await seller.get(`/api/users/${r.data.user.id}`)).data.user;
     assert.ok(!('city' in pub) && !('createdAt' in pub));
   });
 });

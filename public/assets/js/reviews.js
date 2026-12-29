@@ -2,6 +2,7 @@
 // Строка оценки (лента, чат, профиль), сводка (объявление, карточка собеседника), вкладка «Отзывы» продавца,
 // форма «Оцените продавца» (в чате после сделки и из баннера в ленте), ответ продавца.
 import { doneScreen, morph } from './figdone.js';
+import { agreeBody, agreeNudge, agreeRow, agreeSent, agreed, bindAgree } from './agree.js';
 import { POP, an } from './motion.js';
 import { $, $$, NF, api, ava, dateShort, html, plural, raw } from './core.js';
 import { ic } from './icons.js';
@@ -118,6 +119,7 @@ export function reviewModal(convId, st, seller, done = () => {}) {
     <div data-tags></div>
     <label class="sr" for="rvf-t">Отзыв</label><textarea id="rvf-t" class="textarea" maxlength="1000" placeholder="Как прошла сделка с продавцом? Это поможет другим покупателям">${mine ? mine.text : ''}</textarea>
     <p class="muted rvf-hint">Пишите о продавце, а не о товаре. Текст проверит модератор. Отзыв можно изменить в течение 30 дней после сделки.</p>
+    ${agreeRow('отзывы')}
     <div class="modal-actions"><button class="btn btn-soft" data-x>Позже</button><button class="btn btn-accent" data-ok disabled>${mine ? 'Сохранить' : 'Отправить отзыв'}</button></div>
   </div>`), (m, close) => {
     const paint = () => {
@@ -144,11 +146,13 @@ export function reviewModal(convId, st, seller, done = () => {}) {
       };
     });
     $('[data-x]', m).onclick = close;
+    bindAgree(m);
     $('[data-ok]', m).onclick = async () => {
+      if (!agreed(m)) { agreeNudge(m); return; }
       const text = $('#rvf-t', m).value.trim();
       try {
-        await morph($('[data-ok]', m), () => api('POST', `/api/conversations/${convId}/review`, { stars, tags: [...picked], text }), { aside: [$('[data-x]', m)] });
-        done();
+        await morph($('[data-ok]', m), () => api('POST', `/api/conversations/${convId}/review`, { stars, tags: [...picked], text, ...agreeBody() }), { aside: [$('[data-x]', m)] });
+        agreeSent(); done();
         doneScreen({ host: m, fig: 'star', title: 'Спасибо!', sub: text ? 'Отзыв появится после проверки.' : 'Отзыв уже виден в профиле продавца.', buttons: [['Готово', close]] });
       } catch (e) { toast(e.message, true); }
     };

@@ -7,7 +7,7 @@ const { startServer, registerUser, client, publish, PNG_1PX, dbOf } = require('.
 
 let srv; let fns; let admin; let guest; const asked = []; let mode = 'ok';
 const SELF = '500100732259'; const GONE = '526317984689'; const file = { name: 'spravka.png', data: `data:image/png;base64,${PNG_1PX}` };
-const status = async (u) => (await guest.get(`/api/users/${u.user.id}`)).data.user.status;
+const status = async (u) => (await u.get(`/api/users/${u.user.id}`)).data.user.status; // своими глазами: пустую страницу нового человека чужие не видят (30.12)
 const decide = (u, body) => admin.post(`/api/admin/users/${u.user.id}/business`, body);
 const sql = (q, ...a) => { const db = dbOf(srv); try { return /^select/i.test(q) ? db.prepare(q).get(...a) : db.prepare(q).run(...a); } finally { db.close(); } };
 

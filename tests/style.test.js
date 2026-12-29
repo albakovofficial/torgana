@@ -30,7 +30,7 @@ test('новичок: наград нет, бесплатные вещи ест�
   assert.equal((await buyer.post('/api/my/style', { ava: 'cat' })).status, 403, 'за награду, которой нет');
   assert.equal((await buyer.post('/api/my/style', { frame: 'net-takoi' })).status, 403);
   assert.equal((await buyer.post('/api/my/style', {})).status, 400);
-  assert.equal((await client(srv.base).get(`/api/users/${buyer.user.id}`)).data.user.style, null, 'ничего не надето');
+  assert.equal((await buyer.get(`/api/users/${buyer.user.id}`)).data.user.style, null, 'ничего не надето');
 });
 
 let lid;

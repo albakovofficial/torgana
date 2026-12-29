@@ -117,18 +117,24 @@ describe('согласие при регистрации', () => {
     const [privacy, consent, pub] = await Promise.all(['privacy', 'consent', 'public'].map(page));
     for (const re of [/отзывы о продавцах/, /Товарный знак/, /Яндекс Карты/, /Apple Карты/, /в облачном хранилище Selectel — до 30 дней/, /\/page\/public/]) assert.match(privacy, re);
     assert.doesNotMatch(privacy, /ключи шифрования, которые выдаёт браузер/, 'push на сайте нет');
-    assert.match(consent, /сюда он не входит/, 'согласие на обработку не разрешает показ всем');
+    assert.match(consent, /сюда он не входит/, 'согласие на обработку не разрешает показ всем'); assert.match(pub, /перед публикацией объявления или отзыва/);
     for (const re of [/Албаков Ибрагим Магомедович, ИНН 060302809413, ОГРНИП 322060000007916/, /неограниченному кругу лиц/, /Условия и запреты/, /Срок и отзыв/, /трёх рабочих дней/]) assert.match(pub, re);
   });
 
-  test('30.12: согласие на обработку и на показ всем записываются отдельно; старое приложение второго не присылает', async () => {
-    const reg = (email, o) => client(srv.base).post('/api/auth/register', { name: 'Вера', email, password: 'Password123', consent: true, ...o });
-    assert.equal((await reg('pub@test.local', { public: true })).status, 200);
-    assert.equal((await reg('old@test.local', {})).status, 200);
-    const db = dbOf(srv); const row = (e) => db.prepare('SELECT consent_at, consent_ed, public_at FROM users WHERE email = ?').get(e);
-    const a = row('pub@test.local'), b = row('old@test.local'); db.close();
-    assert.ok(a.consent_at && a.public_at); assert.equal(a.consent_ed, require('../lib/legal').EDITION);
-    assert.ok(b.consent_at); assert.equal(b.public_at, null);
+  test('30.12: показ имени и фото всем — отдельное согласие перед первым объявлением; до него страницу чужие не видят', async () => {
+    const vera = client(srv.base); const post = (o) => vera.post('/api/listings', { title: 'Настольная лампа', category: 'home', city: 'Казань', price: '900', ...o });
+    const id = (await vera.post('/api/auth/register', { name: 'Вера', email: 'pub@test.local', password: 'Password123', consent: true })).data.user.id;
+    const row = () => { const db = dbOf(srv); try { return db.prepare('SELECT consent_at, consent_ed, public_at, public_ed FROM users WHERE id = ?').get(id); } finally { db.close(); } };
+    const { EDITION } = require('../lib/legal');
+    assert.equal(row().consent_ed, EDITION); assert.ok(row().consent_at); assert.equal(row().public_at, null);
+    assert.equal((await vera.get('/api/me')).data.user.publicOk, false);
+    for (const [c, code] of [[guest, 404], [anna, 404], [vera, 200], [admin, 200]]) assert.equal((await c.get(`/api/users/${id}`)).status, code);
+    assert.doesNotMatch(String((await guest.get(`/u/${id}`)).data), /Вера/, 'и в исходном коде страницы имени нет');
+    assert.equal((await post({})).status, 200, 'старое приложение про согласие не знает — принимаем'); assert.equal(row().public_at, null);
+    assert.equal((await post({ title: 'Лампа вторая', public: 'on' })).status, 200); assert.equal(row().public_at, null, 'нужно именно true');
+    assert.equal((await post({ title: 'Лампа третья', public: true })).status, 200); assert.ok(row().public_at); assert.equal(row().public_ed, EDITION);
+    assert.equal((await vera.get('/api/me')).data.user.publicOk, true); assert.equal((await guest.get(`/api/users/${id}`)).status, 200);
+    for (const x of (await vera.get('/api/my/listings')).data.items) await vera.del(`/api/listings/${x.id}`); // не мешают очереди в следующих проверках
   });
 
   test('без согласия зарегистрироваться нельзя', async () => {

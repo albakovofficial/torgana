@@ -45,7 +45,9 @@ test('отзыв — только покупатель и только посл�
 });
 
 test('только звёзды и метки — сразу в профиле, продавцу уведомление; оценки нет, пока отзывов меньше трёх', async () => {
-  const r = await review(buyers[0], c1, { stars: 5, tags: ['Всё как на фото', 'Вежливый'] });
+  const okNow = async () => (await buyers[0].get('/api/me')).data.user.publicOk; assert.equal(await okNow(), false);
+  const r = await review(buyers[0], c1, { stars: 5, tags: ['Всё как на фото', 'Вежливый'], public: true });
+  assert.equal(await okNow(), true, '30.12: согласие показывать имя — вместе с первым отзывом');
   assert.equal(r.status, 200);
   assert.equal(r.data.review.mine.status, 'ok');
   const d = await list();

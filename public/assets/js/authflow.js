@@ -80,7 +80,7 @@ export function authFlow(register, q, resume = null) {
       fig: 'lock', shut: true, kind: 'password', name: 'password', label: 'Пароль', ac: 'new-password', user: () => v.email, title: 'Придумайте пароль', sub: 'Он защитит ваш аккаунт.', rules: true, consent: true,
       cta: 'Создать аккаунт', busy: 'Создаём аккаунт…', ok: strong, dots: [4, 4], prev: 'upName',
       submit: async (password) => { // без ключа — письма выключены, код не нужен
-        await api('POST', v.ticket ? '/api/auth/finish' : '/api/auth/register', { ...(v.ticket ? { ticket: v.ticket } : { email: v.email }), name: v.name, password, consent: true, public: true, src: srcOf() });
+        await api('POST', v.ticket ? '/api/auth/finish' : '/api/auth/register', { ...(v.ticket ? { ticket: v.ticket } : { email: v.email }), name: v.name, password, consent: true, src: srcOf() });
         metrikaGoal('signup'); // рекламе — только готовый аккаунт
         return signedIn(true);
       }

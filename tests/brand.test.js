@@ -15,7 +15,7 @@ before(async () => {
   other = await registerUser(srv.base, { name: 'Пётр', email: 'other@test.local' });
 });
 after(() => srv.stop());
-const badges = async (c) => (await client(srv.base).get(`/api/users/${c.user.id}`)).data.user.badges;
+const badges = async (c) => (await c.get(`/api/users/${c.user.id}`)).data.user.badges; // своими глазами: пустую страницу нового человека чужие не видят (30.12)
 const tm = (c, b) => c.post('/api/me/trademark', b);
 const PDF = `data:application/pdf;base64,${Buffer.from('%PDF-1.4\n% тестовый документ\n%%EOF').toString('base64')}`;
 const doc = (c, kind, data = PDF) => c.post('/api/me/verify-docs', { kind, name: `${kind}.pdf`, data });

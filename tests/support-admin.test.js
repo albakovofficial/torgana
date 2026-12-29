@@ -119,5 +119,5 @@ test('28.12: модератор видит, прочитан ли ответ и 
   assert.ok(d.thread.reply.readAt); assert.equal(d.readUpTo, id); assert.equal(d.messages[1].read, true); assert.equal(d.thread.seen.app, true);
   assert.equal((await list('?f=all')).items.find((x) => x.id === t).lastRead, true);
   assert.equal((await admin.get(`/api/admin/users/${d.user.id}`)).data.user.seen.online, true);
-  assert.ok(!('seen' in (await anna.get(`/api/users/${d.user.id}`)).data.user), 'другим людям не показываем');
+  assert.ok(!('seen' in (await igor.get(`/api/users/${d.user.id}`)).data.user), 'другим людям не показываем');
 });
