@@ -1,5 +1,5 @@
 // Поиск: фильтры, выдача, объявления на карте.
-import { $, $$, NF, S, api, app, attrNum, attrText, ava, catName, hasMetro, html, isNarrow, metroOf, plural, price, raw, rub, subName, subOf, subsOf } from './core.js';
+import { $, $$, NF, S, api, app, attrNum, attrText, ava, catName, hasMetro, html, isNarrow, metroOf, plural, price, raw, subName, subOf, subsOf } from './core.js';
 import { bindSection, chipFields, sectionHref, sectionTop } from './section-page.js';
 import { ic } from './icons.js';
 import { slugify } from './rules.js';

@@ -345,7 +345,6 @@ function pages(d) {
     ['admin-site', '/admin?status=site', d.admin],
     ['admin-users', '/admin?status=users', d.admin],
     ['admin-biz', '/admin?status=biz', d.admin],
-    ['admin-ai', '/admin?status=ai', d.admin],
     ['admin-sources', '/admin?status=sources', d.admin],
     ['admin-audience', '/admin?status=audience', d.admin], // посещаемость: таблица по дням прокручивается внутри себя
     ['admin-user', `/admin/u/${d.seller.user.id}`, d.admin],

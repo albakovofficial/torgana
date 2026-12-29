@@ -78,18 +78,12 @@ export async function viewListing(id) {
       <a class="btn btn-soft btn-sm" href="/search?category=transport&sub=parts&a_brand=${encodeURIComponent(a.brand || '')}${a.model ? `&q=${encodeURIComponent(a.model)}` : ''}">Ещё для ${a.model || a.brand}</a></div>` : ''}</div>` : '';
   const specVal = (x) => (x.key === 'color' && COLOR_HEX[x.value] ? html`<i class="sp-dot" style="background:${COLOR_HEX[x.value]}"></i>${x.value}` : x.value);
   const kv = (rows) => html`<dl class="kv">${rows.map((x) => html`<div><dt>${x.label}</dt><dd>${specVal(x)}</dd></div>`)}</dl>`;
-  const terms = [
-    [l.delivery ? 'truck' : 'users', l.delivery ? 'Отправит по России' : 'Только встреча', l.delivery ? 'ok' : ''],
-    l.price !== null ? ['tag', l.bargain ? 'Торг уместен' : 'Без торга', l.bargain ? 'ok' : ''] : null,
-    l.exchange ? ['refresh', 'Возможен обмен', 'ok'] : null
-  ].filter(Boolean);
-
   let ownerBanner = '';
   if (l.isOwner && l.rejectFinal) {
     // 1.82.0: отклонено насовсем — исправить и обжаловать нельзя, только удалить.
     ownerBanner = html`<div class="banner danger"><strong>Объявление отклонено модерацией.</strong> Причина: ${l.rejectReason || 'не указана'}. Исправить или опубликовать его снова нельзя — только удалить. Если не согласны — напишите в <a href="/messages/support">поддержку</a>.</div>`;
   } else if (l.isOwner && l.status === 'rejected') {
-    ownerBanner = html`<div class="banner danger"><strong>Объявление отклонено модерацией.</strong> Причина: ${l.rejectReason || 'не указана'}.
+    ownerBanner = html`<div class="banner danger"><strong>Объявление нужно исправить.</strong> Причина: ${l.rejectReason || 'не указана'}.
       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-dark btn-sm" href="/edit/${l.id}">Исправить</a>
       ${l.appealReply ? '' : l.appealText ? html`<span class="tag">Апелляция отправлена</span>` : html`<button class="btn btn-line btn-sm" data-appeal>Не согласен — подать апелляцию</button>`}</div>
       ${l.appealReply ? html`<div style="margin-top:10px"><strong>Ответ на апелляцию:</strong> ${l.appealReply}</div>` : ''}</div>`;

@@ -7,7 +7,6 @@ import { resizeImage } from './photos.js';
 import { renderHeader, setUnread } from './layout.js';
 import { go, requireAuth, setTitle } from './router.js';
 import { renderFollowing } from './search.js';
-import { doneScreen, morph } from './figdone.js';
 import { verifyModal } from './authsheet.js';
 import { paintMyDeals } from './trades.js';
 import { paintReviews, ratingLine } from './reviews.js';
@@ -86,10 +85,7 @@ export function bindIdCard(again) {
   $('[data-ava-pick]').onclick = () => pickAvatar(again);
   // 9.12: на телефоне шапки нет — колокольчик и меню ≡ в карточке профиля, как в приложении
   { const b = $('[data-bell-p]'); if (b) b.onclick = openNotices; const m = $('[data-menu-p]'); if (m) m.onclick = openMenu; }
-  { const sh = $('[data-share-me]'); if (sh) sh.onclick = async () => { // как «Поделиться» в приложении: ссылка на свою страницу продавца
-    const url = `${location.origin}/u/${S.user.id}`;
-    try { if (navigator.share) await navigator.share({ title: S.user.name, url }); else { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); } } catch { /* отменили */ }
-  }; }
+  { const sh = $('[data-share-me]'); if (sh) sh.onclick = () => shareLink(`${location.origin}/u/${S.user.id}`, S.user.name); } // как «Поделиться» в приложении: ссылка на свою страницу продавца
   // 1.50.4: своё описание магазина — первые строки и «Ещё», если текст длиннее.
   const ab = $('[data-about]'); const more = $('[data-about-more]');
   if (ab && more) {

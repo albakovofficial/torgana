@@ -1,11 +1,11 @@
 // Настройки: фото, имя и город, уведомления, пароль, удаление аккаунта (account-delete.js).
-import { $, $$, NATIVE, PAY, S, api, app, ava, dateLong, dateShort, html } from './core.js';
+import { $, $$, NATIVE, PAY, S, api, app, ava, dateShort, html } from './core.js';
 import { pageCover } from './cover.js';
 import { ic } from './icons.js';
-import { confirmModal, openModal, toast } from './ui.js';
+import { toast } from './ui.js';
 import { THEMES, renderHeader, themeGet, themeSet } from './layout.js';
 import { blockFlow } from './messages.js';
-import { go, setTitle } from './router.js';
+import { setTitle } from './router.js';
 import { appleGo } from './auth.js';
 import { leaveModal } from './account-delete.js';
 import { passwordSheet, verifyModal } from './authsheet.js';

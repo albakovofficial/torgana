@@ -98,7 +98,7 @@ test('сотрудник: приглашение по почте аккаунт�
   const inv = await owner.post('/api/my/staff', { email: 'ANNA@test.local' });
   assert.equal(inv.status, 200);
   assert.equal(inv.data.items[0].status, 'invited');
-  const mine = (await staff.get('/api/my/staff-invites')).data.items;
+  const mine = (await staff.get('/api/my/business')).data.invites;
   assert.equal(mine[0].shop.name, 'Котофей');
   assert.equal((await staff.post(`/api/my/staff-invites/${mine[0].id}/accept`)).status, 200);
 
