@@ -91,3 +91,6 @@ https://claude.ai/artifact/7nGdRLEoxcgQsPCbgWeyMi (исходник `/home/claud
 Приложение: поля `spent`, `readOnly`, `popular`, `regulars`, `parentId`, `decidedAt`, константа `rMd`, запасные адреса `API.legacy` (сайт 1.117), старые слова в комментариях.
 Оставить для прежних версий: `GET /api/my/reputation`, `GET /api/admin/reputation`, `POST …/rep-reset` (приложение 1.3), `level: 0` в `lib/cards.js` (его ждут старые версии), `window.TorganaApp` и `in-app*` (страницы сайта в приложении 1.x).
 Разделить: app.css 5925, admin-settings.js 530, lib/db.js 515, messages.js 502; Models.swift 681, ChatView 645, Components 536, VideoPlayerView 517; HANDOFF.md сайта 355 КБ → коротко о текущем + история отдельно; README приложения — переписать (Яндекс/VK, модерация страницами).
+
+## Прибрать в конце
+Временные ветки приложения для снимков: `check/full-1229-se`, `-pm`, `-xl`, `-audit`, `-profile` (удаление из рабочей среды запрещено, 403 — попросить владельца или удалить на GitHub).
