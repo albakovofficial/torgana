@@ -46,7 +46,7 @@ export async function renderSupportAdmin(box, q) {
   box.classList.add('sp-box');
 
   const summary = () => { const n = d.counts.waiting - d.work; return [n ? `${n} ${plural(n, 'ждёт', 'ждут', 'ждут')} ответа` : d.work ? '' : 'Все ответы даны', d.work ? `${d.work} в работе` : '', d.oldest ? `самый старый — ${ago(d.oldest)}` : '',
-    d.helped.total ? `помогли: ${Math.round((d.helped.yes / d.helped.total) * 100)}% из ${d.helped.total}` : ''].filter(Boolean).join(' · '); };
+    d.helped.total ? `помогли ${d.helped.total < 10 ? `${d.helped.yes} из ${d.helped.total}` : `${Math.round((d.helped.yes / d.helped.total) * 100)}% людей`}` : ''].filter(Boolean).join(' · '); };
   const row = (x) => html`<a href="${url({ t: x.id })}" class="sp-row ${x.id === tid ? 'on' : ''}" data-tid="${x.id}">
       ${avaSeen(x.user, x.seen)}
       <span class="sp-rb">
