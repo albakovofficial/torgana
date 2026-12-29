@@ -1,5 +1,5 @@
 'use strict';
-// 29.12: поддержка — один чат, внутри вопросы с номерами: куда идёт сообщение, тема по словам, к чему приложен; «Помогло?»; ответили и молчание — напоминание и закрытие.
+// 29.12: поддержка — у каждого вопроса свой чат и номер; архив; тема по словам, к чему приложен; «Помогло?»; ответили и молчание — напоминание и закрытие.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { startServer, registerUser, publish, dbOf, client } = require('./helpers');
@@ -14,26 +14,25 @@ before(async () => {
 });
 after(() => srv.stop());
 
-const ask = async (u, body, more = {}) => (await u.post('/api/support/messages', { body, ...more })).data.question;
+const ask = async (u, body, more = {}) => (await u.post('/api/support/messages', { new: true, body, ...more })).data.question;
+const write = (u, t, body) => u.post('/api/support/messages', { t, body });
 const reply = (t, body, more = {}) => admin.post(`/api/admin/support/${t}/messages`, { body, ...more });
-const one = async (u, t) => (await u.get('/api/support')).data.questions.find((x) => x.id === t);
+const one = async (u, t) => (await u.get(`/api/support?t=${t}`)).data.question;
 const back = (t, ms) => { const db = dbOf(srv); db.prepare('UPDATE support_messages SET created_at = created_at - ? WHERE thread_id = ?').run(ms, t); db.prepare('UPDATE support_threads SET work_at = work_at - ?, closed_at = closed_at - ? WHERE id = ?').run(ms, ms, t); db.close(); };
 const till = async (fn) => { for (let i = 0; i < 40; i++) { if (await fn()) return true; await new Promise((r) => setTimeout(r, 75)); } return false; };
 
-test('один чат: пишешь в открытый вопрос, закрылся — следующее сообщение само становится новым; номер у каждого свой', async () => {
-  const a = await ask(anna, 'Почему отклонили?'); const same = await ask(anna, 'И ещё фото не грузятся');
-  assert.deepEqual([a.id, a.no, a.name, a.state], [same.id, 1000 + a.id, 'Вопрос', 'waiting']);
+test('у каждого вопроса свой чат и номер; закрытый — в архиве, писать в него нельзя; чужой не открыть', async () => {
+  const a = await ask(anna, 'Почему отклонили?'); assert.equal((await write(anna, a.id, 'И фото не грузятся')).data.question.id, a.id);
+  assert.deepEqual([a.no, a.name, a.state], [1000 + a.id, 'Вопрос', 'waiting']);
   await reply(a.id, 'Поправили'); assert.equal((await anna.post(`/api/support/${a.id}/helped`, { yes: true })).data.question.state, 'closed');
+  const no = await write(anna, a.id, 'Ещё'); assert.equal(no.status, 409); assert.match(no.data.error, /Задайте новый/);
   const b = await ask(anna, 'Не приходит письмо'); assert.notEqual(b.id, a.id);
-  const d = (await anna.get('/api/support')).data;
-  assert.deepEqual(d.messages.map((m) => [m.q, m.body]), [[a.id, 'Почему отклонили?'], [a.id, 'И ещё фото не грузятся'], [a.id, 'Поправили'], [b.id, 'Не приходит письмо']]);
-  assert.deepEqual(d.questions.map((x) => [x.no, x.state]), [[b.no, 'waiting'], [a.no, 'closed']]);
+  assert.deepEqual((await anna.get(`/api/support?t=${b.id}`)).data.messages.map((m) => m.body), ['Не приходит письмо'], 'новый — с чистого листа');
+  assert.deepEqual((await anna.get('/api/support/questions')).data.items.map((x) => [x.no, x.state, x.text]), [[b.no, 'waiting', 'Не приходит письмо'], [a.no, 'closed', 'Почему отклонили?']]);
   for (const q of [String(b.no), `№ ${b.no}`]) assert.deepEqual((await admin.get(`/api/admin/support?f=all&q=${encodeURIComponent(q)}`)).data.items.map((x) => [x.id, x.no, x.topic]), [[b.id, b.no, 'Вход и аккаунт']], 'модератор находит по номеру');
-  assert.equal((await oleg.post(`/api/support/${b.id}/helped`, { yes: true })).status, 404, 'чужой вопрос не закрыть');
-  assert.equal((await anna.post('/api/ideas', { topics: ['Чат'], text: 'Идея' })).status, 200);
-  assert.equal((await ask(anna, 'Письма всё нет')).id, b.id, 'идея без ответа — не разговор');
-  const idea = (await anna.get('/api/support')).data.questions.find((x) => x.name === 'Идея'); await reply(idea.id, 'Спасибо! А как вы это видите?');
-  assert.equal((await ask(anna, 'Вот так')).id, idea.id, 'ответили на идею — разговор идёт там');
+  for (const res of [await oleg.get(`/api/support?t=${b.id}`), await write(oleg, b.id, 'x'), await oleg.post(`/api/support/${b.id}/helped`, { yes: true })]) assert.equal(res.status, 404);
+  await ask(anna, 'Второй'); await ask(anna, 'Третий'); const many = await anna.post('/api/support/messages', { new: true, body: 'Четвёртый' }); assert.equal(many.status, 409); assert.match(many.data.error, /открыты 3/);
+  assert.equal((await anna.post('/api/ideas', { topics: ['Чат'], text: 'Идея' })).status, 200, 'идеи — не в счёт');
 });
 
 test('ответили и молчание: через 2 дня одно напоминание, через 3 — закрыт сам; дальше новый вопрос', async () => {
@@ -46,7 +45,7 @@ test('ответили и молчание: через 2 дня одно нап�
   assert.equal((await soon()).length, 0);
   back(t, 49 * H);
   assert.ok(await till(async () => (await soon()).length)); await new Promise((r) => setTimeout(r, 400));
-  const n = await soon(); assert.equal(n.length, 1, 'напоминание одно'); assert.equal(n[0].url, '/messages/support'); assert.ok(n[0].body.includes(`№ ${1000 + t}`), 'в напоминании — номер вопроса');
+  const n = await soon(); assert.equal(n.length, 1, 'напоминание одно'); assert.equal(n[0].url, `/messages/support?t=${t}`); assert.ok(n[0].body.includes(`№ ${1000 + t}`), 'в напоминании — номер вопроса');
   assert.equal((await one(oleg, t)).state, 'answered');
   back(t, 24 * H);
   q = await one(oleg, t); assert.deepEqual([q.state, q.why], ['closed', 'quiet']);
@@ -94,11 +93,16 @@ test('вопрос приложен к объявлению, продавцу и
   for (const r of [`l${off}`, pay(anna.user.id), `u${lev.user.id}`, 'l999999', 'что-то']) assert.equal(await card(r), null, r);
   const t = (await ask(lev, 'Помогите разобраться', { about: `l${own}` })).id;
   const th = (await admin.get(`/api/admin/support/${t}`)).data.thread; assert.deepEqual([th.topic, th.about.title, th.about.adminUrl], ['Объявления', 'Самокат', `/admin/l/${own}`]);
-  assert.equal((await one(lev, t)).about.url, `/l/${own}`); assert.equal((await ask(lev, 'Ещё по нему', { about: `l${own}` })).id, t, 'то же объявление — тот же вопрос');
-  const t2 = await ask(lev, 'Он требует предоплату, это мошенник', { about: `u${anna.user.id}` }); assert.notEqual(t2.id, t, 'про другое — новый вопрос'); assert.equal(t2.about.title, 'Анна');
-  await reply(t, 'Разобрались'); assert.equal((await ask(lev, 'Спасибо')).id, t, 'ответ идёт туда, где говорили последним');
-  await ask(lev, 'Платёж', { about: mine }); assert.equal((await ask(lev, 'Ещё раз', { about: `l${own}` })).about.kind, 'pay', 'больше трёх открытых не заводим');
-  assert.equal((await ask(oleg, 'Чужое', { about: `l${off}` })).about, null);
+  assert.equal((await one(lev, t)).about.url, `/l/${own}`);
+  assert.equal((await ask(lev, 'Он требует предоплату, это мошенник', { about: `l${off}` })).about, null);
+});
+
+test('приложение прежних версий: пишет в открытый вопрос, где говорили последним; закрыт — заводит новый; видит всё подряд', async () => {
+  const yan = await registerUser(srv.base, { name: 'Ян', email: 'yan@test.local' }); const say = async (body) => (await yan.post('/api/support/messages', { body })).data.question.id;
+  const a = await say('Раз'); assert.equal(await say('Два'), a);
+  await yan.post('/api/ideas', { topics: ['Чат'], text: 'Идея' }); assert.equal(await say('Три'), a, 'идея без ответа — не разговор');
+  await admin.post(`/api/admin/support/${a}/close`); assert.notEqual(await say('Четыре'), a);
+  assert.deepEqual((await yan.get('/api/support')).data.messages.map((m) => m.body.split('\n')[0]), ['Раз', 'Два', '💡 Идея: Чат', 'Три', 'Четыре']);
 });
 
 test('база прежней версии: переписка остаётся, старые тихие диалоги закрыты без напоминаний', async () => {
@@ -111,7 +115,7 @@ test('база прежней версии: переписка остаётся,
   const add = db.prepare('INSERT INTO support_messages (thread_id, staff_id, body, created_at) VALUES (7, ?, ?, ?)'); add.run(null, 'Старый вопрос', t0); add.run(a.user.id + 1, 'Старый ответ', t0 + H); db.close();
   s = await s.restart();
   const u = client(s.base); await u.post('/api/auth/login', { email: 'a@test.local', password: 'Password123' });
-  const q = (await u.get('/api/support')).data.questions; assert.deepEqual(q.map((x) => [x.id, x.no, x.state]), [[7, 1007, 'closed']]);
+  const q = (await u.get('/api/support/questions')).data.items; assert.deepEqual(q.map((x) => [x.id, x.no, x.state]), [[7, 1007, 'closed']]);
   assert.equal((await u.get('/api/support')).data.messages.length, 2);
   await new Promise((r) => setTimeout(r, 350)); assert.ok(!(await u.get('/api/notices')).data.items.some((n) => n.title === 'Вопрос решён?'));
   await s.stop();

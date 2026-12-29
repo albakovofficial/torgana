@@ -40,7 +40,6 @@ export const tickMark = (read) => html`<i class="tk ${read ? 'rd' : ''}" data-tk
 // «… печатает» (r.typing) и отметка собеседнику, пока я набираю (typing — функция, шлёт не чаще раза в 3 секунды).
 // 28.12: manage — { remove(m), restore(m) } — модератор в поддержке: у каждого сообщения корзина; удалённое остаётся у него
 // с пометкой, у пользователя пропадает (r.gone — номера удалённых).
-// 29.12: divide(m, день) — черта перед сообщением вместо строки с днём: в поддержке один чат делится на вопросы.
 // 27.11: шапка — обложка, как у внутренних страниц: строка «‹ … » (head) и под ней top (карточка объявления).
 // «печатает…» показывается в шапке на месте строки с оценкой (класс .is-typing у чата).
 // 1.70.0: черновик первого сообщения — «Интересует: чёрный, M» со страницы объявления с вариантами.
@@ -50,7 +49,7 @@ export const chatDraft = {
   take(cid) { const d = S.chatDraft; S.chatDraft = null; return d && d.cid === Number(cid) ? d.text : ''; }
 };
 
-export function mountChat(box, { head, files = true, top = '', below = '', load, send, safety = null, empty, placeholder = 'Сообщение…', onActivity, back = '/messages', decorate, onData, tools = '', left = '', reply = null, typing = null, receipts = false, draft = '', manage = null, divide = null }) {
+export function mountChat(box, { head, files = true, top = '', below = '', load, send, safety = null, empty, placeholder = 'Сообщение…', onActivity, back = '/messages', decorate, onData, tools = '', left = '', reply = null, typing = null, receipts = false, draft = '', manage = null }) {
   box.classList.toggle('can-manage', !!manage);
   box.innerHTML = String(html`
     <div class="chat-head">
@@ -110,8 +109,7 @@ export function mountChat(box, { head, files = true, top = '', below = '', load,
     let out = '';
     for (const m of list) {
       const d = new Date(m.createdAt).toDateString();
-      const line = divide ? String(divide(m, shortWhen(m.createdAt))) : '';
-      if (line || d !== lastDay) { lastDay = d; out += line || String(html`<div class="chat-day">${shortWhen(m.createdAt)}</div>`); }
+      if (d !== lastDay) { lastDay = d; out += String(html`<div class="chat-day">${shortWhen(m.createdAt)}</div>`); }
       lastId = Math.max(lastId, m.id);
       if (m.kind === 'sys') { out += String(sysLine(m)); continue; } // 1.75.0: строки поддержки и системы
       if (!m.support) known.set(m.id, { id: m.id, mine: m.mine, body: m.body, photo: !!m.photo, video: !!m.video, file: !!m.file, kind: m.kind || '' });
