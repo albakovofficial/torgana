@@ -96,7 +96,10 @@ export function mountChat(box, { head, files = true, top = '', below = '', load,
     return d2 ? String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${d2.cls} ${can} ${m.editedAt ? 'msg-edited' : ''}" data-mid="${m.id}">${q}${d2.body}${tm}${can ? rpBtn() : ''}</div>`)
       : String(html`<div class="msg ${m.mine ? 'out' : 'in'} ${m.photo ? 'has-photo' : ''} ${q ? 'has-q' : ''} ${m.body ? '' : 'no-text'} ${m.editedAt ? 'msg-edited' : ''} ${can} ${m.removed ? 'is-gone' : ''}" data-mid="${m.id}">${q}${auto}${m.photo ? html`<a class="msg-photo" href="${m.photo}" target="_blank" rel="noopener" data-pv-src="${m.photo}" data-pv-group="chat"><img src="${m.photo}" alt="Фото" loading="lazy"></a>` : ''}${attachHtml(m)}<span data-mb>${linked(m.body, m.links)}</span>${m.removed ? goneBar(m) : ''}${tm}${can ? rpBtn() : ''}${by}</div>`);
   };
-  const append = (list) => {
+  // Своё сообщение приходит и ответом на отправку, и ближайшим опросом — показываем один раз (29.12: могло задвоиться).
+  const shown = new Set();
+  const append = (all) => {
+    const list = all.filter((m) => !shown.has(m.id)); list.forEach((m) => shown.add(m.id));
     if (!list.length) return;
     const e = $('[data-empty]', msgs); if (e) e.remove();
     const nearBottom = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 120;

@@ -4,6 +4,7 @@ import { $, $$, NF, adsN, api, ava, esc, html, plural, shortWhen, when } from '.
 import { ic } from './icons.js';
 import { confirmModal, openModal, toast } from './ui.js';
 import { mountChat, supportAva, tickMark } from './chat-view.js';
+import { aboutCard } from './support.js';
 import { avaSeen, seenFull, seenLine } from './presence.js';
 import { go, setCleanup } from './router.js';
 import { bindModActions, statusLabel } from './admin.js';
@@ -100,6 +101,7 @@ export async function renderSupportAdmin(box, q) {
     files: 'docs',
     back: url({ t: '' }),
     head: html`<div class="sp-head" data-head>${head()}</div>`,
+    top: first.thread.about ? aboutCard(first.thread.about, first.thread.about.adminUrl) : '',
     tools: html`<p class="sp-read" data-read>${readLine()}</p><div class="chat-quick sp-quick"><button type="button" class="chip sp-work" data-work aria-pressed="false" title="Вопрос останется за нами и сам не закроется">${ic('clock', 15, 2.2)}Ещё разбираемся</button>${QUICK.map(([t], i) => html`<button type="button" class="chip" data-quick="${i}">${t}</button>`)}</div>`,
     load: async (after) => { const r = await api('GET', `/api/admin/support/${tid}?after=${after}`); th = r.thread; return r; },
     onData: () => paint(),

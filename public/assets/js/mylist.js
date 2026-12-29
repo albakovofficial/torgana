@@ -62,7 +62,7 @@ function card(i) {
       </div>
       ${i.status === 'scheduled' ? html`<div class="ml-note ok">${ic('clock', 15, 2)} Проверено — опубликуем ${atTime(i.publishAt)} (мск). Видно только вам.</div>` : ''}
       ${i.status === 'pending' ? html`<div class="ml-note warn">${i.flags ? `Проверяем внимательнее: похоже на «${i.flags}». ` : ''}${reviewLine(i.review)}</div>` : ''}
-      ${i.rejectFinal ? html`<div class="ml-note bad"><strong>Отклонено модерацией:</strong> ${i.rejectReason || 'причина не указана'}. Исправить или опубликовать снова нельзя — только удалить. Не согласны — напишите в <a href="/messages/support">поддержку</a>.</div>` : ''}
+      ${i.rejectFinal ? html`<div class="ml-note bad"><strong>Отклонено модерацией:</strong> ${i.rejectReason || 'причина не указана'}. Исправить или опубликовать снова нельзя — только удалить. Не согласны — напишите в <a href="/messages/support?new=1&about=l${i.id}">поддержку</a>.</div>` : ''}
       ${i.status === 'rejected' && !i.rejectFinal ? html`<div class="ml-note bad"><strong>Причина:</strong> ${i.rejectReason || 'не указана'}${i.appealAt ? ' · апелляция отправлена' : ''}${i.appealReply ? html`<br><strong>Ответ на апелляцию:</strong> ${i.appealReply}` : ''}</div>` : ''}
     </div>
   </article>`;

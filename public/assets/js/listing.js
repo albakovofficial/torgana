@@ -81,7 +81,7 @@ export async function viewListing(id) {
   let ownerBanner = '';
   if (l.isOwner && l.rejectFinal) {
     // 1.82.0: отклонено насовсем — исправить и обжаловать нельзя, только удалить.
-    ownerBanner = html`<div class="banner danger"><strong>Объявление отклонено модерацией.</strong> Причина: ${l.rejectReason || 'не указана'}. Исправить или опубликовать его снова нельзя — только удалить. Если не согласны — напишите в <a href="/messages/support">поддержку</a>.</div>`;
+    ownerBanner = html`<div class="banner danger"><strong>Объявление отклонено модерацией.</strong> Причина: ${l.rejectReason || 'не указана'}. Исправить или опубликовать его снова нельзя — только удалить. Если не согласны — напишите в <a href="/messages/support?new=1&about=l${l.id}">поддержку</a>.</div>`;
   } else if (l.isOwner && l.status === 'rejected') {
     ownerBanner = html`<div class="banner danger"><strong>Объявление нужно исправить.</strong> Причина: ${l.rejectReason || 'не указана'}.
       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-dark btn-sm" href="/edit/${l.id}">Исправить</a>
