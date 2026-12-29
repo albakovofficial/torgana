@@ -4,7 +4,7 @@
 const { test, before, after, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const { checkProhibited, PROHIBITED } = require('../lib/prohibited');
-const { startServer, client, registerUser } = require('./helpers');
+const { startServer, client, registerUser, dbOf } = require('./helpers');
 
 let srv; let anna; let admin; let guest;
 before(async () => {
@@ -62,11 +62,11 @@ describe('проверка запрещённых товаров', () => {
 
 describe('документы', () => {
   test('соглашение, правила, политика и согласие опубликованы; реквизиты оператора — в соглашении, политике и согласии', async () => {
-    for (const slug of ['terms', 'rules', 'privacy', 'consent', 'contacts']) {
+    for (const slug of ['terms', 'rules', 'privacy', 'consent', 'public', 'contacts']) {
       const r = await guest.get(`/api/pages/${slug}`);
       assert.equal(r.status, 200, slug);
       assert.match(r.data.html, /Редакция от/, slug);
-      if (slug !== 'rules' && slug !== 'contacts') assert.match(r.data.html, /ИП Албаков И\. М\., ИНН 060302809413, ОГРНИП 322060000007916/, slug);
+      if (!['rules', 'contacts', 'public'].includes(slug)) assert.match(r.data.html, /ИП Албаков И\. М\., ИНН 060302809413, ОГРНИП 322060000007916/, slug);
     }
     assert.equal((await guest.get('/api/pages/nope')).status, 404);
   });
@@ -112,6 +112,25 @@ describe('документы', () => {
 });
 
 describe('согласие при регистрации', () => {
+  test('30.12: тексты совпадают с тем, что делает сайт: показ всем — отдельный документ, карты, товарный знак, сроки копий', async () => {
+    const page = async (k) => (await guest.get(`/api/pages/${k}`)).data.html;
+    const [privacy, consent, pub] = await Promise.all(['privacy', 'consent', 'public'].map(page));
+    for (const re of [/отзывы о продавцах/, /Товарный знак/, /Яндекс Карты/, /Apple Карты/, /в облачном хранилище Selectel — до 30 дней/, /\/page\/public/]) assert.match(privacy, re);
+    assert.doesNotMatch(privacy, /ключи шифрования, которые выдаёт браузер/, 'push на сайте нет');
+    assert.match(consent, /сюда он не входит/, 'согласие на обработку не разрешает показ всем');
+    for (const re of [/Албаков Ибрагим Магомедович, ИНН 060302809413, ОГРНИП 322060000007916/, /неограниченному кругу лиц/, /Условия и запреты/, /Срок и отзыв/, /трёх рабочих дней/]) assert.match(pub, re);
+  });
+
+  test('30.12: согласие на обработку и на показ всем записываются отдельно; старое приложение второго не присылает', async () => {
+    const reg = (email, o) => client(srv.base).post('/api/auth/register', { name: 'Вера', email, password: 'Password123', consent: true, ...o });
+    assert.equal((await reg('pub@test.local', { public: true })).status, 200);
+    assert.equal((await reg('old@test.local', {})).status, 200);
+    const db = dbOf(srv); const row = (e) => db.prepare('SELECT consent_at, consent_ed, public_at FROM users WHERE email = ?').get(e);
+    const a = row('pub@test.local'), b = row('old@test.local'); db.close();
+    assert.ok(a.consent_at && a.public_at); assert.equal(a.consent_ed, require('../lib/legal').EDITION);
+    assert.ok(b.consent_at); assert.equal(b.public_at, null);
+  });
+
   test('без согласия зарегистрироваться нельзя', async () => {
     const r = await client(srv.base).post('/api/auth/register', { name: 'Вера', email: 'vera@test.local', password: 'Password123' });
     assert.equal(r.status, 400);

@@ -10,7 +10,7 @@ const COLS = [
   ['Продавцам', [['/page/sell', 'Как продавать'], ...(PAY ? [['/business', 'Для бизнеса']] : []), ['/page/rules', 'Правила площадки']]],
   ['Торгана', [['/page/help', 'Помощь'], ['/page/contacts', 'Реквизиты и контакты']]]
 ];
-const DOCS = [['/page/terms', 'Пользовательское соглашение'], ['/page/privacy', 'Конфиденциальность'], ['/page/consent', 'Согласие на обработку данных']];
+const DOCS = [['/page/terms', 'Пользовательское соглашение'], ['/page/privacy', 'Конфиденциальность'], ['/page/consent', 'Согласие на обработку данных'], ['/page/public', 'Согласие на показ данных']];
 
 const link = ([href, label]) => html`<li><a href="${href}">${label}</a></li>`;
 const out = ([label, href]) => html`<li><a href="${href}" target="_blank" rel="noopener">${label}</a></li>`;
