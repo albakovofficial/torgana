@@ -14,7 +14,9 @@ export const aboutCard = (a, url = a && a.url, end = ic('right', 18, 2.2)) => {
   return url ? html`<a class="ch-item sq-about" href="${url}">${body}${end}</a>` : html`<div class="ch-item sq-about">${body}${end}</div>`;
 };
 
-const WHY = { quiet: 'Вопрос закрыт: 3 дня не было сообщений', user: 'Вопрос закрыт. Рады, что помогли!', staff: 'Вопрос решён' };
+// Состояние словом и цветом — на плашке вопроса, она держится сверху при прокрутке. «Разбираемся» у модератора для человека — тоже «Открыт».
+export const STATE = { waiting: ['open', 'Открыт'], work: ['open', 'Открыт'], answered: ['ok', 'Есть ответ'], closed: ['off', 'Закрыт'] };
+const WHY = { quiet: '3 дня не было сообщений', user: 'Рады, что помогли!', staff: 'Поддержка отметила его решённым' };
 const faqOf = (list) => html`<div class="sq-faq">${list.map(([q, a]) => html`<details><summary>${q}${ic('down', 18, 2.4)}</summary><p>${a}</p></details>`)}</div>`;
 const hello = () => {
   const name = String(S.user.name || '').split(' ')[0];
@@ -25,27 +27,31 @@ const hello = () => {
 export function mountSupport(box, onActivity) {
   const qs = new Map(); const tail = new Map(); // вопросы по номеру строки и последнее сообщение каждого
   let last = 0; let about = new URLSearchParams(location.search).get('about') || ''; let was = '';
-  const know = (r) => { r.questions.forEach((x) => qs.set(x.id, x)); return r; };
-  // Черта перед вопросом: номер (нажатие копирует), день и то, к чему вопрос приложен.
+  const own = new Map(); // сообщение → вопрос
+  const know = (r) => { qs.clear(); r.questions.forEach((x) => qs.set(x.id, x)); return r; };
+  // Плашка вопроса: номер (нажатие копирует), день, состояние; под ней — то, к чему вопрос приложен.
   const divide = (m, day) => {
-    tail.set(m.q, m.id);
+    tail.set(m.q, m.id); own.set(m.id, m.q);
     if (m.q === last) return '';
     last = m.q; const x = qs.get(m.q);
-    return x ? html`<div class="chat-day sq-no"><button type="button" data-copy="№ ${x.no}" title="Скопировать номер">${x.name} № ${x.no}</button><span>${day}</span>${x.about ? html`<div class="sq-at">${aboutCard(x.about)}</div>` : ''}</div>` : '';
+    return x ? html`<div class="chat-day sq-no" data-q="${x.id}"><button type="button" data-copy="№ ${x.no}" title="Скопировать номер"><b>${x.name} № ${x.no}</b><small>${day}</small></button><span data-st></span></div>${x.about ? html`<div class="sq-at" data-q="${x.id}">${aboutCard(x.about)}</div>` : ''}` : '';
   };
   const cur = () => { const x = qs.get(last); return x && x.state !== 'closed' ? x : null; };
   const paint = () => {
     const now = JSON.stringify([[...qs.values()], last, tail.get(last)]); if (now === was) return; was = now;
     const msgs = $('[data-msgs]', box); const end = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 160;
+    $$('[data-q]', msgs).filter((e) => !qs.has(Number(e.dataset.q))).forEach((e) => e.remove()); // все сообщения вопроса убрал модератор
+    $$('.sq-no', msgs).forEach((e) => { const [c, t] = STATE[qs.get(Number(e.dataset.q)).state]; $('[data-st]', e).innerHTML = String(html`<span class="sq-st ${c}">${t}</span>`); });
+    $$('.msg[data-mid]', msgs).forEach((e) => { const x = qs.get(own.get(Number(e.dataset.mid))); e.classList.toggle('is-off', !!x && x.state === 'closed'); });
     for (const x of qs.values()) {
       const fin = $(`[data-fin="${x.id}"]`, msgs); const m = $(`[data-mid="${tail.get(x.id)}"]`, msgs);
-      if (x.state !== 'closed') { if (fin) fin.remove(); } else if (!fin && m) m.insertAdjacentHTML('afterend', String(html`<p class="sq-fin" data-fin="${x.id}">${ic('check', 15, 2.8)}<span>${WHY[x.why] || WHY.staff}</span></p>`));
+      if (x.state !== 'closed') { if (fin) fin.remove(); } else if (!fin && m) m.insertAdjacentHTML('afterend', String(html`<p class="sq-fin" data-fin="${x.id}">${ic('lock', 18, 2.2)}<span><b>${x.name} № ${x.no} закрыт${x.name === 'Вопрос' ? '' : x.name === 'Идея' ? 'а' : 'о'}</b>${WHY[x.why] || WHY.staff}</span></p>`));
     }
     const x = cur(); const ask = x && x.name === 'Вопрос' && x.state === 'answered';
-    $('[data-sq]', box).innerHTML = String(ask ? html`<div class="sq-ask"><p><b>Помогло?</b><span>Вопрос закроется ${dateShort(x.closesAt).replace(' ', '\u00a0')}</span></p><button type="button" class="btn btn-accent" data-yes="1">Да</button><button type="button" class="btn btn-soft" data-yes="">Нет</button></div>`
-      : x && x.state === 'waiting' ? html`<p class="sq-note">Ответим здесь и пришлём уведомление</p>` : '');
+    $('[data-sq]', box).innerHTML = String(ask ? html`<div class="sq-ask"><p><b>Помогло?</b><span>Вопрос закроется ${dateShort(x.closesAt).replace(' ', '\u00a0')}</span></p><button type="button" class="btn" data-yes="1">Да</button><button type="button" class="btn" data-yes="">Нет</button></div>`
+      : x && x.state === 'waiting' ? html`<p class="sq-note">${ic('clock', 18, 2.2)}<span>Вопрос у нас. Ответим здесь и пришлём уведомление</span></p>` : '');
     $$('[data-yes]', box).forEach((b) => { b.onclick = () => rate(x.id, !!b.dataset.yes); });
-    $('#chat-body', box).placeholder = x ? 'Сообщение…' : 'Напишите, что случилось';
+    $('#chat-body', box).placeholder = x ? 'Сообщение…' : last ? 'Новый вопрос…' : 'Напишите, что случилось';
     if (end && last) msgs.scrollTop = msgs.scrollHeight;
   };
   const rate = async (id, yes) => {

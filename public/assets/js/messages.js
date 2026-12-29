@@ -3,7 +3,7 @@ import { $, $$, MONTHS, NF, S, api, app, ava, hm, html, plural, price, rub, shor
 import { P, ic, svg } from './icons.js';
 import { helpSheet, paintHelp } from './chat-safety.js';
 import { chatDraft, mountChat, supportAva, supportName, tickMark } from './chat-view.js';
-import { mountSupport } from './support.js';
+import { STATE, mountSupport } from './support.js';
 import { confirmModal, openModal, pickList, toast } from './ui.js';
 import { go, requireAuth, setCleanup, setTitle } from './router.js';
 import { bindDeal, dealBar, dealWow } from './trades.js';
@@ -317,7 +317,7 @@ export async function viewMessages(cid) {
     row.classList.toggle('unread', un > 0);
     row.classList.toggle('hidden', filter === 'unread' && !un);
     $('#support-when').textContent = support ? rowWhen(support.updatedAt) : '';
-    $('#support-last').innerHTML = support ? String(html`${support.lastMine ? tickMark(support.lastMine === 2) : ''}${support.lastBody}`) : 'Отвечают люди, а не боты';
+    $('#support-last').innerHTML = support ? String(html`${support.state ? html`<em class="sq-now ${STATE[support.state][0]}">${STATE[support.state][1]}</em>` : support.lastMine ? tickMark(support.lastMine === 2) : ''}${support.lastBody}`) : 'Отвечают люди, а не боты';
     const b = $('#support-badge'); b.textContent = un; b.classList.toggle('hidden', !un);
   };
   // 9.12 (как в приложении): свайп влево по переписке — «Удалить»; чат пропадает только у меня.

@@ -54,7 +54,7 @@ export async function renderSupportAdmin(box, q) {
       ${avaSeen(x.user, x.seen)}
       <span class="sp-rb">
         <span class="sp-r1"><b>${x.user.name}</b>${x.pro ? html`<span class="pro-mark">Магазин Про</span>` : ''}<span class="sp-gap"></span>${chip(x)}</span>
-        <span class="sp-tp">№ ${x.no} · ${x.topic}</span>
+        <span class="sp-tp">№ ${x.no} · ${x.hot ? html`<b class="hot">${x.topic}</b>` : x.topic}</span>
         <span class="sp-tx">${x.lastStaff ? html`${tickMark(x.lastRead)} Вы: ` : ''}${x.lastBody || '—'}</span>
         <span class="sp-meta"><span>${meta(x)}</span>${x.unread ? html`<b class="badge">${x.unread}</b>` : ''}</span>
       </span></a>`;
@@ -88,9 +88,11 @@ export async function renderSupportAdmin(box, q) {
   const u = first.user;
   let th = first.thread;
   const firstName = (u.name || '').split(' ')[0];
-  const head = () => html`<button type="button" class="sp-who" data-who aria-label="Кто пишет">${avaSeen(u, th.seen)}<span class="sp-wt"><b>${u.name}</b><span>№ ${th.no} · ${stateText(th)} · ${th.topic}</span></span></button>
+  // Номер, состояние и тема: на компьютере — под именем, на телефоне — своей строкой, рядом с «Решено» им тесно.
+  const line = (c) => html`<span class="sp-ln ${c}"><b>№ ${th.no}</b>${chip(th)}<em>${th.waiting || th.work ? '' : html`<span class="sp-when">${stateText(th)} · </span>`}${th.hot ? html`<b class="hot">${th.topic}</b>` : th.topic}</em></span>`;
+  const head = () => html`<button type="button" class="sp-who" data-who aria-label="Кто пишет">${avaSeen(u, th.seen)}<span class="sp-wt"><b>${u.name}</b>${line('')}</span></button>
     <button type="button" class="icon-btn sp-info" data-who aria-label="Кто пишет">${ic('info', 20, 2)}</button>
-    <button type="button" class="btn btn-sm ${th.closed ? 'btn-line' : 'sp-done'}" data-done>${th.closed ? 'Открыть снова' : html`${ic('check', 16, 2.6)}Решено`}</button>`;
+    <button type="button" class="btn btn-sm ${th.closed ? 'btn-line' : 'sp-done'}" data-done>${th.closed ? 'Открыть снова' : html`${ic('check', 16, 2.6)}Решено`}</button>${line('only-ph')}`;
   // Последнее слово за поддержкой: прочитал ли его человек.
   const readLine = () => (!th.reply ? '' : html`${tickMark(!!th.reply.readAt)}${th.reply.readAt ? `Прочитано ${when(th.reply.readAt)}` : 'Ещё не прочитано'}`);
   // «Ещё разбираемся» — к следующему ответу: вопрос останется в «Ждут ответа» и сам не закроется.

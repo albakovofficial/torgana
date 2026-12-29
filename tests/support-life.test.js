@@ -60,7 +60,7 @@ test('«Разбираемся» — ответ за нами: сам не за�
   const n = await count();
   await reply(t, 'Разбираемся', { work: true }); back(t, 10 * 24 * H);
   assert.equal((await one(vera, t)).state, 'work'); assert.equal(await count(), n);
-  const row = (await admin.get('/api/admin/support')).data.items.find((x) => x.id === t); assert.equal(row.work, true); assert.equal(row.topic, 'Подозрение на обман');
+  const row = (await admin.get('/api/admin/support')).data.items.find((x) => x.id === t); assert.equal(row.work, true); assert.equal(row.topic, 'Обман');
   await reply(t, 'Продавца заблокировали'); assert.equal((await one(vera, t)).state, 'answered'); assert.equal(await count(), n - 1);
 });
 
