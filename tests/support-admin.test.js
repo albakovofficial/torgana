@@ -15,7 +15,7 @@ after(() => srv.stop());
 
 const list = async (q = '') => (await admin.get(`/api/admin/support${q}`)).data;
 
-test('ждут ответа, ответ снимает непрочитанное, «Решено» и новое сообщение открывает', async () => {
+test('ждут ответа, ответ снимает непрочитанное, «Решено» закрывает, новое сообщение — новый вопрос', async () => {
   await publish(anna, admin, { title: 'Платье', category: 'personal', subcategory: 'women', city: 'Москва', price: 900, attrs: { size: 'M', what: 'Платье' } });
   await anna.post('/api/support/messages', { body: 'Не могу поменять фото' });
   await oleg.post('/api/support/messages', { body: 'Как подключить Магазин?' });
@@ -40,8 +40,8 @@ test('ждут ответа, ответ снимает непрочитанно�
 
   await anna.post('/api/support/messages', { body: 'Снова не получается' });
   d = await list();
-  assert.ok(d.items.some((x) => x.id === a.id && x.waiting));
-  assert.equal(d.counts.closed, 0);
+  assert.ok(d.items.some((x) => x.id !== a.id && x.waiting && x.user.name === 'Анна Смирнова'), '29.12: закрытый не открывается, заведён новый');
+  assert.equal(d.counts.closed, 1);
 });
 
 test('отвечено и тишина три дня — закрыто само', async () => {
@@ -49,7 +49,7 @@ test('отвечено и тишина три дня — закрыто само
   const o = d0.items.find((x) => x.user.name === 'Олег');
   await admin.post(`/api/admin/support/${o.id}/messages`, { body: 'В разделе «Для бизнеса»' });
   const db = dbOf(srv);
-  db.prepare('UPDATE support_threads SET updated_at = ? WHERE id = ?').run(Date.now() - 4 * 24 * 3600 * 1000, o.id);
+  db.prepare('UPDATE support_messages SET created_at = ? WHERE thread_id = ?').run(Date.now() - 4 * 24 * 3600 * 1000, o.id);
   db.close();
   assert.ok((await list('?f=closed')).items.some((x) => x.id === o.id));
 });
@@ -64,7 +64,7 @@ test('поиск по имени, почте и тексту; «Кто пише�
   const r = (await admin.get(`/api/admin/support/${a.id}`)).data;
   assert.equal(r.user.listings.total, 1);
   assert.equal(r.user.last[0].title.length > 0, true);
-  assert.equal(r.user.asks, 2, 'два обращения: до ответа и после');
+  assert.equal(r.user.asks, 2, 'два вопроса: закрытый и новый');
   assert.equal(r.thread.waiting, true);
   assert.equal(r.user.rating, ''); // 21.12: без отзывов — пусто (оценка по отзывам вместо уровня)
   assert.equal((await anna.get(`/api/admin/support/${a.id}`)).status, 403);
