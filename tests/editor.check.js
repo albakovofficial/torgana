@@ -4,6 +4,7 @@
 // название из характеристик (1.71.0 — везде, своего нет), VIN, черновик, правка, ошибки без обязательных полей. Запуск: npm run test:ui.
 const fs = require('node:fs');
 const path = require('node:path');
+const { execFileSync } = require('node:child_process');
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const { chromium } = require('playwright');
@@ -222,4 +223,27 @@ test('правка: открывается на «Проверке», новая
   assert.equal(l.status, 'pending');
   assert.deepEqual(p.errors, []);
   await p.context().close();
+});
+
+test('видео длиннее минуты: окно обрезки, край двигается, на сервер уходит выбранный кусок', async () => {
+  const s = await startServer({ FFMPEG_PATH: 'ffmpeg' }); const long = path.join(s.tmp, 'long.mp4');
+  try {
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=s=180x320:r=5:d=90', '-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '8', '-pix_fmt', 'yuv420p', long]); // VP9: H.264 в тестовом браузере нет
+    const u = await registerUser(s.base, { name: 'Олег', email: 'oleg@test.local' });
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ru-RU' }); const [k, v] = u.cookie.split('=');
+    await ctx.addCookies([{ name: k, value: v, url: s.base }]); const p = await ctx.newPage(); const errors = []; p.on('pageerror', (e) => errors.push(e.message));
+    await p.goto(`${s.base}/new`); await pick(p, 'electronics', 'phones');
+    await p.setInputFiles('#vfile', long); await p.locator('.vt-win').waitFor();
+    const t = (x) => p.locator(`[data-t="${x}"]`).textContent();
+    assert.deepEqual([await t('a'), await t('b')], ['0:00', '1:00'], 'сначала — первая минута');
+    const h = await p.locator('[data-h="a"]').boundingBox(); const w = (await p.locator('.vt-strip').boundingBox()).width;
+    await p.mouse.move(h.x + 7, h.y + 30); await p.mouse.down(); await p.mouse.move(h.x + 7 + w * (30 / 90), h.y + 30, { steps: 5 }); await p.mouse.up();
+    assert.deepEqual([await t('a'), await t('b')], ['0:30', '1:00']);
+    const [req] = await Promise.all([p.waitForRequest((r) => r.url().endsWith('/api/videos') && r.method() === 'POST'), p.click('.vt [data-ok]')]);
+    const { from, to } = req.postDataJSON(); assert.ok(Math.abs(from - 30) < 1 && Math.abs(to - 60) < 1, `${from}–${to}`);
+    await p.locator('[data-vcut]').waitFor(); assert.match(await p.locator('.ed-vinfo').textContent(), /0:(29|30)/);
+    await p.click('[data-vcut]'); await p.locator('.vt-win').waitFor(); await p.keyboard.press('Escape'); await p.locator('.vt-win').waitFor({ state: 'detached' });
+    assert.equal(await p.locator('.ed-video').count(), 1, 'передумали обрезать ещё раз — видео на месте'); assert.deepEqual(errors, []);
+    await ctx.close();
+  } finally { await s.stop(); }
 });

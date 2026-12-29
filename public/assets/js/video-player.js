@@ -1,7 +1,7 @@
 // Плеер видео объявления: свои кнопки вместо браузерных — пауза, перемотка, звук, качество, полный экран.
 // Видео отдаётся кусками (HLS, несколько качеств): Safari и iPhone играют его сами, остальным подгружается hls.js.
 // Видео, которое сервер не перекодировал (state: raw), — обычный файл: всё то же, только без выбора качества.
-import { html, raw } from './core.js';
+import { html, raw, mmss } from './core.js';
 import { ic } from './icons.js';
 
 // hls.js лежит в репозитории (public/assets/vendor/README.md) и загружается, только когда без него не обойтись.
@@ -24,7 +24,6 @@ const loadHls = () => {
 };
 
 export const isHlsUrl = (src) => /\.m3u8(?:$|[?#])/.test(src || '');
-const mmss = (sec) => { const s = Math.max(0, Math.floor(sec || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const MSG = {
   raw: ['Видео не открывается в этом браузере', 'Откройте объявление в приложении Торгана или в Safari'],

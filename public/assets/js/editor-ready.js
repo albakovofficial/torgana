@@ -182,7 +182,7 @@ export function readyPart(ed) {
     $$('[data-submit]').forEach((x) => { const t = x.id === 'dock-send' ? (l ? 'Сохранить' : 'На проверку') : sendLabel; x.textContent = q.any ? `${t} · ${rub(q.amount)}` : t; });
     const pt = $('#paid-terms'); if (pt) pt.classList.toggle('hidden', !q.any);
     const moreN = [b.vin, b.video].filter(Boolean).length + (subOf(b.subcategory) || { fields: [] }).fields.filter((f) => !f.req && b.attrs[f.key] !== undefined).length;
-    $('#more-sub').textContent = moreN ? `заполнено: ${moreN} · можно добавить ещё` : 'характеристики, VIN, видео — по желанию';
+    $('#more-sub').textContent = moreN ? `заполнено: ${moreN} · можно добавить ещё` : 'характеристики и VIN — по желанию';
     renderReview(b); renderReviewCheck(b, reqOf);
     const eb = $('#ed-boost');
     if (eb) { if (q.any) eb.open = true; eb.classList.toggle('on', q.any); const es = $('#eb-sum'); es.textContent = q.any ? rub(q.amount) : es.dataset.from; }
