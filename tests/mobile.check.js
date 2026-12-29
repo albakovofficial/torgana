@@ -813,6 +813,14 @@ async function main() {
         if (m.appText < 20) errors.push('страница пустая');
         if (!m.onest) errors.push('шрифт Onest не загрузился');
         // 1.150.0: последняя кнопка и текст страницы — над нижним меню (раньше «Выйти» и «Пожаловаться» нельзя было нажать)
+        // Части шапки не наезжают друг на друга (1.150.0: в модерации на телефоне поиск залез под колокольчик).
+        const cross = await page.evaluate(() => {
+          const box = document.querySelector('.header-in'); if (!box || !box.offsetParent) return '';
+          const flat = [...box.children].flatMap((e) => (e.classList.contains('header-nav') ? [...e.children] : [e])).map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height).sort((a, b) => a[1].left - b[1].left);
+          for (let i = 1; i < flat.length; i++) if (flat[i][1].left < flat[i - 1][1].right - 2) return `${flat[i - 1][0].className} и ${flat[i][0].className}`;
+          return '';
+        });
+        if (cross) errors.push(`в шапке наезжают: ${cross}`);
         if (kind === 'mobile' && m.navVisible && !open) {
           const under = await page.evaluate(async () => {
             window.scrollTo(0, 1e6); await new Promise((r) => setTimeout(r, 60));

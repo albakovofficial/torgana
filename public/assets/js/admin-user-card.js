@@ -26,7 +26,7 @@ function stats(u, d) {
 }
 
 export function userHead(u, d) {
-  const by = ['active', 'pending', 'rejected', 'declined', 'sold', 'archived'].filter((k) => d.counts[k]).map((k) => `${MY_STATUS[k].toLowerCase()} ${d.counts[k]}`).join(' · ');
+  const by = ['active', 'scheduled', 'pending', 'rejected', 'declined', 'sold', 'archived'].filter((k) => d.counts[k]).map((k) => `${MY_STATUS[k].toLowerCase()} ${d.counts[k]}`).join(' · ');
   const gone = d.counts.deleted; // удалённые автором в число объявлений не входят
   return html`<section class="uc-card uc-head">
     <div class="uc-top">${avaSeen(u, u.seen, 'xl')}<div class="uc-who">

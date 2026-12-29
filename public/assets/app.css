@@ -1433,7 +1433,7 @@ a.pf-num:hover { color: var(--text); box-shadow: 0 6px 18px rgba(16, 16, 16, .07
 
 /* Модерация: платежи, реклама, цены */
 .adm-pay { display: flex; flex-direction: column; border: 1px solid var(--line); border-radius: var(--r-card); overflow: hidden; }
-.adm-pay-row { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 1.6fr) auto auto auto; gap: 8px 16px; align-items: center; padding: 14px 18px; border-top: 1px solid var(--line); }
+.adm-pay-row { display: grid; grid-template-columns: minmax(150px, 1fr) minmax(0, 1.6fr) 86px 122px 100px; gap: 8px 16px; align-items: center; padding: 14px 18px; border-top: 1px solid var(--line); }
 .adm-pay-row:first-child { border-top: 0; }
 .adm-pay-who { display: flex; align-items: center; gap: 10px; min-width: 0; color: var(--text); }
 .adm-pay-who span, .adm-pay-what { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
@@ -1451,6 +1451,7 @@ a.pf-num:hover { color: var(--text); box-shadow: 0 6px 18px rgba(16, 16, 16, .07
 .price-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
 .price-in { position: relative; display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
 .price-in .input { padding-right: 34px; }
+@media (max-width: 600px) { .price-in .input { padding: 0 24px 0 12px; font-size: 16px; } .price-in em { right: 11px !important; } } /* «13 990» целиком */
 .price-in em { position: absolute; right: 14px; bottom: 15px; font-style: normal; color: var(--muted); }
 .pay-row .ml-tag, .adm-pay-row .ml-tag { align-self: center; }
 
@@ -3953,6 +3954,8 @@ a.trust-row:hover { background: var(--surface); }
 .m-bell { display: none; }
 @media (max-width: 760px) {
   /* шапки нет (как в приложении): поиск, колокольчик и меню — на своих экранах; модерация — со своей шапкой */
+  .stats > .stat:last-child:nth-child(odd), .adm-svc > :last-child:nth-child(odd) { grid-column: 1 / -1; } /* третья плитка — на всю ширину, без дыры */
+  .header-search { display: none; } /* в модерации на телефоне шапка: знак, колокольчик и меню */
   html:not([data-route="admin"]) .header, html:not([data-route="admin"]) .header:empty { display: none; }
   html:not([data-route="admin"]) body { padding-top: env(safe-area-inset-top, 0px); }
   /* подвал — на главной, в поиске и разделах; в остальном — меню ≡ в профиле */

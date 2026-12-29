@@ -50,6 +50,7 @@ export async function api(method, url, body) {
   return data;
 }
 
+export const soon = (p, ms = 700) => Promise.race([p, new Promise((r) => { setTimeout(r, ms); })]); // не успело — undefined
 export const NF = new Intl.NumberFormat('ru-RU');
 export function price(p, unit) {
   if (p === null || p === undefined) return 'Цена договорная';

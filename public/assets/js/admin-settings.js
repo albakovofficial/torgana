@@ -75,7 +75,7 @@ export async function renderPaymentsAdmin(box, q) {
   const f = q.get('f') || '';
   const d = await api('GET', `/api/admin/payments${f ? `?f=${f}` : ''}`);
   const FILTERS = [['', 'Все'], ['succeeded', 'Оплачены'], ['pending', 'Ждут оплаты'], ['canceled', 'Не оплачены'], ['refunded', 'С возвратом']];
-  const KIND = { plan: 'Тариф', promo: 'Продвижение' };
+  const KIND = { plan: 'Тариф', promo: 'Реклама над поиском', boost: 'Продвижение в ленте' };
   box.innerHTML = String(html`<div class="adm-head"><h1>Платежи</h1>${S.config.billing.ready ? '' : html`<a class="btn btn-dark btn-sm" href="/admin?status=billing">Подключить ЮKassa</a>`}</div>
     <div class="stats">${[['за сутки', d.totals.today], ['за 30 дней', d.totals.month], ['всего', d.totals.all]].map(([k, t]) => html`<div class="stat"><div class="n">${rub(t.s)}</div><div class="k">${k} · ${t.n} ${plural(t.n, 'платёж', 'платежа', 'платежей')}</div></div>`)}</div>
     <p class="muted" style="margin:-14px 0 16px;font-size:13px">Выручка — оплаченное за вычетом возвратов, без платежей тестового магазина ЮKassa.</p>

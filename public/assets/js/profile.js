@@ -219,7 +219,7 @@ export async function viewProfile(section, q) {
   const head = sec === 'business'
     ? pageCover({ title: BIZ_TITLE[bizSub], back: bizSub ? '/profile/business' : '/profile', icon: (BIZ_COVER[bizSub] || BIZ_COVER.shop)[0], tone: (BIZ_COVER[bizSub] || BIZ_COVER.shop)[1],
       below: bizSub === 'stats' ? seg([['7', '7 дней'], ['30', '30 дней'], ['90', '90 дней']], bizDays, (v) => `/profile/business/stats?days=${v}`) : '',
-      side: bizSub === '' ? html`<a class="btn btn-soft" href="/business">${ic('tag', 18, 2)}<span>Тарифы и цены</span></a>` : '' })
+      side: bizSub === '' ? html`<a class="btn btn-soft" href="/business" aria-label="Тарифы и цены">${ic('tag', 18, 2)}<span>Тарифы и цены</span></a>` : '' })
     : sec === 'stats'
     ? pageCover({ title: 'Статистика', back: '/profile', icon: 'chart', tone: 'teal', below: seg([['7', '7 дней'], ['30', '30 дней'], ['0', 'Всё время']], days, (v) => `/profile/stats/${statId}?days=${v}`) })
     : sec === 'following'

@@ -1,5 +1,5 @@
 // Главная: лента, разделы, свежие объявления; страница «Избранное».
-import { $, $$, S, api, app, catName, cpath, html, raw, subName, subsOf } from './core.js';
+import { $, $$, S, api, app, catName, cpath, html, raw, subName, subsOf, soon } from './core.js';
 import { pageCover } from './cover.js';
 import { ic } from './icons.js';
 import { toast } from './ui.js';
@@ -21,7 +21,9 @@ const pageSize = (box) => {
   const cols = g ? getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length : 0;
   return !cols ? 24 : cols <= 2 ? 12 : cols * 4;
 };
-export function listingFeed(box, params, { empty, onFirst, map = null }) {
+// ads — ряд «Реклама» над лентой ({ cls, note }): просим вместе с первой страницей и ставим одним кадром с ней. Раньше ряд
+// приходил позже и сдвигал карточки на полэкрана — можно было промахнуться (1.150.0). Ждём его не дольше 0,7 с.
+export function listingFeed(box, params, { empty, onFirst, map = null, ads = null }) {
   const more = box.nextElementSibling;
   const limit = pageSize(box);
   let offset = 0; let total = Infinity; let busy = false; let dead = false;
@@ -37,7 +39,11 @@ export function listingFeed(box, params, { empty, onFirst, map = null }) {
       if (!box.isConnected || dead) return; // ленту уже сменили (другая категория на главной)
       if (map) data.items = data.items.map(map);
       if (offset === 0) {
+        const top = adsHtml ? await soon(adsHtml) : '';
+        if (!box.isConnected || dead) return;
         if (onFirst) onFirst(data);
+        if (top) box.insertAdjacentHTML('beforebegin', top);
+        else if (top === undefined) adsHtml.then((h) => { if (h && box.isConnected && !dead) box.insertAdjacentHTML('beforebegin', h); });
         box.innerHTML = String(data.items.length ? grid(data.items) : empty);
       } else {
         $('.grid', box).insertAdjacentHTML('beforeend', data.items.map((i) => String(card(i))).join(''));
@@ -48,18 +54,20 @@ export function listingFeed(box, params, { empty, onFirst, map = null }) {
     } catch (e) { if (!offset) throw e; toast(e.message, true); } finally { busy = false; btn.disabled = false; btn.textContent = 'Показать ещё'; } // первая страница — ошибку покажет роутер
   };
   btn.onclick = load;
+  const adsHtml = ads ? adsFor(box, params, ads) : null;
   return { first: load(), stop: () => { dead = true; } };
 }
 
 // Блок «Реклама» над лентой или выдачей: один ряд — столько карточек, сколько колонок у сетки под ним.
 // Подбор — по тем же запросу, фильтрам и городу, что и выдача; сама выдача не меняется.
-export async function adRow(box, params, cls = '', note = '') {
+// Ряд «Реклама» разметкой: столько карточек, сколько колонок у сетки в box (или у заглушек, пока грузится); пусто — ''.
+export async function adsFor(box, params, { cls = '', note = '' } = {}) {
   const g = $('.grid', box);
-  if (!g) return;
+  if (!g) return '';
   const cols = getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length || 3;
   const { items } = await api('GET', `/api/ads?${new URLSearchParams({ ...searchParams(params), limit: cols })}`).catch(() => ({ items: [] }));
-  if (!items.length || !box.isConnected) return;
-  box.insertAdjacentHTML('beforebegin', String(html`<section class="ads-row ${cls}" aria-label="Реклама"><div class="ads-head">${ic('megaphone', 15, 2)}Реклама${note ? ` · ${note}` : ''}</div><div class="grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${items.map(card)}</div></section>`));
+  if (!items.length) return '';
+  return String(html`<section class="ads-row ${cls}" aria-label="Реклама"><div class="ads-head">${ic('megaphone', 15, 2)}Реклама${note ? ` · ${note}` : ''}</div><div class="grid" style="grid-template-columns:repeat(${cols},minmax(0,1fr))">${items.map(card)}</div></section>`);
 }
 
 // ================= главная =================
@@ -146,7 +154,7 @@ export async function viewHome() {
     $('.home-feed').classList.toggle('hidden', nearOn); $('#nearby').classList.toggle('hidden', !nearOn);
     if (nearOn) {
       paintNear();
-      feed = nearView($('#nearby'), { cat, onCat: (c) => { cat = c; setUrl(); }, ads: (box, params) => { $$('.ads-row.feed').forEach((x) => x.remove()); return adRow(box, params, 'feed', params.city ? `в городе ${params.city}` : '').catch(() => {}); } });
+      feed = nearView($('#nearby'), { cat, onCat: (c) => { cat = c; setUrl(); }, ads: (box, params) => adsFor(box, params, { cls: 'feed', note: params.city ? `в городе ${params.city}` : '' }) });
       return feed.first;
     }
     $('#nearby').innerHTML = '';
@@ -158,13 +166,13 @@ export async function viewHome() {
     box.innerHTML = String(skeletonGrid(cat ? 9 : 15));
     paintNear();
     feed = listingFeed(box, params, {
+      ads: { cls: 'feed', note: S.city ? `в городе ${S.city}` : '' },
       // 16.12, карточка C: продавец — и в ленте главной (в ряду «Рядом» — без него, там узкие карточки)
       empty: cat ? html`<div class="empty"><h3>В разделе «${name}» пока пусто${where}</h3><p>Станьте первым — разместить объявление бесплатно.</p><a class="btn btn-dark" href="/new">Разместить объявление</a></div>`
         : tab === 'free' ? html`<div class="empty"><h3>Даром пока ничего нет${where}</h3><p>Отдаёте что-то бесплатно? Поставьте цену 0 ₽ — объявление появится здесь.</p><a class="btn btn-dark" href="/new">Отдать даром</a></div>`
           : html`<div class="empty"><h3>${S.city ? `В городе ${S.city} пока нет объявлений` : 'Здесь появятся первые объявления'}</h3><p>Разместите своё — это бесплатно и займёт пару минут.</p><a class="btn btn-dark" href="/new">Разместить объявление</a></div>`
     });
-    // ряд «Реклама» встаёт над лентой — ждём его, чтобы «Назад» вернул на то же место
-    return feed.first.then(() => adRow(box, params, 'feed', S.city ? `в городе ${S.city}` : '').catch(() => {}));
+    return feed.first;
   };
   const setUrl = () => { const q = new URLSearchParams(); if (cat) q.set('cat', cat); if (sub) q.set('sub', sub); if (tab) q.set('tab', tab); history.replaceState(history.state, '', q.toString() ? `/?${q}` : '/'); };
   $('.hb-tabs').addEventListener('click', (e) => {

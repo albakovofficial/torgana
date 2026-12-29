@@ -226,6 +226,10 @@ export async function viewListing(id) {
 
   if (l.status === 'active') api('POST', '/api/stats/view', { id: l.id, src: statSource() }).catch(() => {});
 
+  // Уходя со страницы, снимаем обработчики окна: иначе каждое открытое объявление оставалось в памяти вкладки.
+  const off = []; setCleanup(() => off.forEach((f) => f()));
+  const onResize = (fn) => { window.addEventListener('resize', fn, { passive: true }); off.push(() => window.removeEventListener('resize', fn)); };
+
   // галерея: лента слайдов — едет за пальцем, листается плавно, на краях пружинит
   const track = $('#gtrack');
   const EASE = 'transform .42s cubic-bezier(.22,.8,.24,1)';
@@ -271,7 +275,7 @@ export async function viewListing(id) {
         } catch { /* нет связи — спросим ещё раз */ }
       }, 4000);
     }
-    setCleanup(() => { document.removeEventListener('visibilitychange', vis); clearInterval(poll); if (player) player.destroy(); });
+    off.push(() => { document.removeEventListener('visibilitychange', vis); clearInterval(poll); if (player) player.destroy(); });
   }
   // Нажатие на фото — просмотр на весь экран внутри Торганы (видео играет на месте).
   const photoList = media.filter((m) => !m.video).map((m) => m.src);
@@ -314,7 +318,7 @@ export async function viewListing(id) {
   };
   g.addEventListener('touchend', swEnd);
   g.addEventListener('touchcancel', swEnd);
-  window.addEventListener('resize', () => place(0, false), { passive: true });
+  onResize(() => place(0, false));
 
   // Капсула на телефоне: цена не помещается целиком — «Написать» сжимается до иконки, иначе цена упирается в кнопку.
   const dock = $('.lb-dock');

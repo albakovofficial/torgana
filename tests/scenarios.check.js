@@ -96,3 +96,33 @@ test('у «Диалог не найден» нет слов про объявл�
   assert.ok(!/объявление сняли|уже продали/.test(await p.locator('#app').innerText()));
   await p.context().close();
 });
+
+test('реклама пришла чуть позже объявлений — карточки не прыгают', async () => {
+  const p = await page();
+  const ad = (await (await fetch(`${srv.base}/api/listings`)).json()).items[0];
+  await p.route('**/api/ads?*', async (r) => { await new Promise((ok) => setTimeout(ok, 250)); await r.fulfill({ json: { items: [{ ...ad, promo: true }] } }); });
+  // где карточка появилась впервые (вместо заглушки) — там и должна остаться
+  await p.addInitScript(() => { const look = () => { const e = document.querySelector('#results .card a'); if (e) window.tgTop = Math.round(e.getBoundingClientRect().top); else requestAnimationFrame(look); }; requestAnimationFrame(look); });
+  await p.open('/search');
+  assert.ok(await p.locator('.ads-row').isVisible());
+  const [was, now] = await p.evaluate(() => [window.tgTop, Math.round(document.querySelector('#results .card a').getBoundingClientRect().top)]);
+  assert.ok(Math.abs(was - now) <= 2, `карточка уехала: ${was} → ${now}`);
+  await p.context().close();
+});
+
+test('открыли и закрыли десять объявлений — обработчиков окна не прибавилось', async () => {
+  const p = await page();
+  await p.addInitScript(() => {
+    window.tgSubs = 0; const add = window.addEventListener.bind(window); const rm = window.removeEventListener.bind(window);
+    window.addEventListener = (t, ...a) => { if (t === 'resize') window.tgSubs += 1; return add(t, ...a); };
+    window.removeEventListener = (t, ...a) => { if (t === 'resize') window.tgSubs -= 1; return rm(t, ...a); };
+  });
+  await p.open('/search');
+  const was = await p.evaluate(() => window.tgSubs);
+  for (let i = 0; i < 10; i++) {
+    await p.locator('#results .card a').first().click(); await p.waitForSelector('.buy-bar, .price-lg, #gal', { timeout: 5000 }).catch(() => {});
+    await p.goBack(); await p.waitForSelector('#results .card');
+  }
+  assert.equal(await p.evaluate(() => window.tgSubs), was);
+  await p.context().close();
+});

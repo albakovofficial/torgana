@@ -6,7 +6,7 @@ import { slugify } from './rules.js';
 import { attrChoice, bindAttrChoices, toast } from './ui.js';
 import { grid, skeletonGrid } from './cards.js';
 import { go, goSearch, setTitle, viewNotFound } from './router.js';
-import { adRow, listingFeed } from './home.js';
+import { listingFeed } from './home.js';
 import { refreshMe } from './main.js';
 
 // 1.47.2: фильтры поиска закрыты и на компьютере; открытые остаются открытыми при смене фильтра (страница перерисовывается).
@@ -195,6 +195,7 @@ export async function viewSearch(_, q, sec = null) {
   }
   let first = null;
   await listingFeed($('#results'), params, {
+    ads: { note: 'подобрано по запросу и фильтрам' },
     empty: landing && !nFilters && !params.q ? html`<div class="empty"><h3>Здесь пока нет объявлений</h3><p>Станьте первым: разместить объявление можно бесплатно.</p><a href="/new" class="btn btn-dark">Разместить</a>${sub ? html` <a href="${sectionHref({ category })}" class="btn btn-soft">Весь раздел</a>` : ''}</div>`
       : html`<div class="empty"><h3>Ничего не нашлось</h3><p>Попробуйте другие слова, уберите часть фильтров или поищите по всей России.</p><a href="${landing && (sub || nFilters || params.q) ? sectionHref({ category }) : '/search'}" class="btn btn-dark">${landing && (sub || nFilters || params.q) ? `Все в разделе «${catName(category)}»` : 'Все объявления'}</a></div>`,
     onFirst: (data) => {
@@ -214,7 +215,6 @@ export async function viewSearch(_, q, sec = null) {
       $('#understood').innerHTML = String(html`${fixed}${chips.length ? html`<span class="muted" style="font-size:14px;align-self:center">Поняли запрос:</span>${chips}` : ''}`);
     }
   }).first;
-  await adRow($('#results'), params, '', 'подобрано по запросу и фильтрам');
   if (first && first.total <= FEW && (params.q || nFilters || sub)) moreLike($('#results'), first.items, params.city).catch(() => {});
 }
 
@@ -236,6 +236,7 @@ async function moreLike(box, items, city) {
 // Точки отдаём ей сообщением; в ответ рамка говорит только «открой объявление №…».
 // Точка стоит у станции метро или в центре города — точный адрес на карте не показываем.
 // load — откуда взять точки: поиск (/api/listings/map) или «Рядом» (/api/near/map).
+let mapMsg = null; // слушатель прошлой карты: новая его снимает, иначе закрытая карта оставалась в памяти
 export async function mountMap(box, load, { list = '', note = true } = {}) {
   box.innerHTML = String(html`<div class="map-box"><iframe class="map-frame" src="/map-frame" title="Объявления на карте"
       sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerpolicy="strict-origin-when-cross-origin"></iframe>
@@ -256,7 +257,8 @@ export async function mountMap(box, load, { list = '', note = true } = {}) {
       state.innerHTML = String(html`${ic('warn', 22, 2)}<span>Карта сейчас не загрузилась</span>${list ? html`<a class="btn btn-soft btn-sm" href="${list}">Показать списком</a>` : ''}`);
     }
   };
-  window.addEventListener('message', onMsg);
+  if (mapMsg) window.removeEventListener('message', mapMsg);
+  mapMsg = onMsg; window.addEventListener('message', onMsg);
   try {
     const d = await load();
     if (!fr.isConnected) return;
