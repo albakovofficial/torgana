@@ -102,9 +102,9 @@ test('«Решено» без ответа — обращение больше �
   const waits = async () => (await admin.get('/api/admin/stats')).data.support;
   await anna.post('/api/support/messages', { body: 'Спасибо, вопросов больше нет' });
   const n = await waits();
-  const id = (await admin.get('/api/admin/support')).data.items.find((x) => x.user.name === 'Анна').id;
+  const id = (await admin.get('/api/admin/support')).data.items.find((x) => /вопросов больше нет/.test(x.lastBody)).id;
   assert.equal((await admin.post(`/api/admin/support/${id}/close`)).status, 200);
   assert.equal(await waits(), n - 1);
   await anna.post('/api/support/messages', { body: 'Ещё один вопрос' });
-  assert.equal(await waits(), n, 'новое сообщение снова открывает обращение');
+  assert.equal(await waits(), n, 'новое сообщение — новый вопрос, он ждёт ответа');
 });

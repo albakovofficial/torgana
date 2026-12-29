@@ -1,8 +1,9 @@
 // Сообщения: список, переписка, торг, быстрые ответы, подписка на продавца, поддержка.
-import { $, $$, MONTHS, NF, S, api, app, ava, hm, html, plural, price, rub, shortWhen, supportLoad, supportSend } from './core.js';
+import { $, $$, MONTHS, NF, S, api, app, ava, hm, html, plural, price, rub, shortWhen } from './core.js';
 import { P, ic, svg } from './icons.js';
 import { helpSheet, paintHelp } from './chat-safety.js';
-import { chatDraft, mountChat, supportAva, supportName, supportWelcome, tickMark } from './chat-view.js';
+import { chatDraft, mountChat, supportAva, supportName, tickMark } from './chat-view.js';
+import { STATE, mountSupport } from './support.js';
 import { confirmModal, openModal, pickList, toast } from './ui.js';
 import { go, requireAuth, setCleanup, setTitle } from './router.js';
 import { bindDeal, dealBar, dealWow } from './trades.js';
@@ -35,7 +36,6 @@ export async function blockFlow(user, blocked) {
     return true;
   } catch (e) { toast(e.message, true); return undefined; }
 }
-const SUPPORT_TOPICS = ['Почему отклонили объявление?', 'Не приходит письмо', 'Подозреваю мошенника', 'Как удалить аккаунт?'];
 
 // ---------- торг: предложение цены ----------
 // 1.54.0: сколько ждать проверки — по медиане за 14 дней (lib/admin.js reviewEta); пока решений мало — «несколько часов».
@@ -317,7 +317,7 @@ export async function viewMessages(cid) {
     row.classList.toggle('unread', un > 0);
     row.classList.toggle('hidden', filter === 'unread' && !un);
     $('#support-when').textContent = support ? rowWhen(support.updatedAt) : '';
-    $('#support-last').innerHTML = support ? String(html`${support.lastMine ? tickMark(support.lastMine === 2) : ''}${support.lastBody}`) : 'Отвечают люди, а не боты';
+    $('#support-last').innerHTML = support ? String(html`${support.state ? html`<em class="sq-now ${STATE[support.state][0]}">${STATE[support.state][1]}</em>` : support.lastMine ? tickMark(support.lastMine === 2) : ''}${support.lastBody}`) : 'Отвечают люди, а не боты';
     const b = $('#support-badge'); b.textContent = un; b.classList.toggle('hidden', !un);
   };
   // 9.12 (как в приложении): свайп влево по переписке — «Удалить»; чат пропадает только у меня.
@@ -342,15 +342,7 @@ export async function viewMessages(cid) {
   if (!cid) return;
 
   if (isSupport) {
-    stopChat = mountChat($('#chat'), {
-      head: html`${supportAva(44)}<div style="flex:1;min-width:0"><div class="support-name">${supportName()}</div><span class="muted" style="font-size:14px">Отвечают люди, а не боты</span></div>`,
-      files: 'docs',
-      load: supportLoad,
-      send: supportSend,
-      empty: supportWelcome(SUPPORT_TOPICS, S.user.name),
-      placeholder: 'Опишите вопрос…',
-      onActivity: () => { refreshMe(); loadList().catch(() => {}); } // новое сообщение — сразу и в строке списка
-    });
+    stopChat = mountSupport($('#chat'), () => { refreshMe(); loadList().catch(() => {}); }); // новое сообщение — сразу и в строке списка
     return;
   }
   const data = await api('GET', `/api/conversations/${convId}`);

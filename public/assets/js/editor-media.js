@@ -1,9 +1,10 @@
 // Редактор объявления: фото (порядок, обложка), «Заполнить по фото» и видео с загрузкой частями.
-import { $, $$, api, html, raw } from './core.js';
+import { $, $$, S, api, html, mmss, raw } from './core.js';
 import { ic } from './icons.js';
 import { toast } from './ui.js';
 import { resizeImage } from './photos.js';
 import { isHlsUrl } from './video-player.js';
+import { trimVideo } from './video-trim.js';
 
 export function mediaPart(ed) {
   const { st, form, l } = ed;
@@ -59,8 +60,8 @@ export function mediaPart(ed) {
   fileInput.onchange = () => { addFiles([...fileInput.files]); fileInput.value = ''; };
 
   // ---------- видео: одно, до минуты, загрузка частями с продолжением после обрыва ----------
-  const MB = 1024 * 1024;
-  const mmss = (sec) => `${Math.floor(sec / 60)}:${String(Math.round(sec % 60)).padStart(2, '0')}`;
+  // Длиннее минуты — окно обрезки (video-trim.js): файл уходит целиком вместе с выбранным куском, вырезает сервер. Тяжелее 100 МБ — он же сожмёт.
+  const MB = 1024 * 1024; const lim = () => S.config.video || {};
   const videoDuration = (url) => new Promise((done) => {
     const v = document.createElement('video');
     const t = setTimeout(() => done(null), 6000);
@@ -93,14 +94,14 @@ export function mediaPart(ed) {
     const v = st.video;
     if (!v) {
       box.innerHTML = String(html`<button type="button" class="ed-vadd" data-vpick><span class="ed-vadd-ic">${ic('video', 22, 1.8)}</span>
-        <span class="ed-vadd-t"><b>Добавить видео</b><small>До 60 секунд · MP4 или MOV · до 100 МБ</small></span><span class="ed-vadd-plus">${ic('plus', 18, 2.2)}</span></button>`);
+        <span class="ed-vadd-t"><b>Добавить видео</b><small>${lim().trim ? 'До минуты. Длинное можно обрезать здесь' : 'До 60 секунд · MP4 или MOV · до 100 МБ'}</small></span><span class="ed-vadd-plus">${ic('plus', 18, 2.2)}</span></button>`);
     } else {
       const pct = Math.round((v.progress || 0) * 100);
       // Только что выбранное видео показываем из памяти браузера; сохранённое раньше — обложкой: после перекодирования
       // сервер отдаёт его кусками (смотреть — на странице объявления), а пока не перекодировал — файлом как есть.
       const vs = (v.info && v.info.state) || '';
-      const file = v.local || (v.url && !isHlsUrl(v.url) ? `${v.url}#t=0.1` : '');
-      const pic = file ? html`<video src="${file}" ${v.uploading ? raw('muted') : raw('controls')} playsinline preload="metadata" controlslist="nodownload"></video>`
+      const file = (v.local && `${v.local}${v.cut ? `#t=${v.cut.from},${v.cut.to}` : ''}`) || (v.url && !isHlsUrl(v.url) ? `${v.url}#t=0.1` : '');
+      const pic = file ? html`<video src="${file}" ${raw(v.uploading ? 'muted' : v.cut ? 'class="cut"' : 'controls')} playsinline preload="metadata" controlslist="nodownload"></video>`
         : v.info && v.info.poster ? html`<img src="${v.info.poster}" alt="Кадр из видео">` : html`<span class="ed-video-ph">${ic('video', 26, 1.6)}</span>`;
       const done = vs === 'processing' ? html`<b>Видео обрабатывается</b><small>Появится в объявлении через минуту</small>`
         : vs === 'failed' ? html`<b>${ic('warn', 16, 2)}Видео не удалось обработать</b><small>Покупатели его не видят — замените видео</small>`
@@ -110,28 +111,38 @@ export function mediaPart(ed) {
         <div class="ed-vinfo">${v.uploading
   ? html`<b>Загружаем видео · <span id="v-pct">${pct}%</span></b><div class="ed-bar-track"><i id="v-bar" style="width:${pct}%"></i></div><small>Можно заполнять дальше — только не закрывайте страницу</small>`
   : html`${done}
-    <button type="button" class="btn btn-soft btn-sm" data-vpick>Заменить</button>`}</div>
+    <span class="ed-vbtns">${v.src && lim().trim && v.full > 2 ? html`<button type="button" class="btn btn-soft btn-sm" data-vcut>${ic('scissors', 15, 2)}Обрезать</button>` : ''}<button type="button" class="btn btn-soft btn-sm" data-vpick>Заменить</button></span>`}</div>
         <button type="button" class="ed-ph-btn rm" data-vrm aria-label="Убрать видео">${ic('close', 15, 2.2)}</button>
       </div>`);
     }
     // Файл не показывается (черновик пережил перекодирование, или браузер не знает формат) — значок вместо чёрного окна.
     const pv = $('.ed-video-pic video', box);
     if (pv) pv.addEventListener('error', () => { pv.outerHTML = String(html`<span class="ed-video-ph">${ic('video', 26, 1.6)}</span>`); }, { once: true });
+    // Обрезанное смотрят нажатием: системная полоса показывала бы время всего файла.
+    if (pv && v.cut && !v.uploading) pv.onclick = () => { if (!pv.paused) { pv.pause(); return; } if (pv.currentTime < v.cut.from || pv.currentTime >= v.cut.to - 0.2) pv.currentTime = v.cut.from; pv.play().catch(() => {}); };
     $$('[data-vpick]', box).forEach((b) => { b.onclick = () => $('#vfile').click(); });
+    const cut = $('[data-vcut]', box);
+    if (cut) cut.onclick = async () => { const c = await trimVideo({ url: v.local, duration: v.full, max: lim().seconds, ...v.cut }); if (c && st.video === v) upload(v.src, v.local, v.full, c); };
     const rm = $('[data-vrm]', box);
     if (rm) rm.onclick = () => { if (st.video && st.video.local) URL.revokeObjectURL(st.video.local); st.video = null; renderVideo(); ed.changed(); };
   };
   async function addVideo(f) {
     if (!/^video\/(mp4|quicktime)$/.test(f.type) && !/\.(mp4|mov|m4v)$/i.test(f.name)) { toast('Видео — в формате MP4 или MOV', true); return; }
-    if (f.size > 100 * MB) { toast(`Видео ${Math.round(f.size / MB)} МБ — нужно до 100 МБ. Сократите или сожмите его`, true); return; }
-    const local = URL.createObjectURL(f);
-    const duration = await videoDuration(local);
-    if (duration && duration > 61) { URL.revokeObjectURL(local); toast(`Видео длится ${mmss(duration)} — обрежьте его до минуты`, true); return; }
-    if (st.video && st.video.local) URL.revokeObjectURL(st.video.local);
-    const v = { local, uploading: true, progress: 0, duration };
+    const { trim, rawMb = 100, rawSeconds = 61, seconds = 60 } = lim(); const mb = Math.round(f.size / MB);
+    if (mb > rawMb) { toast(`Видео ${mb} МБ — нужно до ${rawMb} МБ. Выберите покороче`, true); return; }
+    const local = URL.createObjectURL(f); const full = await videoDuration(local); let cut = null;
+    const no = (text) => { URL.revokeObjectURL(local); if (text) toast(text, true); };
+    if (mb > 100 && !full) { no(`Видео ${mb} МБ — нужно до 100 МБ`); return; } // браузер не знает этот формат — выбрать кусок не из чего
+    if (full > rawSeconds) { no(trim ? 'Видео длиннее 10 минут — выберите покороче' : `Видео длится ${mmss(full)} — обрежьте его до минуты`); return; }
+    if (full > seconds + 1) { cut = await trimVideo({ url: local, duration: full, max: seconds }); if (!cut) { no(); return; } } else if (mb > 100) cut = { from: 0, to: Math.min(full, seconds) };
+    upload(f, local, full, cut);
+  }
+  async function upload(f, local, full, cut) {
+    if (st.video && st.video.local && st.video.local !== local) URL.revokeObjectURL(st.video.local);
+    const v = { local, src: f, full, cut, uploading: true, progress: 0, duration: cut ? cut.to - cut.from : full };
     st.video = v; renderVideo(); ed.changed();
     try {
-      const s = await api('POST', '/api/videos', { name: f.name, type: f.type, size: f.size, ...(duration ? { duration } : {}) });
+      const s = await api('POST', '/api/videos', { name: f.name, type: f.type, size: f.size, ...(full ? { duration: full } : {}), ...cut });
       let off = 0;
       while (off < f.size) {
         if (st.video !== v) return; // убрали или заменили

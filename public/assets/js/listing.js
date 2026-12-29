@@ -81,7 +81,7 @@ export async function viewListing(id) {
   let ownerBanner = '';
   if (l.isOwner && l.rejectFinal) {
     // 1.82.0: отклонено насовсем — исправить и обжаловать нельзя, только удалить.
-    ownerBanner = html`<div class="banner danger"><strong>Объявление отклонено модерацией.</strong> Причина: ${l.rejectReason || 'не указана'}. Исправить или опубликовать его снова нельзя — только удалить. Если не согласны — напишите в <a href="/messages/support">поддержку</a>.</div>`;
+    ownerBanner = html`<div class="banner danger"><strong>Объявление отклонено модерацией.</strong> Причина: ${l.rejectReason || 'не указана'}. Исправить или опубликовать его снова нельзя — только удалить. Если не согласны — напишите в <a href="/messages/support?about=l${l.id}">поддержку</a>.</div>`;
   } else if (l.isOwner && l.status === 'rejected') {
     ownerBanner = html`<div class="banner danger"><strong>Объявление нужно исправить.</strong> Причина: ${l.rejectReason || 'не указана'}.
       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-dark btn-sm" href="/edit/${l.id}">Исправить</a>
@@ -349,7 +349,7 @@ export async function viewListing(id) {
   }
   if ($('[data-vin-copy]')) vinCopy($('[data-vin-copy]'));
   { const oc = $('[data-oem-copy]'); if (oc) oc.onclick = async () => { try { await navigator.clipboard.writeText($('#oem-val').textContent.trim()); toast('Номер детали скопирован'); } catch { toast('Не удалось скопировать — выделите номер и скопируйте вручную', true); } }; }
-  $$('[data-share]').forEach((x) => { x.onclick = () => shareLink(location.href, l.title); }); // «Поделиться» — сверху на телефоне и в блоке цены
+  $$('[data-share]').forEach((x) => { x.onclick = () => shareLink(`${location.origin}/l/${l.id}`); }); // «Поделиться» — сверху на телефоне и в блоке цены
 
   $$('[data-offer]').forEach((of) => {
     of.onclick = () => {

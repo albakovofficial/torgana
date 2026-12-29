@@ -126,3 +126,41 @@ test('открыли и закрыли десять объявлений — о�
   assert.equal(await p.evaluate(() => window.tgSubs), was);
   await p.context().close();
 });
+
+test('поддержка: чистый лист → вопрос с номером → «Нет» и «Да» → закрыт → новый с начала, прошлый в архиве; у модератора «Ещё разбираемся» и объявление', async () => {
+  const p = await page(); const m = await page({ user: admin, width: 1280 }); const state = (t) => p.locator('[data-hd] .sq-st', { hasText: t }).waitFor();
+  await p.open(`/messages/support?about=l${id}`); await p.locator('[data-about] .sq-about').waitFor(); await p.locator('.sq-hi').waitFor(); assert.equal(await p.locator('.sq-arch').isVisible(), false, 'архива ещё нет');
+  await p.fill('#chat-body', 'Почему отклонили объявление?'); await p.locator('[data-tip] summary', { hasText: 'отклонили' }).waitFor();
+  await p.click('.chat-send'); await p.waitForURL(/support\?t=\d+/); await p.locator('[data-top] .sq-about').waitFor(); await state('Открыт'); assert.equal(await p.locator('[data-about] .sq-about, .sq-hi').count(), 0);
+  const t = Number(new URL(p.url()).searchParams.get('t')); assert.match(await p.locator('[data-copy]').innerText(), new RegExp(`№ ${1000 + t}`));
+  await m.open(`/admin?status=support&t=${t}`); assert.match(await m.locator('.sq-about').getAttribute('href'), new RegExp(`/admin/l/${id}`));
+  await m.click('[data-quick="0"]'); assert.equal(await m.locator('[data-work]').getAttribute('aria-pressed'), 'true');
+  await m.click('.chat-send'); await p.locator('.msg.in').waitFor(); assert.equal(await p.locator('.sq-ask').count(), 0, 'ещё разбираемся — «Помогло?» не спрашиваем');
+  assert.equal(await m.locator('[data-work]').getAttribute('aria-pressed'), 'false');
+  await m.fill('#chat-body', 'Уже опубликовали'); await m.click('.chat-send'); await state('Есть ответ');
+  await p.click('[data-yes=""]'); await p.locator('.msg.out', { hasText: 'Не помогло' }).waitFor(); await state('Открыт');
+  await m.fill('#chat-body', 'Обновите страницу'); await m.click('.chat-send');
+  await p.click('[data-yes="1"]'); await p.locator('.sq-end', { hasText: 'Рады, что помогли' }).waitFor(); assert.equal(await p.locator('.chat-form').isVisible(), false, 'в закрытый не пишут');
+  await p.click('.sq-end .btn-accent'); await p.locator('.sq-hi').waitFor(); assert.equal(await p.locator('.msg').count(), 0, 'новый — с чистого листа');
+  await p.click('.sq-arch'); await p.locator('.sq-row', { hasText: `№ ${1000 + t}, закрыт` }).click(); await p.locator('.sq-end').waitFor(); await p.click('.chat-back'); await p.locator('.sq-list').waitFor();
+  assert.deepEqual([...p.errors, ...m.errors], []);
+  await p.context().close(); await m.context().close();
+});
+
+test('«Поделиться»: только адрес, без названия и цены; отменили — ничего не копируем', async () => {
+  const p = await page({ user: null });
+  await p.addInitScript(() => {
+    window.copied = []; window.shared = [];
+    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.copied.push(t); } } });
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async (d) => { window.shared.push(d); throw Object.assign(new Error('отмена'), { name: 'AbortError' }); } });
+  });
+  await p.open(`/l/${id}`);
+  await p.locator('[data-share]:visible').first().click(); await p.waitForFunction(() => window.shared.length === 1);
+  const want = `${srv.base}/l/${id}`;
+  assert.deepEqual(await p.evaluate(() => window.shared[0]), { url: want });
+  await p.waitForTimeout(200); assert.equal(await p.evaluate(() => window.copied.length), 0, 'отмена — не копируем');
+  await p.evaluate(() => Object.defineProperty(navigator, 'share', { configurable: true, value: undefined }));
+  await p.locator('[data-share]:visible').first().click(); await p.waitForFunction(() => window.copied.length === 1);
+  assert.equal(await p.evaluate(() => window.copied[0]), want);
+  await p.context().close();
+});
