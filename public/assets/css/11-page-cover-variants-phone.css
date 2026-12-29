@@ -149,11 +149,13 @@
 .staff-can li { display: flex; gap: 10px; align-items: center; }
 .staff-can li.no { color: var(--muted); }
 .hours-grid { display: grid; gap: 8px; }
-.hours-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; font-size: 14.5px; min-width: 0; }
+/* 1.150.0: день — одной строкой с выключателем, как в приложении; выключен — «выходной» */
+.hours-row { display: flex; align-items: center; gap: 12px; min-height: 48px; font-size: 14.5px; min-width: 0; }
 .hours-row > b { width: 28px; }
-.hours-row .hr-t { display: flex; gap: 6px; align-items: center; }
-.hours-row .hr-t:last-child { margin-left: auto; }
+.hours-row .hr-t, .hours-row .hr-off { display: flex; gap: 6px; align-items: center; margin-left: auto; min-width: 0; } .hours-row .hr-off { display: none; color: var(--muted); }
+.hours-row:has([data-open]:not(:checked)) .hr-t { display: none; } .hours-row:has([data-open]:not(:checked)) .hr-off { display: flex; }
 .hours-row input[type="time"] { width: 118px; min-width: 0; padding-left: 10px; padding-right: 6px; }
+@media (max-width: 600px) { .hours-row input[type="time"] { width: 88px; height: 44px; padding: 0 8px; text-align: center; font-size: 15.5px; } .hours-row input[type="time"]::-webkit-calendar-picker-indicator { display: none; } }
 .funnel { display: grid; gap: 14px; }
 .funnel .fn-row { display: grid; gap: 6px; }
 .funnel .fn-h { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; color: var(--text-2); }

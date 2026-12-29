@@ -50,6 +50,7 @@ test('на проверке — noindex; несуществующее — 404', 
   const p = await page('/l/999999');
   assert.equal(p.status, 404);
   assert.match(p.html, /noindex/);
+  for (const p of ['/profile/business/staff', '/profile/business/replies', '/profile/business/stats']) assert.equal((await fetch(`${srv.base}${p}`)).status, 200, `${p}: страница есть, а ответ — 404`);
 });
 
 test('раздел по городу и по России; несуществующий город — 404', async () => {

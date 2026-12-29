@@ -44,7 +44,7 @@ function profileTodo(u) {
 }
 // Своя карточка слева в профиле и настройках: фото с камерой, имя, отметка проверки, цифры, что ещё заполнить.
 // 1.49.0: имя и галочка бренда — в одну строку, из отметок — только проверка ИП/компании и телефона;
-// у магазина — своя обложка и две плитки: «Статистика» и «Настройка витрины».
+// у магазина — своя обложка и две плитки: «Статистика» и «Витрина».
 export function idCard(u, stats = []) {
   const { todo, pct } = profileTodo(u);
   const sh = u.shop; // витрина — при тарифе или у официального аккаунта
@@ -68,7 +68,7 @@ export function idCard(u, stats = []) {
     ${stats.length ? html`<div class="pf-nums">${stats.map(([n, k, href]) => html`<a class="pf-num" href="${href}"><b>${NF.format(n)}</b><span>${k}</span></a>`)}</div>` : ''}
     ${sh ? html`<div class="pf-tools">
       <a class="pft" href="/profile/business/stats"><span class="pft-ic">${ic('chart', 19, 2.2)}</span><b>Статистика</b><small>Показы и переходы</small><span class="pft-go">${ic('right', 16, 2.4)}</span></a>
-      <a class="pft" href="/profile/business/shop"><span class="pft-ic">${ic('store', 19, 2.2)}</span><b>Настройка витрины</b><small>Обложка и описание</small><span class="pft-go">${ic('right', 16, 2.4)}</span></a>
+      <a class="pft" href="/profile/business/shop"><span class="pft-ic">${ic('store', 19, 2.2)}</span><b>Витрина</b><small>Обложка и описание</small><span class="pft-go">${ic('right', 16, 2.4)}</span></a>
     </div>` : ''}
     ${pct < 100 ? html`<div class="pf-progress ${todoClosed() ? 'closed' : ''}">
       <button type="button" class="pf-progress-head" data-todo-toggle aria-expanded="${todoClosed() ? 'false' : 'true'}" aria-label="${todoClosed() ? 'Показать, что ещё заполнить' : 'Скрыть список'}"><span>Профиль заполнен</span><b>${pct}%</b>${ic('down', 16, 2.4)}</button>
@@ -195,7 +195,7 @@ export async function viewProfile(section, q) {
   const sec = statId ? 'stats' : bizSub !== null ? 'business' : section || 'listings';
   // значок и цвет обложки раздела — как в приложении (BizSection.tone)
   const BIZ_COVER = { '': ['store', 'yellow'], shop: ['store', 'blue'], stats: ['chart', 'purple'], staff: ['users', 'green'], replies: ['bolt', 'teal'] };
-  const BIZ_TITLE = { '': 'Для бизнеса', shop: 'Настройка витрины', stats: 'Статистика магазина', staff: 'Сотрудники', replies: 'Быстрые ответы' };
+  const BIZ_TITLE = { '': 'Для бизнеса', shop: 'Витрина', stats: 'Статистика магазина', staff: 'Сотрудники', replies: 'Быстрые ответы' };
   setTitle(sec === 'business' ? BIZ_TITLE[bizSub] : { stats: 'Статистика', reviews: 'Отзывы и сделки', following: 'Подписки' }[sec] || 'Профиль');
   const u = S.user;
   const [{ items }, drafts] = await Promise.all([api('GET', '/api/my/listings'), hub ? draftFlush().then(loadDrafts) : []]);

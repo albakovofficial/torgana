@@ -356,8 +356,8 @@ async function renderReplies(box, pro) {
       <label class="switch"><span><b>Автоответ, пока магазин закрыт</b><br><small class="muted">Один раз, если покупатель пишет в нерабочее время. На скорость ответа не влияет.</small></span><input type="checkbox" name="on" ${a.on ? raw('checked') : ''} ${pro ? '' : raw('disabled')}><span class="track"></span></label>
       <div class="field"><label for="ar-text">Текст автоответа</label><textarea id="ar-text" name="text" class="textarea" rows="3" maxlength="600">${a.text}</textarea></div>
       <div class="field"><label for="ar-tz">Часовой пояс</label><select id="ar-tz" name="tz" class="input">${Object.entries(a.zones).map(([k, v]) => html`<option value="${k}" ${k === a.tz ? raw('selected') : ''}>${v}</option>`)}</select></div>
-      <div class="hours-grid">${a.hours.map((h, i) => html`<div class="hours-row"><b>${WEEK[i]}</b><label class="hr-t"><input type="checkbox" data-open="${i}" ${h ? raw('checked') : ''}> работаем</label>
-        <span class="hr-t"><input class="input" type="time" data-from="${i}" value="${h ? hm(h[0]) : '09:00'}"> — <input class="input" type="time" data-to="${i}" value="${h ? hm(Math.min(h[1], 1439)) : '20:00'}"></span></div>`)}</div>
+      <div class="hours-grid">${a.hours.map((h, i) => html`<div class="hours-row"><b>${WEEK[i]}</b><label class="mini-switch"><input type="checkbox" data-open="${i}" aria-label="${WEEK[i]}: работаем" ${h ? raw('checked') : ''}><span class="track"></span></label>
+        <span class="hr-off">выходной</span><span class="hr-t"><input class="input" type="time" data-from="${i}" value="${h ? hm(h[0]) : '09:00'}"> — <input class="input" type="time" data-to="${i}" value="${h ? hm(Math.min(h[1], 1439)) : '20:00'}"></span></div>`)}</div>
       <div class="set-btns"><button class="btn btn-dark" type="submit" ${pro ? '' : raw('disabled')}>Сохранить</button></div>
     </section></form>
     <section class="st-card"><div class="st-card-head"><h2>Шаблоны ответов · ${r.items.length} из ${r.max}</h2></div>
