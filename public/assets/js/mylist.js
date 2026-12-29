@@ -135,7 +135,7 @@ export function renderMyListings(items, drafts, status, reload) {
       if (i.status === 'rejected' && !i.appealAt && !i.appealReply) acts.push({ icon: 'chat', label: 'Подать апелляцию', run: () => appealModal(i.id, reload) });
       if (PAY && ['active', 'pending', 'scheduled'].includes(i.status) && (boostOn() || i.promo || (i.boost || []).length)) acts.splice(1, 0, { icon: 'trend', label: 'Продвинуть', run: () => boostModal(i.id, i.title, i.promo) });
       if (canSale() && i.price !== null && ['active', 'pending', 'scheduled', 'archived'].includes(i.status)) acts.splice(1, 0, { icon: 'sale', label: i.sale ? `Скидка −${i.sale.pct}%` : 'Поставить скидку', run: () => openSale(i, () => reload()) });
-      if (i.status === 'active') acts.push({ icon: 'share', label: 'Поделиться', run: () => shareLink(`${location.origin}${lpath(i)}`, i.title) });
+      if (i.status === 'active') acts.push({ icon: 'share', label: 'Поделиться', run: () => shareLink(`${location.origin}/l/${i.id}`, i.title, [price(i.price, i.priceUnit), i.city].filter(Boolean).join(', ')) });
       // 1.49.0: «Магазин Про» — до 3 объявлений в начале витрины.
       if (i.status === 'active' && canPin()) {
         const on = pinnedIds().includes(i.id);

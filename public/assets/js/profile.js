@@ -85,7 +85,7 @@ export function bindIdCard(again) {
   $('[data-ava-pick]').onclick = () => pickAvatar(again);
   // 9.12: на телефоне шапки нет — колокольчик и меню ≡ в карточке профиля, как в приложении
   { const b = $('[data-bell-p]'); if (b) b.onclick = openNotices; const m = $('[data-menu-p]'); if (m) m.onclick = openMenu; }
-  { const sh = $('[data-share-me]'); if (sh) sh.onclick = () => shareLink(`${location.origin}/u/${S.user.id}`, S.user.name); } // как «Поделиться» в приложении: ссылка на свою страницу продавца
+  { const sh = $('[data-share-me]'); if (sh) sh.onclick = () => shareLink(`${location.origin}/u/${S.user.id}`, `${S.user.name} на Торгане`); } // как «Поделиться» в приложении: ссылка на свою страницу продавца
   // 1.50.4: своё описание магазина — первые строки и «Ещё», если текст длиннее.
   const ab = $('[data-about]'); const more = $('[data-about-more]');
   if (ab && more) {
@@ -176,10 +176,13 @@ export async function removeAvatar(done) {
   try { const r = await api('PATCH', '/api/me', { avatar: '' }); S.user = r.user; renderHeader(); toast('Фото убрано'); done(); } catch (e) { toast(e.message, true); }
 }
 
-export async function shareLink(url, title) {
+/** Поделиться: название, цена с городом (note) и адрес — по строкам, адрес последним. Порознь мессенджеры склеивали их в одну
+    строку, адресом вперёд (29.12, владелец: «сделай ссылку красивую»). То же — в приложении (Native/SharedLink.swift). */
+export async function shareLink(url, title, note = '') {
+  const text = [title, note, url].filter(Boolean).join('\n');
   if (NATIVE && nativePost({ type: 'share', url, text: title })) return; // системное «Поделиться» iPhone
-  if (navigator.share) { try { await navigator.share({ title, url }); return; } catch { /* отмена */ } }
-  try { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); } catch { toast(url); }
+  if (navigator.share) { try { await navigator.share({ title, text }); return; } catch (e) { if (e.name === 'AbortError') return; } }
+  try { await navigator.clipboard.writeText(text); toast('Скопировано'); } catch { toast(url); }
 }
 
 // /profile (= /profile/listings) — карточка и «Мои объявления»; на компьютере слева ещё меню разделов.

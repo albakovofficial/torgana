@@ -14,6 +14,7 @@ import { ratingCard, ratingLine } from './reviews.js';
 import { MY_TAG, atTime, isExpired, shareLink } from './profile.js';
 import { nameSeal } from './badges.js';
 import { mountVariantPicker } from './listing-variants.js';
+import { priceFrom } from './variants.js';
 import { saleChip, wasPrice } from './sale.js';
 import { repostSheet } from './myarchive.js';
 import { videoPlayer } from './video-player.js';
@@ -349,7 +350,7 @@ export async function viewListing(id) {
   }
   if ($('[data-vin-copy]')) vinCopy($('[data-vin-copy]'));
   { const oc = $('[data-oem-copy]'); if (oc) oc.onclick = async () => { try { await navigator.clipboard.writeText($('#oem-val').textContent.trim()); toast('Номер детали скопирован'); } catch { toast('Не удалось скопировать — выделите номер и скопируйте вручную', true); } }; }
-  $$('[data-share]').forEach((x) => { x.onclick = () => shareLink(location.href, l.title); }); // «Поделиться» — сверху на телефоне и в блоке цены
+  $$('[data-share]').forEach((x) => { x.onclick = () => shareLink(`${location.origin}/l/${l.id}`, l.title, [priceFrom(l.price, l.priceUnit, l.variants && l.variants.priceFrom), l.city].filter(Boolean).join(', ')); }); // «Поделиться» — сверху на телефоне и в блоке цены
 
   $$('[data-offer]').forEach((of) => {
     of.onclick = () => {

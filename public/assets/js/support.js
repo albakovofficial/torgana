@@ -69,7 +69,9 @@ function chat(box, { t, about, items, many, onActivity }) {
     $$('[data-yes]', box).forEach((b) => { b.disabled = true; });
     try { x = (await api('POST', `/api/support/${t}/helped`, { yes })).question; await stop.poll(); paint(); if (!yes) { const ta = $('#chat-body', box); ta.placeholder = 'Что осталось нерешённым?'; ta.focus(); } } catch (e) { was = ''; paint(); toast(e.message, true); }
   };
-  const send = async (msg) => {
+  let first = null; // пока первое сообщение заводит вопрос, остальные ждут его номера: иначе завелось бы два вопроса
+  const send = async (msg) => { if (!t && first) await first.catch(() => {}); const p = post(msg); if (!t) first = p; return p; };
+  const post = async (msg) => {
     const r = await api('POST', '/api/support/messages', { ...msg, ...(t ? { t } : { new: true, ...(about ? { about } : {}) }) });
     if (!t) { t = r.question.id; history.replaceState({}, '', `${HOME}?t=${t}`); attach(null); tip([]); $('#chat-body', box).placeholder = 'Сообщение…'; }
     x = r.question; setTimeout(paint, 0);

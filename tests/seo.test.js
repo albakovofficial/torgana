@@ -32,6 +32,8 @@ test('объявление: заголовок, описание, canonical с �
   assert.match(p.html, new RegExp(`<link rel="canonical" href="https://torgana\\.test/l/${id}-velosiped-stels-navigator-26">`));
   assert.match(p.html, /<meta property="og:image" content="https:\/\/torgana\.test\/assets\/og\.jpg">/, 'без фото — фирменная картинка');
   assert.match(p.html, /<meta property="og:type" content="product">/);
+  assert.match(p.html, /<meta property="og:title" content="Велосипед Stels Navigator 26&quot; — 15 000 ₽">/, 'в карточке ссылки — название и цена, без «купить в Казани за…»');
+  assert.match(p.html, /<meta property="og:description" content="Казань/);
   const ld = JSON.parse(/<script type="application\/ld\+json">(.+?)<\/script>/.exec(p.html)[1]);
   assert.equal(ld['@type'], 'Product');
   assert.equal(ld.offers.price, 15000);
