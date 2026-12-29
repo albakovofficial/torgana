@@ -1,16 +1,16 @@
 /* ---------- 1.35.2: сердечко и «Цена упала» ---------- */
 /* Сердечко красным градиентом: заливка — когда в избранном (размер и контур — ниже, 1.35.3). */
-.fav-btn svg path { stroke: url(#tg-heart); }
-.fav-btn.on svg, .fav-btn.on svg path { fill: url(#tg-heart); stroke: url(#tg-heart); }
+.fav-btn svg path, .lb-fav svg path { stroke: url(#tg-heart); }
+.fav-btn.on svg, .fav-btn.on svg path, .lb-fav.on svg, .lb-fav.on svg path { fill: url(#tg-heart); stroke: url(#tg-heart); }
 .fav-btn:hover svg { transform: scale(1.08); }
 .fav-btn svg { transition: transform .15s; }
 /* «Цена упала» и «Новое» — внизу слева на фото (.b-low): не спорят с сердечком, помещаются на любой ширине. */
 .card .drop-badge { height: 26px; padding: 0 10px; font-size: 12px; white-space: nowrap; }
 @media (max-width: 600px) { .feed .card .drop-badge { height: 20px; padding: 0 7px; font-size: 10.5px; } }
-/* 1.35.3: сердечко ещё крупнее; не в избранном — чёрный контур, в избранном — красный градиент. */
+/* Сердечко: не в избранном — коралловый контур, в избранном — залито; одинаково с приложением (1.150.0). */
 .fav-btn { width: 52px; height: 52px; }
 .fav-btn svg { width: 28px; height: 28px; }
-.fav-btn:not(.on) svg, .fav-btn:not(.on) svg path { fill: none; stroke: var(--text); }
+.fav-btn:not(.on) svg, .fav-btn:not(.on) svg path { fill: none; }
 @media (max-width: 900px) { .fav-btn { width: 46px; height: 46px; } .fav-btn svg { width: 25px; height: 25px; } }
 @media (max-width: 600px) { .card .fav-btn { top: 6px; right: 6px; width: 38px; height: 38px; } .card .fav-btn svg { width: 22px; height: 22px; } .card.is-xl .fav-btn { right: calc(33% + 6px); } }
 

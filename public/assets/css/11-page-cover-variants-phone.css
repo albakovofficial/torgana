@@ -334,7 +334,7 @@
   .ed-step, .ed-step.bad { margin: 0; padding: 0; border: 0; background: none; border-radius: 0; box-shadow: none; }
   .ed-step-h { display: none; } /* название шага — в шапке, номер — под полосками */
   .ed-line { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin: -4px 0 16px; font-size: 13px; color: var(--muted); }
-  .ed-line b { color: var(--accent); font-weight: 700; } .ed-line span:not([hidden]) { display: inline-flex; align-items: center; gap: 5px; }
+  .ed-line b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--accent); font-weight: 700; } .ed-line span { flex: none; font-size: 12.5px; white-space: nowrap; } .ed-line span:not([hidden]) { display: inline-flex; align-items: center; gap: 5px; }
   .ed-dock [data-prev] { display: none; } /* назад — стрелкой в шапке, как в приложении */
   .ed-dock i { font-style: normal; font-weight: 500; opacity: .62; }
   .ed-drop { min-height: 220px; justify-content: center; border: 0; background: var(--accent-fill); color: #fff; border-radius: 22px; }

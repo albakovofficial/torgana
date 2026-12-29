@@ -9,7 +9,7 @@
 .inb-filters::-webkit-scrollbar { display: none; }
 .inb-filters a { flex: none; display: inline-flex; align-items: center; gap: 6px; height: 36px; padding: 0 14px; border-radius: 18px; background: var(--surface); color: var(--text-2); font-size: 14px; font-weight: 600; }
 .inb-filters a b { opacity: .65; }
-.inb-filters a.on { background: var(--text); color: var(--bg); }
+.inb-filters a.on { background: var(--accent-fill); color: #fff; }
 .inb-list { display: flex; flex-direction: column; gap: 12px; }
 .inb-card { display: flex; gap: 14px; align-items: flex-start; padding: 16px 18px; border-radius: 22px; background: var(--card); box-shadow: 0 0 0 1px var(--line); }
 .inb-ic .tile-ic { width: 40px; height: 40px; border-radius: 13px; }
