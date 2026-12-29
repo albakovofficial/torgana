@@ -165,7 +165,7 @@ export async function viewPay(id) {
     box.innerHTML = String(html`<div class="pay-ic ${state[0]}">${ic(state[1], 34, 2.2)}</div>
       <h1>${state[2]}</h1><p class="pay-lead">${state[3]}</p>
       <div class="pay-line"><span>${p.title}</span><b>${rub(p.amount)}</b></div>
-      <div class="pay-act">${p.status === 'canceled' ? html`<a class="btn btn-dark btn-lg" href="${back}">Попробовать ещё раз</a><a class="btn btn-soft btn-lg" href="/messages/support?new=1&about=p${p.id}">Поддержка</a>`
+      <div class="pay-act">${p.status === 'canceled' ? html`<a class="btn btn-dark btn-lg" href="${back}">Попробовать ещё раз</a><a class="btn btn-soft btn-lg" href="/messages/support?about=p${p.id}">Поддержка</a>`
   : html`${url ? html`<a class="btn btn-dark btn-lg" href="${url}" data-ext>Вернуться к оплате</a>` : ''}<a class="btn btn-soft btn-lg" href="${toListing ? back : home[0]}" data-nopay>Не буду платить</a>`}</div>`);
     const no = $('[data-nopay]', box); if (no) no.addEventListener('click', () => payMark(''));
     if (p.status === 'canceled') payMark('');

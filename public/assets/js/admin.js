@@ -81,7 +81,7 @@ const NAV = [['home', 'inbox', 'Ждут решения', 'inbox', ''], ['pendin
 // Вкладки разделов: [ключ, название, счётчик]
 const TABS = {
   pending: [['pending', 'На проверке', 'pending'], ['reports', 'Жалобы', 'reports'], ['appeals', 'Апелляции', 'appeals'], ['active', 'Опубликованные'], ['nodocs', 'Без документов', 'nodocs'], ['rejected', 'На исправлении'], ['declined', 'Отклонённые', 'declined'], ['sold', 'Проданные'], ['archived', 'Снятые']],
-  users: [['users', 'Люди'], ['rep', 'Сделки и отзывы', 'rep'], ['chats', 'Чаты', 'chats'], ['support', 'Поддержка', 'support'], ['biz', 'Бизнес', 'biz']],
+  users: [['users', 'Люди'], ['chats', 'Чаты', 'chats'], ['support', 'Поддержка', 'support'], ['rep', 'Сделки и отзывы', 'rep'], ['biz', 'Бизнес', 'biz']],
   dash: [['dash', 'Сводка'], ['audience', 'Посещаемость'], ['sources', 'Откуда приходят']],
   money: [['payments', 'Платежи'], ['ads', 'Реклама'], ['billing', 'Настройки оплаты']]
 };
@@ -127,7 +127,7 @@ function renderSettingsHub(box) {
 function adminSubNav(box, status, stats) {
   const set = Object.values(TABS).find((list) => list.some(([k]) => k === status));
   if (!set) return;
-  const nav = html`<nav class="seg adm-tabs" aria-label="Подразделы">${set.map(([k, t, cnt]) => html`<a href="/admin?status=${k}" class="${k === status ? 'on' : ''}"${k === status ? raw(' aria-current="page"') : ''}>${t}${cnt && stats[cnt] ? html`<b>${stats[cnt]}</b>` : ''}</a>`)}</nav>`;
+  const nav = html`<nav class="seg adm-tabs ${set.length <= 5 ? 'is-wrap' : ''}" aria-label="Подразделы">${set.map(([k, t, cnt]) => html`<a href="/admin?status=${k}" class="${k === status ? 'on' : ''}"${k === status ? raw(' aria-current="page"') : ''}>${t}${cnt && stats[cnt] ? html`<b>${stats[cnt]}</b>` : ''}</a>`)}</nav>`;
   const headEl = $('.adm-head', box);
   if (headEl) headEl.insertAdjacentHTML('afterend', String(nav)); else box.insertAdjacentHTML('afterbegin', String(nav));
   const bar = $('.adm-tabs', box); const on = $('.on', bar); // телефон: выбранная вкладка не прячется за краем

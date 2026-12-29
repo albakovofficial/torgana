@@ -127,23 +127,22 @@ test('открыли и закрыли десять объявлений — о�
   await p.context().close();
 });
 
-test('поддержка: одно поле → ответ → «Нет» и «Да» → новый вопрос; у модератора «Ещё разбираемся» и объявление', async () => {
+test('поддержка: один чат → ответ → «Нет» и «Да» → закрыт, дальше новый номер; у модератора «Ещё разбираемся» и объявление', async () => {
   const p = await page(); const m = await page({ user: admin, width: 1280 });
-  await p.open(`/messages/support?new=1&about=l${id}`);
-  await p.locator('.sq-about').waitFor(); assert.equal(await p.locator('.sq-send .btn-accent').isDisabled(), true);
-  await p.fill('#chat-body', 'Почему отклонили объявление?'); await p.locator('[data-tip] h2', { hasText: 'Возможно, ответ уже есть' }).waitFor();
-  await p.click('.sq-send .btn-accent');
-  await p.waitForURL(/support\?t=\d+/); await p.locator('[data-st="wait"]').waitFor();
-  const t = Number(new URL(p.url()).searchParams.get('t'));
+  await p.open(`/messages/support?about=l${id}`); await p.locator('[data-about] .sq-about').waitFor(); await p.locator('.sq-hi').waitFor();
+  await p.fill('#chat-body', 'Почему отклонили объявление?'); await p.locator('[data-tip] summary', { hasText: 'отклонили' }).waitFor();
+  await p.click('.chat-send'); await p.locator('.sq-no .sq-about').waitFor(); await p.locator('.sq-note').waitFor(); assert.equal(await p.locator('[data-about] .sq-about, .sq-hi').count(), 0);
+  const no = await p.locator('.sq-no button').innerText(); const t = Number(no.replace(/\D/g, '')) - 1000;
   await m.open(`/admin?status=support&t=${t}`); assert.match(await m.locator('.sq-about').getAttribute('href'), new RegExp(`/admin/l/${id}`));
   await m.click('[data-quick="0"]'); assert.equal(await m.locator('[data-work]').getAttribute('aria-pressed'), 'true');
-  await m.click('.chat-send'); await p.locator('.msg.in').waitFor(); assert.equal(await p.locator('[data-st="wait"]').count(), 1, 'ещё разбираемся — «Отвечаем»');
+  await m.click('.chat-send'); await p.locator('.msg.in').waitFor(); assert.equal(await p.locator('.sq-ask').count(), 0, 'ещё разбираемся — «Помогло?» не спрашиваем');
   assert.equal(await m.locator('[data-work]').getAttribute('aria-pressed'), 'false');
   await m.fill('#chat-body', 'Уже опубликовали'); await m.click('.chat-send');
-  await p.click('[data-no]'); await p.locator('.msg.out', { hasText: 'Не помогло' }).waitFor(); await p.locator('[data-st="wait"]').waitFor();
+  await p.click('[data-yes=""]'); await p.locator('.msg.out', { hasText: 'Не помогло' }).waitFor(); await p.locator('.sq-note').waitFor();
   await m.fill('#chat-body', 'Обновите страницу'); await m.click('.chat-send');
-  await p.click('[data-yes]'); await p.locator('.sq-end').waitFor(); assert.equal(await p.locator('.chat-form').isVisible(), false, 'в закрытый не пишут');
-  await p.click('.sq-end .btn-accent'); await p.locator('.sq-form').waitFor(); await p.locator('.sqt.off').waitFor();
+  await p.click('[data-yes="1"]'); await p.locator('.sq-fin', { hasText: 'Рады, что помогли' }).waitFor(); assert.equal(await p.locator('.sq-ask').count(), 0);
+  await p.fill('#chat-body', 'Спасибо! А как снять с публикации?'); await p.click('.chat-send'); await p.waitForFunction(() => document.querySelectorAll('.sq-no').length === 2);
+  assert.notEqual(await p.locator('.sq-no button').last().innerText(), no, 'новый вопрос — новый номер');
   assert.deepEqual([...p.errors, ...m.errors], []);
   await p.context().close(); await m.context().close();
 });

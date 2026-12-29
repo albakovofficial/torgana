@@ -46,8 +46,10 @@ export async function renderSupportAdmin(box, q) {
   let d = await get();
   box.classList.add('sp-box');
 
-  const summary = () => { const n = d.counts.waiting - d.work; return [n ? `${n} ${plural(n, 'ждёт', 'ждут', 'ждут')} ответа` : d.work ? '' : 'Все ответы даны', d.work ? `${d.work} в работе` : '', d.oldest ? `самый старый — ${ago(d.oldest)}` : '',
-    d.helped.total ? `помогли ${d.helped.total < 10 ? `${d.helped.yes} из ${d.helped.total}` : `${Math.round((d.helped.yes / d.helped.total) * 100)}% людей`}` : ''].filter(Boolean).join(' · '); };
+  const summary = () => {
+    const n = d.counts.waiting - d.work; const yes = d.helped.total < 10 ? `${d.helped.yes} из ${d.helped.total}` : `${Math.round((d.helped.yes / d.helped.total) * 100)}% людей`;
+    return [n ? `${n} ${plural(n, 'ждёт', 'ждут', 'ждут')} ответа` : d.work ? '' : 'Все ответы даны', d.work ? `${d.work} в работе` : '', d.helped.total ? `помогли ${yes}` : ''].filter(Boolean).join(', ');
+  };
   const row = (x) => html`<a href="${url({ t: x.id })}" class="sp-row ${x.id === tid ? 'on' : ''}" data-tid="${x.id}">
       ${avaSeen(x.user, x.seen)}
       <span class="sp-rb">
@@ -145,7 +147,7 @@ export async function renderSupportAdmin(box, q) {
         <div><dt>Жалобы на объявления</dt><dd class="${u.complaints ? 'bad' : ''}">${u.complaints || 'нет'}</dd></div>
         <div><dt>Вопросов в поддержку</dt><dd>${u.asks || 1}</dd></div>
       </dl>
-      ${(u.past || []).length > 1 ? html`<div class="sp-h">Другие вопросы</div><div class="sp-ads">${u.past.filter((p) => p.id !== tid).map((p) => html`<a href="${url({ f: '', t: p.id })}" class="sp-ad"><b>№ ${p.no} · ${p.topic}${p.id === th.prev ? ' · продолжение' : ''}</b><span>${shortWhen(p.at)} · ${[{ waiting: 'ждёт ответа', work: 'разбираемся', answered: 'отвечено', closed: 'закрыт' }[p.state], helped(p)].filter(Boolean).join(', ')}</span></a>`)}</div>` : ''}
+      ${(u.past || []).length > 1 ? html`<div class="sp-h">Другие вопросы</div><div class="sp-ads">${u.past.filter((p) => p.id !== tid).map((p) => html`<a href="${url({ f: '', t: p.id })}" class="sp-ad"><b>№ ${p.no} · ${p.topic}</b><span>${shortWhen(p.at)} · ${[{ waiting: 'ждёт ответа', work: 'разбираемся', answered: 'отвечено', closed: 'закрыт' }[p.state], helped(p)].filter(Boolean).join(', ')}</span></a>`)}</div>` : ''}
       ${u.last.length ? html`<div class="sp-h">Объявления</div><div class="sp-ads">${u.last.map((l) => html`<a href="/admin/l/${l.id}" class="sp-ad"><b>${l.title || 'Без названия'}</b>
         <span class="st-${esc(l.status)}">${statusLabel(l)}${l.status === 'rejected' && l.reason ? `: ${l.reason}` : l.status === 'active' ? ` · ${NF.format(l.views)} ${plural(l.views, 'просмотр', 'просмотра', 'просмотров')}` : ''}</span></a>`)}</div>` : ''}
       <div class="sp-acts">

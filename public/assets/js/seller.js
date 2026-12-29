@@ -91,7 +91,7 @@ export async function viewUser(id, q) {
       { icon: 'link', tone: 'purple', label: 'Ссылка', run: async () => { try { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); } catch { toast(url); } } },
       ...(canWrite ? [{ icon: 'chat', tone: 'green', label: 'Написать', run: () => writePicker(u, name, !!sh) }] : [])],
     danger: S.user ? [
-      { icon: 'flag', label: 'Пожаловаться', run: () => go(`/messages/support?new=1&about=u${u.id}`) },
+      { icon: 'flag', label: 'Пожаловаться', run: () => go(`/messages/support?about=u${u.id}`) },
       { icon: 'ban', label: block === 'me' ? 'Убрать из чёрного списка' : 'В чёрный список', run: async () => { const r = await blockFlow(u, block === 'me'); if (r !== undefined) { block = r ? 'me' : null; paintPubBlock(); } } }] : []
   });
   if (tab === 'ads') return renderPubAds(u, sections, pinned);

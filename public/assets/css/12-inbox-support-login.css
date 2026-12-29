@@ -2,6 +2,14 @@
 .adm-nav .badge { min-width: 24px; height: 24px; padding: 0 7px; border-radius: 12px; background: var(--accent-fill); color: #fff; font-size: 12.5px; font-weight: 700; }
 .adm-tabs { margin-bottom: 14px; }
 .adm-tabs a b { margin-left: 6px; font-weight: 800; color: var(--muted); }
+/* 29.12 (владелец выбрал «две строки»): на телефоне разделы не прячутся за краем, а переносятся на следующую строку.
+   Где вкладок больше пяти («Объявления»), остаётся полоса: пять строк кнопок сдвинули бы очередь вниз. */
+@media (max-width: 900px) {
+  .adm-box > .adm-tabs.is-wrap { flex-wrap: wrap; gap: 8px; padding: 0; margin-bottom: 18px; overflow: visible; border-radius: 0; background: none !important; box-shadow: none; }
+  .adm-box > .adm-tabs.is-wrap a { flex: 1 0 auto; justify-content: center; height: 48px; padding: 0 16px; border-radius: 24px; background: var(--card); box-shadow: var(--raised-sm); font-size: 16px; color: var(--text); }
+  .adm-box > .adm-tabs.is-wrap a.on { background: var(--accent-fill); color: #fff; font-weight: 700; box-shadow: none; }
+  .adm-box > .adm-tabs.is-wrap a b { min-width: 22px; height: 22px; margin-left: 8px; padding: 0 6px; border-radius: 11px; background: var(--accent-soft); color: var(--accent); font-size: 13.5px; line-height: 22px; text-align: center; } .adm-box > .adm-tabs.is-wrap a.on b { background: #fff; color: #2A47C9; }
+}
 .mod-open { font-size: 14px; font-weight: 700; color: var(--accent); align-self: center; }
 .inb-head h1 span { color: var(--faint); margin-left: 6px; }
 .inb-sub { margin: -6px 0 12px; font-size: 14.5px; }
