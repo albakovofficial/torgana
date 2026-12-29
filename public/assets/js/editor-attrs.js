@@ -115,6 +115,7 @@ export function attrsPart(ed) {
   let autoKey = '';
   let autoTimer = null;
   let autoSeq = 0;
+  let autoFail = 0; // подряд без ответа: до 1.150.0 подача повторяла запрос 4 раза в секунду, пока сервер молчал
   const autoState = () => `${st.sub}|${JSON.stringify(Object.entries(st.attrs).filter(([k]) => !ed.varKeys().includes(k)))}`;
   const loadAuto = async () => {
     const key = autoState();
@@ -128,15 +129,21 @@ export function attrsPart(ed) {
       const attrs = Object.fromEntries(Object.entries(st.attrs).filter(([k]) => !skip.includes(k)));
       const r = await api('POST', '/api/listings/title', { subcategory: st.sub, attrs });
       if (seq !== autoSeq) return;
+      autoFail = 0;
       Object.assign(st, { autoName: r.title || '', autoCut: r.removed || [], autoErr: r.error || '' });
-    } catch { if (seq === autoSeq) autoKey = ''; }
+    } catch {
+      if (seq !== autoSeq) return;
+      // Ещё две попытки — через 2 и 6 секунд; дальше ждём правки или кнопки «Далее» (autoNow).
+      autoFail += 1;
+      if (autoFail < 3) { clearTimeout(autoTimer); autoTimer = setTimeout(() => { autoKey = ''; loadAuto(); }, autoFail === 1 ? 2000 : 6000); }
+    }
     if (seq !== autoSeq) return;
     st.autoBusy = false;
     ed.changed();
   };
   // Характеристики поменялись — через четверть секунды спрашиваем сервер; отправка ждёт свежее название (autoNow).
   const autoSoon = () => { if (autoState() === autoKey) return; clearTimeout(autoTimer); autoTimer = setTimeout(loadAuto, 250); };
-  const autoNow = async () => { clearTimeout(autoTimer); await loadAuto(); };
+  const autoNow = async () => { clearTimeout(autoTimer); if (autoFail) { autoFail = 0; autoKey = ''; } await loadAuto(); };
   const titleOf = () => st.autoName || '';
   const renderAuto = () => {
     autoSoon();

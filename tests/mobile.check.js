@@ -812,6 +812,21 @@ async function main() {
         if (kind === 'desktop' && m.navVisible) errors.push('нижнее меню видно на компьютере');
         if (m.appText < 20) errors.push('страница пустая');
         if (!m.onest) errors.push('шрифт Onest не загрузился');
+        // 1.150.0: последняя кнопка и текст страницы — над нижним меню (раньше «Выйти» и «Пожаловаться» нельзя было нажать)
+        if (kind === 'mobile' && m.navVisible && !open) {
+          const under = await page.evaluate(async () => {
+            window.scrollTo(0, 1e6); await new Promise((r) => setTimeout(r, 60));
+            const top = document.querySelector('#bottom-nav').getBoundingClientRect().top + 8;
+            const hid = [...document.querySelectorAll('#app a, #app button, #app p, .footer a')].filter((e) => {
+              const r = e.getBoundingClientRect();
+              if (!r.width || !r.height || r.bottom <= top + 2 || r.top >= innerHeight || !e.innerText.trim() || e.closest('.buy-bar, .lb-dock, .pf-aside')) return false;
+              for (let b = e; b && b !== document.body; b = b.parentElement) { const c = getComputedStyle(b); if (c.position === 'fixed' || (/auto|scroll/.test(c.overflowY) && b.scrollHeight > b.clientHeight + 1)) return false; }
+              return true;
+            }).map((e) => e.innerText.trim().slice(0, 40));
+            window.scrollTo(0, 0); return hid;
+          });
+          if (under.length) errors.push(`под нижним меню: «${under.slice(0, 2).join('», «')}»`);
+        }
         // UI_AUDIT=1 — подробный разбор страницы (не валит проверку, пишет tests/screenshots/audit.json):
         // обрезанный и наезжающий текст, контраст, битые картинки, мелкий шрифт и кнопки, кнопки без названия, ответы 4xx.
         if (process.env.UI_AUDIT) audit.push({ vp: vpName, name, url, http4xx: [...new Set(http4xx)], ...(await page.evaluate(auditPage)) });

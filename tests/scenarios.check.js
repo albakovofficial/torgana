@@ -1,0 +1,98 @@
+'use strict';
+
+// Поломки, найденные полной проверкой 29.12 (1.150.0), — сценарии в настоящем браузере, чтобы они не вернулись.
+// Запуск: node --test tests/scenarios.check.js (нужен playwright; на GitHub — вместе с подачей объявления).
+const { test, before, after } = require('node:test');
+const assert = require('node:assert/strict');
+const { chromium } = require('playwright');
+const { startServer, registerUser, publish } = require('./helpers');
+
+let srv; let browser; let admin; let anna; let id;
+before(async () => {
+  srv = await startServer({});
+  admin = await registerUser(srv.base, { name: 'Модератор', email: 'admin@test.local' });
+  anna = await registerUser(srv.base, { name: 'Анна', email: 'anna@test.local' });
+  id = await publish(anna, admin, { title: 'Диван угловой', category: 'home', city: 'Казань', price: 9000 });
+  browser = await chromium.launch();
+});
+after(async () => { await browser.close(); await srv.stop(); });
+
+async function page({ user = anna, width = 390, height = 844, store = {} } = {}) {
+  const ctx = await browser.newContext({ viewport: { width, height }, locale: 'ru-RU' });
+  if (user) { const [k, v] = user.cookie.split('='); await ctx.addCookies([{ name: k, value: v, url: srv.base }]); }
+  await ctx.addInitScript((o) => { try { localStorage.setItem('tg_cookie', 'necessary'); if (!sessionStorage.getItem('set')) { sessionStorage.setItem('set', '1'); for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v); } } catch { /* нет хранилища */ } }, store);
+  await ctx.route((u) => !u.href.startsWith(srv.base), (r) => r.fulfill({ status: 200, body: '' }));
+  const p = await ctx.newPage();
+  p.errors = []; p.on('pageerror', (e) => p.errors.push(e.message));
+  p.open = async (u) => { await p.goto(srv.base + u, { waitUntil: 'networkidle' }); };
+  return p;
+}
+
+test('ушёл с оплаты и передумал: «Проверяем оплату» — один раз, дальше Торгана работает как обычно', async () => {
+  const p = await page({ store: { tg_pay: JSON.stringify({ id: '11111111-2222-3333-4444-555555555555', at: Date.now() }) } });
+  await p.open('/');
+  assert.match(p.url(), /\/pay\/1111/, 'первый раз показываем, чем закончилась оплата');
+  await p.open('/');
+  assert.equal(new URL(p.url()).pathname, '/');
+  await p.open('/search');
+  assert.equal(new URL(p.url()).pathname, '/search');
+  await p.context().close();
+});
+
+test('подача: сервер не отвечает на подбор названия — не больше трёх попыток', async () => {
+  const p = await page({ width: 1280 });
+  let asked = 0;
+  await p.route('**/api/listings/title', (r) => { asked += 1; r.abort(); });
+  await p.open('/new');
+  await p.click('[data-cat="electronics"]'); await p.click('#subs [data-sub="phones"]');
+  await p.waitForTimeout(1800);
+  assert.ok(asked >= 1 && asked <= 2, `за 1,8 с — ${asked}`);
+  await p.waitForTimeout(9000);
+  assert.ok(asked <= 3, `всего ${asked}`);
+  await p.context().close();
+});
+
+test('планшет стоя (768): в поиске, разделе и объявлении есть строка поиска и город; на главной — одна', async () => {
+  const p = await page({ width: 768, height: 1024 });
+  for (const u of ['/search', '/c/home', `/l/${id}`]) {
+    await p.open(u);
+    assert.ok(await p.locator('.header-search input').isVisible(), `${u}: нет строки поиска`);
+    assert.ok(await p.locator('.header-search [data-city-btn]').isVisible(), `${u}: нет города`);
+  }
+  await p.open('/');
+  assert.equal(await p.locator('form.search:visible').count(), 1);
+  await p.context().close();
+});
+
+test('телефон: последняя кнопка страницы — над нижним меню', async () => {
+  const p = await page();
+  for (const [u, text] of [['/profile/settings', 'Выйти'], ['/page/terms', 'Реквизиты и контакты']]) {
+    await p.open(u);
+    const gap = await p.evaluate(async (t) => {
+      window.scrollTo(0, 1e6); await new Promise((r) => setTimeout(r, 200));
+      const e = [...document.querySelectorAll('#app a, #app button')].filter((x) => x.innerText.trim() === t && x.getClientRects().length).pop();
+      return document.querySelector('#bottom-nav').getBoundingClientRect().top - e.getBoundingClientRect().bottom;
+    }, text);
+    assert.ok(gap >= 0, `${u}: «${text}» на ${-gap} под меню`);
+  }
+  await p.context().close();
+});
+
+test('профиль скрыт: на экране «Профиль скрыт» нет колокольчика, ошибок нет', async () => {
+  const boris = await registerUser(srv.base, { name: 'Борис', email: 'boris@test.local' });
+  assert.equal((await boris.post('/api/me/deactivate', {})).status, 200);
+  assert.equal((await boris.post('/api/auth/login', { email: 'boris@test.local', password: 'Password123' })).status, 200);
+  const p = await page({ user: boris, width: 1280 });
+  await p.open('/');
+  await p.getByRole('heading', { name: 'Профиль скрыт' }).waitFor();
+  assert.equal(await p.locator('[data-bell]').count(), 0);
+  assert.deepEqual(p.errors, []);
+  await p.context().close();
+});
+
+test('у «Диалог не найден» нет слов про объявление', async () => {
+  const p = await page({ width: 1280 });
+  await p.open('/messages/999999');
+  assert.ok(!/объявление сняли|уже продали/.test(await p.locator('#app').innerText()));
+  await p.context().close();
+});

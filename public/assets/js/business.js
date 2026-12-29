@@ -107,7 +107,14 @@ export const CANCEL_REASON = { expired_on_confirmation: 'Время на опл�
 // (встроенный в почту или мессенджер), где он не вошёл. Оплачено — коротко «что включилось» и сразу к объявлению.
 const PAY_KEY = 'tg_pay';
 const payMark = (id) => { try { if (id) localStorage.setItem(PAY_KEY, JSON.stringify({ id, at: Date.now() })); else localStorage.removeItem(PAY_KEY); } catch { /* нет хранилища */ } };
-export const payPending = () => { try { const p = JSON.parse(localStorage.getItem(PAY_KEY) || 'null'); return p && p.id && Date.now() - p.at < 2 * 3600 * 1000 ? p.id : ''; } catch { return ''; } };
+// Платёж, со страницы которого человек ушёл, показываем один раз — при первом открытии Торганы после этого (main.js).
+// До 1.150.0 отметка держалась 2 часа, и всё это время любая страница перекидывала на «Проверяем оплату».
+export const payPending = () => {
+  try {
+    const p = JSON.parse(localStorage.getItem(PAY_KEY) || 'null'); payMark('');
+    return p && p.id && Date.now() - p.at < 2 * 3600 * 1000 ? p.id : '';
+  } catch { return ''; }
+};
 export function goPay(r) {
   payMark(r.id);
   location.href = r.url;
@@ -159,7 +166,8 @@ export async function viewPay(id) {
       <h1>${state[2]}</h1><p class="pay-lead">${state[3]}</p>
       <div class="pay-line"><span>${p.title}</span><b>${rub(p.amount)}</b></div>
       <div class="pay-act">${p.status === 'canceled' ? html`<a class="btn btn-dark btn-lg" href="${back}">Попробовать ещё раз</a><a class="btn btn-soft btn-lg" href="/messages/support">Поддержка</a>`
-  : html`${url ? html`<a class="btn btn-dark btn-lg" href="${url}" data-ext>Вернуться к оплате</a>` : ''}<a class="btn btn-soft btn-lg" href="${toListing ? back : home[0]}">${toListing ? 'К объявлению' : home[1]}</a>`}</div>`);
+  : html`${url ? html`<a class="btn btn-dark btn-lg" href="${url}" data-ext>Вернуться к оплате</a>` : ''}<a class="btn btn-soft btn-lg" href="${toListing ? back : home[0]}" data-nopay>Не буду платить</a>`}</div>`);
+    const no = $('[data-nopay]', box); if (no) no.addEventListener('click', () => payMark(''));
     if (p.status === 'canceled') payMark('');
     const ext = $('[data-ext]', box); if (ext) ext.onclick = (e) => { e.preventDefault(); location.href = url; };
   };
@@ -168,7 +176,7 @@ export async function viewPay(id) {
     try { d = await api('GET', `/api/payments/${encodeURIComponent(id)}`); } catch (e) {
       if (!box.isConnected) return;
       payMark('');
-      box.innerHTML = String(html`<div class="pay-ic bad">${ic('close', 34, 2.2)}</div><h1>Платёж не найден</h1><p class="pay-lead">${e.message}</p><div class="pay-act"><a class="btn btn-soft btn-lg" href="/">На главную</a></div>`);
+      box.innerHTML = String(html`<div class="pay-ic bad">${ic('close', 34, 2.2)}</div><h1>Платёж не найден</h1><p class="pay-lead">${/не найден/i.test(e.message) ? 'Проверьте ссылку: возможно, платёж создан из другого аккаунта.' : e.message}</p><div class="pay-act"><a class="btn btn-soft btn-lg" href="/">На главную</a></div>`);
       return;
     }
     if (!box.isConnected) return;

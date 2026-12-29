@@ -10,7 +10,7 @@
   "scripts": {
     "start": "node --disable-warning=ExperimentalWarning server.js",
     "test": "node --test --test-concurrency=4 tests/*.test.js",
-    "test:ui": "node tests/ui.js && node --test tests/editor.check.js",
+    "test:ui": "node tests/ui.js && node --test tests/editor.check.js tests/scenarios.check.js",
     "test:fast": "npm test && node tests/ui.js --fast",
     "check": "node --check server.js && for f in public/assets/js/*.js; do node --check $f || exit 1; done && npm test && npm run test:ui"
   }

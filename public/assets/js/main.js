@@ -184,7 +184,7 @@ async function boot() {
   }
   renderFooter();
   metrikaStart();
-  // Приложение открыли заново, а платёж ушёл на ЮKassa недавно — сразу показываем, чем закончилось.
+  // Ушли на ЮKassa и открыли Торгану заново — один раз показываем, чем закончилось.
   const pend = payPending();
   if (pend && !location.pathname.startsWith('/pay/')) history.replaceState(null, '', `/pay/${pend}`);
   await render();

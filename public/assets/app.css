@@ -742,7 +742,7 @@ button.mod-photo { width: 100%; padding: 0; border: 0; font: inherit; cursor: po
   .wrap { padding: 0 20px; }
   .header-in { height: 64px; }
   .header:empty { min-height: 64px; }
-  .header-search, .header-nav .hide-m { display: none; }
+  .header-nav .hide-m { display: none; }
       .home-search .btn { height: 42px; padding: 0 18px; }
     .feed .grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 22px 10px; }
   .cats { flex-wrap: nowrap; justify-content: flex-start; overflow-x: auto; margin: 0 -20px; padding: 0 20px; scrollbar-width: none; }
@@ -2185,7 +2185,7 @@ body.pv-open { overflow: hidden; }
 .home-feed { padding-top: 32px; }
 @media (max-width: 1100px) { .hs-city { max-width: 120px; } }
 @media (max-width: 900px) {
-  .header-search { display: none; }
+  html[data-route="home"] .header-search { display: none; } /* на главной поиск — своей строкой (.home-search); на остальных страницах планшета — в шапке */
   .header-in { gap: 8px; }
   .header-nav { margin-left: auto; }
   .home-top { padding-top: 4px; gap: 14px; }
@@ -3945,6 +3945,9 @@ a.trust-row:hover { background: var(--surface); }
   html:not([data-route="admin"]) body { padding-top: env(safe-area-inset-top, 0px); }
   /* подвал — на главной, в поиске и разделах; в остальном — меню ≡ в профиле */
   html:not(:is([data-route="home"], [data-route="search"], [data-route="c"])) .footer { display: none; }
+  /* где подвала нет, место под нижнюю панель оставляет сама страница — иначе последняя кнопка («Выйти», «Пожаловаться») под ней */
+  html:not(:is([data-route="home"], [data-route="search"], [data-route="c"], [data-path^="/messages"])) body:not(.editing) #app { padding-bottom: calc(92px + var(--bn-b)); }
+  .adm, .help { padding-bottom: 0; }
   /* главная: поиск и колокольчик в одну строку */
   .home-top { display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; column-gap: 10px; padding-top: 12px; }
   .home-top > .cat-rail, .home-top > .hb-rail, .home-top > h1 { grid-column: 1 / -1; }
