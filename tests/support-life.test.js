@@ -26,6 +26,8 @@ test('каждый вопрос отдельный: свои сообщения,
   const d = (await anna.get('/api/support/questions')).data;
   assert.deepEqual(d.items.map((x) => [x.topic, x.state, x.text]).sort(), [['Вход и аккаунт', 'waiting', 'Не приходит письмо'], ['Объявления', 'waiting', 'Почему отклонили?']]);
   assert.deepEqual((await anna.get(`/api/support?t=${a}`)).data.messages.map((m) => m.body), ['Почему отклонили?']);
+  const no = (t) => d.items.find((x) => x.id === t).no; assert.deepEqual([no(a), no(b)], [1000 + a, 1000 + b], 'номер — свой у каждого и один и тот же у человека и модератора');
+  for (const q of [String(no(a)), `№ ${no(a)}`]) assert.deepEqual((await admin.get(`/api/admin/support?f=all&q=${encodeURIComponent(q)}`)).data.items.map((x) => [x.id, x.no]), [[a, no(a)]], 'модератор находит по номеру');
   assert.equal((await oleg.get(`/api/support?t=${a}`)).status, 404); assert.equal((await oleg.post('/api/support/messages', { t: a, body: 'x' })).status, 404); assert.equal((await oleg.post(`/api/support/${a}/close`)).status, 404);
   assert.equal((await ask(anna, 'Третий')).status, 200);
   const r = await ask(anna, 'Четвёртый'); assert.equal(r.status, 409); assert.match(r.data.error, /уже 3/);
@@ -42,7 +44,7 @@ test('ответили и молчание: через 2 дня одно нап�
   assert.equal((await soon()).length, 0);
   back(t, 49 * H);
   assert.ok(await till(async () => (await soon()).length)); await new Promise((r) => setTimeout(r, 400));
-  const n = await soon(); assert.equal(n.length, 1, 'напоминание одно'); assert.equal(n[0].url, `/messages/support?t=${t}`); assert.match(n[0].body, /«Объявления»/);
+  const n = await soon(); assert.equal(n.length, 1, 'напоминание одно'); assert.equal(n[0].url, `/messages/support?t=${t}`); assert.ok(n[0].body.includes(`№ ${1000 + t}`), 'в напоминании — номер вопроса');
   assert.equal((await one(oleg, t)).state, 'answered');
   back(t, 24 * H);
   q = await one(oleg, t); assert.deepEqual([q.state, q.why], ['closed', 'quiet']);

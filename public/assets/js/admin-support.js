@@ -52,7 +52,7 @@ export async function renderSupportAdmin(box, q) {
       ${avaSeen(x.user, x.seen)}
       <span class="sp-rb">
         <span class="sp-r1"><b>${x.user.name}</b>${x.pro ? html`<span class="pro-mark">Магазин Про</span>` : ''}<span class="sp-gap"></span>${chip(x)}</span>
-        <span class="sp-tp">№ ${x.id} · ${x.topic}</span>
+        <span class="sp-tp">№ ${x.no} · ${x.topic}</span>
         <span class="sp-tx">${x.lastStaff ? html`${tickMark(x.lastRead)} Вы: ` : ''}${x.lastBody || '—'}</span>
         <span class="sp-meta"><span>${meta(x)}</span>${x.unread ? html`<b class="badge">${x.unread}</b>` : ''}</span>
       </span></a>`;
@@ -63,7 +63,7 @@ export async function renderSupportAdmin(box, q) {
     <div class="sp ${tid ? 'has-chat' : ''}">
       <aside class="sp-list">
         <div class="sp-top">
-          <form class="sp-search" role="search" data-search>${ic('search', 18, 2.2)}<label class="sr" for="sp-q">Поиск</label><input id="sp-q" name="q" type="search" value="${s}" placeholder="Имя, почта или текст" autocomplete="off"></form>
+          <form class="sp-search" role="search" data-search>${ic('search', 18, 2.2)}<label class="sr" for="sp-q">Поиск</label><input id="sp-q" name="q" type="search" value="${s}" placeholder="Имя, почта, номер или текст" autocomplete="off"></form>
           <nav class="seg sp-seg" data-seg>${seg()}</nav>
         </div>
         <div class="sp-rows" data-rows>${d.items.length ? d.items.map(row) : empty()}</div>
@@ -86,7 +86,7 @@ export async function renderSupportAdmin(box, q) {
   const u = first.user;
   let th = first.thread;
   const firstName = (u.name || '').split(' ')[0];
-  const head = () => html`<button type="button" class="sp-who" data-who aria-label="Кто пишет">${avaSeen(u, th.seen)}<span class="sp-wt"><b>${u.name}</b><span>№ ${th.id} · ${stateText(th)} · ${th.topic}</span></span></button>
+  const head = () => html`<button type="button" class="sp-who" data-who aria-label="Кто пишет">${avaSeen(u, th.seen)}<span class="sp-wt"><b>${u.name}</b><span>№ ${th.no} · ${stateText(th)} · ${th.topic}</span></span></button>
     <button type="button" class="icon-btn sp-info" data-who aria-label="Кто пишет">${ic('info', 20, 2)}</button>
     <button type="button" class="btn btn-sm ${th.closed ? 'btn-line' : 'sp-done'}" data-done>${th.closed ? 'Открыть снова' : html`${ic('check', 16, 2.6)}Решено`}</button>`;
   // Последнее слово за поддержкой: прочитал ли его человек.
@@ -145,7 +145,7 @@ export async function renderSupportAdmin(box, q) {
         <div><dt>Жалобы на объявления</dt><dd class="${u.complaints ? 'bad' : ''}">${u.complaints || 'нет'}</dd></div>
         <div><dt>Вопросов в поддержку</dt><dd>${u.asks || 1}</dd></div>
       </dl>
-      ${(u.past || []).length > 1 ? html`<div class="sp-h">Другие вопросы</div><div class="sp-ads">${u.past.filter((p) => p.id !== tid).map((p) => html`<a href="${url({ f: '', t: p.id })}" class="sp-ad"><b>№ ${p.id} · ${p.topic}${p.id === th.prev ? ' · продолжение' : ''}</b><span>${shortWhen(p.at)} · ${[{ waiting: 'ждёт ответа', work: 'разбираемся', answered: 'отвечено', closed: 'закрыт' }[p.state], helped(p)].filter(Boolean).join(', ')}</span></a>`)}</div>` : ''}
+      ${(u.past || []).length > 1 ? html`<div class="sp-h">Другие вопросы</div><div class="sp-ads">${u.past.filter((p) => p.id !== tid).map((p) => html`<a href="${url({ f: '', t: p.id })}" class="sp-ad"><b>№ ${p.no} · ${p.topic}${p.id === th.prev ? ' · продолжение' : ''}</b><span>${shortWhen(p.at)} · ${[{ waiting: 'ждёт ответа', work: 'разбираемся', answered: 'отвечено', closed: 'закрыт' }[p.state], helped(p)].filter(Boolean).join(', ')}</span></a>`)}</div>` : ''}
       ${u.last.length ? html`<div class="sp-h">Объявления</div><div class="sp-ads">${u.last.map((l) => html`<a href="/admin/l/${l.id}" class="sp-ad"><b>${l.title || 'Без названия'}</b>
         <span class="st-${esc(l.status)}">${statusLabel(l)}${l.status === 'rejected' && l.reason ? `: ${l.reason}` : l.status === 'active' ? ` · ${NF.format(l.views)} ${plural(l.views, 'просмотр', 'просмотра', 'просмотров')}` : ''}</span></a>`)}</div>` : ''}
       <div class="sp-acts">
