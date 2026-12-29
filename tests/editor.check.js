@@ -173,13 +173,14 @@ test('черновик с iPhone открывается на сайте с те�
 test('черновики и архив: ушли с подачи — черновик в списке; сняли и вернули, «Опубликовать снова» с автопубликацией', async () => {
   const p = await page();
   await p.goto(`${srv.base}/new`);
-  await pick(p, 'hobby', 'bikes');
+  await pick(p, 'hobby', 'bikes'); await at(p, 's-photos');
+  await p.click('[data-ed-back]'); await at(p, 's-cat'); // «‹» — на шаг назад, с первого шага — выйти (как в приложении, 1.150.0)
   await p.click('[data-ed-back]');
   await p.waitForSelector('.toast:has-text("Сохранено в Черновиках")');
   await p.goto(`${srv.base}/profile?status=drafts`);
   assert.match(await p.innerText('.mls-row'), /Без названия · Велосипеды[\s\S]*Заполнено 1 из 5[\s\S]*Осталось: фото, характеристики, цена и описание/);
   await p.click('.mls-row .air-lact.go');
-  await at(p, 's-photos');
+  await at(p, 's-cat'); // открывается там, где остановились
   const admin = client(srv.base);
   await admin.post('/api/auth/login', { email: 'admin@test.local', password: 'Password123' });
   const id = (await seller.post('/api/listings', { title: 'Самокат', category: 'hobby', city: 'Казань', price: '3000', description: 'Почти новый', draftId: 0 })).data.id;

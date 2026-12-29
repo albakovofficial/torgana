@@ -73,7 +73,7 @@ export function readyPart(ed) {
     const lc = (t) => (/^[А-ЯЁA-Z]{2}/.test(t) ? t : t[0].toLowerCase() + t.slice(1)); // «ДТП» — как есть
     if (b.description.length < 20) out.push(['edit', `Расскажите в описании: ${descTips(b.category, b.subcategory).slice(0, 3).map(lc).join(', ')}`, 's-price', 'desc']);
     const opt = x ? x.fields.filter((f) => !f.req && b.attrs[f.key] === undefined) : [];
-    if (opt.length >= 2) out.push(['filter', `Заполните ${opt.slice(0, 3).map((f) => f.label.toLowerCase()).join(', ')} — по характеристикам ищут в фильтрах`, 's-specs', 'more']);
+    if (opt.length >= 2) out.push(['filter', `Заполните ${opt.slice(0, 3).map((f) => `«${f.label}»`).join(', ')} — по характеристикам ищут в фильтрах`, 's-specs', 'more']);
     if (hasMetro(b.city) && !b.metro) out.push(['pin', 'Укажите метро — по нему ищут в фильтрах и на карте', 's-price', 'metro']);
     if (!b.point && !b.metro) out.push(['pin', 'Отметьте место на карте — объявление увидят те, кто рядом', 's-price', 'place']);
     return out.slice(0, 3);
@@ -188,19 +188,32 @@ export function readyPart(ed) {
     if (eb) { if (q.any) eb.open = true; eb.classList.toggle('on', q.any); const es = $('#eb-sum'); es.textContent = q.any ? rub(q.amount) : es.dataset.from; }
     if (st.tried) for (const sid of Object.keys(ERR)) showErr(sid, ERR[sid](b));
     const has = b.title || b.photos.length || b.description || b.price || b.subcategory;
+    { const k = $('#ed-kept'); if (k) k.hidden = !!l || !has; }
     if (!l && !st.sent && !has && draftWrote()) draftDrop();
     if (!l && !st.sent && has) { draftSave({ ...b, price: b.price, negotiable: st.negotiable, step: st.step, photos: st.photos.filter((p) => p.file).map((p) => ({ file: p.file, url: p.url })), video: st.video && st.video.file ? { file: st.video.file, url: st.video.url, duration: st.video.duration } : null }); }
   }
-  // 23.12: на шаге «Проверка» — список, как в приложении (EditorReviewStep): готово, обязательно (красным),
-  // по желанию (жёлтым, с «Добавить»). Нажали строку — переходим к шагу.
+  // Шаг «Проверка»: коротко, что заполнено и чему равно, — строки те же, что в приложении (EditorReviewStep).
+  // Не хватает обязательного — красным и «Заполнить», того, что по желанию, — жёлтым и «Добавить».
   const renderReviewCheck = (b, reqOf) => {
     const box = $('#rv-check'); if (!box) return;
-    box.innerHTML = String(html`${checks().map((c) => {
-      const [sid, t, ok] = c; const done = ok(b);
-      // Главные характеристики заполнены, не хватает только тех, что по желанию, — это жёлтое «по желанию», а не красное.
-      const req = reqOf(c) && !(t === 'Характеристики' && b.subcategory && !attrsMissing(b).length);
-      const note = done ? '' : req ? 'обязательно' : t === 'Фото' ? 'не добавлены' : 'по желанию';
-      return html`<li class="${done ? 'ok' : req ? 'bad' : 'soft'}"><button type="button" data-goto="${sid}"><span class="rvc-ic">${ic(done ? 'check' : req ? 'warn' : 'plus', 15, 2.4)}</span><b>${t}</b>${note ? html`<small>${note}</small>` : ''}${done ? '' : html`<span class="rvc-go">${req ? 'Заполнить' : 'Добавить'}${ic('right', 14, 2.4)}</span>`}</button></li>`;
+    const all = checks();
+    const lost = (names) => all.filter((c) => names.includes(c[1]) && !c[2](b));
+    const req = (c) => reqOf(c) && !(c[1] === 'Характеристики' && b.subcategory && !attrsMissing(b).length);
+    const sum = b.price ? price(Number(b.price), b.priceUnit) : 'договорная';
+    const place = [b.city, b.metro && `м. ${b.metro}`].filter(Boolean).join(', ');
+    const sec = (subOf(b.subcategory) || S.config.categories.find((c) => c.id === b.category) || {}).name;
+    const rows = [
+      ['s-cat', ['Категория', 'Раздел'], `Раздел: ${sec || 'не выбран'}`],
+      ['s-photos', ['Фото'], b.photos.length ? `Фото: ${b.photos.length}` : 'Фото не добавлены'],
+      ['s-specs', ['Название', 'Характеристики', 'Состояние'], 'Характеристики', 'Характеристики заполнены'],
+      ['s-price', ['Цена'], 'Цена не указана', `Цена: ${sum}`],
+      ['s-price', ['Описание'], 'Описание не добавлено', 'Описание добавлено'],
+      ['s-price', ['Город'], 'Город не указан', `Город: ${place}`],
+      ...(ed.docNeed() ? [['s-price', ['Документ'], 'Документ не указан', 'Документ указан']] : [])
+    ];
+    box.innerHTML = String(html`${rows.map(([sid, names, t, ready]) => {
+      const no = lost(names); const bad = no.some(req); const soft = !bad && no.length > 0 && names[0] !== 'Название';
+      return html`<li class="${bad ? 'bad' : soft ? 'soft' : 'ok'}"><button type="button" data-goto="${sid}"><span class="rvc-ic">${ic(bad || soft ? 'warn' : 'check', 14, 2.6)}</span><b>${bad || soft ? t : ready || t}</b><span class="rvc-go">${bad ? 'Заполнить' : soft ? 'Добавить' : 'Изменить'}</span></button></li>`;
     })}`);
     $$('[data-goto]', box).forEach((a) => { a.onclick = () => ed.goStep(ED_STEPS.findIndex(([x]) => x === a.dataset.goto)); });
   };
@@ -211,7 +224,7 @@ export function readyPart(ed) {
     const x = subOf(b.subcategory);
     const pv = pvOf(b);
     const vt = pv ? [st.vars.items.some((it) => it.color) ? `Цвета и ${axisOf(b.subcategory).label.toLowerCase()}` : axisOf(b.subcategory).label, variantsText(b.subcategory, st.vars.items)] : null;
-    const kv = [...(vt ? [vt] : []), ...(x ? x.fields.filter((f) => b.attrs[f.key] !== undefined).map((f) => [f.label, `${typeof b.attrs[f.key] === 'number' ? NF.format(b.attrs[f.key]) : b.attrs[f.key]}${f.unit ? ` ${f.unit}` : ''}`]) : []), ...(b.vin ? [['VIN', b.vin]] : [])];
+    const kv = [...(vt ? [vt] : []), ...(x ? x.fields.filter((f) => b.attrs[f.key] !== undefined).map((f) => [f.label, `${typeof b.attrs[f.key] === 'number' && f.key !== 'year' ? NF.format(b.attrs[f.key]) : b.attrs[f.key]}${f.unit ? ` ${f.unit}` : ''}`]) : []), ...(b.vin ? [['VIN', b.vin]] : [])];
     const deal = [b.bargain && !st.negotiable && 'Торг', b.exchange && 'Обмен', b.delivery && 'Доставка'].filter(Boolean);
     const cat = S.config.categories.find((c) => c.id === b.category);
     box.innerHTML = String(html`<div class="rv-media">${ph.length ? html`<div class="rv-main"><img src="${ph[0].url}" alt=""></div>${ph.length > 1 ? html`<div class="rv-strip">${ph.slice(1, 5).map((p, k) => html`<span><img src="${p.url}" alt="">${k === 3 && ph.length > 5 ? html`<em>+${ph.length - 5}</em>` : ''}</span>`)}</div>` : ''}` : html`<button type="button" class="rv-nophoto" data-rv="0">${ic('camera', 26, 1.7)}<b>Без фото</b><span>Объявления с фото смотрят в разы чаще — добавить</span></button>`}${st.video ? html`<span class="rv-vid">${ic('play', 12, 0)}Видео</span>` : ''}</div>

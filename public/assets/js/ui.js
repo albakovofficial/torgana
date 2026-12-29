@@ -153,8 +153,9 @@ function enhanceCity(inp) {
     const r = inp.getBoundingClientRect();
     const below = window.innerHeight - r.bottom - 12;
     const up = below < 220 && r.top > below;
-    box.style.left = `${Math.max(8, r.left)}px`;
-    box.style.width = `${Math.max(240, r.width)}px`;
+    const w = Math.max(240, r.width);
+    box.style.left = `${Math.max(8, Math.min(r.left, document.documentElement.clientWidth - w - 8))}px`; // не за правый край
+    box.style.width = `${w}px`;
     box.style.maxHeight = `${Math.min(320, (up ? r.top : below) - 8)}px`;
     box.style.top = up ? '' : `${r.bottom + 6}px`;
     box.style.bottom = up ? `${window.innerHeight - r.top + 6}px` : '';

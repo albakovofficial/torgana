@@ -6,7 +6,7 @@ const assert = require('node:assert/strict');
 const { DatabaseSync } = require('node:sqlite');
 const mailQueue = require('../lib/mail-queue');
 const mailDomain = require('../lib/mail-domain');
-const { client, codeOf, registerUser, startServer, startSmtp } = require('./helpers');
+const { client, codeOf, registerUser, startServer, startSmtp, dbOf } = require('./helpers');
 
 const pause = (ms) => new Promise((r) => { setTimeout(r, ms); });
 function queue({ send, ...o }) {
@@ -96,7 +96,7 @@ describe('регистрация целиком', () => {
     const c = client(srv.base); const codes = () => smtp.inbox.filter((x) => x.to === 'anna@test.local' && /код подтверждения/.test(x.subject));
     await c.post('/api/auth/start', { email: 'anna@test.local' });
     await smtp.waitFor((x) => x.to === 'anna@test.local');
-    const db = new DatabaseSync(require('node:path').join(srv.tmp, 'data', 'torgana.db'));
+    const db = dbOf(srv);
     db.prepare('UPDATE signups SET sent_at = sent_at - 61000').run(); db.close();
     assert.equal((await c.post('/api/auth/code/resend', { email: 'anna@test.local' })).data.ok, true);
     for (let i = 0; i < 60 && codes().length < 2; i++) await pause(50);

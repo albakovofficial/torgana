@@ -1,11 +1,11 @@
 // Настройки: фото, имя и город, уведомления, пароль, удаление аккаунта (account-delete.js).
-import { $, $$, NATIVE, PAY, S, api, app, ava, dateLong, dateShort, html } from './core.js';
+import { $, $$, NATIVE, PAY, S, api, app, ava, dateShort, html } from './core.js';
 import { pageCover } from './cover.js';
 import { ic } from './icons.js';
-import { confirmModal, openModal, toast } from './ui.js';
+import { toast } from './ui.js';
 import { THEMES, renderHeader, themeGet, themeSet } from './layout.js';
 import { blockFlow } from './messages.js';
-import { go, setTitle } from './router.js';
+import { setTitle } from './router.js';
 import { appleGo } from './auth.js';
 import { leaveModal } from './account-delete.js';
 import { passwordSheet, verifyModal } from './authsheet.js';
@@ -73,10 +73,6 @@ function renderSettings(sec, reload) {
   const [, sIcon] = SET_SECTIONS.find(([id]) => id === sec) || [];
   const head = (t, sub) => html`<div class="set-h"><h2>${t}</h2><p>${sub}</p></div>${pageCover({ title: t, sub, back: '/profile/settings', icon: sIcon || 'gear', tone: SET_TONE[sec] || 'blue', cls: 'set-mcover' })}`;
   const row = (icon, label, value, action = '') => html`<div class="set-row"><span class="set-ic">${ic(icon, 20)}</span><div><span class="set-k">${label}</span><span class="set-v">${value}</span></div>${action}</div>`;
-  // 1.79.0: подтвердить телефон было можно только входом через Яндекс ID или VK ID — их убрали; подтверждённые остаются.
-  const phoneNote = u.phoneVia
-    ? html`<div class="set-note ok">${ic('shield', 18, 2)}<span>Подтверждён через ${u.phoneVia === 'vk' ? 'VK ID' : 'Яндекс ID'} — у объявлений значок «Телефон подтверждён». Другим пользователям номер не показывается.</span></div>`
-    : html`<span class="help">Другим пользователям не показывается</span>`;
   const body = {
     sf: () => html`${head('Профиль', 'Покупатели видят это в объявлениях и в чате')}
       <div class="set-ava" id="s-photo">${u.avatar ? ava(u, 'xl') : html`<span class="set-ava-empty">${ic('camera', 28, 1.8)}</span>`}
@@ -86,7 +82,7 @@ function renderSettings(sec, reload) {
       <form id="sf" class="set-form">
         <div class="set-fields">
           <div class="field"><label for="s-name">Имя</label><input id="s-name" name="name" class="input" maxlength="60" value="${u.name}" required autocomplete="name"></div>
-          <div class="field wide"><label for="s-phone">Телефон</label><input id="s-phone" name="phone" class="input" type="tel" inputmode="tel" maxlength="30" value="${u.phone || ''}" placeholder="+7" autocomplete="tel">${phoneNote}</div>
+          <div class="field wide"><label for="s-phone">Телефон</label><input id="s-phone" name="phone" class="input" type="tel" inputmode="tel" maxlength="30" value="${u.phone || ''}" placeholder="+7" autocomplete="tel"><span class="help">Другим пользователям не показывается</span></div>
         </div>
         <div class="set-foot"><span>Имя и фото сразу обновятся во всех ваших объявлениях</span><button type="reset" class="btn btn-soft">Отменить</button><button class="btn btn-accent" type="submit">Сохранить</button></div>
       </form>`,

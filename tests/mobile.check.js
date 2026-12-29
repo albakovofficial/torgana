@@ -345,7 +345,6 @@ function pages(d) {
     ['admin-site', '/admin?status=site', d.admin],
     ['admin-users', '/admin?status=users', d.admin],
     ['admin-biz', '/admin?status=biz', d.admin],
-    ['admin-ai', '/admin?status=ai', d.admin],
     ['admin-sources', '/admin?status=sources', d.admin],
     ['admin-audience', '/admin?status=audience', d.admin], // посещаемость: таблица по дням прокручивается внутри себя
     ['admin-user', `/admin/u/${d.seller.user.id}`, d.admin],
@@ -812,6 +811,29 @@ async function main() {
         if (kind === 'desktop' && m.navVisible) errors.push('нижнее меню видно на компьютере');
         if (m.appText < 20) errors.push('страница пустая');
         if (!m.onest) errors.push('шрифт Onest не загрузился');
+        // 1.150.0: последняя кнопка и текст страницы — над нижним меню (раньше «Выйти» и «Пожаловаться» нельзя было нажать)
+        // Части шапки не наезжают друг на друга (1.150.0: в модерации на телефоне поиск залез под колокольчик).
+        const cross = await page.evaluate(() => {
+          const box = document.querySelector('.header-in'); if (!box || !box.offsetParent) return '';
+          const flat = [...box.children].flatMap((e) => (e.classList.contains('header-nav') ? [...e.children] : [e])).map((e) => [e, e.getBoundingClientRect()]).filter(([, r]) => r.width && r.height).sort((a, b) => a[1].left - b[1].left);
+          for (let i = 1; i < flat.length; i++) if (flat[i][1].left < flat[i - 1][1].right - 2) return `${flat[i - 1][0].className} и ${flat[i][0].className}`;
+          return '';
+        });
+        if (cross) errors.push(`в шапке наезжают: ${cross}`);
+        if (kind === 'mobile' && m.navVisible && !open) {
+          const under = await page.evaluate(async () => {
+            window.scrollTo(0, 1e6); await new Promise((r) => setTimeout(r, 60));
+            const top = document.querySelector('#bottom-nav').getBoundingClientRect().top + 8;
+            const hid = [...document.querySelectorAll('#app a, #app button, #app p, .footer a')].filter((e) => {
+              const r = e.getBoundingClientRect();
+              if (!r.width || !r.height || r.bottom <= top + 2 || r.top >= innerHeight || !e.innerText.trim() || e.closest('.buy-bar, .lb-dock, .pf-aside')) return false;
+              for (let b = e; b && b !== document.body; b = b.parentElement) { const c = getComputedStyle(b); if (c.position === 'fixed' || (/auto|scroll/.test(c.overflowY) && b.scrollHeight > b.clientHeight + 1)) return false; }
+              return true;
+            }).map((e) => e.innerText.trim().slice(0, 40));
+            window.scrollTo(0, 0); return hid;
+          });
+          if (under.length) errors.push(`под нижним меню: «${under.slice(0, 2).join('», «')}»`);
+        }
         // UI_AUDIT=1 — подробный разбор страницы (не валит проверку, пишет tests/screenshots/audit.json):
         // обрезанный и наезжающий текст, контраст, битые картинки, мелкий шрифт и кнопки, кнопки без названия, ответы 4xx.
         if (process.env.UI_AUDIT) audit.push({ vp: vpName, name, url, http4xx: [...new Set(http4xx)], ...(await page.evaluate(auditPage)) });

@@ -4,7 +4,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const zlib = require('node:zlib');
-const { startServer, startSmtp, registerUser, publish, client, PNG_1PX, fakeS3 } = require('./helpers');
+const { startServer, startSmtp, registerUser, publish, client, PNG_1PX, fakeS3, dbOf } = require('./helpers');
 const createS3 = require('../lib/s3');
 
 let s3; let smtp; let srv; let admin; let seller;
@@ -138,9 +138,7 @@ test('вход в модерацию с нового устройства — п
     // 1.38.3: устройство подтверждено кодом, а отметки «защита включена» нет (подтверждали в старой версии) —
     // раньше плашка «Защита не включена» не уходила; теперь подтверждённое устройство само включает защиту.
     {
-      const { DatabaseSync } = require('node:sqlite');
-      const xdb = new DatabaseSync(require('node:path').join(s2.tmp, 'data', 'torgana.db'));
-      xdb.exec('PRAGMA busy_timeout = 5000');
+      const xdb = dbOf(s2);
       xdb.prepare('DELETE FROM admin_device_armed WHERE user_id = ?').run(a.user.id);
       xdb.close();
       const st = (await a.get('/api/admin/device')).data;
@@ -174,9 +172,7 @@ test('почта сломана — владелец входит в модер�
     // почтовый сервер «не отвечает»: порт, на котором никого нет
     await a.put('/api/admin/mail', { host: '127.0.0.1', port: 1, security: 'none', user: 'u', pass: 'p', from: 'no-reply@torgana.test' });
     // защита была включена раньше (модератор уже подтверждал устройство)
-    const { DatabaseSync } = require('node:sqlite');
-    const sdb = new DatabaseSync(require('node:path').join(s2.tmp, 'data', 'torgana.db'));
-    sdb.exec('PRAGMA busy_timeout = 5000'); // сервер в это время пишет в базу (почтовая очередь) — ждём, а не падаем
+    const sdb = dbOf(s2);
     sdb.prepare('INSERT INTO admin_device_armed (user_id, at) VALUES (?, ?)').run(a.user.id, Date.now());
     sdb.close();
     assert.equal((await a.get('/api/admin/backup')).status, 403);

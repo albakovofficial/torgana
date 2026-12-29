@@ -3,7 +3,7 @@
 // Для администрации: автопроверки, сводка, пользователи (карточка, блокировка с причиной), журнал, письма модератору.
 const { test, before, after, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, startSmtp, registerUser, publish } = require('./helpers');
+const { startServer, startSmtp, registerUser, publish, dbOf } = require('./helpers');
 
 let srv; let smtp; let admin; let anna; let boris;
 const base = { description: 'Хорошее состояние, без торга', category: 'electronics', city: 'Москва' };
@@ -177,8 +177,6 @@ describe('срок проверки и воронка продавцов', () =>
 // 1.53.0: push модераторам — новые продавцы, апелляции, долгое ожидание проверки, медали, итоги дня, сбои сайта.
 describe('push модераторам', () => {
   const assert = require('node:assert/strict');
-  const path = require('node:path');
-  const { DatabaseSync } = require('node:sqlite');
   const { startServer, registerUser, fakeApns } = require('./helpers');
 
   let srv; let apple; let admin; let mod; let anna;
@@ -242,7 +240,7 @@ describe('push модераторам', () => {
 
   test('итоги дня — один раз в день', async () => {
     // первый проход таймера был до подписки на push — «сегодня» забываем, и сводка уходит снова
-    const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
+    const db = dbOf(srv);
     db.prepare('DELETE FROM settings WHERE key = ?').run('adm_digest_day'); db.close();
     const d = await wait('admin', phone, (x) => x.title === 'Итоги дня');
     assert.match(d.body, /^Сегодня: \d+ регистраци/);
@@ -253,7 +251,7 @@ describe('push модераторам', () => {
   });
 
   test('сбой: письма не уходят — push «Сбой» (почтой его не отправить)', async () => {
-    const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
+    const db = dbOf(srv);
     const t = Date.now();
     for (let i = 0; i < 3; i++) db.prepare('INSERT INTO mail_queue (kind, to_email, subject, html, text, status, attempts, next_at, last_error, created_at) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)').run('test', 'x@test.ru', 'Тема', '', '', 'failed', 3, t, 'SMTP 535 Authentication failed', t);
     db.close();

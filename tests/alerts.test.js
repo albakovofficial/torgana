@@ -3,8 +3,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
-const { startServer, startSmtp, registerUser, publish, PNG_1PX, fakeApns } = require('./helpers');
+const { startServer, startSmtp, registerUser, publish, PNG_1PX, fakeApns, dbOf } = require('./helpers');
 
 let srv; let smtp; let apple; let admin; let anna; let boris;
 before(async () => {
@@ -26,7 +25,7 @@ const waitPush = async (fn, who = 'boris', ms = 4000) => {
   }
   throw new Error(`push не пришёл; есть: ${apple.to(who).map((m) => m.title).join('; ')}`);
 };
-const devices = (id) => { const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db')); const n = db.prepare('SELECT COUNT(*) AS n FROM apns_tokens WHERE user_id = ?').get(id).n; db.close(); return n; };
+const devices = (id) => { const db = dbOf(srv); const n = db.prepare('SELECT COUNT(*) AS n FROM apns_tokens WHERE user_id = ?').get(id).n; db.close(); return n; };
 
 test('push в браузер убраны: адресов подписки браузера нет, «Проверить» — на iPhone', async () => {
   assert.equal((await boris.get('/api/push')).status, 404);
@@ -35,7 +34,7 @@ test('push в браузер убраны: адресов подписки бр�
   assert.equal((await boris.post('/api/push/test')).data.ok, true);
   const m = await waitPush((x) => x.title === 'Уведомления включены');
   assert.equal(m.headers['apns-topic'], 'ru.torgana.app');
-  const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
+  const db = dbOf(srv);
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM sqlite_master WHERE name = 'push_subs'").get().n, 0, 'таблицы подписок браузеров нет');
   assert.equal(db.prepare("SELECT COUNT(*) AS n FROM settings WHERE key = 'vapid'").get().n, 0, 'ключа VAPID нет');
   db.close();

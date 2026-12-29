@@ -10,7 +10,7 @@ const fileOf = (url) => String(url).split('/').pop();
 
 // Блок фото. colorOf — фото → цвет варианта (подпись на фото).
 export function photoTools(l, colorOf) {
-  if (!l.photos.length) return html`<div class="empty" style="padding:28px"><p style="margin:0">Без фото</p></div>`;
+  if (!l.photos.length) return html`<div class="empty" style="padding:28px"><p style="margin:0 auto">Без фото</p></div>`;
   return html`<section class="mph" data-mph="${l.id}">
     <div class="mph-head"><h2 class="h2" style="margin:0">Фото · ${l.photos.length}</h2><span class="muted">Нажмите на фото — действия</span></div>
     <div class="mod-photos">${l.photos.map((p, i) => html`<button type="button" class="mod-photo" data-ph="${p}" aria-pressed="false" aria-label="Фото ${i + 1}">

@@ -6,11 +6,17 @@ import { postThen, reasonModal } from './ui.js';
 import { go, render, requireAuth, setTitle, viewNotFound } from './router.js';
 import { bindModActions, modButtons, statusLabel } from './admin.js';
 import { bindPhotoTools, photoTools } from './admin-photos.js';
-import { stemHits } from './admin-settings.js';
 import { listingVariantsText, priceFrom } from './variants.js';
 import { changesPanel } from './admin-changes.js';
 import { videoPlayer } from './video-player.js';
 import { bindDocs, docPanel, waitAttr } from './admin-docs.js';
+
+// Найденные подозрительные основы слов → целые слова в тексте (ё = е, позиции совпадают).
+function stemHits(text, stems) {
+  if (!stems.length || !text) return [];
+  const re = new RegExp(`(?<![а-яa-z0-9])(?:${stems.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})[а-яa-z0-9]*`, 'gi');
+  return [...text.toLowerCase().replace(/ё/g, 'е').matchAll(re)].map((m) => [m.index, m.index + m[0].length]);
+}
 // Видео на проверке — тем же плеером, что и в объявлении, но само не включается.
 const mountModVideo = (root, l) => { const box = $('[data-mod-video]', root); if (box) videoPlayer(box, { src: l.video, info: l.videoInfo, poster: (l.videoInfo && l.videoInfo.poster) || '', autoplay: false, loop: false }); };
 
@@ -148,7 +154,7 @@ function modParts(d) {
   const specs = [['Категория', catName(l.category)], ['Раздел', subName(l.subcategory) || '—'], ...(l.specs || []).map((x) => [x.label, x.value]),
     // 1.70.0: у объявления с вариантами — «от …», общая цена и все цвета с размерами, своими ценами и наличием.
     ...(l.variants ? [['Цена', `${priceFrom(l.price, l.priceUnit, l.variants.priceFrom)} · общая ${price(l.variants.base, l.priceUnit)}`], ['Цвета и размеры', listingVariantsText(l.variants, l.priceUnit)]] : [['Цена', price(l.price, l.priceUnit)]]),
-    ['Город', l.city], ...(l.metro ? [['Метро', l.metro]] : []), ...(l.district ? [['Район', l.district]] : []), ['Состояние', CONDITION_LABEL[l.condition]],
+    ['Город', l.city], ...(l.metro ? [['Метро', l.metro]] : []), ...(l.district ? [['Район', l.district]] : []), ...((l.specs || []).some((x) => x.label === 'Состояние') ? [] : [['Состояние', CONDITION_LABEL[l.condition]]]),
     ['Доставка', l.delivery ? 'Отправит по России' : 'Только встреча'], ['Создано', when(l.createdAt)], ['Изменено', when(l.updatedAt)],
     ['Просмотры', NF.format(l.views)], ['В избранном', NF.format(l.favCount)], ['Диалогов', NF.format(l.chats)]];
   // 16.12, вариант B: «Автопроверка» списком — красное (похоже на запрещённое, со словами), жёлтое (замечания), зелёное (чисто).

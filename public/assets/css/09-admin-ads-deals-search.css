@@ -1,0 +1,410 @@
+/* ---------- 1.45.0: модерация → «Реклама» ---------- */
+.ads-tiles { grid-template-columns: repeat(4, minmax(0, 1fr)); margin-bottom: 16px; }
+.adm-box > .panel { display: flex; flex-direction: column; gap: 14px; margin-bottom: 16px; }
+.adm-box > .panel > .h2 { display: flex; align-items: center; gap: 8px; }
+.adm-box > .panel .adm-seg { margin: 0; }
+.ads-found { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; }
+.ads-found a, .ads-who { display: flex; align-items: center; gap: 12px; min-width: 0; padding: 10px 12px; border-radius: 16px; background: var(--surface); color: var(--text); }
+.ads-found .avatar, .ads-who .avatar { flex: none; }
+.ads-found a > span:not(.avatar), .ads-who > span:not(.avatar) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.ads-found .muted, .ads-who .muted { font-size: 13px; overflow: hidden; text-overflow: ellipsis; }
+.ads-target { display: flex; flex-direction: column; gap: 12px; }
+.ads-who b { font-size: 17px; }
+@media (max-width: 760px) {
+  .ads-tiles { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .ads-who { flex-wrap: wrap; }
+}
+
+/* 1.45.0: заявка на товарный знак */
+.link-btn { padding: 0; border: 0; background: none; font: inherit; font-weight: 600; color: inherit; text-decoration: underline; cursor: pointer; }
+.biz-ok .btn { margin-left: auto; flex: none; }
+.biz-ok > span { flex: 1; min-width: 0; }
+.tm-ok { background: linear-gradient(135deg, var(--c-e9f6ff), var(--c-eeeaff)); color: var(--c-2b3fb8); }
+.adm-biz-head b .vseal { margin-right: 4px; vertical-align: -3px; }
+@media (max-width: 520px) { .biz-ok { flex-wrap: wrap; } .biz-ok .btn { margin-left: 0; } }
+
+.tm-box { display: flex; flex-direction: column; gap: 14px; margin-top: 8px; padding: 18px; border-radius: 22px; border: 1px solid var(--line); }
+.tm-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; font-size: 16px; }
+.tm-docs { display: flex; flex-direction: column; gap: 10px; }
+.tm-sub { font-size: 15px; }
+.tm-sub .muted { font-weight: 500; font-size: 13px; }
+.tm-need { list-style: none; margin: 0; padding: 0; display: grid; gap: 8px; }
+.tm-need li { display: flex; gap: 10px; align-items: flex-start; padding: 10px 12px; border-radius: 14px; background: var(--surface); font-size: 14px; color: var(--text-2); }
+.tm-need li svg { flex: none; margin-top: 2px; color: var(--muted); }
+.tm-need li.done { background: var(--accent-soft); }
+.tm-need li.done svg { color: var(--accent); }
+.tm-need b { color: var(--text); }
+.tm-letter summary { cursor: pointer; font-size: 14px; font-weight: 600; color: var(--accent); }
+.tm-letter pre { margin: 10px 0; padding: 14px; border-radius: 14px; background: var(--surface); white-space: pre-wrap; font: 14px/1.55 inherit; font-family: inherit; }
+.tm-doc-list { display: grid; gap: 8px; }
+.tm-doc { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-radius: 14px; background: var(--surface); }
+.tm-doc > span:nth-child(2) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; font-size: 14px; }
+.tm-doc small { color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.tm-doc-ic { flex: none; width: 34px; height: 34px; display: grid; place-items: center; border-radius: 11px; background: var(--card); color: var(--text-2); }
+.tm-up { align-items: flex-end; }
+.tm-file { cursor: pointer; }
+.tm-checks { display: grid; gap: 8px; }
+@media (max-width: 520px) { .tm-doc { flex-wrap: wrap; } .tm-file { width: 100%; } }
+
+/* ---------- 1.46.0: сделки в чате, «Мои сделки», жалобы по сделке; 21.12 — отзывы о продавце ---------- */
+.rv-hidden { display: flex; flex-direction: column; gap: 12px; padding: 16px; border-radius: 24px; background: var(--danger-soft); }
+.rv-hidden b { display: flex; align-items: center; gap: 8px; font-size: 16px; }
+.rv-hidden small { font-size: 13px; color: var(--text-2); }
+.rv-hidden p { margin: 0; font-size: 14.5px; line-height: 1.45; }
+.tr-deals:empty { display: none; }
+.tr-deals h2 { margin: 0 0 10px; font-size: 18px; font-weight: 800; }
+.tr-page { display: flex; flex-direction: column; gap: 14px; max-width: 720px; }
+.tr-issues { display: flex; flex-direction: column; gap: 8px; }
+.tr-issues h2 { margin: 6px 0 2px; font-size: 18px; }
+.tr-issue { display: flex; flex-direction: column; align-items: flex-start; gap: 4px; padding: 14px; border-radius: 18px; border: 1px solid var(--line); font-size: 14px; }
+.tr-issue small { color: var(--muted); }
+.tr-issue .btn { margin-top: 6px; }
+.tr-adm { display: flex; flex-direction: column; gap: 12px; margin-bottom: 16px; }
+.tr-adm-row { display: flex; flex-direction: column; gap: 4px; padding: 14px; border-radius: 18px; background: var(--surface); font-size: 14px; }
+.tr-adm-row p { margin: 4px 0 0; }
+.tr-adm-reply { padding: 8px 12px; border-radius: 12px; background: var(--card); }
+.who-pop { position: absolute; z-index: 20; top: calc(100% + 8px); left: 10px; right: 10px; max-width: 420px; display: flex; flex-direction: column; align-items: flex-start; gap: 12px; padding: 18px; border-radius: 24px; background: var(--card); box-shadow: var(--shadow-lg), 0 0 0 1px var(--line); }
+.rv-how-q { flex: none; width: 28px; height: 28px; display: grid; place-items: center; border-radius: 50%; background: var(--grad); color: #fff; }
+.rv-how { display: flex; align-items: center; gap: 10px; min-height: 52px; padding: 0 16px; border-radius: 20px; background: var(--surface); color: var(--text); text-decoration: none; }
+.rv-how b { flex: 1; font-size: 15px; font-weight: 700; }
+.rv-how > svg { color: var(--muted); }
+.rv-how:hover { box-shadow: inset 0 0 0 1px var(--accent); }
+/* 1.77.0: «Из чего уровень», ссылка «Как считается репутация», сброс за накрутку, «Мои сделки» */
+.md-tabs { display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none; padding-bottom: 2px; }
+.md-tabs .chip { flex: none; gap: 6px; }
+.md-tabs .chip b { opacity: .7; }
+.my-deals { list-style: none; margin: 6px 0 0; padding: 0; }
+.my-deal a { display: flex; flex-direction: column; gap: 3px; padding: 12px 2px; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+.md-top { display: flex; align-items: center; gap: 10px; }
+.md-top b { flex: 1; min-width: 0; font-size: 15px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.my-deal small { font-size: 13px; color: var(--muted); }
+.md-note { margin-top: 5px; padding: 9px 11px; border-radius: 12px; background: var(--surface); font-size: 13px; line-height: 1.38; color: var(--text-2); }
+.md-hint { display: flex; gap: 10px; margin: 14px 0 0; padding: 12px 14px; border-radius: 16px; background: var(--accent-soft); font-size: 13.5px; line-height: 1.4; color: var(--text-2); }
+.md-hint > svg { flex: none; color: var(--accent); }
+.ml-tag.off { color: var(--muted); }
+.deal-bar { display: flex; flex-direction: column; gap: 10px; padding: 12px 20px; background: var(--accent-soft); border-bottom: 1px solid var(--line); font-size: 14px; }
+.deal-bar > b { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; font-size: 15px; }
+.deal-bar > b .muted { font-weight: 500; font-size: 13px; }
+.deal-bar.slim { flex-direction: row; align-items: center; flex-wrap: wrap; gap: 12px; padding: 8px 20px; background: var(--surface); }
+.deal-bar .muted { display: inline-flex; align-items: center; gap: 5px; }
+.deal-bar.ask { flex-direction: row; align-items: center; flex-wrap: wrap; justify-content: space-between; }
+.deal-acts { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+.deal-problem { margin-left: auto; font-size: 13px; color: var(--danger); }
+.deal-issue { display: inline-flex; align-items: center; gap: 5px; font-size: 13px; color: var(--text-2); }
+@media (max-width: 760px) { .deal-bar, .deal-bar.slim { padding: 10px 14px; } }
+
+/* 1.46.0: карточка профиля с тарифом — обложка витрины, тариф, быстрые ссылки (и на телефоне) */
+.pf-card.shop { padding-top: 0; overflow: hidden; background: var(--card); border: 1px solid var(--line); }
+.pf-cover { position: relative; display: block; height: 116px; margin: 0 -20px; }
+/* 1.50.1: плашка тарифа или «Официальный аккаунт» — в строке плашек (на обложке меток нет) */
+.pf-card .pf-badges .pf-tariff:not(.dark) { background: var(--accent-soft); color: var(--accent); }
+.pf-tariff { height: auto; min-height: 28px; padding: 5px 11px; line-height: 1.3; white-space: normal; } /* длинная строка со сроком не раздвигает колонку */
+/* обложка без фото — мягкие блики */
+.pf-cover { overflow: hidden; isolation: isolate; }
+.pf-cover:not(.has)::before, .pf-cover:not(.has)::after { content: ''; position: absolute; z-index: -1; border-radius: 50%; pointer-events: none; }
+.pf-cover:not(.has)::before { width: 240px; height: 240px; right: -70px; top: -130px; background: radial-gradient(circle, rgba(255, 255, 255, .32), rgba(255, 255, 255, 0) 68%); }
+.pf-cover:not(.has)::after { width: 200px; height: 200px; left: 18%; bottom: -130px; background: radial-gradient(circle, rgba(200, 190, 255, .42), rgba(200, 190, 255, 0) 70%); }
+.pf-card.shop .pf-who { align-items: flex-start; }
+.pf-card.shop .pf-ava { margin-top: -40px; }
+.pf-card.shop .pf-ava .avatar { box-shadow: 0 0 0 4px var(--card); }
+.pf-card.shop .pf-who-txt { flex: 1; padding-top: 4px; }
+.pf-card.shop .pf-badge:not(.dark):not(.seal), .pf-card.shop .pf-num { background: var(--surface); }
+/* 1.49.0: две плитки магазина — «Статистика» и «Настройка витрины» */
+.pf-tools { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.pft { position: relative; display: flex; flex-direction: column; align-items: flex-start; gap: 3px; padding: 14px 14px 15px; border-radius: 20px; background: var(--grad-soft); color: var(--text); box-shadow: inset 0 0 0 1px rgba(61, 103, 208, .12); transition: transform .15s, box-shadow .15s; }
+.pft:hover { color: var(--text); transform: translateY(-1px); box-shadow: inset 0 0 0 1px rgba(61, 103, 208, .22), 1px 4px 8px var(--sh-dark); }
+.pft-ic { width: 38px; height: 38px; margin-bottom: 9px; display: grid; place-items: center; border-radius: 12px; background: var(--grad); color: #fff; box-shadow: var(--raised-sm); }
+.pft b { font-size: 14.5px; font-weight: 750; line-height: 1.25; letter-spacing: -0.01em; }
+.pft small { font-size: 12px; line-height: 1.35; color: var(--text-2); }
+.pft-go { position: absolute; top: 14px; right: 12px; color: var(--accent); }
+@media (max-width: 760px) { .pf-cover { height: 104px; } }
+
+/* 1.46.1: шапка магазина в публичном профиле — одна карточка: обложка, тариф, фото поверх обложки, название, описание */
+
+/* ---------- палитра «Небо и сирень» (предпросмотр): градиент на главных элементах ---------- */
+body { background: linear-gradient(180deg, var(--c-edf2ff) 0px, var(--bg) 340px) no-repeat, var(--bg); }
+.btn-accent, .bz-flow li.done > span { background: var(--grad); }
+.btn-accent:hover { background: var(--grad); filter: brightness(1.06); color: #fff; }
+.pf-cover, .pf-card.pro .pf-cover { background: radial-gradient(70% 120% at 100% 0%, rgba(160, 150, 255, .55), transparent 70%), linear-gradient(135deg, #3654D6, #2A47C9); }
+/* 1.49.0: своя обложка магазина — и в карточке профиля (раньше её перекрывал градиент палитры) */
+.pf-card .pf-cover.has { background: linear-gradient(180deg, rgba(0, 0, 0, .35), rgba(0, 0, 0, 0) 60%), var(--cv) center / cover no-repeat; }
+.chip.on, .chip.active { background: var(--grad); color: #fff; border-color: transparent; }
+.chip.on .cnt, .chip.active .cnt { color: #fff; } /* 1.98.0: число на выбранной капсуле было синим по синему */
+.hd-new { background: var(--grad); color: #fff; }
+.hd-new:hover { background: var(--grad); filter: brightness(1.06); color: #fff; }
+
+/* ---------- 1.47.2: экран «Сделка состоялась» ---------- */
+html.dw-open { overflow: hidden; }
+.dw { position: fixed; inset: 0; z-index: 200; display: grid; place-items: center; padding: 24px; background: rgba(22, 26, 43, .42); animation: dw-fade .2s ease both; }
+.dw-card { position: relative; width: min(440px, 100%); padding: 40px 32px 32px; border-radius: 32px; background: var(--card); text-align: center; box-shadow: var(--shadow-lg); animation: dw-up .35s cubic-bezier(.2, .9, .3, 1.15) both; }
+.dw-x { position: absolute; top: 14px; left: 14px; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: transparent; color: var(--text); cursor: pointer; }
+.dw-x:hover { background: var(--surface); }
+.dw-card:focus { outline: none; }
+.dw-art { display: flex; justify-content: center; margin: 0 0 18px; }
+.dw-svg { width: 240px; height: auto; overflow: visible; }
+.dw-card h2 { margin: 0 0 8px; font-size: 28px; font-weight: 800; letter-spacing: -0.03em; line-height: 1.15; }
+.dw-card p { margin: 0 auto 24px; max-width: 340px; font-size: 16px; line-height: 1.45; color: var(--text-2); }
+/* Кнопки в один ряд: «Позже» — мягкая, главная — с переходом и тенью, занимает остаток. */
+.dw-acts { display: flex; gap: 8px; padding: 6px; border-radius: 999px; background: var(--surface); }
+.dw-acts .btn { height: 52px; padding: 0 20px; border-radius: 999px; font-size: 15px; font-weight: 700; white-space: nowrap; }
+.dw-acts .btn-soft { flex: none; background: var(--card); color: var(--text-2); box-shadow: 0 1px 2px rgba(22, 26, 43, .06); }
+.dw-acts .btn-accent { flex: 1; gap: 8px; box-shadow: var(--raised-sm); }
+.dw-acts .btn:active { transform: scale(.98); }
+/* Картинка: аватарка мягко появляется, галочка «впрыгивает» следом, кольца медленно дышат, искры мерцают. */
+.dw-ava { transform-box: fill-box; transform-origin: center; animation: dw-pop .6s cubic-bezier(.2, .9, .3, 1.25) .05s both; }
+.dw-seal { transform-box: fill-box; transform-origin: center; animation: dw-seal .55s cubic-bezier(.2, .9, .3, 1.5) .45s both; }
+.dw-rings { transform-box: fill-box; transform-origin: center; animation: dw-breathe 4s ease-in-out .6s infinite; }
+.dw-sp > * { transform-box: fill-box; transform-origin: center; animation: dw-tw 2.6s ease-in-out .8s infinite both; }
+.dw-sp > :nth-child(2n) { animation-delay: 1.4s; }
+@keyframes dw-fade { from { opacity: 0; } }
+@keyframes dw-up { from { opacity: 0; transform: translateY(24px) scale(.97); } }
+@keyframes dw-pop { from { opacity: 0; transform: translateY(14px) scale(.7); } }
+@keyframes dw-seal { from { opacity: 0; transform: scale(.3) rotate(-25deg); } }
+@keyframes dw-breathe { 50% { transform: scale(1.04); opacity: .7; } }
+@keyframes dw-tw { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: .35; transform: scale(.7); } }
+@media (max-width: 600px) {
+  .dw { padding: 0; background: var(--card); }
+  .dw-card { width: 100%; min-height: 100%; display: flex; flex-direction: column; justify-content: center; padding: 72px 20px calc(32px + env(safe-area-inset-bottom)); border-radius: 0; box-shadow: none; }
+  .dw-x { top: calc(10px + env(safe-area-inset-top)); left: 8px; }
+  .dw-card h2 { font-size: 26px; }
+  .dw-acts .btn { padding: 0 16px; }
+  .dw-acts .btn-accent svg { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .dw, .dw-card, .dw-ava, .dw-seal, .dw-rings, .dw-sp > * { animation: none; }
+}
+
+/* ---------- 1.47.2: шапка поиска — заголовок и одна строка: «Фильтры», сортировка, «Список / Карта» (телефон и компьютер) ---------- */
+.rh-title { min-width: 0; display: flex; align-items: baseline; gap: 12px; flex-wrap: wrap; }
+.rh-title #count { font-size: 15px; }
+.results-head { flex-direction: column; flex-wrap: nowrap; align-items: stretch; gap: 14px; margin-bottom: 18px; }
+.rh-tools { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.rh-filters { flex: none; display: inline-flex; align-items: center; gap: 8px; height: 44px; padding: 0 18px; border: 0; border-radius: 999px; background: var(--surface); color: var(--text); font: inherit; font-size: 15px; font-weight: 650; cursor: pointer; transition: background .15s; }
+.rh-filters:hover { background: var(--surface-2); }
+.rh-filters[aria-expanded="true"] { background: var(--accent-soft); color: var(--accent); box-shadow: inset 0 0 0 1.5px var(--accent); }
+.rh-filters .f-count { min-width: 20px; height: 20px; padding: 0 6px; display: inline-grid; place-items: center; border-radius: 999px; background: var(--grad); color: #fff; font-size: 12px; font-weight: 700; }
+.results-head .pick-btn { width: auto; flex: none; min-width: 0; height: 44px; padding: 0 14px 0 18px; gap: 8px; border: 0; border-radius: 999px; background: var(--surface); font-size: 15px; font-weight: 600; }
+.results-head .pick-btn:hover { background: var(--surface-2); }
+.view-sw { flex: none; }
+.view-sw a { gap: 6px; }
+.view-sw a svg { flex: none; }
+.filters.collapsed { display: none; }
+.search-page:has(.filters.collapsed) .results { flex-basis: 100%; }
+@media (max-width: 900px) {
+  .filters #filters-toggle { display: none; }
+    .search-page { gap: 12px; padding-top: 14px; }
+  .results-head { gap: 12px; margin-bottom: 14px; }
+  .results-head h1 { font-size: 24px; line-height: 1.15; }
+  .rh-title #count { font-size: 14px; }
+  .rh-tools { gap: 6px; }
+  .rh-filters { gap: 6px; height: 40px; padding: 0 12px; font-size: 14px; }
+  .results-head .pick-btn { flex: 1 1 auto; min-width: 0; height: 40px; padding: 0 8px 0 12px; gap: 4px; border: 0; background: var(--surface); font-size: 14px; font-weight: 600; }
+  .results-head .pick-btn > svg { display: none; }
+  .results-head .pick-btn > span { text-align: center; }
+  .view-sw { flex: none; height: 40px; padding: 3px; }
+  .view-sw a { height: 34px; width: 36px; padding: 0; justify-content: center; }
+  .view-sw a span { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  .results-head select[hidden] + .pick-btn, .results-head .pick-btn[hidden] { display: none; }
+}
+
+.f-head { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.f-close { display: inline-grid; }
+
+/* ---------- 1.62.0: модерация, вариант C — разделы как в почте (компьютер) и списком, как в «Настройках» iPhone (телефон) ---------- */
+@media (min-width: 901px) { .adm { grid-template-columns: 236px minmax(0, 1fr); gap: 28px; } }
+.adm-side { gap: 14px; }
+.adm-nav { padding: 10px 8px; border: 0; border-radius: 24px; background: var(--surface); }
+.adm-nav a { min-height: 40px; border-radius: 14px; font-size: 14.5px; font-weight: 550; color: var(--text-2); }
+.adm-nav a svg { color: var(--muted); }
+.adm-nav a.on { background: var(--card); color: var(--text); font-weight: 750; box-shadow: 0 1px 2px rgba(20, 24, 35, .08); }
+.adm-nav a.on svg { color: var(--accent); }
+.adm-head h1 { font-size: 30px; }
+.adm-tabs { width: max-content; max-width: 100%; }
+/* 1.66.0: обложка раздела — только на телефоне (на компьютере слева меню); пульт — плитки очередей */
+.adm-main > .pcover.adm-cover, .adm-box > .pcover.adm-cover { display: none; }
+.adm-list.adm-home-lists { display: none; } /* на компьютере разделы — в меню слева */
+/* Очереди на компьютере: список и объявление рядом */
+.adm-split { display: grid; grid-template-columns: minmax(300px, 360px) minmax(0, 1fr); gap: 0; border-radius: 24px; box-shadow: 0 0 0 1px var(--line); background: var(--card); overflow: hidden; height: calc(100vh - 140px); min-height: 560px; }
+.adm-q { display: flex; flex-direction: column; min-height: 0; border-right: 1px solid var(--line); }
+.adm-q-h { display: flex; align-items: center; gap: 10px; padding: 18px 18px 10px; }
+.adm-q-h h1 { margin: 0; font-size: 22px; font-weight: 800; letter-spacing: -.02em; }
+.adm-q .adm-search { margin: 0 14px 10px; width: auto; max-width: none; min-width: 0; }
+.adm-q-list { overflow-y: auto; flex: 1; }
+.adm-q-row { display: flex; gap: 12px; padding: 12px 16px; border-top: 1px solid var(--line); color: var(--text); }
+.adm-q-row:hover { background: var(--surface); color: var(--text); }
+.adm-q-row.on { background: var(--accent-soft); box-shadow: inset 3px 0 0 var(--accent-fill); }
+.adm-q-img { flex: none; width: 52px; height: 52px; border-radius: 12px; overflow: hidden; background: var(--surface); display: grid; place-items: center; color: var(--faint); }
+.adm-q-img img { width: 100%; height: 100%; object-fit: cover; }
+.adm-q-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.adm-q-t b { font-size: 14.5px; font-weight: 700; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-q-t small { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.adm-q-tags { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 4px; }
+.adm-q-tags i { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-style: normal; font-size: 11.5px; font-weight: 700; padding: 2px 8px; border-radius: 999px; background: var(--warn-soft); color: var(--c-9a6206); }
+.adm-q-tags i.bad { background: var(--danger-soft); color: var(--danger); }
+.adm-q-tm { flex: none; font-size: 12px; color: var(--muted); white-space: nowrap; }
+.adm-pane { display: flex; flex-direction: column; min-height: 0; }
+.adm-pane > .loader { margin: auto; }
+.adm-pane-body { flex: 1; overflow-y: auto; padding: 18px 24px; display: flex; flex-direction: column; gap: 16px; }
+.adm-pane-top { display: flex; align-items: center; gap: 10px; font-size: 13.5px; }
+.adm-pane-body .mod-title { font-size: 24px; }
+.adm-pane-bar { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; padding: 14px 24px; border-top: 1px solid var(--line); background: var(--card); }
+.adm-pane-bar .btn { height: 44px; padding: 0 20px; font-size: 15px; }
+/* Телефон: главный экран модерации — разделы списком */
+.adm-list { display: flex; flex-direction: column; gap: 6px; }
+.adm-list-h { margin: 0 6px 2px; font-size: 11.5px; font-weight: 750; letter-spacing: .07em; text-transform: uppercase; color: var(--faint); }
+.adm-rows { border-radius: 20px; background: var(--card); box-shadow: 0 0 0 1px var(--line); overflow: hidden; }
+.adm-row { position: relative; display: flex; align-items: center; gap: 12px; min-height: 64px; padding: 10px 14px; color: var(--text); }
+.adm-row + .adm-row::before { content: ''; position: absolute; top: 0; left: 62px; right: 0; height: 1px; background: var(--line); }
+.adm-row:hover { color: var(--text); background: var(--surface); }
+.adm-row > svg:last-child { flex: none; color: var(--faint); }
+.adm-row-ic { flex: none; width: 36px; height: 36px; border-radius: 11px; display: grid; place-items: center; color: #fff; }
+.adm-row-ic.blue { background: linear-gradient(135deg, #3654D6, #2A47C9); }
+.adm-row-ic.red { background: linear-gradient(135deg, #F06A5D, #D23F33); }
+.adm-row-ic.amber { background: linear-gradient(135deg, #F6C453, #E08A1E); }
+.adm-row-ic.violet { background: linear-gradient(135deg, #9A8CF2, #6A55DE); }
+.adm-row-ic.sky { background: linear-gradient(135deg, #5BA7E6, #2D78C4); }
+.adm-row-ic.gray { background: linear-gradient(135deg, #8E95AB, #5E657B); }
+.adm-row-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.adm-row-t b { font-size: 15.5px; font-weight: 700; }
+.adm-row-t small { font-size: 12.5px; color: var(--muted); }
+.adm-row em { flex: none; font-style: normal; min-width: 26px; height: 24px; padding: 0 8px; display: grid; place-items: center; border-radius: 999px; background: var(--danger); color: #fff; font-size: 13px; font-weight: 800; }
+/* Настройки — плитки */
+.set-hub { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 12px; }
+.set-tile { position: relative; display: flex; align-items: center; gap: 14px; padding: 16px 16px 16px 18px; border-radius: 22px; background: var(--card); color: var(--text); box-shadow: 0 1px 2px rgba(20, 24, 35, .05), 0 0 0 1px var(--line); transition: box-shadow .15s, transform .15s; }
+.set-tile:hover { color: var(--text); box-shadow: 1px 4px 8px var(--sh-dark), 0 0 0 1px rgba(61, 103, 208, .25); transform: translateY(-1px); }
+.set-tile > svg:last-child { flex: none; color: var(--faint); }
+.set-tile-ic { flex: none; width: 46px; height: 46px; display: grid; place-items: center; border-radius: 15px; background: var(--grad-soft); color: var(--accent); }
+.set-tile-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.set-tile-t b { font-size: 15.5px; font-weight: 700; }
+.set-tile-t small { font-size: 13px; color: var(--muted); line-height: 1.35; }
+.set-tile-warn { position: absolute; top: 12px; left: 50px; width: 20px; height: 20px; display: grid; place-items: center; border-radius: 50%; border: 2px solid #fff; background: #F5A524; color: #fff; }
+@media (max-width: 900px) {
+  .adm { grid-template-columns: minmax(0, 1fr); gap: 14px; }
+  .adm-side { display: none; }
+  .adm-head h1 { font-size: 26px; }
+  /* Телефон: заголовок и «‹» — в обложке (в приложении — его шапка), свой h1 раздела не повторяем */
+  .adm-main > .pcover.adm-cover, .adm-box > .pcover.adm-cover { display: flex; margin: 0; }
+  .adm-main .adm-head h1, .inb-sub { display: none; }
+  .adm-main .adm-head:not(:has(> :not(h1))) { display: none; }
+  .adm-list.adm-home-lists { display: flex; flex-direction: column; gap: 16px; }
+  .set-hub { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .set-tile { padding: 14px; border-radius: 20px; }
+  .adm-tabs { width: auto; }
+}
+/* Очередь модерации: карточка компактнее — фото слева, кнопки одной строкой */
+.adm .my-row { background: var(--card); border-color: transparent; box-shadow: 0 1px 2px rgba(20, 24, 35, .05), 0 0 0 1px var(--line); }
+@media (max-width: 900px) {
+  .adm .my-row { display: grid; grid-template-columns: 64px minmax(0, 1fr); gap: 12px; align-items: start; padding: 14px; border-radius: 22px; }
+  .adm .my-img { width: 64px; height: 64px; border-radius: 14px; }
+  /* 1.78.0: решения — по две в ряд, «Открыть» — ссылкой под ними (раньше три кнопки налезали друг на друга) */
+  .adm .my-actions { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+  .adm .my-actions .btn { min-width: 0; height: 42px; padding: 0 8px; font-size: 14px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .adm .my-actions .mod-open { justify-self: stretch; display: grid; place-items: center; min-height: 42px; border-radius: 21px; background: var(--btn-tint); }
+  .adm .my-actions .mod-open:nth-child(odd) { grid-column: 1 / -1; }
+}
+
+/* 1.47.3: строка поиска на телефоне — тот же вид (город плашкой, круглая кнопка со значком), только меньше. */
+@media (max-width: 900px) {
+  .home-search { flex: none; height: 50px; padding: 0 7px 0 16px; gap: 8px; } /* сама строка — прежних 50 px (flex: none — иначе высоту задают кнопки внутри) */
+  .home-search .hs-city { height: 36px; max-width: 128px; padding: 0 12px; gap: 4px; font-size: 13.5px; }
+  .home-search .hs-city svg { width: 14px; height: 14px; }
+  .home-search .hs-go { width: 36px; height: 36px; }
+  .home-search .hs-go svg { width: 17px; height: 17px; }
+}
+
+/* 1.47.3: фильтры на телефоне компактнее — категория и город в один ряд, поля ниже, переключатели — плашками в строку. */
+@media (max-width: 900px) {
+  .filters:not(.collapsed) { padding: 16px; border-radius: 24px; }
+  .filters-body { gap: 12px; }
+  .filters-body .f-head h3 { font-size: 18px; }
+  .filters-body .f-close { width: 36px; height: 36px; }
+  .f-row2 { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 8px; }
+  .filters-body .field { gap: 5px; margin: 0; }
+  .filters-body .field > label, .filters-body .field > .label { font-size: 13px; font-weight: 600; color: var(--muted); }
+  .filters-body .input, .filters-body .select, .filters-body .pick-btn { height: 44px; min-height: 44px; padding-left: 14px; font-size: 15px; border-radius: 14px; }
+  .filters-body .row { gap: 8px; }
+}
+/* 1.47.3: «Владельцев по ПТС» — широкая капсула: «−» и «+» по краям, число с подписью в центре */
+.own-cap { display: flex; align-items: center; justify-content: space-between; gap: 8px; height: 56px; padding: 6px; border-radius: 999px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); }
+.own-pm { flex: none; width: 44px; height: 44px; display: grid; place-items: center; border: 0; border-radius: 50%; background: var(--accent-soft); color: var(--accent); cursor: pointer; transition: background .15s, transform .1s; }
+.own-pm:hover:not(:disabled) { background: var(--accent-soft-2); }
+.own-pm:active:not(:disabled) { transform: scale(.92); }
+.own-pm:disabled { background: var(--surface); color: var(--faint); cursor: default; }
+.own-pm:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.own-val { min-width: 0; display: flex; align-items: baseline; justify-content: center; gap: 6px; white-space: nowrap; overflow: hidden; }
+.own-val b { font-size: 22px; font-weight: 800; font-variant-numeric: tabular-nums; color: var(--text); }
+.own-val small { font-size: 14.5px; font-weight: 600; color: var(--muted); overflow: hidden; text-overflow: ellipsis; }
+.own-val em { font-style: normal; font-size: 16px; font-weight: 600; color: var(--faint); }
+
+/* 1.47.3: «С доставкой», «Торг», «Обмен», «Надёжные продавцы» в фильтрах — галочками (вариант C), телефон и компьютер */
+.f-switches { display: flex; flex-direction: column; gap: 0; }
+.f-switches .switch { justify-content: flex-start; gap: 10px; min-height: 0; height: 38px; padding: 0; border-radius: 10px; background: none; box-shadow: none; font-size: 15px; font-weight: 500; color: var(--text); }
+.f-switches .switch > span:first-child { order: 2; }
+.f-switches .switch .track { order: 1; width: 22px; height: 22px; border-radius: 7px; background: var(--card); box-shadow: inset 0 0 0 1.5px #C9CDDB; transition: background .15s, box-shadow .15s; }
+.f-switches .switch .track::after { top: 6px; left: 5px; width: 10px; height: 6px; border-radius: 0; background: none; box-shadow: none; border-left: 2.4px solid #fff; border-bottom: 2.4px solid #fff; transform: rotate(-45deg) scale(.4); opacity: 0; transition: opacity .15s, transform .15s; }
+.f-switches .switch:hover .track { box-shadow: inset 0 0 0 1.5px var(--accent); }
+.f-switches .switch input:checked + .track { background: var(--grad); box-shadow: none; }
+.f-switches .switch input:checked + .track::after { transform: rotate(-45deg) scale(1); opacity: 1; }
+.f-switches .switch input:focus-visible + .track { outline: 2px solid var(--accent); outline-offset: 2px; }
+
+/* ---------- 1.48.0: название из характеристик, модель, VIN, советы ---------- */
+.at-text .input { height: 48px; }
+.at-sug-box:empty { display: none; }
+.at-sug { margin-top: 8px; }
+.at-sug .av-chip { height: 34px; padding: 0 12px; font-size: 13.5px; }
+.at-bad { display: block; margin-top: 6px; font-size: 13px; color: var(--danger, #d93a3a); }
+.ed-autot { display: flex; align-items: flex-start; gap: 12px; padding: 16px 18px; border-radius: 22px; background: var(--grad-soft); box-shadow: inset 0 0 0 1px rgba(61, 103, 208, .14); }
+.ed-autot .at-ic { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--card); color: var(--accent); box-shadow: var(--raised-sm); }
+.ed-autot .at-t { display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ed-autot small { font-size: 12.5px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--accent); }
+.ed-autot b { font-size: 19px; font-weight: 750; line-height: 1.25; letter-spacing: -.01em; overflow-wrap: anywhere; }
+.ed-autot b.at-wait { font-size: 15.5px; font-weight: 600; color: var(--muted); }
+.ed-autot span { font-size: 13px; color: var(--text-2); }
+/* 1.71.0: что вычистили из названия и почему не собралось */
+.ed-autot span.at-cut { color: var(--text); font-weight: 600; }
+.ed-autot span.at-err { color: var(--danger, #d93a3a); font-weight: 600; }
+.ed-vin { margin-top: 4px; }
+.ed-vin-in { position: relative; display: flex; align-items: center; }
+.ed-vin-in > svg { position: absolute; left: 14px; color: var(--faint); pointer-events: none; }
+.ed-vin-in .input { padding-left: 42px; font-variant-numeric: tabular-nums; letter-spacing: .05em; text-transform: uppercase; font-weight: 600; }
+.ed-vin-in .input::placeholder { letter-spacing: 0; text-transform: none; font-weight: 400; }
+.ed-vin-st { display: block; margin-top: 6px; font-size: 13px; font-weight: 650; color: var(--muted); }
+.ed-vin-st:empty { display: none; }
+.ed-vin-st.ok { color: var(--good); }
+.ed-vin-st.bad { color: var(--danger); }
+.ed-advice { border-radius: 22px; padding: 16px 16px 8px; background: var(--card); box-shadow: inset 0 0 0 1px var(--line); margin-bottom: 18px; }
+.ed-advice.side { margin: 0; padding: 14px 14px 6px; border-radius: 20px; background: var(--surface); box-shadow: none; }
+.adv-h { display: flex; align-items: baseline; gap: 8px; margin-bottom: 6px; }
+.adv-h svg { color: var(--accent); align-self: center; }
+.adv-h b { font-size: 15px; }
+.adv-h span { font-size: 13px; color: var(--muted); }
+.ed-advice ul { list-style: none; margin: 0; padding: 0; }
+.ed-advice li { display: flex; align-items: center; gap: 10px; padding: 9px 0; }
+.ed-advice li + li { box-shadow: inset 0 1px 0 var(--line); }
+.adv-ic { flex: none; width: 30px; height: 30px; border-radius: 10px; display: grid; place-items: center; background: var(--accent-soft); color: var(--accent); }
+.adv-t { flex: 1; font-size: 13.5px; line-height: 1.35; color: var(--text-2); }
+.adv-go { flex: none; width: 32px; height: 32px; border-radius: 50%; border: 0; display: grid; place-items: center; background: transparent; color: var(--muted); }
+.adv-go:hover { background: var(--surface-2); color: var(--accent); }
+@media (max-width: 900px) {
+  .ed-autot { padding: 14px; border-radius: 20px; }
+  .ed-autot b { font-size: 17px; }
+}
+
+/* ---------- 1.48.0: «Хорошая цена», VIN ---------- */
+:root { --good: #1F8A4C; --good-soft: #E6F5EC; }
+.card .drop-badge.is-good { background: var(--good); gap: 4px; }
+.card .drop-badge.is-good svg { flex: none; }
+.gp-box { margin-top: 14px; display: flex; align-items: flex-start; gap: 12px; padding: 13px 14px; border-radius: 18px; background: var(--good-soft); }
+.gp-ic { flex: none; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--good); color: #fff; }
+.gp-box b { display: block; font-size: 15px; color: var(--good); }
+.gp-box > div > span { display: block; margin-top: 2px; font-size: 13px; line-height: 1.4; color: var(--text-2); }
+.vin-row { margin-top: 16px; display: flex; align-items: center; gap: 12px; padding: 12px 12px 12px 14px; border-radius: 18px; background: var(--surface); }
+.vin-ic { flex: none; width: 36px; height: 36px; border-radius: 12px; display: grid; place-items: center; background: var(--card); color: var(--accent); }
+.vin-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 1px; }
+.vin-t small { font-size: 12.5px; color: var(--muted); }
+.vin-t b { font-size: 16px; font-weight: 700; letter-spacing: .06em; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+.vin-row .btn { flex: none; gap: 6px; }
+.vin-note { margin: 8px 2px 0; font-size: 13px; color: var(--muted); }
+.vin-note a { color: var(--accent); }
+@media (max-width: 600px) { .vin-t b { font-size: 15px; letter-spacing: .02em; } .vin-row .btn { width: 40px; padding: 0; } .vin-row .vin-bt { display: none; } }
+

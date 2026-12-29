@@ -1,5 +1,5 @@
 // Редактор объявления: фото (порядок, обложка), «Заполнить по фото» и видео с загрузкой частями.
-import { $, $$, S, api, html, raw, subOf } from './core.js';
+import { $, $$, api, html, raw } from './core.js';
 import { ic } from './icons.js';
 import { toast } from './ui.js';
 import { resizeImage } from './photos.js';

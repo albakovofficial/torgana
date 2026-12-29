@@ -2,9 +2,7 @@
 // 1.81.0: поддержка в модерации — «Ждут ответа / Все / Закрытые», поиск, «Решено», прочитано после ответа, «Кто пишет».
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
-const { startServer, registerUser, publish } = require('./helpers');
+const { startServer, registerUser, publish, dbOf } = require('./helpers');
 
 let srv; let admin; let anna; let oleg;
 before(async () => {
@@ -50,7 +48,7 @@ test('отвечено и тишина три дня — закрыто само
   const d0 = await list('?f=all');
   const o = d0.items.find((x) => x.user.name === 'Олег');
   await admin.post(`/api/admin/support/${o.id}/messages`, { body: 'В разделе «Для бизнеса»' });
-  const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
+  const db = dbOf(srv);
   db.prepare('UPDATE support_threads SET updated_at = ? WHERE id = ?').run(Date.now() - 4 * 24 * 3600 * 1000, o.id);
   db.close();
   assert.ok((await list('?f=closed')).items.some((x) => x.id === o.id));

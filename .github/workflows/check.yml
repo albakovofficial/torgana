@@ -34,7 +34,7 @@ jobs:
       matrix:
         include:
           - { name: телефон, kind: mobile, run: node tests/mobile.check.js }
-          - { name: компьютер и подача объявления, kind: desktop, run: node tests/mobile.check.js && node --test tests/editor.check.js }
+          - { name: компьютер и подача объявления, kind: desktop, run: node tests/mobile.check.js && node --test tests/editor.check.js tests/scenarios.check.js }
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

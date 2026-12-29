@@ -77,7 +77,7 @@ export async function viewUser(id, q) {
   // 1.48.0: чёрный список — в «⋯».
   let block = u.block || null;
   const paintPubBlock = () => {
-    $('#pub-block').innerHTML = block === 'me' ? String(html`<div class="chat-blocked pub-blocked"><span class="cb-ic">${ic('ban', 18, 2)}</span><div><b>Вы заблокировали ${u.name}</b><span>Он не может писать вам, его объявлений нет в вашей ленте и поиске.</span></div><button type="button" class="btn btn-soft btn-sm" data-unblock>Разблокировать</button></div>`) : '';
+    $('#pub-block').innerHTML = block === 'me' ? String(html`<div class="chat-blocked pub-blocked"><span class="cb-ic">${ic('ban', 18, 2)}</span><div><b>${u.name} — в чёрном списке</b><span>Писать вам нельзя, объявлений этого продавца нет в вашей ленте и поиске.</span></div><button type="button" class="btn btn-soft btn-sm" data-unblock>Разблокировать</button></div>`) : '';
     const ub = $('[data-unblock]'); if (ub) ub.onclick = async () => { const r = await blockFlow(u, true); if (r !== undefined) { block = r ? 'me' : null; paintPubBlock(); } };
   };
   paintPubBlock();

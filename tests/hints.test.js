@@ -3,9 +3,7 @@
 // 25.12: «Подсказки» (lib/hints.js) — покупатель ждёт, черновик, отзыв после сделки, смотрят, но не пишут.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
-const { startServer, registerUser, publish, fakeApns } = require('./helpers');
+const { startServer, registerUser, publish, fakeApns, dbOf } = require('./helpers');
 const { zoneOf, THANKS, leftIn } = require('../lib/hints');
 
 const H = 3600 * 1000; const D = 24 * H;
@@ -22,7 +20,7 @@ before(async () => {
 });
 after(async () => { await srv.stop(); apple.close(); });
 
-const sql = (q, ...a) => { const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db')); db.exec('PRAGMA busy_timeout = 3000'); try { return /^SELECT/.test(q) ? db.prepare(q).all(...a) : db.prepare(q).run(...a); } finally { db.close(); } };
+const sql = (q, ...a) => { const db = dbOf(srv); try { return /^SELECT/.test(q) ? db.prepare(q).all(...a) : db.prepare(q).run(...a); } finally { db.close(); } };
 const pause = (ms = 450) => new Promise((r) => setTimeout(r, ms));
 const hints = (who) => apple.to(who).filter((m) => /ждёт|прошла|не пишут/.test(m.title));
 const wait = async (who, n) => { for (let i = 0; i < 80 && hints(who).length < n; i++) await pause(50); return hints(who); };

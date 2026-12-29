@@ -2,13 +2,11 @@
 // снимаются сами, когда вышел срок или закончился тариф; пуш «Цена снижена» тем, у кого в избранном.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
-const { startServer, registerUser, publish, fakeApns } = require('./helpers');
+const { startServer, registerUser, publish, fakeApns, dbOf } = require('./helpers');
 const sale = require('../lib/sale');
 
 let srv; let apple; let admin; let shop; let boris; let phone; let cheap;
-const sql = (q, ...a) => { const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db')); try { return db.prepare(q).run(...a); } finally { db.close(); } };
+const sql = (q, ...a) => { const db = dbOf(srv); try { return db.prepare(q).run(...a); } finally { db.close(); } };
 const day = (n) => new Date(Date.now() + n * 86400000 + 3 * 3600000).toISOString().slice(0, 10);
 
 before(async () => {

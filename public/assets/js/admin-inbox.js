@@ -58,8 +58,8 @@ function tasks(d) {
   }
   for (const i of d.reports.items) {
     add('report', i.updatedAt, i.title, lmeta(i, `${i.reports} ${plural(i.reports, 'жалоба', 'жалобы', 'жалоб')}`), [
-      { t: 'На исправление', k: 'danger', modal: fixModal(i.id) },
-      { t: 'Отклонить', k: 'soft', modal: declineModal(i.id) },
+      { t: 'На исправление', k: 'warn', modal: fixModal(i.id) },
+      { t: 'Отклонить', k: 'danger', modal: declineModal(i.id) },
       { t: 'Нарушений нет', k: 'soft', modal: { title: 'Закрыть жалобы', hint: 'Объявление останется опубликованным. Комментарий видят только модераторы.', url: `/api/admin/listings/${i.id}/reports/dismiss`, okLabel: 'Закрыть жалобы', minText: 0, danger: false, placeholder: 'Например: проверили — нарушений нет' } },
       { t: 'Открыть', href: `/admin/l/${i.id}` }
     ]);

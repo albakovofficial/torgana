@@ -84,7 +84,7 @@ export async function viewAdminUser(id) {
   const [stats, d] = await Promise.all([api('GET', '/api/admin/stats'), api('GET', `/api/admin/users/${id}`)]);
   const u = d.user;
   setTitle(`${u.name} — модерация`);
-  const tabs = [['listings', `Объявления · ${d.listings.length}`], ['reports', `Жалобы · ${d.reports.against.length + d.reports.by.length}`], ['log', `История · ${d.log.length}`]];
+  const tabs = [['listings', `Объявления · ${d.counts.total || 0}${d.counts.deleted ? ` + ${d.counts.deleted} удал.` : ''}`], ['reports', `Жалобы · ${d.reports.against.length + d.reports.by.length}`], ['log', `История · ${d.log.length}`]];
   const reportItem = (r, mine) => html`<div class="report ${r.resolvedAt ? 'done' : ''}"><b>${r.reason}</b>${r.text ? html`<p>${r.text}</p>` : ''}
     <span class="muted"><a href="/admin/l/${r.listing.id}">«${r.listing.title}»</a> · ${mine ? 'пожаловался(ась)' : `от ${r.from ? r.from.name : 'пользователя'}`} · ${when(r.at)}${r.resolvedAt ? ` · закрыта: ${r.resolution}` : ''}</span></div>`;
   const section = (title, items, empty) => html`<h3 class="adm-sub">${title}</h3>${items.length ? items : html`<p class="muted" style="margin:0">${empty}</p>`}`;
@@ -209,7 +209,8 @@ export async function renderAdsAdmin(box, q) {
   const [d, bill, target] = await Promise.all([api('GET', '/api/admin/ads'), api('GET', '/api/admin/billing'),
     uid ? api('GET', `/api/admin/users/${uid}`).catch(() => null) : null]);
   const pr = bill.prices;
-  const priceIn = (name, v, label) => html`<label class="price-in"><span>${label}</span><input class="input" name="${name}" inputmode="numeric" value="${v}"><em>₽</em></label>`;
+  const PRICE_OF = { shop: '«Магазин»', pro: '«Магазин Про»', boost: 'Продвижение в ленте', promo: 'Реклама над поиском' };
+  const priceIn = (name, v, label) => html`<label class="price-in"><span>${label}</span><input class="input" aria-label="${PRICE_OF[name.split('.')[0]]}, ${label}, рублей" name="${name}" inputmode="numeric" value="${v}"><em>₽</em></label>`;
   const who = (x) => html`<a href="/admin?status=ads&u=${x.id}">${x.name}</a> <span class="muted">${x.email}</span>`;
   const row = (icon, t, sub, attr) => html`<div class="adm-svc-row"><span class="adm-svc-ic">${ic(icon, 18, 2)}</span><span class="adm-svc-txt"><b>${t}</b><span>${sub}</span></span><button type="button" class="btn btn-line btn-sm" ${raw(attr)}>Отключить</button></div>`;
   const lists = {

@@ -4,7 +4,7 @@
 // исходник после перекодирования не отдаётся, поля video / videoInfo / videoFile, работа без ffmpeg,
 // повтор после сбоя, обработка уже лежащих видео, когда ffmpeg появился. Видео переписки — обычный MP4.
 // Проверки с настоящим ffmpeg пропускаются, если его нет в PATH; ролик для них делает сам ffmpeg.
-const { test, before, after } = require('node:test');
+const { test, after } = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
