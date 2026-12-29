@@ -60,6 +60,14 @@ test('ранние ответы забирает api() — один раз, не
   assert.deepEqual(calls, ['/api/me', '/api/config']);
 });
 
+test('/api/config не скачивается заново, пока не изменился', async () => {
+  const a = await raw('/api/config'); const { etag } = a.headers;
+  assert.equal(a.status, 200); assert.ok(etag); assert.match(a.headers['cache-control'], /no-cache/); assert.ok(JSON.parse(a.body).categories);
+  const b = await raw('/api/config', { 'If-None-Match': etag });
+  assert.equal(b.status, 304); assert.equal(b.body.length, 0);
+  assert.equal((await raw('/api/config', { 'If-None-Match': '"old"' })).status, 200);
+});
+
 test('deploy/http2.sh: включает, повторно не портит, возвращает; ошибка nginx — прежний файл', () => {
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'h2-')); const site = path.join(dir, 'site'); const tls = path.join(dir, 'tls'); const ok = path.join(dir, 'ok'); const bad = path.join(dir, 'bad');
   const was = 'server {\n    listen [::]:443 ssl ipv6only=on; # managed by Certbot\n    listen 443 ssl; # managed by Certbot\n}\nserver {\n    listen 80;\n}\n';

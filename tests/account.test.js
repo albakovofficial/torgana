@@ -2,11 +2,9 @@
 
 // Удаление аккаунта (1.142.0, «как в Инстаграме»): скрыть на время; удалить — 30 дней, чтобы передумать, потом всё стирается;
 // модератор удаляет и возвращает когда угодно, данные у него остаются.
-const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
 const { test, before, after, describe } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, registerUser, client, publish } = require('./helpers');
+const { startServer, registerUser, client, publish, dbOf } = require('./helpers');
 
 let srv; let admin; let anna; let boris;
 before(async () => {
@@ -20,7 +18,7 @@ after(() => srv.stop());
 const login = async (email) => { const c = client(srv.base); const r = await c.post('/api/auth/login', { email, password: 'Password123' }); assert.equal(r.status, 200, JSON.stringify(r.data)); return c; };
 
 const DAY = 24 * 3600 * 1000;
-const dbDo = (sql, ...args) => { const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db')); try { return db.prepare(sql).run(...args); } finally { db.close(); } };
+const dbDo = (sql, ...args) => { const db = dbOf(srv); try { return db.prepare(sql).run(...args); } finally { db.close(); } };
 const card = async (id) => (await admin.get(`/api/admin/users/${id}`)).data;
 
 test('скрыть на время: никто не видит, вход — только чтобы вернуться; объявления возвращаются сами', async () => {
@@ -178,7 +176,6 @@ describe('сессия продлевается', () => {
   // 1.59.3: активный пользователь не выходит из аккаунта — сессия продлевается, когда прошла половина срока.
   const assert = require('node:assert/strict');
   const path = require('node:path');
-  const { DatabaseSync } = require('node:sqlite');
   const { startServer, registerUser } = require('./helpers');
 
   let srv; let anna;
@@ -193,7 +190,7 @@ describe('сессия продлевается', () => {
     assert.equal(fresh.data.user.id, anna.user.id);
     assert.equal(fresh.headers.get('set-cookie'), null, 'свежую сессию не продлеваем на каждом запросе');
 
-    const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
+    const db = dbOf(srv);
     const token = anna.cookie.split('=')[1];
     const key = require('node:crypto').createHash('sha256').update(token).digest('hex'); // 1.111.0: в базе — отпечаток ключа
     const day = 24 * 3600 * 1000;

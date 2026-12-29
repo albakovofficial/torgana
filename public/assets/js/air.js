@@ -26,8 +26,8 @@ export const followChip = (id, on) => html`<button type="button" class="air-foll
 export const moreBtn = (attr = 'data-air-more') => html`<button type="button" class="air-circ" ${raw(attr)} aria-label="Ещё" aria-haspopup="menu">${ic('more', 20, 2.2)}</button>`;
 export const writeBtn = (label, attr = 'data-pub-write') => html`<button type="button" class="air-write" ${raw(attr)}><span class="air-write-ic">${ic('chat', 17, 2)}</span>${label}</button>`;
 export const whiteBtn = (icon, label, href = '', attr = '') => (href
-  ? html`<a class="air-wbtn" href="${href}">${ic(icon, 17, 2)}<span>${label}</span></a>`
-  : html`<button type="button" class="air-wbtn" ${raw(attr)}>${ic(icon, 17, 2)}<span>${label}</span></button>`);
+  ? html`<a class="air-wbtn" href="${href}" aria-label="${label}">${ic(icon, 17, 2)}<span>${label}</span></a>`
+  : html`<button type="button" class="air-wbtn" aria-label="${label}" ${raw(attr)}>${ic(icon, 17, 2)}<span>${label}</span></button>`);
 
 // Шапка: обложка (у магазина — своя картинка, иначе мягкий градиент), фото, имя, тариф, подписка; справа — кнопки.
 // lock — у своего профиля без тарифа: «Своя обложка — с тарифом «Магазин»» (только на сайте, в приложении не продаём).

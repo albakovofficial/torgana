@@ -14,7 +14,9 @@ import { batchCard, batchesOf, bindBatches, pendCard, renderInbox } from './admi
 import { renderLogAdmin, renderModPane, renderRepAdmin, renderSiteAdmin } from './admin-content.js';
 import { renderSupportAdmin } from './admin-support.js';
 import { renderNewsAdmin } from './admin-news.js';
-import { renderApnsAdmin, renderBackupAdmin, renderBillingAdmin, renderDemoAdmin, renderMailAdmin, renderNotifyAdmin, renderPaymentsAdmin, renderSeoAdmin, renderSourcesAdmin } from './admin-settings.js';
+import { renderApnsAdmin, renderBackupAdmin, renderDemoAdmin, renderSeoAdmin, renderSourcesAdmin } from './admin-settings.js';
+import { renderBillingAdmin, renderPaymentsAdmin } from './admin-money.js';
+import { renderMailAdmin, renderNotifyAdmin } from './admin-notify.js';
 
 // ================= модерация =================
 // 1.79.0: «Отклонить» → «На исправление» (макет «Торгана — фото и исправление в модерации»): причина обязательна.
@@ -57,13 +59,13 @@ export function bindModActions(root, after = () => render()) {
   });
 }
 
-// Кнопки решения для объявления в зависимости от состояния.
+// Кнопки решения для объявления в зависимости от состояния. Цвета везде одни, как в очереди: исправить — жёлтая, отклонить — красная.
 export const modButtons = (i) => html`
-  ${i.status === 'pending' ? html`<button class="btn btn-accent btn-sm" data-restore="${i.id}">Опубликовать</button><button class="btn btn-soft btn-sm" data-reject="${i.id}">На исправление</button><button class="btn btn-line btn-sm danger-t" data-decline="${i.id}">Отклонить</button>` : ''}
-  ${i.status === 'rejected' ? html`<button class="btn btn-accent btn-sm" data-restore="${i.id}">${i.appealAt ? 'Одобрить апелляцию' : 'Опубликовать'}</button>${i.rejectFinal ? html`<button class="btn btn-soft btn-sm" data-reject="${i.id}">На исправление</button>`
-    : html`<button class="btn btn-line btn-sm danger-t" data-decline="${i.id}">Отклонить насовсем</button>`}` : ''}
+  ${i.status === 'pending' ? html`<button class="btn btn-accent btn-sm" data-restore="${i.id}">Опубликовать</button><button class="btn btn-warn btn-sm" data-reject="${i.id}">На исправление</button><button class="btn btn-danger btn-sm" data-decline="${i.id}">Отклонить</button>` : ''}
+  ${i.status === 'rejected' ? html`<button class="btn btn-accent btn-sm" data-restore="${i.id}">${i.appealAt ? 'Одобрить апелляцию' : 'Опубликовать'}</button>${i.rejectFinal ? html`<button class="btn btn-warn btn-sm" data-reject="${i.id}">На исправление</button>`
+    : html`<button class="btn btn-danger btn-sm" data-decline="${i.id}">Отклонить насовсем</button>`}` : ''}
   ${i.appealAt ? html`<button class="btn btn-line btn-sm" data-deny="${i.id}">Отказать по апелляции</button>` : ''}
-  ${['active', 'sold', 'archived'].includes(i.status) ? html`<button class="btn btn-danger btn-sm" data-reject="${i.id}">На исправление</button><button class="btn btn-line btn-sm danger-t" data-decline="${i.id}">Отклонить</button>` : ''}
+  ${['active', 'sold', 'archived'].includes(i.status) ? html`<button class="btn btn-warn btn-sm" data-reject="${i.id}">На исправление</button><button class="btn btn-danger btn-sm" data-decline="${i.id}">Отклонить</button>` : ''}
   ${i.reports ? html`<button class="btn btn-soft btn-sm" data-dismiss="${i.id}">Нарушений нет</button>` : ''}`;
 export const STATUS_LABEL = { pending: 'На проверке', scheduled: 'Запланировано', active: 'Опубликовано', rejected: 'На исправлении', sold: 'Продано', archived: 'Снято', deleted: 'Удалено автором' };
 export const statusLabel = (l) => (l.status === 'rejected' && l.rejectFinal ? 'Отклонено' : STATUS_LABEL[l.status] || l.status);
@@ -288,7 +290,7 @@ async function renderDashboard(box) {
 // за период; первый шаг — новые посетители. Самый большой провал подсвечен, рядом — что с ним делать.
 const FUNNEL_TIPS = {
   signups: 'Заходят, но не регистрируются — проверьте, понятно ли на главной, зачем регистрироваться и что это бесплатно.',
-  sellers: 'Регистрируются, но не размещают — напомните про медаль «Один из первых» и что размещение бесплатное.',
+  sellers: 'Регистрируются, но не размещают — напомните, что размещение бесплатное и занимает пару минут.',
   approved: 'Объявления не проходят проверку — посмотрите частые причины отказа в «Журнале действий» и поправьте подсказки.',
   contacted: 'Покупатели не пишут — нужен поток покупателей: посты, реклама, понятные фото и цены в объявлениях.',
   sold: 'Пишут, но не продают — подскажите продавцам про торг, встречную цену и быстрые ответы.'

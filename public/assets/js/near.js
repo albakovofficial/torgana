@@ -1,7 +1,7 @@
 // «Рядом» (25.12, владелец выбрал вариант «Круг», карта — по кнопке): круг с соседними городами и ползунок 3–100 км,
 // ниже объявления по удалённости: «Можно дойти», «По городу», «Соседние города». Считает сервер (lib/near.js).
 // Геопозиция — только по нажатию «Определить», хранится на устройстве человека (localStorage), в адрес не пишем.
-import { $, $$, NF, S, adsN, api, hasMetro, html, metroOf, plural, raw } from './core.js';
+import { $, $$, NF, S, adsN, api, hasMetro, html, metroOf, plural, raw, soon } from './core.js';
 import { ic } from './icons.js';
 import { cityModal, openModal, toast } from './ui.js';
 import { card, grid, skeletonGrid } from './cards.js';
@@ -122,6 +122,12 @@ export function nearView(box, { cat = '', onCat = () => {}, ads = () => {} } = {
     $('#nr-from', box).textContent = d.place.by === 'geo' ? 'От вашего места' : d.place.by === 'metro' ? `От метро «${d.place.metro}»` : d.place.known ? 'От центра города' : 'Город не нашёлся на карте';
     picture();
     const list = $('#nr-list', box);
+    // реклама — одним кадром со списком, чтобы карточки не прыгали
+    const adsP = d.total ? ads(list, { ...(d.place.city ? { city: d.place.city } : {}), ...(cat ? { category: cat } : {}) }).catch(() => '') : Promise.resolve('');
+    const putAds = (h) => { document.querySelectorAll('.ads-row.feed').forEach((x) => x.remove()); if (h) list.insertAdjacentHTML('beforebegin', h); };
+    const top = await soon(adsP);
+    if (dead || my !== gen || !box.isConnected) return;
+    if (top === undefined) adsP.then((h) => { if (!dead && my === gen && list.isConnected) putAds(h); }); else putAds(top);
     list.innerHTML = String(d.total ? html`${d.groups.map((g) => { const [t, s] = groupText(g, d); return html`<section class="nr-sec" data-g="${g.id}"><div class="section-head nr-sh"><div><h2>${t}</h2><small>${s}</small></div>${g.total > g.items.length ? html`<button type="button" class="nr-all" data-all>Все ${NF.format(g.total)} ›</button>` : ''}</div>
         ${grid(g.items)}<div class="nr-more hidden"><button type="button" class="btn btn-soft btn-lg" data-next>Показать ещё</button></div></section>`; })}`
       : html`<div class="empty"><h3>Рядом пока ничего нет</h3><p>${d.km < 100 ? 'Попробуйте искать дальше или выберите другой раздел.' : 'Разместите своё — это бесплатно и займёт пару минут.'}</p>
@@ -131,7 +137,6 @@ export function nearView(box, { cat = '', onCat = () => {}, ads = () => {} } = {
       if (b) { const sec = b.closest('[data-g]'); expand(sec, sec.dataset.g, b); return; }
       if (e.target.closest('[data-wide]')) $('.nr-stops [data-km="100"]', box).click();
     };
-    if (d.total) await ads(list, { ...(d.place.city ? { city: d.place.city } : {}), ...(cat ? { category: cat } : {}) });
   }
   const first = (async () => {
     // Определяли до 26.12, когда место не запоминалось: доступ открыт — определяем молча последний раз.

@@ -152,7 +152,7 @@ export function setTitle(t) { document.title = t ? `${t} — Торгана` : '
 
 export function viewNotFound(msg) {
   setTitle('Страница не найдена');
-  app.innerHTML = String(html`<div class="wrap"><div class="empty" style="margin-top:40px"><h3>${msg || 'Такой страницы нет'}</h3><p>Возможно, объявление сняли с публикации или ссылка устарела.</p><a href="/" class="btn btn-dark">На главную</a></div></div>`);
+  app.innerHTML = String(html`<div class="wrap"><div class="empty" style="margin-top:40px"><h3>${msg || 'Такой страницы нет'}</h3><p>${/объявлен/i.test(msg || '') ? 'Возможно, его уже продали. Посмотрите похожие в поиске.' : 'Возможно, ссылка устарела или в ней опечатка.'}</p><a href="/" class="btn btn-dark">На главную</a></div></div>`);
 }
 
 // ================= модерация: отдельный файл admin.js (1.51.2) =================

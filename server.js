@@ -82,7 +82,7 @@ function requireAdmin(ctx) {
   return u;
 }
 
-const h = { HttpError, readJson, rateLimit, requireUser, requireAdmin, str, now, norm, taxonomy, OWNER_EMAIL, redirect: api.redirect, file: api.file, PUBLIC_URL: BASE_URL };
+const h = { HttpError, readJson, rateLimit, requireUser, requireAdmin, str, now, norm, taxonomy, OWNER_EMAIL, redirect: api.redirect, file: api.file, same: api.same, PUBLIC_URL: BASE_URL };
 const mod = (name, deps = {}) => require(`./lib/${name}`)({ route, db, h, ...deps });
 
 h.guest = require('./lib/guest')({ secureCookies: SECURE_COOKIES }); // 28.12: человек без аккаунта — метка браузера

@@ -5,17 +5,15 @@ const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
 const crypto = require('node:crypto');
-const { DatabaseSync } = require('node:sqlite');
-const { startServer, registerUser, client } = require('./helpers');
+const { startServer, registerUser, client, dbOf } = require('./helpers');
 
 let srv; let anna;
 before(async () => { srv = await startServer(); anna = await registerUser(srv.base, { name: 'Анна', email: 'anna@test.local' }); });
 after(async () => { await srv.stop(); });
-const dbOf = () => new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
 
 test('в базе — отпечаток ключа сессии, а не сам ключ; копия базы не даёт войти', async () => {
   const tok = anna.cookie.split('=')[1];
-  const db = dbOf();
+  const db = dbOf(srv);
   const rows = db.prepare('SELECT token FROM sessions').all().map((r) => r.token);
   db.close();
   assert.ok(!rows.includes(tok), 'открытого ключа в базе нет');
@@ -61,7 +59,7 @@ test('CSV: текст с = + - @ не становится формулой', ()
 
 test('старые сессии (до 1.111.0) при запуске переводятся в отпечатки — никого не разлогинивает', async () => {
   const raw = crypto.randomBytes(32).toString('hex');
-  let db = dbOf();
+  let db = dbOf(srv);
   db.prepare('INSERT INTO sessions (token, user_id, created_at, expires_at) VALUES (?, ?, ?, ?)').run(raw, anna.user.id, Date.now(), Date.now() + 86400000);
   db.prepare("DELETE FROM settings WHERE key = 'sessions-hashed'").run();
   db.close();

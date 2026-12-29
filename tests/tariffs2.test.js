@@ -4,9 +4,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const http = require('node:http');
-const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
-const { startServer, registerUser, client, publish } = require('./helpers');
+const { startServer, registerUser, client, publish, dbOf } = require('./helpers');
 
 let srv; let yk; let admin; let owner; let staff; let buyer; let lid;
 const ykSeen = [];
@@ -98,7 +96,7 @@ test('сотрудник: приглашение по почте аккаунт�
   const inv = await owner.post('/api/my/staff', { email: 'ANNA@test.local' });
   assert.equal(inv.status, 200);
   assert.equal(inv.data.items[0].status, 'invited');
-  const mine = (await staff.get('/api/my/staff-invites')).data.items;
+  const mine = (await staff.get('/api/my/business')).data.invites;
   assert.equal(mine[0].shop.name, 'Котофей');
   assert.equal((await staff.post(`/api/my/staff-invites/${mine[0].id}/accept`)).status, 200);
 
@@ -179,7 +177,7 @@ test('статистика: путь покупателя (чаты, сделк�
 
 test('автопродление: за сутки до конца срока списываем сохранённым способом и продлеваем тариф', async () => {
   const before = (await owner.get('/api/my/business')).data.plan.until;
-  const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
+  const db = dbOf(srv);
   const soon = Date.now() + 3600 * 1000;
   db.prepare('UPDATE users SET plan_until = ? WHERE email = ?').run(soon, 'owner@test.local'); db.close();
   let b;

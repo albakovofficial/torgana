@@ -46,6 +46,7 @@ export async function deleteListing(id) {
 // Три шага по одному на экране: фото и видео, «что и сколько» (раздел, цена, город, описание), отправка (сразу или в выбранное время).
 // Сверху полоска шагов — можно перейти к любому; «Далее» проверяет обязательное на текущем шаге.
 // На компьютере справа — превью карточки, что осталось заполнить и кнопка; на телефоне внизу «‹» и «Далее» вместо нижнего меню.
+const UNIT_SHORT = { мес: 'за мес', шт: 'за шт' }; // на телефоне — все в одну строку, как в приложении
 const UNIT_LABEL = { '': 'за всё', мес: 'в месяц', сутки: 'за сутки', час: 'за час', 'м²': 'за м²', шт: 'за штуку' };
 // Публикация в выбранное время: дни на 30 вперёд и время с шагом 30 минут — по Москве (UTC+3 круглый год).
 const MSK = 3 * 3600 * 1000;
@@ -74,11 +75,12 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
   return String(html`<div class="wrap ed">
     <div class="ed-head">
       <a class="pf-back" href="${l ? `/l/${l.id}` : '/'}" ${l ? '' : raw('data-ed-back')}>${ic('left', 18, 2)}${l ? 'К объявлению' : 'Назад'}</a>
-      <h1>${l ? 'Редактирование' : 'Новое объявление'}</h1>
+      <h1><span class="ed-h-pc">${l ? 'Редактирование' : 'Новое объявление'}</span><span class="ed-h-m" id="ed-mh"></span></h1>
       <p>${l ? 'После сохранения объявление снова проверит модератор — обычно несколько часов. Пока идёт проверка, его не видно в поиске.' : 'Бесплатно и без лимитов. Каждое объявление проверяет модератор — обычно это несколько часов.'}</p>
       ${draft ? html`<div class="ed-draft">${ic('refresh', 15, 2.2)}<span>${draft.source === 'ios' ? 'Черновик с iPhone' : 'Черновик'} от ${when(draft.at)}</span><button type="button" id="draft-drop">Удалить</button></div>` : ''}
     </div>
     <nav class="ed-steps" aria-label="Шаги">${ED_STEPS.map(([sid, t], i) => html`<button type="button" data-step="${i}" aria-controls="${sid}" aria-label="Шаг ${i + 1}: ${t}"><i></i><span>${ic('check', 14, 2.6)}${t}</span></button>`)}</nav>
+    <div class="ed-line"><b id="ed-ml"></b><span id="ed-kept" hidden>${ic('check', 13, 2.6)}Черновик сохранён</span></div>
     <div class="ed-grid">
       <form id="ed" class="ed-form" novalidate>
         ${step(1, 's-cat', 'Что продаёте?', 'Напишите пару слов — подскажем раздел. Или выберите сами.', html`
@@ -107,14 +109,14 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
         ${step(4, 's-price', 'Цена и описание', 'Подскажем цену по похожим объявлениям.', html`
           <div class="field ed-price"><label class="label" for="price">Цена</label>
           <div class="ed-money"><label class="sr" for="price">Цена в рублях</label><input id="price" name="price" class="input" inputmode="numeric" autocomplete="off" placeholder="0" value="${src.price !== null && src.price !== undefined && src.price !== '' ? NF.format(Number(String(src.price).replace(/\D/g, ''))) : ''}"><span>₽</span></div>
-          ${units.length > 1 ? html`<div class="ed-seg ed-units" role="radiogroup" aria-label="За что цена">${units.map((u) => html`<button type="button" role="radio" data-unit="${u}">${UNIT_LABEL[u] || `за ${u}`}</button>`)}</div>` : ''}
+          ${units.length > 1 ? html`<div class="ed-seg ed-units" role="radiogroup" aria-label="За что цена">${units.map((u) => html`<button type="button" role="radio" data-unit="${u}"><i class="u-l">${UNIT_LABEL[u] || `за ${u}`}</i><i class="u-s">${UNIT_SHORT[u] || `за ${u || 'всё'}`}</i></button>`)}</div>` : ''}
           <div class="ed-hint hidden" id="price-hint"></div>
           </div>
           <div class="ed-opts ed-deal" role="group" aria-label="Условия сделки">
-            ${opt('bargain', 'chat', 'Торг', 'Покупатели смогут предложить свою цену', src.bargain !== false)}
-            ${opt('exchange', 'refresh', 'Обмен', 'Покажем «Обмен» в объявлении и фильтрах', !!src.exchange)}
-            ${opt('delivery', 'truck', 'Доставка', 'Отправлю по России', !!src.delivery)}
-            ${opt('', 'info', 'Договорная', 'Цену не показываем — договоритесь в чате', st.negotiable, 'neg')}
+            ${opt('bargain', 'tag', 'Торг уместен', 'Покупатели смогут предложить свою цену', src.bargain !== false)}
+            ${opt('exchange', 'refresh', 'Возможен обмен', 'Покажем «Обмен» в объявлении и фильтрах', !!src.exchange)}
+            ${opt('delivery', 'truck', 'Доставка по России', 'Отправлю покупателю', !!src.delivery)}
+            ${opt('', 'info', 'Цена договорная', 'Цену не показываем — договоритесь в чате', st.negotiable, 'neg')}
           </div>
           <div class="field"><label for="city">Город</label>
             <div class="ed-icon-input">${ic('pin', 18)}<input id="city" name="city" class="input" data-cities autocomplete="off" value="${src.city || S.city || ''}" placeholder="Начните вводить город"></div></div>
@@ -235,6 +237,9 @@ export async function viewEditor(id, q) {
     ED_STEPS.forEach(([x], k) => $(`#${x}`).classList.toggle('cur', k === i));
     $$('[data-step]').forEach((x) => { const on = Number(x.dataset.step) === i; x.classList.toggle('cur', on); if (on) x.setAttribute('aria-current', 'step'); else x.removeAttribute('aria-current'); });
     const last = i === ED_STEPS.length - 1;
+    $('#ed-mh').textContent = last ? (l ? 'Изменения' : 'Всё верно?') : i ? ED_STEPS[i][1] : 'Что продаёте?';
+    $('#ed-ml').textContent = `Шаг ${i + 1} из ${ED_STEPS.length} · ${ED_STEPS[i][1]}`;
+    $('#dock-next').innerHTML = last || l ? 'Далее' : String(html`Далее<i> · ${ED_STEPS[i + 1][1]}</i>`);
     $('.ed-dock [data-prev]').classList.toggle('hidden', !i); // 1.55.0: на первом шаге «Назад» нет — «Далее» на всю ширину, без пустого места слева
     $('#dock-next').classList.toggle('hidden', last);
     $('#dock-send').classList.toggle('hidden', !l && !last);
@@ -245,7 +250,8 @@ export async function viewEditor(id, q) {
   $$('[data-next]').forEach((b) => { b.onclick = () => goStep(Math.min(st.step + 1, ED_STEPS.length - 1), true); });
   $$('[data-prev]').forEach((b) => { b.onclick = () => goStep(Math.max(st.step - 1, 0)); });
   // 17.12 (видео владельца): «Назад» в новом объявлении — туда, откуда открыли «+», а не в «Мои объявления».
-  { const eb = $('[data-ed-back]'); if (eb) eb.onclick = (e) => { if (S.from) { e.preventDefault(); history.back(); } }; }
+  // На телефоне «‹» — к предыдущему шагу, с первого — со страницы (как в приложении).
+  { const eb = $('[data-ed-back]'); if (eb) eb.onclick = (e) => { if (st.step && matchMedia('(max-width: 760px)').matches) { e.preventDefault(); goStep(st.step - 1); } else if (S.from) { e.preventDefault(); history.back(); } }; }
   $$('[data-step]').forEach((b) => { b.onclick = () => goStep(Number(b.dataset.step), true); });
   const dd = $('#draft-drop');
   if (dd) dd.onclick = async () => { await draftDrop(); go('/new?fresh=1', true); };

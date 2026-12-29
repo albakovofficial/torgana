@@ -12,7 +12,7 @@ import { BOOST, boostBusy, boostCard, boostOn, boostPrices, promoCard } from './
 import { boostModal } from './boost-modal.js';
 import { ratingCard, ratingLine } from './reviews.js';
 import { MY_TAG, atTime, isExpired, shareLink } from './profile.js';
-import { nameSeal, trustBadges } from './badges.js';
+import { nameSeal } from './badges.js';
 import { mountVariantPicker } from './listing-variants.js';
 import { saleChip, wasPrice } from './sale.js';
 import { repostSheet } from './myarchive.js';
@@ -78,25 +78,19 @@ export async function viewListing(id) {
       <a class="btn btn-soft btn-sm" href="/search?category=transport&sub=parts&a_brand=${encodeURIComponent(a.brand || '')}${a.model ? `&q=${encodeURIComponent(a.model)}` : ''}">Ещё для ${a.model || a.brand}</a></div>` : ''}</div>` : '';
   const specVal = (x) => (x.key === 'color' && COLOR_HEX[x.value] ? html`<i class="sp-dot" style="background:${COLOR_HEX[x.value]}"></i>${x.value}` : x.value);
   const kv = (rows) => html`<dl class="kv">${rows.map((x) => html`<div><dt>${x.label}</dt><dd>${specVal(x)}</dd></div>`)}</dl>`;
-  const terms = [
-    [l.delivery ? 'truck' : 'users', l.delivery ? 'Отправит по России' : 'Только встреча', l.delivery ? 'ok' : ''],
-    l.price !== null ? ['tag', l.bargain ? 'Торг уместен' : 'Без торга', l.bargain ? 'ok' : ''] : null,
-    l.exchange ? ['refresh', 'Возможен обмен', 'ok'] : null
-  ].filter(Boolean);
-
   let ownerBanner = '';
   if (l.isOwner && l.rejectFinal) {
     // 1.82.0: отклонено насовсем — исправить и обжаловать нельзя, только удалить.
     ownerBanner = html`<div class="banner danger"><strong>Объявление отклонено модерацией.</strong> Причина: ${l.rejectReason || 'не указана'}. Исправить или опубликовать его снова нельзя — только удалить. Если не согласны — напишите в <a href="/messages/support">поддержку</a>.</div>`;
   } else if (l.isOwner && l.status === 'rejected') {
-    ownerBanner = html`<div class="banner danger"><strong>Объявление отклонено модерацией.</strong> Причина: ${l.rejectReason || 'не указана'}.
+    ownerBanner = html`<div class="banner danger"><strong>Объявление нужно исправить.</strong> Причина: ${l.rejectReason || 'не указана'}.
       <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap"><a class="btn btn-dark btn-sm" href="/edit/${l.id}">Исправить</a>
       ${l.appealReply ? '' : l.appealText ? html`<span class="tag">Апелляция отправлена</span>` : html`<button class="btn btn-line btn-sm" data-appeal>Не согласен — подать апелляцию</button>`}</div>
       ${l.appealReply ? html`<div style="margin-top:10px"><strong>Ответ на апелляцию:</strong> ${l.appealReply}</div>` : ''}</div>`;
   } else if (l.isOwner && l.status === 'pending') {
     ownerBanner = reviewCard(data.review, l);
   } else if (l.isOwner && l.status === 'scheduled') {
-    ownerBanner = html`<div class="banner ok"><strong>Проверено — опубликуем ${atTime(l.publishAt)} (мск).</strong> До этого объявление видите только вы. Опубликовать раньше можно кнопкой справа.</div>`;
+    ownerBanner = html`<div class="banner ok"><strong>Проверено — опубликуем ${atTime(l.publishAt)} (мск).</strong> До этого объявление видите только вы. Раньше — кнопкой «Опубликовать сейчас».</div>`;
   } else if (l.isOwner && l.status === 'archived') {
     ownerBanner = isExpired(l)
       ? html`<div class="banner soft"><strong>Прошло 30 дней — объявление снято.</strong> Если ещё актуально, опубликуйте снова: это бесплатно, оно окажется среди свежих.</div>`
@@ -152,7 +146,7 @@ export async function viewListing(id) {
   const buyer = !l.isOwner && !l.demo && l.status === 'active';
   const priceBlock = sale ? html`<div class="ip-sale"><div class="ip-col"><div class="item-price is-sale"><span data-price>${price(sale.price, l.priceUnit)}</span></div><div class="ip-was">${wasPrice(l.price, l.priceUnit)}</div></div>${saleChip(sale)}</div>`
     : html`<div class="item-price ${price(l.price, l.priceUnit).length > 9 ? 'long' : ''}"><span data-price>${price(l.price, l.priceUnit)}</span></div>`;
-  const chips = [l.delivery ? html`<span>${ic('truck', 15, 2.1)}Доставка по России</span>` : '', l.price && l.bargain ? html`<span class="ok">${ic('tag', 15, 2.1)}Торг уместен</span>` : '',
+  const chips = [l.price && l.bargain ? html`<span class="ok">${ic('tag', 15, 2.1)}Торг уместен</span>` : '', l.delivery ? html`<span>${ic('truck', 15, 2.1)}Доставка по России</span>` : '',
     l.exchange ? html`<span>${ic('refresh', 15, 2.1)}Возможен обмен</span>` : ''].filter((x) => String(x));
   const where = [l.metro ? station : '', l.city + (l.district ? `, ${l.district}` : ''), when(l.createdAt)];
   const favBtn = l.isOwner ? '' : html`<button class="icon-btn lb-fav ${l.isFav ? 'on' : ''}" data-fav="${l.id}" aria-label="${l.isFav ? 'Убрать из избранного' : 'В избранное'}" aria-pressed="${l.isFav ? 'true' : 'false'}">${ic('heart', 20)}</button>`;
@@ -169,7 +163,7 @@ export async function viewListing(id) {
   const sellerCard = html`<div class="lb-card lb-seller">
       <a href="/u/${seller.id}" class="lb-who">${ava(seller)}<span><b>${nameSeal(seller.name, seller.badges)}</b>
         <small class="lb-sub">${seller.rep ? ratingLine(seller.rep.rating, { empty: true }) : ''}<span class="lb-fols ${seller.followers ? '' : 'hidden'}"><b data-followers>${NF.format(seller.followers || 0)}</b> <i data-followers-w>${plural(seller.followers || 0, 'подписчик', 'подписчика', 'подписчиков')}</i></span></small></span></a>
-      ${statusLine(seller.status)}${!seller.status && seller.badges && seller.badges.phone ? html`<span class="pf-badges">${trustBadges({ ...seller.badges, biz: null })}</span>` : ''}
+      ${statusLine(seller.status)}
       ${l.doc && l.doc.kind ? docBadge(seller.docs, l.doc.kind) : ''}
       <div class="lb-two"><a class="lb-all" href="/u/${seller.id}">Объявления <span>${seller.activeCount}</span></a>${l.isOwner ? '' : followBtn(seller.id, seller.following)}</div>
       ${rated ? ratingCard(seller.rep, { compact: true, href: `/u/${seller.id}?tab=reviews` }) : ''}
@@ -179,7 +173,7 @@ export async function viewListing(id) {
       ${l.price && l.bargain ? html`<button class="btn btn-tint btn-lg btn-block" data-offer>${ic('tag', 19, 2)}<span>Своя цена</span></button>` : ''}</div>` : '';
   app.innerHTML = String(html`<div class="wrap lb">
     <nav class="crumbs" aria-label="Навигация"><a href="/">Главная</a><span aria-hidden="true">›</span><a href="${cpath(l.category)}">${catName(l.category)}</a>${l.subcategory ? html`<span aria-hidden="true">›</span><a href="/c/${l.category}/${l.subcategory}">${subName(l.subcategory)}</a>` : ''}</nav>
-    <div class="lb-mtop"><a href="${cpath(l.category, l.city)}" class="icon-btn" data-m-back aria-label="Назад">${ic('left', 20, 2.2)}</a><span></span>${shareBtn}${favBtn}</div>
+    <div class="lb-mtop"><a href="${cpath(l.category, l.city)}" class="icon-btn" data-m-back aria-label="Назад">${ic('left', 20, 2.2)}</a><span></span>${favBtn}${shareBtn}</div>
     ${ownerBanner ? html`<div style="margin-bottom:20px">${ownerBanner}</div>` : ''}
     <div class="lb-grid">
       <div class="lb-left">
@@ -226,6 +220,10 @@ export async function viewListing(id) {
 
   if (l.status === 'active') api('POST', '/api/stats/view', { id: l.id, src: statSource() }).catch(() => {});
 
+  // Уходя со страницы, снимаем обработчики окна: иначе каждое открытое объявление оставалось в памяти вкладки.
+  const off = []; setCleanup(() => off.forEach((f) => f()));
+  const onResize = (fn) => { window.addEventListener('resize', fn, { passive: true }); off.push(() => window.removeEventListener('resize', fn)); };
+
   // галерея: лента слайдов — едет за пальцем, листается плавно, на краях пружинит
   const track = $('#gtrack');
   const EASE = 'transform .42s cubic-bezier(.22,.8,.24,1)';
@@ -271,7 +269,7 @@ export async function viewListing(id) {
         } catch { /* нет связи — спросим ещё раз */ }
       }, 4000);
     }
-    setCleanup(() => { document.removeEventListener('visibilitychange', vis); clearInterval(poll); if (player) player.destroy(); });
+    off.push(() => { document.removeEventListener('visibilitychange', vis); clearInterval(poll); if (player) player.destroy(); });
   }
   // Нажатие на фото — просмотр на весь экран внутри Торганы (видео играет на месте).
   const photoList = media.filter((m) => !m.video).map((m) => m.src);
@@ -314,7 +312,7 @@ export async function viewListing(id) {
   };
   g.addEventListener('touchend', swEnd);
   g.addEventListener('touchcancel', swEnd);
-  window.addEventListener('resize', () => place(0, false), { passive: true });
+  onResize(() => place(0, false));
 
   // Капсула на телефоне: цена не помещается целиком — «Написать» сжимается до иконки, иначе цена упирается в кнопку.
   const dock = $('.lb-dock');

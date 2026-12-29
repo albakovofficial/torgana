@@ -3,9 +3,7 @@
 // 27.12: награды и коллекция оформления, стикеры в чате, эффект сделки, новогодняя коллекция.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
-const { startServer, registerUser, publish, client } = require('./helpers');
+const { startServer, registerUser, publish, client, dbOf } = require('./helpers');
 
 let srv; let admin; let seller; let buyer; let open;
 before(async () => {
@@ -76,7 +74,7 @@ test('стикеры: подпись — текст сообщения, чужо
 
 test('сделка: эффект выбирает продавец, обоим — награда, остаётся навсегда', async () => {
   assert.equal((await buyer.get(`/api/conversations/${cid}`)).data.deal.fx, undefined, 'до сделки эффекта нет');
-  const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
+  const db = dbOf(srv);
   db.prepare("INSERT INTO user_items (user_id, item, at) VALUES (?, 'fx:salute', 1)").run(seller.user.id);
   assert.equal((await seller.post('/api/my/style', { fx: 'salute' })).status, 200, 'купленное можно надеть');
   await buyer.post(`/api/conversations/${cid}/deal`, { answer: 'yes' });
@@ -95,7 +93,7 @@ test('модератору открыта вся коллекция; удалё�
   const s = await style(admin);
   for (const x of ['frame:dragon', 'cover:square', 'st:cat', 'fx:coins', 'icon:gold', 'ava:deer']) assert.ok(s.own.includes(x), x);
   assert.equal((await admin.post('/api/my/style', { frame: 'dragon', cover: 'ship', name: 'gold' })).status, 200);
-  const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
+  const db = dbOf(srv);
   db.prepare('UPDATE users SET deleted_at = 1 WHERE id = ?').run(seller.user.id); db.close();
   assert.equal((await buyer.get('/api/conversations')).data.items[0].other.style, undefined);
 });

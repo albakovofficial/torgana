@@ -7,7 +7,6 @@ import { resizeImage } from './photos.js';
 import { renderHeader, setUnread } from './layout.js';
 import { go, requireAuth, setTitle } from './router.js';
 import { renderFollowing } from './search.js';
-import { doneScreen, morph } from './figdone.js';
 import { verifyModal } from './authsheet.js';
 import { paintMyDeals } from './trades.js';
 import { paintReviews, ratingLine } from './reviews.js';
@@ -45,7 +44,7 @@ function profileTodo(u) {
 }
 // Своя карточка слева в профиле и настройках: фото с камерой, имя, отметка проверки, цифры, что ещё заполнить.
 // 1.49.0: имя и галочка бренда — в одну строку, из отметок — только проверка ИП/компании и телефона;
-// у магазина — своя обложка и две плитки: «Статистика» и «Настройка витрины».
+// у магазина — своя обложка и две плитки: «Статистика» и «Витрина».
 export function idCard(u, stats = []) {
   const { todo, pct } = profileTodo(u);
   const sh = u.shop; // витрина — при тарифе или у официального аккаунта
@@ -69,7 +68,7 @@ export function idCard(u, stats = []) {
     ${stats.length ? html`<div class="pf-nums">${stats.map(([n, k, href]) => html`<a class="pf-num" href="${href}"><b>${NF.format(n)}</b><span>${k}</span></a>`)}</div>` : ''}
     ${sh ? html`<div class="pf-tools">
       <a class="pft" href="/profile/business/stats"><span class="pft-ic">${ic('chart', 19, 2.2)}</span><b>Статистика</b><small>Показы и переходы</small><span class="pft-go">${ic('right', 16, 2.4)}</span></a>
-      <a class="pft" href="/profile/business/shop"><span class="pft-ic">${ic('store', 19, 2.2)}</span><b>Настройка витрины</b><small>Обложка и описание</small><span class="pft-go">${ic('right', 16, 2.4)}</span></a>
+      <a class="pft" href="/profile/business/shop"><span class="pft-ic">${ic('store', 19, 2.2)}</span><b>Витрина</b><small>Обложка и описание</small><span class="pft-go">${ic('right', 16, 2.4)}</span></a>
     </div>` : ''}
     ${pct < 100 ? html`<div class="pf-progress ${todoClosed() ? 'closed' : ''}">
       <button type="button" class="pf-progress-head" data-todo-toggle aria-expanded="${todoClosed() ? 'false' : 'true'}" aria-label="${todoClosed() ? 'Показать, что ещё заполнить' : 'Скрыть список'}"><span>Профиль заполнен</span><b>${pct}%</b>${ic('down', 16, 2.4)}</button>
@@ -86,10 +85,7 @@ export function bindIdCard(again) {
   $('[data-ava-pick]').onclick = () => pickAvatar(again);
   // 9.12: на телефоне шапки нет — колокольчик и меню ≡ в карточке профиля, как в приложении
   { const b = $('[data-bell-p]'); if (b) b.onclick = openNotices; const m = $('[data-menu-p]'); if (m) m.onclick = openMenu; }
-  { const sh = $('[data-share-me]'); if (sh) sh.onclick = async () => { // как «Поделиться» в приложении: ссылка на свою страницу продавца
-    const url = `${location.origin}/u/${S.user.id}`;
-    try { if (navigator.share) await navigator.share({ title: S.user.name, url }); else { await navigator.clipboard.writeText(url); toast('Ссылка скопирована'); } } catch { /* отменили */ }
-  }; }
+  { const sh = $('[data-share-me]'); if (sh) sh.onclick = () => shareLink(`${location.origin}/u/${S.user.id}`, S.user.name); } // как «Поделиться» в приложении: ссылка на свою страницу продавца
   // 1.50.4: своё описание магазина — первые строки и «Ещё», если текст длиннее.
   const ab = $('[data-about]'); const more = $('[data-about-more]');
   if (ab && more) {
@@ -199,7 +195,7 @@ export async function viewProfile(section, q) {
   const sec = statId ? 'stats' : bizSub !== null ? 'business' : section || 'listings';
   // значок и цвет обложки раздела — как в приложении (BizSection.tone)
   const BIZ_COVER = { '': ['store', 'yellow'], shop: ['store', 'blue'], stats: ['chart', 'purple'], staff: ['users', 'green'], replies: ['bolt', 'teal'] };
-  const BIZ_TITLE = { '': 'Для бизнеса', shop: 'Настройка витрины', stats: 'Статистика магазина', staff: 'Сотрудники', replies: 'Быстрые ответы' };
+  const BIZ_TITLE = { '': 'Для бизнеса', shop: 'Витрина', stats: 'Статистика магазина', staff: 'Сотрудники', replies: 'Быстрые ответы' };
   setTitle(sec === 'business' ? BIZ_TITLE[bizSub] : { stats: 'Статистика', reviews: 'Отзывы и сделки', following: 'Подписки' }[sec] || 'Профиль');
   const u = S.user;
   const [{ items }, drafts] = await Promise.all([api('GET', '/api/my/listings'), hub ? draftFlush().then(loadDrafts) : []]);
@@ -219,7 +215,7 @@ export async function viewProfile(section, q) {
   const head = sec === 'business'
     ? pageCover({ title: BIZ_TITLE[bizSub], back: bizSub ? '/profile/business' : '/profile', icon: (BIZ_COVER[bizSub] || BIZ_COVER.shop)[0], tone: (BIZ_COVER[bizSub] || BIZ_COVER.shop)[1],
       below: bizSub === 'stats' ? seg([['7', '7 дней'], ['30', '30 дней'], ['90', '90 дней']], bizDays, (v) => `/profile/business/stats?days=${v}`) : '',
-      side: bizSub === '' ? html`<a class="btn btn-soft" href="/business">${ic('tag', 18, 2)}<span>Тарифы и цены</span></a>` : '' })
+      side: bizSub === '' ? html`<a class="btn btn-soft" href="/business" aria-label="Тарифы и цены">${ic('tag', 18, 2)}<span>Тарифы и цены</span></a>` : '' })
     : sec === 'stats'
     ? pageCover({ title: 'Статистика', back: '/profile', icon: 'chart', tone: 'teal', below: seg([['7', '7 дней'], ['30', '30 дней'], ['0', 'Всё время']], days, (v) => `/profile/stats/${statId}?days=${v}`) })
     : sec === 'following'

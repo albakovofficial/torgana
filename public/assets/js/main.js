@@ -134,7 +134,6 @@ function setupPullToRefresh() {
 function applyMe(r) {
   const changed = (S.user && S.user.id) !== (r.user && r.user.id);
   S.user = r.user;
-  S.first = r.first || null; // медаль «Один из первых»: { left, form }
   S.badgeMore = Math.max(0, (r.badge || 0) - (r.unread || 0) - (r.notices || 0)); // 1.104.0: у модератора — «Ждут решения»
   setUnread(r.unread || 0);
   setFresh(r.fresh);
@@ -184,7 +183,7 @@ async function boot() {
   }
   renderFooter();
   metrikaStart();
-  // Приложение открыли заново, а платёж ушёл на ЮKassa недавно — сразу показываем, чем закончилось.
+  // Ушли на ЮKassa и открыли Торгану заново — один раз показываем, чем закончилось.
   const pend = payPending();
   if (pend && !location.pathname.startsWith('/pay/')) history.replaceState(null, '', `/pay/${pend}`);
   await render();
