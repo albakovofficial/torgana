@@ -4,6 +4,8 @@
 // уведомления о сообщениях и решениях модерации, отписка, ошибки почтового сервиса.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const path = require('node:path');
+const { DatabaseSync } = require('node:sqlite');
 const { startServer, startSmtp, client, registerUser, publish, codeOf } = require('./helpers');
 
 let srv; let smtp; let admin; let anna; let boris;
@@ -152,8 +154,12 @@ test('восстановление пароля', async () => {
   assert.equal((await g.get(`/api/auth/reset?token=${token}`)).data.valid, true);
   assert.equal((await g.get(`/api/auth/reset?token=${'0'.repeat(64)}`)).data.valid, false);
   assert.equal((await g.post('/api/auth/reset', { token, password: '123' })).status, 400);
+  // 1.153.0: раньше входил через Apple — после своего пароля привязки больше нет.
+  const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db')); db.exec('PRAGMA busy_timeout = 5000');
+  db.prepare("INSERT INTO oauth_accounts (provider, provider_id, user_id, email, created_at) SELECT 'apple', 'a1', id, email, 0 FROM users WHERE email = 'anna@test.local'").run(); db.close();
   const ok = await g.post('/api/auth/reset', { token, password: 'New-password-1' });
   assert.equal(ok.status, 200);
+  assert.deepEqual(ok.data.user.oauth, []);
   assert.equal(ok.data.user.email, 'anna@test.local');
   assert.equal((await g.post('/api/auth/reset', { token, password: 'Another-pass1' })).status, 400, 'ссылка одноразовая');
   assert.equal((await other.get('/api/me')).data.user, null, 'другие сессии завершены');
