@@ -28,7 +28,7 @@ test('понятный адрес: транслитерация названия
 test('объявление: заголовок, описание, canonical с названием, карточка для мессенджеров, разметка, снимок', async () => {
   const p = await page(`/l/${id}`);
   assert.equal(p.status, 200);
-  assert.match(p.html, /<title>Купить велосипед Stels Navigator 26&quot; в Казани за 15 000 ₽ — Торгана<\/title>/);
+  assert.match(p.html, /<title>Велосипед Stels Navigator 26&quot; — купить в Казани за 15 000 ₽ — Торгана<\/title>/);
   assert.match(p.html, new RegExp(`<link rel="canonical" href="https://torgana\\.test/l/${id}-velosiped-stels-navigator-26">`));
   assert.match(p.html, /<meta property="og:image" content="https:\/\/torgana\.test\/assets\/og\.jpg">/, 'без фото — фирменная картинка');
   assert.match(p.html, /<meta property="og:type" content="product">/);
@@ -43,7 +43,10 @@ test('объявление: заголовок, описание, canonical с �
 });
 
 test('на проверке — noindex; несуществующее — 404', async () => {
-  assert.match((await page(`/l/${pending}`)).html, /<meta name="robots" content="noindex">/);
+  const w = await page(`/l/${pending}`);
+  assert.equal(w.status, 200);
+  assert.match(w.html, /<meta name="robots" content="noindex">/);
+  assert.match(w.html, /<title>Объявление недоступно — Торгана<\/title>/);
   const p = await page('/l/999999');
   assert.equal(p.status, 404);
   assert.match(p.html, /noindex/);
@@ -99,7 +102,7 @@ test('1.33: разделы второго уровня, страницы пом�
   const cars = await publish(seller, admin, { title: 'Toyota Camry 2.5', category: 'transport', subcategory: 'cars', attrs: { brand: 'Toyota', model: 'Camry', year: 2018, mileage: 86500, gearbox: 'Автомат' }, city: 'Москва', price: 2350000, description: 'Один владелец, обслуживание у дилера.' });
   // объявление: характеристики в заголовке и описании, марка и свойства в разметке, путь через раздел
   const l = await page(`/l/${cars}`);
-  assert.match(l.html, /<title>Купить Toyota Camry · 2018 · автомат[^<]*в Москве за 2 350 000 ₽[^<]*<\/title>/);
+  assert.match(l.html, /<title>Toyota Camry · 2018 · автомат[^<]* — купить в Москве за 2 350 000 ₽[^<]*<\/title>/);
   const ld = JSON.parse(/<script type="application\/ld\+json">(.+?)<\/script>/.exec(l.html)[1]);
   assert.equal(ld.brand.name, 'Toyota');
   assert.ok(ld.additionalProperty.some((x) => x.name === 'Пробег'));
