@@ -81,6 +81,9 @@ const initial = (name) => (String(name || '?').trim()[0] || '?').toUpperCase();
 // Аватарка: фото профиля или первая буква имени на изумрудном круге. cls — sm | lg | xl.
 export const ava = (u, cls = '') => html`<span class="avatar ${cls}">${u && u.avatar ? html`<img src="${u.avatar}" alt="" loading="lazy">` : initial(u && u.name)}</span>`;
 
+/** Длительность: 0:07 */
+export const mmss = (sec) => { const s = Math.max(0, Math.floor(sec || 0)); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
+
 // ================= состояние =================
 export const S = {
   config: { categories: [], cities: [], payments: false, mail: false, supportEmail: '', priceUnits: [''] },

@@ -9,7 +9,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
-const { spawnSync } = require('node:child_process');
+const { spawnSync, execFileSync } = require('node:child_process');
 const { startServer, registerUser } = require('./helpers');
 const { ladder, level, master } = require('../lib/transcode');
 
@@ -331,3 +331,29 @@ async function login(srv, email) {
   assert.equal(r.status, 200, JSON.stringify(r.data));
   return c;
 }
+
+test('обрезка: из длинного видео остаётся только выбранный кусок, целиком его никому не отдают', needFfmpeg, async () => {
+  const srv = await startServer({ FFMPEG_PATH: 'ffmpeg' });
+  try {
+    const seller = await registerUser(srv.base, { name: 'Продавец', email: 'seller@test.local' });
+    // 80 секунд: до 40-й красное, после — зелёное
+    const src = path.join(srv.tmp, 'long.mp4');
+    execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'color=red:s=320x568:r=10:d=40', '-f', 'lavfi', '-i', 'color=green:s=320x568:r=10:d=40', '-f', 'lavfi', '-i', 'sine=d=80', '-filter_complex', '[0:v][1:v]concat=n=2[v]', '-map', '[v]', '-map', '2:a', '-pix_fmt', 'yuv420p', '-c:a', 'aac', src]);
+    const long = fs.readFileSync(src);
+    await until(async () => ((await seller.get('/api/config')).data.video.trim ? 1 : null), 'сервер нашёл ffmpeg');
+    const start = (b) => seller.post('/api/videos', { name: 'a.mp4', type: 'video/mp4', size: long.length, duration: 80, ...b });
+    assert.equal((await start({})).status, 400, 'без обрезки длинное не принимаем');
+    for (const bad of [{ from: 0, to: 80 }, { from: 5, to: 5.5 }, { from: -1, to: 5 }, { from: 'а', to: 5 }, { from: 10 }]) assert.equal((await start(bad)).status, 400, JSON.stringify(bad));
+    const file = await upload(srv, seller, long, { from: 42, to: 50 });
+    assert.equal((await fetch(`${srv.base}/uploads/${file}`)).status, 404, 'пока не вырезали, исходник закрыт');
+    const id = await withListing(srv, seller, file);
+    const info = await until(async () => { const v = (await listing(seller, id)).videoInfo; return v && v.state === 'ready' ? v : null; }, 'обрезанное видео готово');
+    assert.ok(Math.abs(info.duration - 8) < 0.5, `длится ${info.duration}`);
+    const kept = path.join(srv.tmp, 'uploads', file);
+    const secs = Number(execFileSync('ffprobe', ['-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', kept]).toString());
+    assert.ok(Math.abs(secs - 8) < 0.5, 'на диске — тоже только кусок');
+    const px = execFileSync('ffmpeg', ['-v', 'error', '-i', kept, '-frames:v', '1', '-vf', 'scale=1:1', '-f', 'rawvideo', '-pix_fmt', 'rgb24', '-']);
+    assert.ok(px[1] > 80 && px[0] < 60, `первый кадр — уже зелёный: ${[...px]}`);
+    assert.equal((await fetch(`${srv.base}/uploads/${file}`)).status, 404, 'исходник по адресу не отдаётся');
+  } finally { await srv.stop(); }
+});

@@ -90,7 +90,7 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
           <div class="ed-cats-w"><div class="ed-cats" role="radiogroup" aria-label="Категория">
             ${S.config.categories.map((c) => html`<button type="button" role="radio" aria-checked="false" data-cat="${c.id}" title="${c.name}"><span class="ed-cat-pic" aria-hidden="true">${CAT_3D.has(c.id) ? html`<img src="/assets/pics/cat-${c.id}.webp" alt="" decoding="async">` : html`<span class="ed-cat-ic ic3d c-${c.id}">${catIc(c.id, 22)}</span>`}</span><span class="ed-cat-n">${ED_SHORT[c.id] || c.name}</span></button>`)}</div></div>
           <div class="hidden" id="sub-field"><div id="subs"></div></div>`)}
-        ${step(2, 's-photos', 'Фото и видео', rules.on ? `От ${rules.minPhotos} до 10 фото (с несколькими цветами — до 20) и одно видео до минуты. Первое фото — обложка в поиске.` : 'До 10 фото (с несколькими цветами — до 20) и одно видео до минуты. Первое фото — обложка в поиске.', html`${rules.on ? html`<p class="ed-good">${ic('camera', 16, 2)}<span><b>Качественные фото</b> — чёткие и светлые, лучше при дневном свете: товар целиком, детали, недостатки. Тёмные, размытые и чужие фото модератор не пропустит.</span></p>` : ''}<div id="photos"></div>
+        ${step(2, 's-photos', 'Фото и видео', rules.on ? `От ${rules.minPhotos} до 10 фото (с несколькими цветами — до 20) и одно видео до минуты. Первое фото — обложка в поиске.` : 'До 10 фото (с несколькими цветами — до 20) и одно видео до минуты. Первое фото — обложка в поиске.', html`${rules.on ? html`<p class="ed-good">${ic('camera', 16, 2)}<span><b>Качественные фото</b> — чёткие и светлые, лучше при дневном свете: товар целиком, детали, недостатки. Тёмные, размытые и чужие фото модератор не пропустит.</span></p>` : ''}<div id="photos"></div><div id="video-slot"></div>
           <input type="file" id="file" accept="image/jpeg,image/png,image/webp" multiple class="sr" tabindex="-1">
           <input type="file" id="vfile" accept="video/mp4,video/quicktime,.mp4,.mov,.m4v" class="sr" tabindex="-1">`)}
         ${step(3, 's-specs', 'Характеристики', 'Главное о товаре — по этим полям покупатели ищут в фильтрах.', html`
@@ -99,11 +99,10 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
           <div class="ed-autot hidden" id="auto-title" aria-live="polite"></div>
           <div class="field hidden" id="cond-field"><span class="label">Состояние</span><div class="ed-seg" role="radiogroup" aria-label="Состояние">
             ${[['new', 'Новое'], ['used', 'Б/у'], ['', 'Не указывать']].map(([v, t]) => html`<button type="button" role="radio" data-cond="${v}">${t}</button>`)}</div></div>
-          <details class="ed-more" id="ed-more"><summary><span class="em-ic">${ic('sparkle', 20, 1.9)}</span><span class="eb-t"><b>Дополнительно</b><small id="more-sub">характеристики, VIN, видео — по желанию</small></span><span class="em-open">${ic('down', 18, 2)}</span></summary>
+          <details class="ed-more" id="ed-more"><summary><span class="em-ic">${ic('sparkle', 20, 1.9)}</span><span class="eb-t"><b>Дополнительно</b><small id="more-sub">характеристики и VIN — по желанию</small></span><span class="em-open">${ic('down', 18, 2)}</span></summary>
             <div class="ed-more-in">
               <div class="ed-attrs hidden" id="attrs-more"></div>
               <div id="vin-slot"></div>
-              <div id="video-slot"></div>
             </div>
           </details>`)}
         ${step(4, 's-price', 'Цена и описание', 'Подскажем цену по похожим объявлениям.', html`

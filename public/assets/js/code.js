@@ -1,6 +1,6 @@
 // Код из письма для входа в модерацию: шесть клеток, рамка фокуса и кнопка. У пользователей код — на карточке
 // с фигурой (authcard.js).
-import { $, $$, html } from './core.js';
+import { $, $$, html, mmss } from './core.js';
 import { ic } from './icons.js';
 import { toast } from './ui.js';
 
@@ -67,7 +67,6 @@ export function codeForm(root, { email, wait: left0 = 60, send, check }) {
   const go = $('.code-go', root);
   const again = $('[data-again]', root);
   let left = left0; let timer = null;
-  const mmss = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
   const tick = () => {
     again.disabled = left > 0;
     again.innerHTML = String(html`${ic('refresh', 14, 2.2)}${left > 0 ? `Отправить снова через ${mmss(left)}` : 'Отправить снова'}`);
