@@ -83,7 +83,7 @@ describe('вход через Яндекс ID и VK ID убран (1.79.0)', () 
     db.close();
     srv2 = await srv2.restart();
     assert.equal((await client(srv2.base).post('/api/auth/login', { email: 'anna@test.local', password: 'Password123' })).status, 200);
-    assert.equal((await client(srv2.base).get(`/api/users/${user.user.id}`)).data.user.badges.phone, true);
+    assert.equal((await client(srv2.base).get(`/api/users/${user.user.id}`)).data.user.badges.phone, false); // 1.150.0: значок убран у всех, поле осталось для прежних версий приложения
     const db2 = new DatabaseSync(file);
     assert.equal(db2.prepare('SELECT COUNT(*) AS n FROM oauth_accounts').get().n, 0);
     db2.close();

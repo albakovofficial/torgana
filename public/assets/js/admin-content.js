@@ -148,7 +148,7 @@ function modParts(d) {
   const specs = [['Категория', catName(l.category)], ['Раздел', subName(l.subcategory) || '—'], ...(l.specs || []).map((x) => [x.label, x.value]),
     // 1.70.0: у объявления с вариантами — «от …», общая цена и все цвета с размерами, своими ценами и наличием.
     ...(l.variants ? [['Цена', `${priceFrom(l.price, l.priceUnit, l.variants.priceFrom)} · общая ${price(l.variants.base, l.priceUnit)}`], ['Цвета и размеры', listingVariantsText(l.variants, l.priceUnit)]] : [['Цена', price(l.price, l.priceUnit)]]),
-    ['Город', l.city], ...(l.metro ? [['Метро', l.metro]] : []), ...(l.district ? [['Район', l.district]] : []), ['Состояние', CONDITION_LABEL[l.condition]],
+    ['Город', l.city], ...(l.metro ? [['Метро', l.metro]] : []), ...(l.district ? [['Район', l.district]] : []), ...((l.specs || []).some((x) => x.label === 'Состояние') ? [] : [['Состояние', CONDITION_LABEL[l.condition]]]),
     ['Доставка', l.delivery ? 'Отправит по России' : 'Только встреча'], ['Создано', when(l.createdAt)], ['Изменено', when(l.updatedAt)],
     ['Просмотры', NF.format(l.views)], ['В избранном', NF.format(l.favCount)], ['Диалогов', NF.format(l.chats)]];
   // 16.12, вариант B: «Автопроверка» списком — красное (похоже на запрещённое, со словами), жёлтое (замечания), зелёное (чисто).

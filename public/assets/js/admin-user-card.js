@@ -31,7 +31,7 @@ export function userHead(u, d) {
   return html`<section class="uc-card uc-head">
     <div class="uc-top">${avaSeen(u, u.seen, 'xl')}<div class="uc-who">
       <h1>${nameSeal(u.name, { tm: u.trademark && u.trademark.live ? u.trademark : null })}</h1><div class="muted">№ ${u.id}${u.deletedAt ? '' : html` · ${seenLine(u.seen)}`}</div>
-      <div class="pf-badges">${userBadges({ ...u, reports: d.reports.against.filter((r) => !r.resolvedAt).length })}${u.emailVerified ? html`<span class="pf-badge ok">${ic('check', 13, 2.6)} Почта подтверждена</span>` : ''}${trustBadges({ phone: u.phoneVerified, biz: u.business && u.business.status === 'verified' ? { kind: u.business.kind === 'ip' ? 'ИП' : 'Компания', name: u.business.name } : null })}</div>
+      <div class="pf-badges">${userBadges({ ...u, reports: d.reports.against.filter((r) => !r.resolvedAt).length })}${u.emailVerified ? html`<span class="pf-badge ok">${ic('check', 13, 2.6)} Почта подтверждена</span>` : ''}${trustBadges({ biz: u.business && u.business.status === 'verified' ? { kind: u.business.kind === 'ip' ? 'ИП' : 'Компания', name: u.business.name } : null })}</div>
     </div></div>
     ${stats(u, d)}${by || gone ? html`<p class="uc-by">${[by, gone ? `удалил сам ${gone}` : ''].filter(Boolean).join(' · ')}</p>` : ''}
     <div class="uc-go"><button type="button" class="btn btn-accent" data-support="${u.id}">${ic('chat', 19, 2)}Написать</button>

@@ -12,7 +12,7 @@ import { BOOST, boostBusy, boostCard, boostOn, boostPrices, promoCard } from './
 import { boostModal } from './boost-modal.js';
 import { ratingCard, ratingLine } from './reviews.js';
 import { MY_TAG, atTime, isExpired, shareLink } from './profile.js';
-import { nameSeal, trustBadges } from './badges.js';
+import { nameSeal } from './badges.js';
 import { mountVariantPicker } from './listing-variants.js';
 import { saleChip, wasPrice } from './sale.js';
 import { repostSheet } from './myarchive.js';
@@ -169,7 +169,7 @@ export async function viewListing(id) {
   const sellerCard = html`<div class="lb-card lb-seller">
       <a href="/u/${seller.id}" class="lb-who">${ava(seller)}<span><b>${nameSeal(seller.name, seller.badges)}</b>
         <small class="lb-sub">${seller.rep ? ratingLine(seller.rep.rating, { empty: true }) : ''}<span class="lb-fols ${seller.followers ? '' : 'hidden'}"><b data-followers>${NF.format(seller.followers || 0)}</b> <i data-followers-w>${plural(seller.followers || 0, 'подписчик', 'подписчика', 'подписчиков')}</i></span></small></span></a>
-      ${statusLine(seller.status)}${!seller.status && seller.badges && seller.badges.phone ? html`<span class="pf-badges">${trustBadges({ ...seller.badges, biz: null })}</span>` : ''}
+      ${statusLine(seller.status)}
       ${l.doc && l.doc.kind ? docBadge(seller.docs, l.doc.kind) : ''}
       <div class="lb-two"><a class="lb-all" href="/u/${seller.id}">Объявления <span>${seller.activeCount}</span></a>${l.isOwner ? '' : followBtn(seller.id, seller.following)}</div>
       ${rated ? ratingCard(seller.rep, { compact: true, href: `/u/${seller.id}?tab=reviews` }) : ''}

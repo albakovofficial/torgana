@@ -57,13 +57,13 @@ export function bindModActions(root, after = () => render()) {
   });
 }
 
-// Кнопки решения для объявления в зависимости от состояния.
+// Кнопки решения для объявления в зависимости от состояния. Цвета везде одни, как в очереди: исправить — жёлтая, отклонить — красная.
 export const modButtons = (i) => html`
-  ${i.status === 'pending' ? html`<button class="btn btn-accent btn-sm" data-restore="${i.id}">Опубликовать</button><button class="btn btn-soft btn-sm" data-reject="${i.id}">На исправление</button><button class="btn btn-line btn-sm danger-t" data-decline="${i.id}">Отклонить</button>` : ''}
-  ${i.status === 'rejected' ? html`<button class="btn btn-accent btn-sm" data-restore="${i.id}">${i.appealAt ? 'Одобрить апелляцию' : 'Опубликовать'}</button>${i.rejectFinal ? html`<button class="btn btn-soft btn-sm" data-reject="${i.id}">На исправление</button>`
-    : html`<button class="btn btn-line btn-sm danger-t" data-decline="${i.id}">Отклонить насовсем</button>`}` : ''}
+  ${i.status === 'pending' ? html`<button class="btn btn-accent btn-sm" data-restore="${i.id}">Опубликовать</button><button class="btn btn-warn btn-sm" data-reject="${i.id}">На исправление</button><button class="btn btn-danger btn-sm" data-decline="${i.id}">Отклонить</button>` : ''}
+  ${i.status === 'rejected' ? html`<button class="btn btn-accent btn-sm" data-restore="${i.id}">${i.appealAt ? 'Одобрить апелляцию' : 'Опубликовать'}</button>${i.rejectFinal ? html`<button class="btn btn-warn btn-sm" data-reject="${i.id}">На исправление</button>`
+    : html`<button class="btn btn-danger btn-sm" data-decline="${i.id}">Отклонить насовсем</button>`}` : ''}
   ${i.appealAt ? html`<button class="btn btn-line btn-sm" data-deny="${i.id}">Отказать по апелляции</button>` : ''}
-  ${['active', 'sold', 'archived'].includes(i.status) ? html`<button class="btn btn-danger btn-sm" data-reject="${i.id}">На исправление</button><button class="btn btn-line btn-sm danger-t" data-decline="${i.id}">Отклонить</button>` : ''}
+  ${['active', 'sold', 'archived'].includes(i.status) ? html`<button class="btn btn-warn btn-sm" data-reject="${i.id}">На исправление</button><button class="btn btn-danger btn-sm" data-decline="${i.id}">Отклонить</button>` : ''}
   ${i.reports ? html`<button class="btn btn-soft btn-sm" data-dismiss="${i.id}">Нарушений нет</button>` : ''}`;
 export const STATUS_LABEL = { pending: 'На проверке', scheduled: 'Запланировано', active: 'Опубликовано', rejected: 'На исправлении', sold: 'Продано', archived: 'Снято', deleted: 'Удалено автором' };
 export const statusLabel = (l) => (l.status === 'rejected' && l.rejectFinal ? 'Отклонено' : STATUS_LABEL[l.status] || l.status);

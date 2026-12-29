@@ -5953,3 +5953,14 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .pick-ic { flex: none; display: grid; place-items: center; width: 38px; height: 38px; border-radius: 13px; background: var(--accent-soft); color: var(--accent); }
 /* Подпись под фото не прижата к краю пузыря. */
 .msg.has-photo:not(.no-text) > [data-mb] { display: block; padding: 2px 8px 4px; }
+
+/* ---------- 1.150.0: мелочи полной проверки ---------- */
+.btn-warn { background: var(--warn-soft); color: var(--c-8a5a00); }
+.mod-title { margin-top: 26px; } .mod-title + section { margin-top: 18px; } .mod-video + section { margin-top: 18px; } .mod-title + .mod-video { margin-top: 14px; }
+@media (max-width: 360px) { /* самые узкие телефоны: SE первой модели, половина экрана */
+  .hb-tabs button { padding-inline: 4px; font-size: 13.5px; white-space: nowrap; }
+  .uc-act { gap: 6px; padding-inline: 8px; } .uc-act b { font-size: 13px; }
+  .ma-chip { white-space: nowrap; }
+  .ed-cat-n { font-size: 12px; letter-spacing: -.02em; }
+  .own-act span { font-size: 12.5px; letter-spacing: -.02em; }
+}

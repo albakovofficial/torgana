@@ -199,7 +199,7 @@ document.addEventListener('click', async (e) => {
 export const followBtn = (id, on, cls = 'btn-soft') => html`<button type="button" class="btn ${cls} btn-block follow-btn ${on ? 'on' : ''}" data-follow="${id}" aria-pressed="${on ? 'true' : 'false'}">${followLabel(on)}</button>`;
 
 // 27.11: нажали на имя в шапке — карточка собеседника (вместо колонки справа): 21.12 — оценка по отзывам,
-// «Телефон подтверждён», сделки / ответ / жалобы, комплименты, напоминание о безопасности, ссылка на профиль.
+// сделки / ответ / жалобы, комплименты, напоминание о безопасности, ссылка на профиль.
 async function repPopover(btn, o, role) {
   const head = btn.closest('.chat-head');
   const old = $('.who-pop', head);
@@ -207,7 +207,6 @@ async function repPopover(btn, o, role) {
   const { user } = await api('GET', `/api/users/${o.id}`);
   head.insertAdjacentHTML('beforeend', String(html`<div class="who-pop" role="dialog" aria-label="Отзывы и сделки: ${o.name}">
     ${ratingCard(user.rep, { compact: true, href: `/u/${o.id}?tab=reviews` })}
-    ${user.badges && user.badges.phone ? html`<span class="pf-badge ok">${ic('check', 13, 2.4)} Телефон подтверждён</span>` : ''}
     <p class="rp-safe">${ic('shield', 18)}<span>${role === 'buyer' ? 'Не переходите в мессенджеры и не вносите предоплату — общайтесь здесь.' : 'Не называйте коды из СМС и не переходите по ссылкам «для получения оплаты».'}</span></p>
     <a class="rp-more" href="/u/${o.id}">Профиль и все объявления${ic('right', 16, 2.2)}</a>
   </div>`));

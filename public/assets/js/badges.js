@@ -12,7 +12,7 @@ export function planBadge(sh, plan = null, mine = false) {
   return html`<span class="pf-badge pf-tariff">${ic('store', 13, 2.2)} ${name}${until}</span>`;
 }
 
-// Значки доверия продавца: «Телефон подтверждён», «ИП проверен» / «Компания проверена».
+// Значки доверия продавца: «Магазин», «Проверенный бренд», «ИП проверен» / «Компания проверена».
 // 1.45.0: объёмная цветная галочка проверенного бренда (товарный знак сверен с реестром Роспатента) — рядом с именем.
 // У каждого значка свои id градиентов: общие id ломаются, если первый значок на странице скрыт.
 let sealN = 0;
@@ -37,7 +37,7 @@ export const nameSeal = (name, b) => {
   const title = b.official ? 'Официальный аккаунт Торганы' : `Проверенный бренд «${b.tm.name}» — товарный знак № ${b.tm.number} в реестре Роспатента`;
   return html`${n.slice(0, cut)}<span class="ns-tail">${n.slice(cut)}<span class="name-seal" title="${title}">${verifiedSeal(22)}</span></span>`;
 };
-export const trustBadges = (b) => (b ? html`${b.shop ? html`<span class="pf-badge dark">${ic('store', 13, 2)} Магазин</span>` : ''}${b.tm ? html`<span class="pf-badge seal" title="Товарный знак «${b.tm.name}», свидетельство Роспатента № ${b.tm.number}">${verifiedSeal(15)} Проверенный бренд</span>` : ''}${b.biz ? html`<span class="pf-badge ok" title="${b.biz.name}">${ic('shield', 13, 2)} ${{ 'ИП': 'ИП проверен', 'Самозанятый': 'Самозанятый' }[b.biz.kind] || 'Компания проверена'}</span>` : ''}${b.phone ? html`<span class="pf-badge ok">${ic('check', 13, 2.4)} Телефон подтверждён</span>` : ''}` : '');
+export const trustBadges = (b) => (b ? html`${b.shop ? html`<span class="pf-badge dark">${ic('store', 13, 2)} Магазин</span>` : ''}${b.tm ? html`<span class="pf-badge seal" title="Товарный знак «${b.tm.name}», свидетельство Роспатента № ${b.tm.number}">${verifiedSeal(15)} Проверенный бренд</span>` : ''}${b.biz ? html`<span class="pf-badge ok" title="${b.biz.name}">${ic('shield', 13, 2)} ${{ 'ИП': 'ИП проверен', 'Самозанятый': 'Самозанятый' }[b.biz.kind] || 'Компания проверена'}</span>` : ''}` : '');
 
 /** Аккаунт удалён или скрыт (1.142.0): кто это сделал — рядом с именем в списке и в карточке. */
 export const offBadge = (u) => (!u.off ? '' : u.off.by === 'moderator' ? html`<span class="pf-badge bad">${ic('trash', 13, 2)} ${u.deletedAt ? 'Стёрт' : 'Удалён'} модератором</span>`
