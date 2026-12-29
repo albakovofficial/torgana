@@ -47,6 +47,10 @@
   }
 }
 /* Приподнятые панели и карточки */
+:where(.panel, .lb-card, .set-group, .setx-panel, .ed-panel, .ed-step, .offer-card, .menu-tile, .menu-help, .help-tile, .help-ask,
+  .bz-pcard, .bz-mini, .nt-rows, .pt-list, .auth, .modal, .pf-nav, .pf-num, .lb-ribbon, .adm-users) {
+  border-color: transparent !important; box-shadow: var(--raised), inset 0 0 0 1px var(--edge);
+}
 /* Лента: карточка — приподнятая плитка, фото внутри скруглено */
 .card { background: var(--card); border-radius: var(--r-card); padding: 8px 8px 10px; box-shadow: var(--raised-sm); }
 .card .card-img { border-radius: calc(var(--r-card) - 8px); }
