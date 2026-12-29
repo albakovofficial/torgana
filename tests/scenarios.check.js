@@ -147,21 +147,20 @@ test('поддержка: чистый лист → вопрос с номеро
   await p.context().close(); await m.context().close();
 });
 
-test('«Поделиться»: название, цена с городом и адрес — по строкам; отменили — ничего не копируем', async () => {
+test('«Поделиться»: только адрес, без названия и цены; отменили — ничего не копируем', async () => {
   const p = await page({ user: null });
   await p.addInitScript(() => {
     window.copied = []; window.shared = [];
     Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText: async (t) => { window.copied.push(t); } } });
-    Object.defineProperty(navigator, 'share', { configurable: true, value: async (d) => { window.shared.push(d.text); throw Object.assign(new Error('отмена'), { name: 'AbortError' }); } });
+    Object.defineProperty(navigator, 'share', { configurable: true, value: async (d) => { window.shared.push(d); throw Object.assign(new Error('отмена'), { name: 'AbortError' }); } });
   });
   await p.open(`/l/${id}`);
   await p.locator('[data-share]:visible').first().click(); await p.waitForFunction(() => window.shared.length === 1);
-  const want = ['Диван угловой', '9 000 ₽, Казань', `${srv.base}/l/${id}`];
-  const lines = (t) => t.replace(/\s/g, (c) => (c === '\n' ? c : ' ')).split('\n');
-  assert.deepEqual(lines(await p.evaluate(() => window.shared[0])), want);
+  const want = `${srv.base}/l/${id}`;
+  assert.deepEqual(await p.evaluate(() => window.shared[0]), { url: want });
   await p.waitForTimeout(200); assert.equal(await p.evaluate(() => window.copied.length), 0, 'отмена — не копируем');
   await p.evaluate(() => Object.defineProperty(navigator, 'share', { configurable: true, value: undefined }));
   await p.locator('[data-share]:visible').first().click(); await p.waitForFunction(() => window.copied.length === 1);
-  assert.deepEqual(lines(await p.evaluate(() => window.copied[0])), want);
+  assert.equal(await p.evaluate(() => window.copied[0]), want);
   await p.context().close();
 });

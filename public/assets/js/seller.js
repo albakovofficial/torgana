@@ -70,7 +70,7 @@ export async function viewUser(id, q) {
     </div>
   </div>`);
   bindAbout(); bindSeller(app, u);
-  const share = () => shareLink(url, `${name} на Торгане`);
+  const share = () => shareLink(url);
   const sb = $('[data-share]'); if (sb) sb.onclick = share;
   const wb = $('[data-pub-write]');
   if (wb) wb.onclick = () => writePicker(u, name, !!sh);
