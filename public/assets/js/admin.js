@@ -14,7 +14,9 @@ import { batchCard, batchesOf, bindBatches, pendCard, renderInbox } from './admi
 import { renderLogAdmin, renderModPane, renderRepAdmin, renderSiteAdmin } from './admin-content.js';
 import { renderSupportAdmin } from './admin-support.js';
 import { renderNewsAdmin } from './admin-news.js';
-import { renderApnsAdmin, renderBackupAdmin, renderBillingAdmin, renderDemoAdmin, renderMailAdmin, renderNotifyAdmin, renderPaymentsAdmin, renderSeoAdmin, renderSourcesAdmin } from './admin-settings.js';
+import { renderApnsAdmin, renderBackupAdmin, renderDemoAdmin, renderSeoAdmin, renderSourcesAdmin } from './admin-settings.js';
+import { renderBillingAdmin, renderPaymentsAdmin } from './admin-money.js';
+import { renderMailAdmin, renderNotifyAdmin } from './admin-notify.js';
 
 // ================= модерация =================
 // 1.79.0: «Отклонить» → «На исправление» (макет «Торгана — фото и исправление в модерации»): причина обязательна.

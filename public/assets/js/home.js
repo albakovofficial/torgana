@@ -61,7 +61,7 @@ export function listingFeed(box, params, { empty, onFirst, map = null, ads = nul
 // Блок «Реклама» над лентой или выдачей: один ряд — столько карточек, сколько колонок у сетки под ним.
 // Подбор — по тем же запросу, фильтрам и городу, что и выдача; сама выдача не меняется.
 // Ряд «Реклама» разметкой: столько карточек, сколько колонок у сетки в box (или у заглушек, пока грузится); пусто — ''.
-export async function adsFor(box, params, { cls = '', note = '' } = {}) {
+async function adsFor(box, params, { cls = '', note = '' } = {}) {
   const g = $('.grid', box);
   if (!g) return '';
   const cols = getComputedStyle(g).gridTemplateColumns.split(' ').filter(Boolean).length || 3;

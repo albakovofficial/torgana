@@ -6,11 +6,17 @@ import { postThen, reasonModal } from './ui.js';
 import { go, render, requireAuth, setTitle, viewNotFound } from './router.js';
 import { bindModActions, modButtons, statusLabel } from './admin.js';
 import { bindPhotoTools, photoTools } from './admin-photos.js';
-import { stemHits } from './admin-settings.js';
 import { listingVariantsText, priceFrom } from './variants.js';
 import { changesPanel } from './admin-changes.js';
 import { videoPlayer } from './video-player.js';
 import { bindDocs, docPanel, waitAttr } from './admin-docs.js';
+
+// Найденные подозрительные основы слов → целые слова в тексте (ё = е, позиции совпадают).
+function stemHits(text, stems) {
+  if (!stems.length || !text) return [];
+  const re = new RegExp(`(?<![а-яa-z0-9])(?:${stems.map((w) => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})[а-яa-z0-9]*`, 'gi');
+  return [...text.toLowerCase().replace(/ё/g, 'е').matchAll(re)].map((m) => [m.index, m.index + m[0].length]);
+}
 // Видео на проверке — тем же плеером, что и в объявлении, но само не включается.
 const mountModVideo = (root, l) => { const box = $('[data-mod-video]', root); if (box) videoPlayer(box, { src: l.video, info: l.videoInfo, poster: (l.videoInfo && l.videoInfo.poster) || '', autoplay: false, loop: false }); };
 

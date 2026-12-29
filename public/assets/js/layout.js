@@ -1,5 +1,5 @@
 // Каркас страницы: шапка, меню, подвал, оформление (светлое и тёмное), колокольчик уведомлений, cookie и Метрика.
-import { $, $$, NATIVE, PAY, S, api, ava, darkNow, html, nativePost, when } from './core.js';
+import { $, $$, NATIVE, S, api, ava, darkNow, html, nativePost, when } from './core.js';
 import { P, ic, logo } from './icons.js';
 import { openModal, toast } from './ui.js';
 import { go } from './router.js';
