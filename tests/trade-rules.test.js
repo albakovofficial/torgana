@@ -4,9 +4,7 @@
 // покупки и новые покупатели — в счёт, удалённый или заблокированный покупатель — сделка снята, сброс за накрутку.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
-const { startServer, registerUser, publish, client, phoneVerified } = require('./helpers');
+const { startServer, registerUser, publish, client, phoneVerified, dbOf } = require('./helpers');
 
 let srv; let admin; let seller; let buyer; let other;
 const H = 3600 * 1000;
@@ -20,7 +18,7 @@ before(async () => {
 });
 after(() => srv.stop());
 
-const sql = (q, ...a) => { const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db')); try { return db.prepare(q).run(...a); } finally { db.close(); } };
+const sql = (q, ...a) => { const db = dbOf(srv); try { return db.prepare(q).run(...a); } finally { db.close(); } };
 const age = (id, hours) => { sql('UPDATE listing_events SET created_at = created_at - ? WHERE listing_id = ?', hours * H, id); sql('UPDATE listings SET created_at = created_at - ? WHERE id = ?', hours * H, id); };
 const older = (cid, hours) => sql('UPDATE messages SET created_at = created_at - ? WHERE conversation_id = ?', hours * H, cid);
 const ITEM = (t, extra = {}) => ({ title: t, category: 'hobby', city: 'Казань', price: '1000', ...extra });

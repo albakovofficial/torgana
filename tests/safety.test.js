@@ -3,7 +3,7 @@
 // служебные имена, «Позвать поддержку» и поддержка в чате.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, registerUser, publish, weekOld } = require('./helpers');
+const { startServer, registerUser, publish, weekOld, dbOf } = require('./helpers');
 
 let srv; let admin; let seller; let buyer;
 const BOOK = (i) => ({ title: `Книга ${i}`, category: 'hobby', city: 'Казань', price: 100 + i });
@@ -90,8 +90,7 @@ test('первую неделю — не больше 10 новых диалог
   assert.match(r.data.error, /Первую неделю/);
   assert.equal((await fresh.post('/api/conversations', { listingId: ids[0] })).status, 200, 'начатый диалог открывается');
   // Аккаунту больше недели — ограничения нет, даже без подтверждённого телефона.
-  const { DatabaseSync } = require('node:sqlite');
-  const xdb = new DatabaseSync(require('node:path').join(srv.tmp, 'data', 'torgana.db'));
+  const xdb = dbOf(srv);
   xdb.prepare('UPDATE users SET created_at = ? WHERE id = ?').run(Date.now() - 8 * 24 * 3600 * 1000, fresh.user.id);
   xdb.close();
   const old = await publish(seller, admin, BOOK(40));

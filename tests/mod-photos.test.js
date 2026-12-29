@@ -2,7 +2,7 @@
 // 1.79.0: фото у модератора — главное, удалить, обрезать (на проверке и в опубликованных); «На исправление» — с причиной.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, registerUser, publish, PNG_1PX } = require('./helpers');
+const { startServer, registerUser, publish, PNG_1PX, dbOf } = require('./helpers');
 
 let srv; let admin; let seller; let other;
 const up = (c) => c.post('/api/uploads', { data: `data:image/png;base64,${PNG_1PX}` }).then((r) => r.data.file);
@@ -63,10 +63,8 @@ test('на исправление — только с причиной', async (
 });
 
 test('1.79.1: впервые одобренное — первым в ленте, даже если ждало проверки дольше других', async () => {
-  const { DatabaseSync } = require('node:sqlite');
-  const path = require('node:path');
   const waited = (await seller.post('/api/listings', await shoes([await up(seller)]))).data.id;
-  const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
+  const db = dbOf(srv);
   db.prepare('UPDATE listings SET created_at = ? WHERE id = ?').run(Date.now() - 5 * 24 * 3600 * 1000, waited); // подано 5 дней назад
   db.close();
   await publish(seller, admin, await shoes([await up(seller)])); // другое, свежее — уже в ленте

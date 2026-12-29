@@ -2,9 +2,7 @@
 // 1.48.0: названия уже размещённых объявлений — один раз меняются на собранные из характеристик (при запуске).
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
-const { startServer, registerUser, publish, client } = require('./helpers');
+const { startServer, registerUser, publish, client, dbOf } = require('./helpers');
 const { retitle } = require('../lib/titles');
 
 const sp = (s) => String(s).replace(/\s/g, ' ');
@@ -30,7 +28,7 @@ test('при запуске: старые названия меняются од
   const flat = await publish(seller, admin, { title: 'x', category: 'realty', subcategory: 'flats', city: 'Москва', price: 9000000, attrs: { rooms: '1', area: 38, floor: 2 } });
   const beer = await publish(seller, admin, { title: 'Кружка', category: 'home', city: 'Москва', price: 300 });
   // Как было до 1.48.0: своё название, модели нет; метки о пересчёте нет.
-  const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
+  const db = dbOf(srv);
   const was = db.prepare('SELECT updated_at, status FROM listings WHERE id = ?').get(car);
   db.prepare("UPDATE listings SET title = 'Kia Rio, 2015, отличное состояние', attrs = json_remove(attrs, '$.model') WHERE id = ?").run(car);
   db.prepare("UPDATE listings SET title = 'Продам машину', attrs = json_remove(attrs, '$.model') WHERE id = ?").run(odd);

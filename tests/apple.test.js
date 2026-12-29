@@ -6,8 +6,7 @@ const http = require('node:http');
 const http2 = require('node:http2');
 const crypto = require('node:crypto');
 const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
-const { startServer, registerUser, client } = require('./helpers');
+const { startServer, registerUser, client, dbOf } = require('./helpers');
 
 const apnsKey = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
 const appleKey = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
@@ -21,7 +20,7 @@ function appleToken(claims) {
   const data = `${b64u({ alg: 'RS256', kid: KID })}.${b64u({ iss: 'https://appleid.apple.com', aud: 'ru.torgana.app', exp: Math.floor(Date.now() / 1000) + 600, ...claims })}`;
   return `${data}.${crypto.sign('RSA-SHA256', Buffer.from(data), appleKey.privateKey).toString('base64url')}`;
 }
-const devices = (id) => { const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db')); const n = db.prepare('SELECT COUNT(*) AS n FROM apns_tokens WHERE user_id = ?').get(id).n; db.close(); return n; };
+const devices = (id) => { const db = dbOf(srv); const n = db.prepare('SELECT COUNT(*) AS n FROM apns_tokens WHERE user_id = ?').get(id).n; db.close(); return n; };
 const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
 test.before(async () => {

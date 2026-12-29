@@ -4,8 +4,7 @@
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
 const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
-const { startServer, registerUser, client, publish, PNG_1PX } = require('./helpers');
+const { startServer, registerUser, client, publish, PNG_1PX, dbOf } = require('./helpers');
 
 let srv; let admin; let seller; let other;
 before(async () => {
@@ -77,7 +76,7 @@ test('фото черновика не удаляются через сутки 
   const load = async () => (await seller.post('/api/uploads', { data: `data:image/png;base64,${PNG_1PX}` })).data.file;
   const [kept, lost] = [await load(), await load()];
   await seller.put('/api/my/draft', { new: true, draft: { category: 'hobby', photos: [{ file: kept }] } });
-  const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db')); db.exec('PRAGMA busy_timeout = 3000');
+  const db = dbOf(srv);
   db.prepare('UPDATE uploads SET created_at = created_at - ?').run(25 * 3600 * 1000);
   const h = { HttpError: Error, now: () => Date.now(), photoUrl: (f) => f };
   h.drafts = require('../lib/drafts')({ route: () => {}, db, h });

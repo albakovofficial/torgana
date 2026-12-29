@@ -3,12 +3,10 @@
 // «Хобби и отдых → Коллекционирование» переезжают по своему виду при запуске.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const path = require('node:path');
-const { DatabaseSync } = require('node:sqlite');
 const { SUB, SUBCATS } = require('../lib/taxonomy');
 const { CATEGORIES } = require('../lib/constants');
 const { autoTitle } = require('../lib/titles');
-const { startServer, registerUser, publish, client } = require('./helpers');
+const { startServer, registerUser, publish, client, dbOf } = require('./helpers');
 
 test('категория и 22 раздела (без военных вещей и макетов оружия); в «Хобби и отдых» коллекционирования больше нет', () => {
   assert.ok(CATEGORIES.some((c) => c.id === 'collectibles'));
@@ -33,7 +31,7 @@ test('перенос: объявления прежнего раздела — �
   const b = await publish(seller, admin, item('coins', 'Значок БАМ'));
   const c = await publish(seller, admin, item('coins', 'Что-то редкое'));
   // Как будто поданы до 1.81.0 — в «Хобби и отдых», с видом в характеристиках.
-  const db = new DatabaseSync(path.join(srv.tmp, 'data', 'torgana.db'));
+  const db = dbOf(srv);
   const set = db.prepare("UPDATE listings SET category = 'hobby', subcategory = 'collect', attrs = json_set(attrs, '$.collectType', ?) WHERE id = ?");
   set.run('Монеты', a); set.run('Значки', b);
   db.prepare("UPDATE listings SET category = 'hobby', subcategory = 'collect' WHERE id = ?").run(c);
