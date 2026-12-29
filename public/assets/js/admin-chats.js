@@ -56,7 +56,7 @@ async function mountCase(el, id) {
         ${d.cases.filter((c) => c.kind !== 'help').map((c) => html`<div class="ac-case">${kindTag(c.kind)}<span>${caseLine(c)}· ${when(c.at)}</span><span class="ac-acts">${caseActs(c)}</span></div>`)}
       </div>
       <div class="chat-msgs" data-ac-msgs>${d.messages.map((m) => msgRow(m, names))}</div>
-      ${joined ? html`<form class="chat-form" data-ac-send><label class="sr" for="ac-body">Сообщение от поддержки</label><textarea id="ac-body" rows="1" maxlength="2000" placeholder="Сообщение от имени поддержки — увидят оба"></textarea><button class="btn chat-send" type="submit" aria-label="Отправить">${ic('right', 20, 2.2)}<span class="chat-send-t">Отправить</span></button></form>`
+      ${joined ? html`<form class="chat-form" data-ac-send><label class="sr" for="ac-body">Сообщение от поддержки</label><textarea id="ac-body" rows="1" maxlength="2000" placeholder="Ответ от поддержки"></textarea><button class="btn chat-send" type="submit" aria-label="Отправить">${ic('right', 20, 2.2)}<span class="chat-send-t">Отправить</span></button></form>`
         : html`<p class="muted ac-hint">Подключитесь, чтобы написать в чат: ваши сообщения увидят оба участника от имени «Поддержки Торганы».</p>`}`);
     const msgs = $('[data-ac-msgs]', el); msgs.scrollTop = msgs.scrollHeight;
     if (window.matchMedia('(min-width: 901px)').matches) $('.chat-back', el).classList.add('hidden');

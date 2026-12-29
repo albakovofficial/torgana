@@ -20,7 +20,7 @@ export async function renderSourcesAdmin(box, q) {
     ${d.items.length ? html`<div class="src-tbl" role="table">
       <div class="src-row src-h" role="row"><span>Источник</span><span>Заходы</span><span>Регистрации</span><span>Конверсия</span><span>Продавцы</span><span>Объявления</span></div>
       ${d.items.map((r) => html`<div class="src-row" role="row"><span class="src-name"><b>${SRC_NAME[r.src] || r.src}</b>${r.campaign ? html`<small>${r.campaign}</small>` : ''}<i style="width:${Math.round((r.signups / max) * 100)}%"></i></span>
-        <span>${NF.format(r.visits)}</span><span><b>${NF.format(r.signups)}</b></span><span>${pct(r.signups, r.visits)}</span><span>${NF.format(r.sellers)}</span><span>${NF.format(r.listings)}</span></div>`)}</div>`
+        <span data-l="заходов">${NF.format(r.visits)}</span><span data-l="регистраций"><b>${NF.format(r.signups)}</b></span><span>${pct(r.signups, r.visits)}</span><span>${NF.format(r.sellers)}</span><span data-l="объявлений">${NF.format(r.listings)}</span></div>`)}</div>`
   : html`<div class="empty"><h3>Пока пусто</h3><p>Заходы начнут считаться с этой версии сайта.</p></div>`}
     <section class="panel src-link"><h2 class="h2" style="margin:0">Ссылка с меткой</h2>
       <p class="muted" style="margin:0;font-size:14px">Ставьте такие ссылки в посты, рекламу и сторис — и здесь будет видно, сколько людей пришло и сколько из них стали продавцами.</p>

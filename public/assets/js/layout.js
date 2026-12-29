@@ -1,7 +1,9 @@
 // Каркас страницы: шапка, меню, подвал, оформление (светлое и тёмное), колокольчик уведомлений, cookie и Метрика.
-import { $, $$, NATIVE, PAY, S, api, ava, darkNow, hm, html, nativePost, raw } from './core.js';
-import { MARK, MARK_VB, P, ic, logo } from './icons.js';
-import { openModal } from './ui.js';
+import { $, $$, NATIVE, PAY, S, api, ava, darkNow, html, nativePost, raw, when } from './core.js';
+import { P, ic, logo } from './icons.js';
+import { openModal, toast } from './ui.js';
+import { go } from './router.js';
+import { tileIc } from './cover.js';
 import { openMenu } from './profile.js';
 import { loadNews, paintNews } from './news.js';
 
@@ -55,18 +57,18 @@ export function setNotices(n) {
   appBadge();
   $$('[data-notices]').forEach((el) => { el.textContent = S.notices > 99 ? '99+' : S.notices; el.classList.toggle('hidden', !S.notices); });
 }
-// 1.47.2: у всех уведомлений один вид — картинка (фото объявления или знак Торганы) и цветной значок события в углу.
-// Цвет события (1.25): зелёный — опубликовано, красный — нужно исправить, жёлтый — сроки,
-// синий — оплата и возвраты, фиолетовый — продвижение.
-const NOTICE_COLOR = { check: 'green', warn: 'red', clock: 'amber', handshake: 'amber', store: 'amber', card: 'blue', megaphone: 'violet', tag: 'violet', bolt: 'violet', down: 'green', shield: 'green' };
-const noticeColor = (n) => (n.tone === 'bad' ? 'red' : NOTICE_COLOR[n.icon] || (n.tone === 'ok' ? 'green' : n.tone === 'wait' ? 'amber' : 'gray'));
-function noticeDay(ts) {
-  const d = new Date(ts); const t = new Date();
-  const y = new Date(t); y.setDate(t.getDate() - 1);
-  if (d.toDateString() === t.toDateString()) return 'Сегодня';
-  if (d.toDateString() === y.toDateString()) return 'Вчера';
-  return d.toLocaleDateString('ru-RU', { day: 'numeric', month: 'long', ...(d.getFullYear() !== t.getFullYear() ? { year: 'numeric' } : {}) });
-}
+// Карточка уведомления: фото объявления с цветным значком или цветная плитка по смыслу события (как в приложении, NoticesView).
+// Цвет: отказ — красный, цена — коралловый, опубликовано — зелёный, сроки — жёлтый, продвижение — фиолетовый, остальное — синий.
+const NOTICE_TONE = { tag: 'red', down: 'red', clock: 'yellow', megaphone: 'purple', bolt: 'purple', store: 'yellow' };
+const noticeTone = (n) => (n.tone === 'bad' ? 'red' : NOTICE_TONE[n.icon] || (n.tone === 'ok' ? 'green' : 'blue'));
+const noticeCard = (n) => {
+  const icon = P[n.icon] ? n.icon : 'bell'; const tone = noticeTone(n);
+  const lid = n.kind === 'price' && /^\/l\/(\d+)/.exec(n.url || '');
+  return html`<div class="nt-card${n.read ? '' : ' new'}"><a class="nt-it" href="${n.url || '#'}">
+      ${n.photo ? html`<span class="nt-ph"><img src="${n.photo}" alt="" loading="lazy"><i class="nt-badge t-${tone}">${ic(icon, 11, 2.6)}</i></span>` : tileIc(icon, tone, 19)}
+      <span class="nt-t"><b>${n.title}</b>${n.body ? html`<span>${n.body}</span>` : ''}<small>${when(n.at)}</small></span>${n.url && !lid ? ic('right', 16, 2.4) : ''}</a>
+    ${lid ? html`<div class="nt-act"><button type="button" class="btn btn-accent" data-nt-write="${Number(lid[1])}">Написать продавцу</button><a class="btn btn-soft" href="${n.url}">Открыть</a></div>` : ''}</div>`;
+};
 // 1.112.0: две капсулы — «Мои» (уведомления) и «Торгана» (новости, lib/news.js); на «Торгане» точка, пока есть непрочитанное.
 export async function openNotices() {
   openModal(String(html`<div class="nt-top"><h2>Уведомления</h2><button type="button" class="icon-btn" data-x aria-label="Закрыть">${ic('close', 20, 2)}</button></div>
@@ -87,13 +89,14 @@ export async function openNotices() {
     let d;
     try { d = await api('GET', '/api/notices'); } catch (e) { $('#nt-body', m).innerHTML = String(html`<p class="muted">${e.message}</p>`); return; }
     if (d.unread) { const n = $('.nt-n', m); n.textContent = d.unread; n.hidden = false; }
-    const groups = [];
-    d.items.forEach((n) => { const k = noticeDay(n.at); const g = groups[groups.length - 1]; if (g && g[0] === k) g[1].push(n); else groups.push([k, [n]]); });
-    $('#nt-body', m).innerHTML = String(d.items.length ? html`${groups.map(([day, list]) => html`<div class="nt-day">${day}</div>
-      ${list.map((n) => { const col = noticeColor(n); const icn = ic(P[n.icon] ? n.icon : 'bell', 12, 2.6); return html`<a class="nt-it${n.read ? '' : ' new'}" href="${n.url || '#'}">
-        ${html`<span class="nt-ph${n.photo ? '' : ' brand'}">${n.photo ? html`<img src="${n.photo}" alt="" loading="lazy">` : html`<svg width="26" height="31" viewBox="${MARK_VB}" aria-hidden="true">${raw(MARK)}</svg>`}<i class="nt-badge ${col}">${icn}</i></span>`}
-        <span class="nt-t"><b>${n.title}</b>${n.body ? html`<span>${n.body}</span>` : ''}<small>${hm(n.at)}</small></span></a>`; })}`)}`
+    // Карточками, как в приложении: новые — первыми, ниже «Прочитанные»; у «подешевело» — сразу «Написать продавцу».
+    const fresh = d.items.filter((n) => !n.read); const seen = d.items.filter((n) => n.read);
+    $('#nt-body', m).innerHTML = String(d.items.length ? html`${fresh.map(noticeCard)}${fresh.length && seen.length ? html`<div class="nt-day">Прочитанные</div>` : ''}${seen.map(noticeCard)}`
       : html`<div class="nt-empty"><span class="nt-empty-ic">${ic('bell', 30, 1.6)}</span><b>Здесь будут уведомления</b><p>Напишем, когда объявление опубликуют или подешевеет товар из избранного.</p></div>`);
+    $$('[data-nt-write]', m).forEach((b) => { b.onclick = async () => {
+      b.disabled = true;
+      try { const { id } = await api('POST', '/api/conversations', { listingId: Number(b.dataset.ntWrite) }); close(); go(`/messages/${id}`); } catch (e) { toast(e.message, true); b.disabled = false; }
+    }; });
     if (d.unread) { api('POST', '/api/notices/read', {}).then((r) => setNotices(r.unread)).catch(() => {}); }
   });
 }

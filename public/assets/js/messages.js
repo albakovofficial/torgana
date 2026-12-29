@@ -28,7 +28,7 @@ export async function blockFlow(user, blocked) {
       toast(`${user.name} разблокирован — снова может вам писать`);
       return false;
     }
-    const ok = await confirmModal(`Заблокировать ${user.name}?`, 'Он не сможет писать вам и предлагать цену, а его объявления пропадут из вашей ленты и поиска. Разблокировать можно в любой момент — здесь или в настройках, раздел «Чёрный список».', 'Заблокировать', true);
+    const ok = await confirmModal(`Заблокировать ${user.name}?`, 'Писать вам и предлагать цену будет нельзя, объявления этого человека пропадут из вашей ленты и поиска. Разблокировать можно в любой момент — здесь или в настройках, раздел «Чёрный список».', 'Заблокировать', true);
     if (!ok) return undefined;
     await api('POST', '/api/blocks', { userId: user.id });
     toast('Заблокирован. Если он нарушает правила — напишите в поддержку, модератор разберётся');
@@ -151,7 +151,7 @@ function repliesModal(items, done, place = '') {
     <label class="qr-place"><span>Место встречи</span><input id="qr-place" class="input" maxlength="200" placeholder="Например: м. Курская, выход к ТЦ «Атриум»" value="${place}"></label>
     <div class="qr-list" id="qr-list"></div>
     <div class="qr-add"><label class="sr" for="qr-new">Новый ответ</label><input id="qr-new" class="input" maxlength="300" placeholder="Например: Отправлю СДЭКом в день оплаты"><button type="button" class="btn btn-dark" data-qr-add>${ic('plus', 18, 2.2)}<span class="sr">Добавить</span></button></div>
-    <div class="modal-actions"><button class="btn btn-line" data-qr-reset>Вернуть стандартные</button><span style="flex:1"></span><button class="btn btn-soft" data-x>Отмена</button><button class="btn btn-dark" data-ok>Сохранить</button></div>`), (m, close) => {
+    <div class="modal-actions"><button class="btn btn-line" data-qr-reset title="Вернуть стандартные ответы">Стандартные</button><span style="flex:1"></span><button class="btn btn-soft" data-x>Отмена</button><button class="btn btn-dark" data-ok>Сохранить</button></div>`), (m, close) => {
     const paint = () => {
       $('#qr-list', m).innerHTML = String(list.length ? html`${list.map((t, i) => html`<div class="qr-item"><span>${t}</span><button type="button" class="icon-btn sm" data-qr-rm="${i}" aria-label="Удалить ответ">${ic('trash', 16)}</button></div>`)}`
         : html`<div class="qr-empty">Пока пусто — добавьте свой первый ответ.</div>`);
@@ -298,14 +298,13 @@ export async function viewMessages(cid) {
     const n = $('[data-unread-n]'); if (n) n.textContent = un || '';
     paintSupport();
     const items = shown();
-    box.innerHTML = items.length ? String(html`${items.map((c) => html`<div class="conv-sw" data-sw="${c.id}"><button type="button" class="conv-del" data-conv-del="${c.id}" tabindex="-1">${ic('trash', 20, 2)}<span>Удалить</span></button><a href="/messages/${c.id}" class="conv ${c.id === convId ? 'on' : ''}">
+    box.innerHTML = items.length ? String(html`${items.map((c) => html`<div class="conv-sw" data-sw="${c.id}"><button type="button" class="conv-del" data-conv-del="${c.id}" tabindex="-1">${ic('trash', 20, 2)}<span>Удалить</span></button><a href="/messages/${c.id}" class="conv${c.id === convId ? ' on' : ''}${c.unread ? ' unread' : ''}">
         <span class="conv-img">${c.photo ? html`<img src="${c.photo}" alt="" loading="lazy">` : svg(P.image, 22, 1.4)}${ava(c.other, 'xs conv-ava')}</span>
         <span class="conv-body">
           <span class="conv-top"><span class="conv-name">${c.shop ? html`<span class="conv-shop">${ic('store', 11, 2.4)}${c.shop.name}</span>` : ''}${c.other.name}${c.role === 'seller' ? html` <span class="conv-role">· покупатель</span>` : ''}</span><span class="conv-when">${rowWhen(c.updatedAt)}</span></span>
           <span class="conv-title" style="display:block">${c.title} · ${c.status === 'deleted' ? 'объявление удалено' : price(c.price, c.priceUnit)}</span>
-          <span class="conv-last" style="display:block">${c.lastMine ? tickMark(c.lastMine === 2) : ''}${c.lastBody || 'Нет сообщений'}</span>
+          <span class="conv-bot"><span class="conv-last">${c.lastMine ? tickMark(c.lastMine === 2) : ''}${c.lastBody || 'Нет сообщений'}</span>${c.unread ? html`<span class="badge">${c.unread}</span>` : ''}</span>
         </span>
-        ${c.unread ? html`<span class="badge">${c.unread}</span>` : ''}
       </a></div>`)}`)
       : filter === 'unread' && !query && supportUnread() ? '' // новое — только от поддержки, она показана выше
       : String(html`<div style="padding:8px 22px 22px" class="muted">${all.length ? 'Ничего не нашлось.' : 'Здесь появятся переписки с продавцами и покупателями.'}</div>`);
@@ -429,7 +428,7 @@ export async function viewMessages(cid) {
     f.insertAdjacentHTML('beforebegin', String(safe.closed
       ? html`<div class="chat-blocked"><span class="cb-ic">${ic('lock', 18, 2)}</span><div><b>Чат закрыт</b><span>${safe.closed}</span></div></div>`
       : block === 'me'
-        ? html`<div class="chat-blocked"><span class="cb-ic">${ic('ban', 18, 2)}</span><div><b>Вы заблокировали ${other.name}</b><span>Он не может писать вам и предлагать цену.</span></div><button type="button" class="btn btn-soft btn-sm" data-unblock>Разблокировать</button></div>`
+        ? html`<div class="chat-blocked"><span class="cb-ic">${ic('ban', 18, 2)}</span><div><b>${other.name} — в чёрном списке</b><span>Писать вам и предлагать цену нельзя.</span></div><button type="button" class="btn btn-soft btn-sm" data-unblock>Разблокировать</button></div>`
         : html`<div class="chat-blocked"><span class="cb-ic">${ic('ban', 18, 2)}</span><div><b>Нельзя отправить сообщение</b><span>${other.name} ограничил сообщения от вас.</span></div></div>`));
   };
   function paintSafety(st) {

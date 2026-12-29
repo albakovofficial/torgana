@@ -116,7 +116,7 @@ test('покупатель заблокирован — его сделки сн
   assert.ok(r.deals < before);
   const gone = (await mine()).items.filter((x) => x.buyer.name === 'Ольга' && x.status === 'removed');
   assert.ok(gone.length >= 1);
-  assert.equal(gone[0].reason, 'Покупатель заблокирован — сделка снята из уровня');
+  assert.equal(gone[0].reason, 'Покупатель заблокирован — сделка не в счёт');
   await admin.post(`/api/admin/users/${other.user.id}/block`, { blocked: false });
   assert.equal((await rep()).deals, before);
 });

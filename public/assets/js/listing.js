@@ -96,7 +96,7 @@ export async function viewListing(id) {
   } else if (l.isOwner && l.status === 'pending') {
     ownerBanner = reviewCard(data.review, l);
   } else if (l.isOwner && l.status === 'scheduled') {
-    ownerBanner = html`<div class="banner ok"><strong>Проверено — опубликуем ${atTime(l.publishAt)} (мск).</strong> До этого объявление видите только вы. Опубликовать раньше можно кнопкой справа.</div>`;
+    ownerBanner = html`<div class="banner ok"><strong>Проверено — опубликуем ${atTime(l.publishAt)} (мск).</strong> До этого объявление видите только вы. Раньше — кнопкой «Опубликовать сейчас».</div>`;
   } else if (l.isOwner && l.status === 'archived') {
     ownerBanner = isExpired(l)
       ? html`<div class="banner soft"><strong>Прошло 30 дней — объявление снято.</strong> Если ещё актуально, опубликуйте снова: это бесплатно, оно окажется среди свежих.</div>`
@@ -152,7 +152,7 @@ export async function viewListing(id) {
   const buyer = !l.isOwner && !l.demo && l.status === 'active';
   const priceBlock = sale ? html`<div class="ip-sale"><div class="ip-col"><div class="item-price is-sale"><span data-price>${price(sale.price, l.priceUnit)}</span></div><div class="ip-was">${wasPrice(l.price, l.priceUnit)}</div></div>${saleChip(sale)}</div>`
     : html`<div class="item-price ${price(l.price, l.priceUnit).length > 9 ? 'long' : ''}"><span data-price>${price(l.price, l.priceUnit)}</span></div>`;
-  const chips = [l.delivery ? html`<span>${ic('truck', 15, 2.1)}Доставка по России</span>` : '', l.price && l.bargain ? html`<span class="ok">${ic('tag', 15, 2.1)}Торг уместен</span>` : '',
+  const chips = [l.price && l.bargain ? html`<span class="ok">${ic('tag', 15, 2.1)}Торг уместен</span>` : '', l.delivery ? html`<span>${ic('truck', 15, 2.1)}Доставка по России</span>` : '',
     l.exchange ? html`<span>${ic('refresh', 15, 2.1)}Возможен обмен</span>` : ''].filter((x) => String(x));
   const where = [l.metro ? station : '', l.city + (l.district ? `, ${l.district}` : ''), when(l.createdAt)];
   const favBtn = l.isOwner ? '' : html`<button class="icon-btn lb-fav ${l.isFav ? 'on' : ''}" data-fav="${l.id}" aria-label="${l.isFav ? 'Убрать из избранного' : 'В избранное'}" aria-pressed="${l.isFav ? 'true' : 'false'}">${ic('heart', 20)}</button>`;
@@ -179,7 +179,7 @@ export async function viewListing(id) {
       ${l.price && l.bargain ? html`<button class="btn btn-tint btn-lg btn-block" data-offer>${ic('tag', 19, 2)}<span>Своя цена</span></button>` : ''}</div>` : '';
   app.innerHTML = String(html`<div class="wrap lb">
     <nav class="crumbs" aria-label="Навигация"><a href="/">Главная</a><span aria-hidden="true">›</span><a href="${cpath(l.category)}">${catName(l.category)}</a>${l.subcategory ? html`<span aria-hidden="true">›</span><a href="/c/${l.category}/${l.subcategory}">${subName(l.subcategory)}</a>` : ''}</nav>
-    <div class="lb-mtop"><a href="${cpath(l.category, l.city)}" class="icon-btn" data-m-back aria-label="Назад">${ic('left', 20, 2.2)}</a><span></span>${shareBtn}${favBtn}</div>
+    <div class="lb-mtop"><a href="${cpath(l.category, l.city)}" class="icon-btn" data-m-back aria-label="Назад">${ic('left', 20, 2.2)}</a><span></span>${favBtn}${shareBtn}</div>
     ${ownerBanner ? html`<div style="margin-bottom:20px">${ownerBanner}</div>` : ''}
     <div class="lb-grid">
       <div class="lb-left">

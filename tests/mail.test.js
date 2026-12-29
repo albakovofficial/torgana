@@ -217,7 +217,7 @@ test('решения модерации приходят письмом; отп�
   await smtp.waitFor((x) => smtp.inbox.indexOf(x) >= n && /Объявление опубликовано: Ремонт квартир/.test(x.subject));
   n = smtp.inbox.length;
   await admin.post(`/api/admin/listings/${id}/reject`, { reason: 'Контакты в тексте объявления' });
-  const rej = await smtp.waitFor((x) => smtp.inbox.indexOf(x) >= n && /Объявление отклонено: Ремонт квартир/.test(x.subject));
+  const rej = await smtp.waitFor((x) => smtp.inbox.indexOf(x) >= n && /Объявление нужно исправить: Ремонт квартир/.test(x.subject));
   assert.match(rej.html, /Контакты в тексте объявления/);
   assert.match(rej.html, /\/edit\//);
 

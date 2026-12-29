@@ -1,6 +1,6 @@
 // Тарифы «Магазин» и «Магазин Про»: срок, цена, что даёт, кнопка. Страница /business и «Для бизнеса» в профиле —
 // 1.79.0: как в приложении, тарифы прямо в разделе (раньше только кнопка «Выбрать тариф»).
-import { $, $$, S, dateShort, html, rub } from './core.js';
+import { $, $$, S, dateShort, html, rub, raw } from './core.js';
 import { ic } from './icons.js';
 import { tileIc } from './cover.js';
 import { tariffFx } from './plansfx.js';
@@ -33,7 +33,7 @@ const CMP = (pr) => [
   ['Поддержка', 'обычная', 'обычная', 'первыми']
 ];
 const cmpCell = (v, col) => html`<td class="c${col}${v === 0 ? ' no' : v === 1 ? ' yes' : ''}">${v === 0 ? '—' : v === 1 ? ic('check', 15, 2.6) : v}</td>`;
-const cmpTable = (pr) => html`<details class="tf-cmp"><summary>Сравнить все тарифы${ic('down', 16, 2)}</summary>
+const cmpTable = (pr) => html`<details class="tf-cmp"${matchMedia('(min-width: 1000px)').matches ? raw(' open') : ''}><summary>Сравнить все тарифы${ic('down', 16, 2)}</summary>
   <table><colgroup><col class="c0"><col><col><col></colgroup>
   <tr><th></th><th class="c1">Без тарифа</th><th class="c2">Магазин</th><th class="c3">Про</th></tr>
   ${CMP(pr).map((r) => (r.length === 1 ? html`<tr class="g"><td colspan="4">${r[0]}</td></tr>` : html`<tr><td>${r[0]}</td>${cmpCell(r[1], 1)}${cmpCell(r[2], 2)}${cmpCell(r[3], 3)}</tr>`))}</table></details>`;
@@ -44,8 +44,8 @@ export const plansSection = ({ pr }) => html`<section class="biz-sec" id="plans"
       <div class="biz-sec-head"><div><h2>Тарифы</h2></div>
         <div class="seg" role="tablist" aria-label="Срок">${[[1, '1 месяц'], [3, '3 месяца'], [12, '12 месяцев']].map(([m, t]) => html`<button type="button" role="tab" data-m="${m}">${t}</button>`)}</div></div>
       ${pr.autoDiscount ? html`<p class="bz-auto">${ic('repeat', 15, 2.2)}<span>С автопродлением — ещё <b>−${pr.autoDiscount}%</b> на каждый платёж</span></p>` : ''}
-      <div class="tf" id="plan-card"></div>
-      ${cmpTable(pr)}
+      <div class="tf-two"><div class="tf" id="plan-card"></div>
+      ${cmpTable(pr)}</div>
       <p class="muted biz-small">Без тарифа всё бесплатно: объявления без лимитов, чат, торг и статистика каждого объявления.</p>
     </section>`;
 
