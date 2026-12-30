@@ -3,6 +3,8 @@
 // 1.18: копия в облако (S3 Selectel), проверка копии, письма владельцу о сбоях, код для входа в модерацию.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const path = require('node:path');
 const zlib = require('node:zlib');
 const { startServer, startSmtp, registerUser, publish, client, PNG_1PX, fakeS3, dbOf } = require('./helpers');
 const createS3 = require('../lib/s3');
@@ -72,6 +74,22 @@ test('копия: база сжатая и все фото; повтор дог�
   const r2 = await waitBackup((x) => x.last.at > r.last.at);
   assert.equal(r2.last.files, 0, 'фото уже в хранилище');
   assert.equal(r2.uploaded.n, 1);
+});
+
+test('30.12: фото удалили на сайте — в облаке оно лежит ещё 30 дней и стирается; пустую папку не трогаем', async () => {
+  const dir = path.join(srv.tmp, 'uploads'); const up = () => [...s3.store.keys()].filter((k) => k.startsWith('torgana/uploads/'));
+  const file = path.basename(up()[0]); const spare = `${'a'.repeat(32)}.png`; const sql = (q, ...v) => { const db = dbOf(srv); try { return db.prepare(q).get(...v); } finally { db.close(); } };
+  const run = async () => { const was = (await admin.get('/api/admin/backup')).data.last.at; await admin.post('/api/admin/backup/run'); return (await waitBackup((x) => x.last.at > was)).last; };
+  const png = fs.readFileSync(path.join(dir, file));
+  fs.rmSync(path.join(dir, file)); for (const f of fs.readdirSync(dir)) if (/\.(png|jpg|webp|mp4)$/.test(f)) fs.renameSync(path.join(dir, f), path.join(srv.tmp, f));
+  await run(); assert.equal(sql('SELECT gone_at FROM offsite_files WHERE file = ?', file).gone_at, null, 'папка пуста — сбой диска, не удаление');
+  fs.writeFileSync(path.join(dir, spare), png);
+  await run(); assert.ok(sql('SELECT gone_at FROM offsite_files WHERE file = ?', file).gone_at); assert.equal(up().length, 2, 'ещё можно вернуть');
+  sql('UPDATE offsite_files SET gone_at = ? WHERE file = ? RETURNING file', Date.now() - 31 * 86400000, file);
+  assert.equal((await run()).wiped, 1); assert.deepEqual(up(), [`torgana/uploads/${spare}`], 'старое фото стёрто и в облаке');
+  fs.writeFileSync(path.join(dir, file), png); fs.rmSync(path.join(dir, spare));
+  await run(); assert.equal(up().length, 2, 'вернулось на сайт — снова в копии');
+  sql('DELETE FROM offsite_files WHERE file = ? RETURNING file', spare); s3.store.delete(`torgana/uploads/${spare}`);
 });
 
 test('проверка копии: целостность, сравнение с сайтом, фото на месте', async () => {
