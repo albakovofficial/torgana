@@ -142,7 +142,6 @@ require('./lib/gender').dropMedal(db); // 21.12: медали «Один из п
 h.deals = mod('deals', { alerts: h.alerts }); // предложение цены, быстрые ответы, подписки
 h.trades = mod('trades', { replyStats: chat.replyStats }); // 1.46.0: сделки в чате и жалобы по сделке
 h.presence = require('./lib/presence')({ db, now });
-h.agree = require('./lib/agree')({ db, now }); // 30.12: согласие показывать имя и фото всем — перед первым объявлением или отзывом
 h.style = mod('style'); // 27.12: награды и коллекция оформления, стикеры
 h.reviews = mod('reviews'); // 21.12: отзывы о продавце вместо уровней
 h.safety = mod('safety'); // 1.75.0: защита переписки от мошенников и помощь поддержки в чате
@@ -160,7 +159,7 @@ mod('session', { mailer, codesOn, publicUser: profile.publicUser, adminEmails: A
 h.account = require('./lib/account')({ route, db, h: { ...h, secureCookies: SECURE_COOKIES }, removeListing: listings.removeListing, auth, mailer }); // удаление аккаунта (1.39, 1.142)
 h.account.run(Number(process.env.ACCOUNT_TICK_MS) || undefined);
 mod('demo', { listings, uploads, dir: path.join(ROOT, 'demo'), auto: SECURE_COOKIES }); // 1.67.0: примеры объявлений — добавить и удалить в Модерации
-h.seo = require('./lib/seo')({ db, base: BASE_URL, getSetting: db.setting, statusOf: h.sellerStatus.publicOf, agree: h.agree });
+h.seo = require('./lib/seo')({ db, base: BASE_URL, getSetting: db.setting, statusOf: h.sellerStatus.publicOf });
 // 1.58.0: IndexNow — Яндекс узнаёт о новых, изменённых и снятых объявлениях за минуты (lib/indexnow.js).
 h.indexnow = require('./lib/indexnow')({ db, base: PUBLIC_URL, listingPath: h.seo.listingPath, endpoint: process.env.INDEXNOW_URL ?? 'https://yandex.com/indexnow', every: Number(process.env.INDEXNOW_EVERY) || 5 * 60 * 1000 });
 mod('site', { mailer, codesOn, dataDir: DATA_DIR });

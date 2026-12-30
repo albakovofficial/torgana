@@ -145,7 +145,6 @@ test('1.33: разделы второго уровня, страницы пом�
 test('«$\'» и «$`» в имени продавца не ломают страницу: скрипты не дублируются', async () => {
   const odd = await registerUser(srv.base, { name: "Иван $' и $` продавец", email: 'odd@test.local' });
   const me = (await odd.get('/api/me')).data.user.id;
-  await odd.post('/api/listings', { title: 'Чайник', category: 'home', city: 'Казань', price: '500', public: true }); // до первого объявления страницы нет (30.12)
   const scripts = (h) => (h.match(/<script/g) || []).length;
   const home = await page('/');
   const profile = await page(`/u/${me}`);

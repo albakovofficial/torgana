@@ -10,7 +10,7 @@ import { go, setTitle, viewNotFound } from './router.js';
 // на компьютере — оглавление сбоку, на телефоне — «Содержание» сверху. Текст документа — с сервера (lib/legal.js), как есть.
 // 27.11: шапка документа — общая обложка (cover.js): название, под ним время чтения и редакция, значок справа.
 const DOCS = [['rules', 'Правила площадки', 'list', 'teal'], ['terms', 'Пользовательское соглашение', 'edit', 'blue'], ['privacy', 'Конфиденциальность', 'lock', 'purple'],
-  ['consent', 'Согласие на обработку данных', 'check', 'green'], ['public', 'Согласие на показ данных всем', 'eye', 'yellow'], ['contacts', 'Реквизиты и контакты', 'store', 'gray']];
+  ['consent', 'Согласие на обработку данных', 'check', 'green'], ['contacts', 'Реквизиты и контакты', 'store', 'gray']];
 const BRIEF_TONES = ['blue', 'red', 'purple', 'yellow'];
 const BAN_ICON = [[/наркот/i, 'ban'], [/оруж/i, 'warn'], [/лекарств/i, 'plus'], [/алкогол/i, 'ban'], [/документ/i, 'user'], [/финанс/i, 'card'], [/подделк/i, 'copy'],
   [/шпион/i, 'eye'], [/людьми/i, 'users'], [/эрот/i, 'lock'], [/животн/i, 'shield'], [/экстрем/i, 'flag'], [/маги/i, 'sparkle'], [/опасн/i, 'bolt']];

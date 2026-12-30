@@ -5,7 +5,6 @@ import { vinOk } from './rules.js';
 import { card } from './cards.js';
 import { boostErr, boostQuote } from './boost.js';
 import { descTips } from './editor-attrs.js';
-import { agreeNudge, agreed } from './agree.js';
 import { axisOf, previewOf, priceFrom, variantsText } from './variants.js';
 
 // 23.12 (пункт 11): пять шагов, как в приложении 2.0 (EditorModel.stepNames): раздел, фото, характеристики,
@@ -140,7 +139,7 @@ export function readyPart(ed) {
       || (rules.on && descLen(b) < rules.minDesc ? `Опишите подробнее — хотя бы ${rules.minDesc} символов: состояние, комплектация, почему продаёте.` : '') || ed.docMsg()),
     // Раздел выбирают первым шагом; без него («Работа» и «Услуги» бывают и без фото) фото не проверяем.
     's-photos': (b) => (st.busy || !b.category ? '' : b.photos.length < needPhotos(b) && rules.on && !loose(b) ? `Добавьте хотя бы ${rules.minPhotos} фото — свои и качественные: чёткие, светлые, товар целиком и детали.` : ''),
-    's-publish': (b) => (b.publishAt !== null && b.publishAt < Date.now() + 5 * 60 * 1000 ? 'Выберите время позже — хотя бы через несколько минут.' : boostErr(st.boost) || (agreed($('#s-publish')) ? '' : 'Отметьте согласие — без него объявление нельзя показать покупателям.'))
+    's-publish': (b) => (b.publishAt !== null && b.publishAt < Date.now() + 5 * 60 * 1000 ? 'Выберите время позже — хотя бы через несколько минут.' : boostErr(st.boost))
   };
   // 1.70.0: объявление с вариантами — цена «от …» по самой дешёвой в наличии, кружки цветов и «S–XL».
   const pvOf = (b) => (b.variants ? previewOf(b.subcategory, st.vars.items, b.price ? Number(b.price) : null) : null);
@@ -243,7 +242,6 @@ export function readyPart(ed) {
   const showErr = (sid, msg) => { const s = $(`#${sid}`); s.classList.toggle('bad', !!msg); const e = $('.ed-err', s); e.hidden = !msg; e.innerHTML = msg ? String(html`${ic('warn', 16, 2)}${msg}`) : ''; };
   const focusErr = (sid) => {
     const b = ed.body();
-    if (sid === 's-publish' && !agreed($('#s-publish'))) { setTimeout(() => agreeNudge($('#s-publish')), 60); return; }
     const miss = sid === 's-specs' && b.subcategory ? attrsMissing(b)[0] : null;
     const f = sid === 's-cat' ? (b.category ? $('#subs [data-sub]') : $('#cat-q'))
       : sid === 's-specs' && titleErr(b) && titleField(b.subcategory) ? $(`#at-${titleField(b.subcategory).key}`) : sid === 's-specs' && b.vin && !vinOk(b.vin) ? $('#vin')

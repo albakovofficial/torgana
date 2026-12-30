@@ -77,7 +77,7 @@ describe('витрина магазина', () => {
     assert.equal(furn.total, 2);
     assert.deepEqual(furn.items.map((i) => i.price), [12000, 30000]);
     // у частного продавца разделов нет
-    const p = (await other.get(`/api/users/${other.user.id}`)).data;
+    const p = (await client(srv.base).get(`/api/users/${other.user.id}`)).data;
     assert.deepEqual(p.sections, []);
     assert.deepEqual(p.pinned, []);
     test.ids = ids;
@@ -136,7 +136,7 @@ describe('официальный аккаунт', () => {
   test.after(() => srv.stop());
 
   test('галочка «Официальный аккаунт» — только у владельца, не у модератора и не у продавца', async () => {
-    const b = async (c) => (await c.get(`/api/users/${c.user.id}`)).data.user.badges; // своими глазами: пустую страницу нового человека чужие не видят (30.12)
+    const b = async (c) => (await client(srv.base).get(`/api/users/${c.user.id}`)).data.user.badges;
     assert.equal((await b(owner)).official, true);
     assert.equal((await b(owner)).shop, false, 'значка «Магазин» у официального аккаунта нет');
     assert.equal((await b(mod)).official, false);
@@ -160,7 +160,7 @@ describe('официальный аккаунт', () => {
     assert.equal((await owner.get('/api/my/shop/stats?days=7')).status, 200, 'статистика магазина — тоже');
     // у обычного продавца без тарифа — как раньше
     assert.equal((await seller.put('/api/my/shop', { about: 'x' })).status, 403);
-    assert.equal((await seller.get(`/api/users/${seller.user.id}`)).data.user.shop, null);
+    assert.equal((await client(srv.base).get(`/api/users/${seller.user.id}`)).data.user.shop, null);
   });
 });
 

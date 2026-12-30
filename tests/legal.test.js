@@ -62,11 +62,11 @@ describe('проверка запрещённых товаров', () => {
 
 describe('документы', () => {
   test('соглашение, правила, политика и согласие опубликованы; реквизиты оператора — в соглашении, политике и согласии', async () => {
-    for (const slug of ['terms', 'rules', 'privacy', 'consent', 'public', 'contacts']) {
+    for (const slug of ['terms', 'rules', 'privacy', 'consent', 'contacts']) {
       const r = await guest.get(`/api/pages/${slug}`);
       assert.equal(r.status, 200, slug);
       assert.match(r.data.html, /Редакция от/, slug);
-      if (!['rules', 'contacts', 'public'].includes(slug)) assert.match(r.data.html, /ИП Албаков И\. М\., ИНН 060302809413, ОГРНИП 322060000007916/, slug);
+      if (slug !== 'rules' && slug !== 'contacts') assert.match(r.data.html, /ИП Албаков И\. М\., ИНН 060302809413, ОГРНИП 322060000007916/, slug);
     }
     assert.equal((await guest.get('/api/pages/nope')).status, 404);
   });
@@ -112,29 +112,18 @@ describe('документы', () => {
 });
 
 describe('согласие при регистрации', () => {
-  test('30.12: тексты совпадают с тем, что делает сайт: показ всем — отдельный документ, карты, товарный знак, сроки копий', async () => {
+  test('30.12: тексты совпадают с тем, что делает сайт: что видят все, карты, товарный знак, сроки копий', async () => {
     const page = async (k) => (await guest.get(`/api/pages/${k}`)).data.html;
-    const [privacy, consent, pub] = await Promise.all(['privacy', 'consent', 'public'].map(page));
-    for (const re of [/отзывы о продавцах/, /Товарный знак/, /Яндекс Карты/, /Apple Карты/, /в облачном хранилище Selectel — до 30 дней/, /\/page\/public/]) assert.match(privacy, re);
+    const [terms, privacy, consent] = await Promise.all(['terms', 'privacy', 'consent'].map(page));
+    for (const re of [/отзывы о продавцах/, /Товарный знак/, /Яндекс Карты/, /Apple Карты/, /в облачном хранилище Selectel — до 30 дней/, /п\. 3\.7/]) assert.match(privacy, re);
     assert.doesNotMatch(privacy, /ключи шифрования, которые выдаёт браузер/, 'push на сайте нет');
-    assert.match(consent, /сюда он не входит/, 'согласие на обработку не разрешает показ всем'); assert.match(pub, /перед публикацией объявления или отзыва/);
-    for (const re of [/Албаков Ибрагим Магомедович, ИНН 060302809413, ОГРНИП 322060000007916/, /неограниченному кругу лиц/, /Условия и запреты/, /Срок и отзыв/, /трёх рабочих дней/]) assert.match(pub, re);
+    assert.match(terms, /3\.7\. Торгана — открытая площадка объявлений\. Имя, фото профиля/); assert.match(consent, /видят все посетители Торганы — п\. 3\.7/);
   });
 
-  test('30.12: показ имени и фото всем — отдельное согласие перед первым объявлением; до него страницу чужие не видят', async () => {
-    const vera = client(srv.base); const post = (o) => vera.post('/api/listings', { title: 'Настольная лампа', category: 'home', city: 'Казань', price: '900', ...o });
-    const id = (await vera.post('/api/auth/register', { name: 'Вера', email: 'pub@test.local', password: 'Password123', consent: true })).data.user.id;
-    const row = () => { const db = dbOf(srv); try { return db.prepare('SELECT consent_at, consent_ed, public_at, public_ed FROM users WHERE id = ?').get(id); } finally { db.close(); } };
-    const { EDITION } = require('../lib/legal');
-    assert.equal(row().consent_ed, EDITION); assert.ok(row().consent_at); assert.equal(row().public_at, null);
-    assert.equal((await vera.get('/api/me')).data.user.publicOk, false);
-    for (const [c, code] of [[guest, 404], [anna, 404], [vera, 200], [admin, 200]]) assert.equal((await c.get(`/api/users/${id}`)).status, code);
-    assert.doesNotMatch(String((await guest.get(`/u/${id}`)).data), /Вера/, 'и в исходном коде страницы имени нет');
-    assert.equal((await post({})).status, 200, 'старое приложение про согласие не знает — принимаем'); assert.equal(row().public_at, null);
-    assert.equal((await post({ title: 'Лампа вторая', public: 'on' })).status, 200); assert.equal(row().public_at, null, 'нужно именно true');
-    assert.equal((await post({ title: 'Лампа третья', public: true })).status, 200); assert.ok(row().public_at); assert.equal(row().public_ed, EDITION);
-    assert.equal((await vera.get('/api/me')).data.user.publicOk, true); assert.equal((await guest.get(`/api/users/${id}`)).status, 200);
-    for (const x of (await vera.get('/api/my/listings')).data.items) await vera.del(`/api/listings/${x.id}`); // не мешают очереди в следующих проверках
+  test('30.12: записываем, когда и на какую редакцию согласился человек', async () => {
+    const id = (await client(srv.base).post('/api/auth/register', { name: 'Вера', email: 'pub@test.local', password: 'Password123', consent: true })).data.user.id;
+    const db = dbOf(srv); const row = db.prepare('SELECT consent_at, consent_ed FROM users WHERE id = ?').get(id); db.close();
+    assert.ok(row.consent_at); assert.equal(row.consent_ed, require('../lib/legal').EDITION);
   });
 
   test('без согласия зарегистрироваться нельзя', async () => {

@@ -7,7 +7,7 @@ const { startServer, registerUser, client, publish, PNG_1PX, dbOf } = require('.
 
 let srv; let fns; let admin; let guest; const asked = []; let mode = 'ok';
 const SELF = '500100732259'; const GONE = '526317984689'; const file = { name: 'spravka.png', data: `data:image/png;base64,${PNG_1PX}` };
-const status = async (u) => (await u.get(`/api/users/${u.user.id}`)).data.user.status; // своими глазами: пустую страницу нового человека чужие не видят (30.12)
+const status = async (u) => (await guest.get(`/api/users/${u.user.id}`)).data.user.status;
 const decide = (u, body) => admin.post(`/api/admin/users/${u.user.id}/business`, body);
 const sql = (q, ...a) => { const db = dbOf(srv); try { return /^select/i.test(q) ? db.prepare(q).get(...a) : db.prepare(q).run(...a); } finally { db.close(); } };
 
@@ -73,9 +73,10 @@ test('не на учёте — отказ сразу, без модератор�
   const u = await registerUser(srv.base, { name: 'Олег Петров', email: 'oleg@test.local' });
   const b = (await u.post('/api/me/business/self', { name: 'Петров Олег Ильич', inn: GONE, file })).data.business;
   assert.equal(b.status, 'rejected'); assert.match(b.note, /не состоит на учёте/);
-  mode = 'down'; const c = (await u.post('/api/me/business/self', { name: 'Петров Олег Ильич', inn: SELF })).data.business; mode = 'ok';
+  mode = 'down'; const c = (await u.post('/api/me/business/self', { name: 'Петров Олег Ильич', inn: SELF })).data.business;
   assert.equal(c.status, 'pending'); assert.equal(c.npd.state, 'down'); assert.match(c.npd.error, /недоступен/);
   assert.ok((await admin.get(`/api/admin/users/${u.user.id}`)).data.user.bizChecks.npd, 'модератор отмечает, что проверил статус сам');
+  mode = 'ok'; // раньше — и повтор по таймеру успевал подтвердить статус до проверки выше
   await u.del('/api/me/business');
 });
 

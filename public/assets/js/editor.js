@@ -17,7 +17,6 @@ import { mediaPart } from './editor-media.js';
 import { attrsPart } from './editor-attrs.js';
 import { dealPart } from './editor-deal.js';
 import { variantsPart, varsFrom } from './editor-variants.js';
-import { agreeBody, agreeRow, agreeSent, bindAgree } from './agree.js';
 import { ED_STEPS, draftClose, draftDrop, draftLoad, draftWrote, readyPart } from './editor-ready.js';
 import { loadDrafts, pickDraft } from './myarchive.js';
 import { catPart } from './editor-cat.js';
@@ -148,7 +147,6 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
           ${canBoost ? html`<details class="ed-boost" id="ed-boost"><summary><span class="eb-ic">${ic('bolt', 18, 2.2)}</span><span class="eb-t"><b>Продвинуть</b><small>по желанию · 7 дней</small></span>${(() => { const from = `от ${rub(Math.min(...BOOST.filter(([k]) => !busyBoost[k]).map(([k]) => boostPrices()[k])))}`; return html`<em id="eb-sum" data-from="${from}">${from}</em>`; })()}${ic('down', 18, 2)}</summary>
             ${boostPicker(busyBoost)}
             <p class="ed-boost-note">${ic('lock', 13, 2)}Не опубликуем за 7 дней — вернём деньги</p></details>` : ''}
-          ${agreeRow('объявления')}
           <p class="ed-rules muted">Отправляя, вы принимаете <a href="/page/rules">правила</a><span id="paid-terms" class="hidden"> и <a href="/page/terms#paid">условия платных услуг</a></span></p>`)}
       </form>
       <aside class="ed-side">
@@ -275,11 +273,11 @@ export async function viewEditor(id, q) {
     try {
       await ed.docSave(); // 1.144.0: лицензия — до объявления, иначе сервер его не примет
       // Своё название не шлём: сервер соберёт его из характеристик (непустое — признак старого клиента, lib/listings.js).
-      const send = { ...b, ...agreeBody(), title: '', ...(l ? {} : { draftId: await draftClose() }) };
+      const send = { ...b, title: '', ...(l ? {} : { draftId: await draftClose() }) };
       const go5 = $('#dock-send'); const press = go5 && go5.offsetWidth ? go5 : null;
       const post = () => (l ? api('PATCH', `/api/listings/${l.id}`, send) : api('POST', '/api/listings', send));
       const r = press ? await morph(press, post, { aside: [$('.ed-dock [data-prev]')] }) : await post();
-      st.sent = true; agreeSent();
+      st.sent = true;
       if (!l) { draftDrop(); metrikaGoal('listing_published'); }
       const lid = l ? l.id : r.id;
       if (canBoost && boostQuote(st.boost).any) {
@@ -297,7 +295,6 @@ export async function viewEditor(id, q) {
     }
   };
   form.onsubmit = (e) => { e.preventDefault(); submit(); };
-  bindAgree($('#s-publish'), ed.changed);
   $$('[data-submit]').forEach((x) => { x.onclick = submit; });
 
   setCleanup(() => { document.body.classList.remove('editing'); const kept = !l && !st.sent && draftWrote(); ed.stopDraft(); if (kept) toast('Сохранено в Черновиках'); if (st.video && st.video.local) URL.revokeObjectURL(st.video.local); st.video = null; });
