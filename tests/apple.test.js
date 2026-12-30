@@ -141,6 +141,35 @@ test('вход через Apple закрыт: новый аккаунт не с�
   assert.deepEqual((await boris.post('/api/auth/oauth/apple/unlink')).data.linked, []);
 });
 
+test('пауза: в Apple не уходит ничего, человек видит причину; снять может только модератор', async () => {
+  const T2 = 'e'.repeat(64);
+  await boris.post('/api/push/apns', { token: T2 });
+  assert.equal((await boris.post('/api/admin/apns/pause', { on: true })).status, 403);
+  assert.equal((await admin.post('/api/admin/apns/pause', { on: true })).status, 200);
+  assert.ok((await admin.get('/api/admin/apns')).data.pausedAt);
+  assert.equal((await admin.get('/api/admin/push/texts')).data.paused, true);
+  const n = got.length;
+  assert.match((await boris.post('/api/push/test')).data.error, /на паузе/);
+  assert.match((await admin.post('/api/admin/apns/test')).data.error, /на паузе/);
+  assert.equal(got.length, n, 'Apple ничего не получил');
+  await admin.post('/api/admin/apns/pause', { on: false });
+  assert.equal((await boris.post('/api/push/test')).data.ok, true);
+  assert.equal(got.length, n + 1);
+  await boris.post('/api/push/apns/off', { token: T2 });
+});
+
+test('на сайте без тестового адреса Apple пауза стоит сразу и переживает перезапуск', async () => {
+  let s = await startServer({ ADMIN_EMAIL: 'admin@test.local' });
+  const adm = await registerUser(s.base, { name: 'Модератор', email: 'admin@test.local' });
+  assert.ok((await adm.get('/api/admin/apns')).data.pausedAt, 'после обновления — на паузе');
+  await adm.post('/api/admin/apns/pause', { on: false });
+  s = await s.restart();
+  const again = client(s.base);
+  await again.post('/api/auth/login', { email: 'admin@test.local', password: 'Password123' });
+  assert.equal((await again.get('/api/admin/apns')).data.pausedAt, null, 'сняли — сама не вернётся');
+  await s.stop();
+});
+
 test('«Проверить»: понятная причина, если уведомление не дошло', async () => {
   const carl = await registerUser(srv.base, { name: 'Карл', email: 'carl@test.local' });
   let r = await carl.post('/api/push/test');

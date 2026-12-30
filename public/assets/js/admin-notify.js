@@ -19,6 +19,7 @@ export async function renderNotifyAdmin(box, tab = location.hash === '#texts' ? 
   };
   // Состояние iPhone: нет ключа Apple → в «Приложение iPhone»; нет устройства → куда нажать в приложении.
   const phone = !d.apple ? html`<div class="nt-dev warn"><span class="nt-dev-ic">${ic('warn', 20, 2)}</span><span><b>Push не подключены</b><small>Сначала вставьте ключ Apple — без него уведомления не уходят никому</small></span><a class="btn btn-dark btn-sm" href="/admin?status=apns">Подключить</a></div>`
+    : d.paused ? html`<div class="nt-dev warn"><span class="nt-dev-ic">${ic('bell', 20, 2)}</span><span><b>Уведомления на iPhone на паузе</b><small>Не уходят никому, вам тоже. Письма и колокольчик работают</small></span><a class="btn btn-dark btn-sm" href="/admin?status=apns">Открыть</a></div>`
     : !d.devices ? html`<div class="nt-dev warn"><span class="nt-dev-ic">${ic('phone', 20, 2)}</span><span><b>На вашем iPhone уведомления не включены</b><small>Приложение Торгана → Профиль → ⚙ → Уведомления → «Включить уведомления»</small></span></div>`
       : html`<div class="nt-dev"><span class="nt-dev-ic">${ic('phone', 20, 2)}</span><span><b>iPhone подключён</b><small>Push приходят на ${d.devices} ${plural(d.devices, 'устройство', 'устройства', 'устройств')}</small></span><button class="btn btn-soft btn-sm" type="button" data-test-all>Все пробные</button></div>`;
   const meTab = html`${phone}
