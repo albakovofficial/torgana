@@ -1,12 +1,11 @@
 // Настройки: фото, имя и город, уведомления, пароль, удаление аккаунта (account-delete.js).
-import { $, $$, NATIVE, PAY, S, api, app, ava, dateShort, html } from './core.js';
+import { $, $$, PAY, S, api, app, ava, dateShort, html } from './core.js';
 import { pageCover } from './cover.js';
 import { ic } from './icons.js';
 import { toast } from './ui.js';
 import { THEMES, renderHeader, themeGet, themeSet } from './layout.js';
 import { blockFlow } from './messages.js';
 import { setTitle } from './router.js';
-import { appleGo } from './auth.js';
 import { leaveModal } from './account-delete.js';
 import { passwordSheet, verifyModal } from './authsheet.js';
 import { bindStatus, statusBlock } from './seller-status.js';
@@ -90,9 +89,9 @@ function renderSettings(sec, reload) {
       <div class="ntf" id="sn">${NOTIFY_ROWS.filter(([, , p]) => p || S.config.mail).map(([t, sub, p, m]) => html`<div class="ntf-row"><b>${t}</b><small>${sub}</small>
         <div class="ntf-sw">${p ? notifyCell(u, p, t, 'Push') : ''}${S.config.mail && m ? notifyCell(u, m, t, 'Почта') : ''}</div></div>`)}</div>
       <p class="set-small">Push приходят в приложение Торгана на iPhone — включите уведомления в нём.${S.config.mail ? ` Письма — на ${u.email}.` : ''}</p>`,
-    sp: () => html`${head('Пароль и вход', NATIVE ? 'Входите по паролю или с Apple' : 'Пароль для входа на Торгану')}
-      ${NATIVE || u.oauth.includes('apple') ? html`<div class="set-block"><h3>Apple ID</h3><div class="set-list"><div class="set-row oauth-apple"><span class="oauth-mark" aria-hidden="true"><span class="apple-glyph">\uF8FF</span></span><div><span class="set-v">Войти с Apple</span><span class="set-k">${u.oauth.includes('apple') ? 'Привязан' : 'Не привязан'}</span></div>
-        ${u.oauth.includes('apple') ? html`<button type="button" class="btn btn-line btn-sm" data-unlink="apple">Отвязать</button>` : NATIVE ? html`<button type="button" class="btn btn-soft btn-sm" data-link-apple>Привязать</button>` : ''}</div></div></div>` : ''}
+    sp: () => html`${head('Пароль и вход', 'Пароль для входа на Торгану')}
+      ${u.oauth.includes('apple') ? html`<div class="set-block"><h3>Apple ID</h3><div class="set-list"><div class="set-row oauth-apple"><span class="oauth-mark" aria-hidden="true"><span class="apple-glyph">\uF8FF</span></span><div><span class="set-v">Вход через Apple больше не работает</span><span class="set-k">Задайте пароль — привязка удалится сама</span></div>
+        <button type="button" class="btn btn-line btn-sm" data-unlink="apple">Отвязать</button></div></div></div>` : ''}
       <div class="set-block" id="sp"><h3>Пароль</h3><div class="set-list">${row('lock', 'Пароль', '••••••••', html`<button type="button" class="btn btn-soft btn-sm" data-password>Сменить</button>`)}</div></div>`,
     's-biz': () => html`${head('Статус продавца', 'Кто вы как продавец. Это увидят в профиле и объявлениях')}${statusBlock(u.business, u.status)}${brandBlock(u.business, u.trademark)}${PAY ? html`<a class="trust-row shop-link" href="/profile/business"><span class="tr-ic">${ic('store', 20, 2)}</span><span class="tr-txt"><b>Мой магазин</b><small>Тариф, витрина, статистика, продвижение и платежи</small></span>${ic('right', 18, 2)}</a>` : ''}`,
     's-look': () => html`${head('Оформление', 'Светлое, тёмное или как на устройстве. Сохраняется на этом устройстве')}
@@ -149,7 +148,6 @@ function renderSettings(sec, reload) {
     });
   }
   if (sec === 'sp') {
-    $$('[data-link-apple]').forEach((b) => { b.onclick = () => appleGo({ link: true }); });
     $$('[data-unlink]').forEach((b) => {
       b.onclick = async () => { try { await api('POST', `/api/auth/oauth/${b.dataset.unlink}/unlink`); toast('Отвязано'); await refreshMe(); reload(); } catch (e) { toast(e.message, true); } };
     });

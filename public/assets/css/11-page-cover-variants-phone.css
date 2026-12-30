@@ -286,8 +286,6 @@
 }
 @media (max-width: 760px) {
   .auth > .oauth { margin: 18px 0 0; flex-direction: row; flex-wrap: wrap; }
-  .auth .oauth .oauth-apple { background: #000; color: #fff; }
-  .auth .oauth .oauth-mark { background: none; color: #fff; font-size: 17px; }
 }
 @media (max-width: 760px) {
   .auth a.help { justify-self: end !important; color: var(--accent); text-decoration: none !important; font-weight: 600; }

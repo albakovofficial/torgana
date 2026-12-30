@@ -540,6 +540,8 @@ async function main() {
         await page.goto(srv.base + url, { waitUntil: 'networkidle' });
         await page.waitForFunction(() => !document.querySelector('#app > .loader'), null, { timeout: 5000 }).catch(() => errors.push('страница не загрузилась'));
         await page.waitForTimeout(150);
+        // 1.154.0: ошибка в коде карточки входа давала аккуратную страницу «Не получилось» — проверка её пропускала.
+        if (['login', 'register', 'forgot'].includes(name) && !(await page.$('#af-card .ac-row input'))) errors.push('нет карточки с полем ввода');
         if (open === 'near-map') {
           await page.click('.nr-mapb').catch(() => errors.push('нет кнопки карты'));
           await page.waitForTimeout(700);

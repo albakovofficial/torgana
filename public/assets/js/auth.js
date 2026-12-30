@@ -1,9 +1,8 @@
-// Код из письма, ссылки из писем, «Войти с Apple» в приложении. Экран входа и регистрации — authflow.js (23.12).
-import { $, S, api, app, html, nativePost, raw } from './core.js';
+// Код из письма, ссылки из писем. Экран входа и регистрации — authflow.js (23.12).
+import { $, S, api, app, html, raw } from './core.js';
 import { MARK, MARK_VB } from './icons.js';
-import { toast } from './ui.js';
-import { go, render, setTitle } from './router.js';
-import { refreshMe, srcOf } from './main.js';
+import { go, setTitle } from './router.js';
+import { refreshMe } from './main.js';
 import { figure } from './figdone.js';
 import { authFlow } from './authflow.js';
 
@@ -22,25 +21,6 @@ export async function viewConfirm(_, q) {
 // 1.89.0 (по видео владельца, в нашей палитре): шапка карточки — знак Торганы на белой плитке, справа заголовок и пояснение.
 export const authHead = (title, sub) => html`<div class="auth-head"><span class="auth-ic"><svg viewBox="${MARK_VB}" width="24" height="28" aria-hidden="true">${raw(MARK)}</svg></span>
   <div><h1>${title}</h1><p class="sub">${sub}</p></div></div>`;
-
-// «Войти с Apple»: одноразовый nonce с сервера → системное окно Apple в приложении → токен на сервер.
-export async function appleGo({ next = '/profile', link = false } = {}) {
-  try {
-    const { nonce } = await api('POST', '/api/auth/apple/nonce', { next, link, src: srcOf() });
-    const wait = new Promise((res) => {
-      const on = (e) => { const m = e.detail || {}; if (m.type === 'auth.apple' || m.type === 'auth.apple.error') { window.removeEventListener('torgana-native', on); res(m); } };
-      window.addEventListener('torgana-native', on);
-      setTimeout(() => { window.removeEventListener('torgana-native', on); res({ type: 'auth.apple.error', code: 'timeout' }); }, 180000);
-    });
-    if (!nativePost({ type: 'auth.apple', nonce })) throw new Error('Войти с Apple можно в приложении Торгана для iPhone');
-    const m = await wait;
-    if (m.type === 'auth.apple.error') { if (m.code !== 'canceled') toast('Apple не подтвердил вход — попробуйте ещё раз', true); return; }
-    const r = await api('POST', '/api/auth/apple', { identityToken: m.identityToken, nonce, name: m.name || '', consent: !link });
-    if (link) { toast('Apple ID привязан'); await refreshMe(); render(); return; }
-    location.href = r.next || next; // полная загрузка — подтянуть вошедшего человека везде
-  } catch (e) { toast(e.message, true); }
-}
-
 
 // fig: [фигура, 'ok' | 'no' | ''] — вместо знака фигура, как на карточках входа: с галочкой, с крестиком или просто.
 export const authPage = (title, sub, form, alt = '', fig = null) => {
