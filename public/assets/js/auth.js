@@ -1,8 +1,7 @@
 // Код из письма, ссылки из писем. Экран входа и регистрации — authflow.js (23.12).
 import { $, S, api, app, html, raw } from './core.js';
 import { MARK, MARK_VB } from './icons.js';
-import { toast } from './ui.js';
-import { go, render, setTitle } from './router.js';
+import { go, setTitle } from './router.js';
 import { refreshMe } from './main.js';
 import { figure } from './figdone.js';
 import { authFlow } from './authflow.js';

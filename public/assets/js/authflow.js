@@ -23,7 +23,7 @@ export function authPageShell() {
   app.innerHTML = String(html`<div class="af">
     <div class="af-top"><button type="button" class="af-ib" data-af-back aria-label="Назад">${ic('left', 20, 2.4)}</button>
       <div class="af-tt" role="group" aria-label="Тема"><button type="button" data-th="light" aria-label="Светлая тема">${ic('sun', 17, 2.2)}</button><button type="button" data-th="dark" aria-label="Тёмная тема">${ic('moon', 16, 2.2)}</button></div></div>
-    <div id="af-card"></div>${extra}</div>`);
+    <div id="af-card"></div></div>`);
   const paint = () => $$('[data-th]', app).forEach((b) => b.classList.toggle('on', (b.dataset.th === 'dark') === darkNow()));
   $$('[data-th]', app).forEach((b) => { b.onclick = () => { themeSet(b.dataset.th); paint(); }; });
   paint();
@@ -91,7 +91,7 @@ export function authFlow(register, q, resume = null) {
   titleOf(first);
   const card = authCard(host, {
     steps, start: first, seg: [['in', 'Вход'], ['up', 'Регистрация']],
-    onStep: (k) => { titleOf(k); history.replaceState(history.state, '', `/${k.startsWith('up') ? 'register' : 'login'}${next ? `?next=${encodeURIComponent(next)}` : ''}`); },
+    onStep: (k) => { titleOf(k); history.replaceState(history.state, '', `/${k.startsWith('up') ? 'register' : 'login'}${next ? `?next=${encodeURIComponent(next)}` : ''}`); }
   });
   bindBack(card);
   setCleanup(() => card.destroy());
