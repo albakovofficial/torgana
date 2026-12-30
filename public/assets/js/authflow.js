@@ -3,14 +3,13 @@
 // Регистрация (28.12, владелец: «сделаем как у других»): почта → код из письма → имя → пароль с условиями и согласием. Почта
 // занята — сразу шаг «Введите пароль». По кнопке из письма-напоминания (/confirm?k=…) — сразу шаг с кодом (resume). Верно — фигура зеленеет, вспышка, «Вы вошли»,
 // затем загрузка (loader.js) — и открывается главная (или ?next). Неверно — всё вздрагивает и краснеет.
-import { $, $$, NATIVE, S, api, app, darkNow, html } from './core.js';
+import { $, $$, S, api, app, darkNow, html } from './core.js';
 import { ic } from './icons.js';
 import { go, setCleanup, setTitle } from './router.js';
 import { refreshMe, srcOf } from './main.js';
 import { metrikaGoal, themeSet } from './layout.js';
 import { veil } from './loader.js';
 import { pause } from './motion.js';
-import { appleGo } from './auth.js';
 import { codeHelp } from './guest-support.js';
 import { authCard, codeNote, looksLikeMail, mailChip, strong } from './authcard.js';
 
@@ -20,7 +19,7 @@ export const viewLogin = (_, q) => authFlow(false, q);
 export const viewRegister = (_, q) => authFlow(true, q);
 
 // Верхняя строка экрана: «назад» и тема. Общая для входа, «Забыли пароль?» и подтверждения почты.
-export function authPageShell(extra = '') {
+export function authPageShell() {
   app.innerHTML = String(html`<div class="af">
     <div class="af-top"><button type="button" class="af-ib" data-af-back aria-label="Назад">${ic('left', 20, 2.4)}</button>
       <div class="af-tt" role="group" aria-label="Тема"><button type="button" data-th="light" aria-label="Светлая тема">${ic('sun', 17, 2.2)}</button><button type="button" data-th="dark" aria-label="Тёмная тема">${ic('moon', 16, 2.2)}</button></div></div>
@@ -86,16 +85,14 @@ export function authFlow(register, q, resume = null) {
       }
     }
   };
-  const host = authPageShell(NATIVE ? html`<div class="af-alt" id="af-alt"><small>или</small><button type="button" class="af-apple" data-apple><span class="apple-glyph" aria-hidden="true">\uF8FF</span>Войти с Apple</button></div>` : '');
+  const host = authPageShell();
   const titleOf = (k) => setTitle(k.startsWith('up') ? 'Регистрация' : 'Вход');
   const first = resume ? (resume.ticket ? 'upName' : 'upCode') : register ? 'upMail' : 'inMail';
   titleOf(first);
   const card = authCard(host, {
     steps, start: first, seg: [['in', 'Вход'], ['up', 'Регистрация']],
     onStep: (k) => { titleOf(k); history.replaceState(history.state, '', `/${k.startsWith('up') ? 'register' : 'login'}${next ? `?next=${encodeURIComponent(next)}` : ''}`); },
-    onLayout: ({ st, compact, over }) => { const a = $('#af-alt'); if (a) a.classList.toggle('hide', compact || over || !st.seg); }
   });
   bindBack(card);
   setCleanup(() => card.destroy());
-  const ap = $('[data-apple]'); if (ap) ap.onclick = () => appleGo({ next: next || '/profile' });
 }

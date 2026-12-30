@@ -110,6 +110,7 @@ function client(base) {
     return { status: r.status, data, headers: r.headers };
   }
   return {
+    base,
     req,
     get: (u, h) => req('GET', u, undefined, h),
     post: (u, b = {}, h) => req('POST', u, b, h),
@@ -257,19 +258,22 @@ function fakeS3({ access = 'AKTEST', secret = 'secret-key', bucket = 'torgana-ba
 // Apple «понарошку» (1.60.0, вместо push в браузер): поддельный сервер APNs (HTTP/2) — что ушло на какой iPhone.
 // connect(admin) вставляет ключ Apple в модерации, phone(user, n) — iPhone с приложением у человека,
 // GONE — адрес устройства, на который Apple отвечает «приложение удалено» (410).
+// 1.154.0: в самом push — общая фраза (general), настоящий текст телефон забирает у сайта по full, как сборка 222.
 async function fakeApns() {
   const http2 = require('node:http2');
+  let base = '';
   const GONE = 'f'.repeat(64);
   const got = [];
   const srv = http2.createServer();
   srv.on('stream', (stream, headers) => {
     let body = '';
     stream.on('data', (d) => { body += d; });
-    stream.on('end', () => {
+    stream.on('end', async () => {
       const token = headers[':path'].split('/').pop();
       let b = {}; try { b = JSON.parse(body); } catch { /* пусто */ }
-      const a = (b.aps && b.aps.alert) || {};
-      got.push({ token, headers, title: a.title, body: a.body, url: b.url, tag: b.aps && b.aps['thread-id'] });
+      const general = (b.aps && b.aps.alert) || {};
+      const f = await fetch(base + new URL(b.full).pathname).then((r) => r.json()).catch(() => ({}));
+      got.push({ token, headers, general, raw: body, title: f.title, body: f.body, sender: f.sender, image: f.image, url: b.url, tag: b.aps && b.aps['thread-id'] });
       stream.respond({ ':status': token === GONE ? 410 : 200 });
       stream.end(token === GONE ? JSON.stringify({ reason: 'Unregistered' }) : '');
     });
@@ -279,7 +283,7 @@ async function fakeApns() {
   const token = (n) => crypto.createHash('sha256').update(String(n)).digest('hex');
   return {
     url: `http://127.0.0.1:${srv.address().port}`, got, GONE, token,
-    connect: (admin) => admin.put('/api/admin/apns', { teamId: 'ABCDE12345', keyId: 'KEY1234567', key }),
+    connect: (admin) => { base = admin.base; return admin.put('/api/admin/apns', { teamId: 'ABCDE12345', keyId: 'KEY1234567', key }); },
     phone: (user, n) => user.post('/api/push/apns', { token: token(n), env: 'production' }),
     to: (n) => got.filter((m) => m.token === token(n)),
     close: () => srv.close()
