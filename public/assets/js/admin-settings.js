@@ -36,9 +36,12 @@ export async function renderSourcesAdmin(box, q) {
 // 1.56.0: приложение для iPhone — ключ Apple для push (APNs). Он же даёт Team ID для ссылок torgana.ru → приложение.
 export async function renderApnsAdmin(box) {
   const a = await api('GET', '/api/admin/apns');
-  box.innerHTML = String(html`<div class="adm-head"><h1>Приложение iPhone</h1><span class="pf-badge ${a.ready ? 'ok' : ''}">${a.ready ? 'push подключены' : 'не подключено'}</span></div>
+  box.innerHTML = String(html`<div class="adm-head"><h1>Приложение iPhone</h1><span class="pf-badge ${a.ready && !a.pausedAt ? 'ok' : ''}">${!a.ready ? 'не подключено' : a.pausedAt ? 'push на паузе' : 'push подключены'}</span></div>
     <p class="muted" style="margin:0;max-width:720px">Push в приложение Торгана приходят через Apple. Нужен ключ APNs из Apple Developer — один на все приложения команды.
       С ним же ссылки torgana.ru открываются сразу в приложении. Устройств с приложением: <b>${NF.format(a.devices)}</b>.</p>
+    <div class="nt-dev${a.pausedAt ? ' warn' : ''}"><span class="nt-dev-ic">${ic('bell', 20, 2)}</span><span><b>${a.pausedAt ? 'Уведомления на паузе' : 'Уведомления включены'}</b>
+      <small>${a.pausedAt ? `С ${dateShort(a.pausedAt)} в Apple ничего не уходит. Письма и колокольчик работают` : 'Пауза остановит их у всех. Письма и колокольчик останутся'}</small></span>
+      <button class="btn ${a.pausedAt ? 'btn-dark' : 'btn-line'} btn-sm" type="button" id="ap-pause">${a.pausedAt ? 'Включить' : 'Поставить на паузу'}</button></div>
     <form id="apns-f" class="oa-grid"><section class="panel oa-card">
       <div class="oa-head"><h2 class="h2">Ключ Apple Push</h2><span class="pf-badge ${a.ready ? 'ok' : ''}">${a.ready ? 'сохранён' : 'нет ключа'}</span></div>
       <ol class="ai-steps">
@@ -64,6 +67,11 @@ export async function renderApnsAdmin(box) {
     const b = e.currentTarget; b.disabled = true;
     try { await api('POST', '/api/admin/apns/test'); toast('Отправили — посмотрите на iPhone'); } catch (ex) { toast(ex.message, true); renderApnsAdmin(box); return; }
     b.disabled = false;
+  };
+  $('#ap-pause').onclick = async () => {
+    const on = !a.pausedAt;
+    if (!(await confirmModal(on ? 'Поставить уведомления на паузу?' : 'Включить уведомления?', on ? 'На iPhone они перестанут приходить у всех, и у вас тоже. Письма и колокольчик останутся.' : 'Они снова начнут уходить через Apple. Сначала убедитесь, что срок рассмотрения прошёл.', on ? 'На паузу' : 'Включить'))) return;
+    try { await api('POST', '/api/admin/apns/pause', { on }); toast(on ? 'Уведомления на паузе' : 'Уведомления включены'); renderApnsAdmin(box); } catch (ex) { toast(ex.message, true); }
   };
   const off = $('#ap-off');
   if (off) off.onclick = async () => { if (!(await confirmModal('Удалить ключ Apple?', 'Push в приложение перестанут приходить, ссылки torgana.ru перестанут открываться в приложении.', 'Удалить', true))) return; try { await api('PUT', '/api/admin/apns', { clear: true }); toast('Ключ удалён'); renderApnsAdmin(box); } catch (ex) { toast(ex.message, true); } };
