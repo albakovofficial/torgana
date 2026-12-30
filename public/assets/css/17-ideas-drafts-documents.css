@@ -179,3 +179,4 @@
   .ed-cat-n { font-size: 12px; letter-spacing: -.02em; }
   .own-act span { font-size: 12.5px; letter-spacing: -.02em; }
 }
+.rc-docs { margin: 14px 4px 0; font-size: 14px; } .rc-docs a { color: var(--accent); }
