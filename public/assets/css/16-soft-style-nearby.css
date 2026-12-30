@@ -282,10 +282,6 @@ body, html[data-path^="/l/"] body { background: var(--bg); }
 .af-tt { display: flex; gap: 4px; padding: 4px; border-radius: 22px; background: var(--surface); box-shadow: var(--sunken); }
 .af-tt button { width: 34px; height: 30px; border: 0; border-radius: 16px; background: none; color: var(--faint); display: grid; place-items: center; cursor: pointer; transition: background-color .35s var(--af-ease), color .35s; }
 .af-tt button.on { background: var(--card); color: var(--text); box-shadow: var(--raised-sm); }
-.af-alt { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-top: 22px; transition: opacity .45s var(--af-ease), transform .5s var(--af-ease); }
-.af-alt.hide { opacity: 0; transform: translateY(10px); pointer-events: none; }
-.af-alt small { font-size: 13px; font-weight: 600; color: var(--faint); }
-.af-apple { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; height: 52px; border: 0; border-radius: 26px; background: #000; color: #fff; font: inherit; font-size: 15.5px; font-weight: 750; cursor: pointer; }
 @media (min-width: 900px) { .af { padding-top: 24px; } }
 @media (prefers-reduced-motion: reduce) { .af *, .af *::before, .af *::after { transition-duration: .01s !important; animation-duration: .01s !important; } }
 /* 24.12 (вариант А): страница раздела — плитки подразделов и строка кнопок-фильтров (section-page.js) */

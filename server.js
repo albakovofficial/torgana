@@ -103,6 +103,7 @@ Object.assign(h, { replyStats: chat.replyStats, unreadCount: chat.unreadCount, c
 h.autoChecks = require('./lib/checks')({ db, marketEstimate: listings.marketEstimate });
 h.goodPrice = require('./lib/goodprice')({ db }); // 1.48.0: «Хорошая цена»
 // Push — только в приложение Торгана для iPhone (Apple APNs). 1.60.0: push в браузер (web-push) убраны.
+h.pushBody = mod('push-body', { baseUrl: BASE_URL }); // настоящий текст push — по одноразовому ключу
 h.apns = mod('apns', { testUrl: process.env.APNS_TEST_URL || '', baseUrl: BASE_URL });
 db.exec("DROP TABLE IF EXISTS push_subs; DELETE FROM settings WHERE key = 'vapid';"); // подписки браузеров и их ключ больше не нужны
 h.alerts = mod('alerts', { mailer, apns: h.apns, categories: CATEGORIES });
@@ -127,7 +128,7 @@ h.companyVerify = mod('company-verify', { mailer }); // 1.109.0: почта на
 h.adminApi = mod('admin', { trust: h.trust }); // сводка, пользователи, журнал, письма модератору
 h.sources = mod('sources'); // откуда пришли люди (1.38)
 h.audience = mod('audience'); // посещаемость: сколько людей заходит за день
-h.oauth = mod('oauth', { auth, secureCookies: SECURE_COOKIES, adminEmails: ADMIN_EMAILS, testBase: process.env.OAUTH_TEST_BASE || '' }); // вход с Apple (приложение)
+h.oauth = mod('oauth'); // вход через сервисы закрыт, остались прежние привязки к Apple
 h.categoryIds = CATEGORY_IDS;
 // Платные услуги: оплата через ЮKassa, тарифы «Магазин» и «Магазин Про», реклама в ленте, продвижение.
 h.billing = mod('billing', { mailer, baseUrl: BASE_URL, testBase: process.env.YOOKASSA_TEST_BASE || '' });

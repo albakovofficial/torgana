@@ -1,27 +1,18 @@
 'use strict';
-// 1.56.0: приложение для iPhone — push через Apple (APNs), «Войти с Apple», Universal Links.
+// 1.56.0: приложение для iPhone — push через Apple (APNs), Universal Links. 1.154.0: в Apple — общая фраза без имён и текста; вход через Apple закрыт.
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const http = require('node:http');
 const http2 = require('node:http2');
 const crypto = require('node:crypto');
 const path = require('node:path');
 const { startServer, registerUser, client, dbOf } = require('./helpers');
 
 const apnsKey = crypto.generateKeyPairSync('ec', { namedCurve: 'prime256v1' });
-const appleKey = crypto.generateKeyPairSync('rsa', { modulusLength: 2048 });
-const KID = 'test-kid';
 const TOKEN_OK = 'a'.repeat(64); const TOKEN_GONE = 'b'.repeat(64); const TOKEN_BADKEY = 'c'.repeat(64);
 const got = [];
-let apnsSrv; let keysSrv; let srv; let admin; let anna; let boris;
+let apnsSrv; let srv; let admin; let anna; let boris;
 
-const b64u = (v) => Buffer.from(typeof v === 'string' ? v : JSON.stringify(v)).toString('base64url');
-function appleToken(claims) {
-  const data = `${b64u({ alg: 'RS256', kid: KID })}.${b64u({ iss: 'https://appleid.apple.com', aud: 'ru.torgana.app', exp: Math.floor(Date.now() / 1000) + 600, ...claims })}`;
-  return `${data}.${crypto.sign('RSA-SHA256', Buffer.from(data), appleKey.privateKey).toString('base64url')}`;
-}
 const devices = (id) => { const db = dbOf(srv); const n = db.prepare('SELECT COUNT(*) AS n FROM apns_tokens WHERE user_id = ?').get(id).n; db.close(); return n; };
-const sha = (s) => crypto.createHash('sha256').update(s).digest('hex');
 
 test.before(async () => {
   apnsSrv = http2.createServer();
@@ -36,15 +27,12 @@ test.before(async () => {
     });
   });
   await new Promise((r) => apnsSrv.listen(0, '127.0.0.1', r));
-  const jwk = { ...appleKey.publicKey.export({ format: 'jwk' }), kid: KID, alg: 'RS256', use: 'sig' };
-  keysSrv = http.createServer((req, res) => { res.writeHead(200, { 'Content-Type': 'application/json' }); res.end(JSON.stringify({ keys: [jwk] })); });
-  await new Promise((r) => keysSrv.listen(0, '127.0.0.1', r));
-  srv = await startServer({ ADMIN_EMAIL: 'admin@test.local', APNS_TEST_URL: `http://127.0.0.1:${apnsSrv.address().port}`, OAUTH_TEST_BASE: `http://127.0.0.1:${keysSrv.address().port}` });
+  srv = await startServer({ ADMIN_EMAIL: 'admin@test.local', APNS_TEST_URL: `http://127.0.0.1:${apnsSrv.address().port}` });
   admin = await registerUser(srv.base, { name: 'Модератор', email: 'admin@test.local' });
   anna = await registerUser(srv.base, { name: 'Анна', email: 'anna@test.local' });
   boris = await registerUser(srv.base, { name: 'Борис', email: 'boris@test.local' });
 });
-test.after(async () => { await srv.stop(); apnsSrv.close(); keysSrv.close(); });
+test.after(async () => { await srv.stop(); apnsSrv.close(); });
 
 test('ключ Apple: проверка полей, ключ наружу не отдаётся; файл ссылок — после ключа', async () => {
   assert.equal((await client(srv.base).get('/.well-known/apple-app-site-association')).status, 404, 'до ключа — нет');
@@ -73,7 +61,7 @@ test('push в приложение: адрес устройства, подпи�
   const cid = (await boris.post('/api/conversations', { listingId: lid })).data.id;
   await boris.post(`/api/conversations/${cid}/messages`, { body: 'Ещё продаётся?' });
   let m;
-  for (let i = 0; i < 60 && !(m = got.find((x) => x.path === `/3/device/${TOKEN_OK}` && /Борис|сообщен/i.test(JSON.stringify(x.body)))); i++) await new Promise((r) => setTimeout(r, 50));
+  for (let i = 0; i < 60 && !(m = got.find((x) => x.path === `/3/device/${TOKEN_OK}` && x.body.aps.alert.title === 'Новое сообщение')); i++) await new Promise((r) => setTimeout(r, 50));
   assert.ok(m, `push не дошёл: ${JSON.stringify(got.map((x) => x.body.aps.alert))}`);
   assert.equal(m.headers['apns-topic'], 'ru.torgana.app');
   assert.equal(m.headers['apns-push-type'], 'alert');
@@ -84,9 +72,25 @@ test('push в приложение: адрес устройства, подпи�
   assert.ok(m.body.aps.badge >= 1, 'число на значке');
   assert.equal(m.body.aps.sound, 'default');
   assert.match(m.body.url, /^\/messages\//);
-  assert.equal(m.body.aps['mutable-content'], 1, '1.104.0: приложение дорисует аватар');
-  assert.deepEqual([m.body.sender.name, m.body.sender.id, m.body.image], ['Борис', String(boris.user.id), undefined]);
-  assert.match(m.body.aps.alert.body, /^«Велосипед»: Ещё продаётся\?$/);
+  assert.equal(m.body.aps['mutable-content'], 1, 'приложение подставит настоящий текст');
+  // Apple: ни имени, ни текста, ни названия объявления, ни картинок — только общая фраза и одноразовый ключ
+  assert.deepEqual(m.body.aps.alert, { title: 'Новое сообщение', body: 'Откройте Торгану, чтобы прочитать' });
+  assert.doesNotMatch(JSON.stringify(m.body), /Борис|Велосипед|продаётся|uploads|avatar/i);
+  assert.deepEqual(Object.keys(m.body).sort(), ['aps', 'full', 'url']);
+  // Телефон берёт текст у нас: один раз, у каждого устройства свой ключ
+  const guest = client(srv.base); const at = (g) => new URL(g.body.full).pathname;
+  const full = await guest.get(at(m));
+  assert.equal(full.status, 200);
+  assert.deepEqual([full.data.title, full.data.body, full.data.sender.name, full.data.sender.id, full.data.image], ['Борис', '«Велосипед»: Ещё продаётся?', 'Борис', String(boris.user.id), undefined]);
+  assert.equal((await guest.get(at(m))).status, 404, 'второй раз — нет');
+  assert.equal((await guest.get(`/api/push/body/${'x'.repeat(32)}`)).status, 404, 'чужой ключ — нет');
+  const db = dbOf(srv);
+  const rows = db.prepare('SELECT key_hash, expires_at FROM push_bodies').all();
+  assert.ok(rows.every((r) => /^[0-9a-f]{64}$/.test(r.key_hash)), 'в базе только отпечаток ключа');
+  assert.ok(rows.every((r) => r.expires_at <= Date.now() + 24 * 3600 * 1000), 'не дольше суток');
+  const other = got.find((x) => x.path.endsWith(TOKEN_GONE) && x.body.full);
+  db.prepare('UPDATE push_bodies SET expires_at = 1').run(); db.close();
+  assert.equal((await guest.get(at(other))).status, 404, 'устаревший — нет');
   await new Promise((r) => setTimeout(r, 200));
   assert.equal(devices(anna.user.id), 1, 'Unregistered — адрес удалён');
   // выключить на устройстве
@@ -110,35 +114,31 @@ test('число на значке у модератора: «Ждут реше�
   await admin.post('/api/push/apns/off', { token: 'd'.repeat(64) });
 });
 
-test('«Войти с Apple»: подпись, aud, одноразовый nonce, новый аккаунт и повторный вход', async () => {
+test('в общих фразах для Apple нет ни подстановок, ни данных человека', () => {
+  const { CATALOG } = require('../lib/push-texts');
+  const t = require('../lib/push-texts')({ db: { setting: () => JSON.stringify({ chat: { title: '{имя} пишет', body: '{текст}' } }) } });
+  const values = Object.values(t.SAMPLES).map(String).filter((v) => v.length > 3);
+  for (const c of CATALOG) {
+    const g = t.general(c.key); const s = `${g.title} ${g.body}`;
+    assert.ok(g.title && g.body, c.key);
+    assert.doesNotMatch(s, /[{}]|undefined/, c.key);
+    assert.ok(!values.some((v) => s.includes(v)), `${c.key}: ${s}`);
+  }
+  assert.equal(t.general('chat').title, 'Новое сообщение', 'свой текст модератора в Apple не уходит');
+});
+
+test('вход через Apple закрыт: новый аккаунт не создаётся, старое приложение объясняет, как войти', async () => {
   const guest = client(srv.base);
-  let { nonce } = (await guest.post('/api/auth/apple/nonce', { next: '/profile' })).data;
-  const tok = appleToken({ sub: 'apple-001', email: 'Kate@privaterelay.appleid.com', email_verified: 'true', nonce: sha(nonce) });
-  assert.equal((await guest.post('/api/auth/apple', { identityToken: tok, nonce })).status, 400, 'без согласия — нет');
-  ({ nonce } = (await guest.post('/api/auth/apple/nonce', {})).data);
-  const tok2 = appleToken({ sub: 'apple-001', email: 'Kate@privaterelay.appleid.com', email_verified: 'true', nonce: sha(nonce) });
-  const r = await guest.post('/api/auth/apple', { identityToken: tok2, nonce, name: 'Катя Иванова', consent: true });
-  assert.equal(r.status, 200, JSON.stringify(r.data));
-  const me = (await guest.get('/api/me')).data.user;
-  assert.deepEqual([me.name, me.email], ['Катя Иванова', 'kate@privaterelay.appleid.com']);
-  assert.equal((await guest.post('/api/auth/apple', { identityToken: tok2, nonce, consent: true })).status, 400, 'nonce одноразовый');
-  // повторный вход: имени и почты Apple уже не даёт — находим по sub
-  const g2 = client(srv.base);
-  const n2 = (await g2.post('/api/auth/apple/nonce', {})).data.nonce;
-  assert.equal((await g2.post('/api/auth/apple', { identityToken: appleToken({ sub: 'apple-001', nonce: sha(n2) }), nonce: n2, consent: true })).status, 200);
-  assert.equal((await g2.get('/api/me')).data.user.id, me.id);
-  // чужое приложение или подделка
-  const n3 = (await g2.post('/api/auth/apple/nonce', {})).data.nonce;
-  assert.equal((await g2.post('/api/auth/apple', { identityToken: appleToken({ sub: 'x', aud: 'com.other.app', nonce: sha(n3) }), nonce: n3, consent: true })).status, 400);
-  const n4 = (await g2.post('/api/auth/apple/nonce', {})).data.nonce;
-  const fake = appleToken({ sub: 'apple-001', nonce: sha(n4) }).replace(/\.[^.]+$/, '.AAAA');
-  assert.equal((await g2.post('/api/auth/apple', { identityToken: fake, nonce: n4, consent: true })).status, 400, 'подпись не сходится');
-  // привязка к открытому аккаунту из настроек
-  const n5 = (await boris.post('/api/auth/apple/nonce', { link: true })).data.nonce;
-  const lk = await boris.post('/api/auth/apple', { identityToken: appleToken({ sub: 'apple-boris', nonce: sha(n5) }), nonce: n5 });
-  assert.equal(lk.status, 200, JSON.stringify(lk.data));
-  const n6 = (await boris.post('/api/auth/apple/nonce', { link: true })).data.nonce;
-  assert.equal((await boris.post('/api/auth/apple', { identityToken: appleToken({ sub: 'apple-001', nonce: sha(n6) }), nonce: n6 })).status, 409, 'чужой Apple ID');
+  const { status, data } = await guest.post('/api/auth/apple/nonce', { next: '/profile' });
+  assert.deepEqual([status, typeof data.nonce], [200, 'string'], 'иначе приложение 2.2 напишет «Нет связи»');
+  const r = await guest.post('/api/auth/apple', { identityToken: 'a.b.c', nonce: data.nonce, consent: true });
+  assert.equal(r.status, 400); assert.match(r.data.error, /больше не работает.*Забыли пароль/);
+  assert.equal((await guest.get('/api/me')).data.user, null);
+  assert.equal((await boris.post('/api/auth/apple/nonce', { link: true })).status, 400, 'привязать — тоже нельзя');
+  // прежняя привязка видна, и её можно убрать
+  const db = dbOf(srv); db.prepare("INSERT INTO oauth_accounts (provider, provider_id, user_id, created_at) VALUES ('apple', 'old', ?, 0)").run(boris.user.id); db.close();
+  assert.deepEqual((await boris.get('/api/me')).data.user.oauth, ['apple']);
+  assert.deepEqual((await boris.post('/api/auth/oauth/apple/unlink')).data.linked, []);
 });
 
 test('«Проверить»: понятная причина, если уведомление не дошло', async () => {

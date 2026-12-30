@@ -94,10 +94,10 @@ describe('документы', () => {
     assert.deepEqual(cfg.operator, { name: 'ИП Албаков И. М.', inn: '060302809413', ogrnip: '322060000007916' });
   });
 
-  test('политика: без функции «по фото» трансграничная передача — только Apple (вход через Apple и push)', async () => {
+  test('политика: без функции «по фото» трансграничная передача — только Apple (push и карта)', async () => {
     const html = (await guest.get('/api/pages/privacy')).data.html;
     assert.match(html, /Трансграничная передача ведётся только в случаях/);
-    assert.match(html, /Вход через Apple/);
+    assert.match(html, /Идентификатор Apple<\/strong> — только если вы раньше входили через Apple/);
     assert.doesNotMatch(html, /распознавания изображений/);
   });
 

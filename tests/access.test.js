@@ -26,7 +26,8 @@ const PUBLIC = new Set([
   'POST /api/auth/register', 'POST /api/auth/login', 'POST /api/auth/logout', 'POST /api/auth/forgot', 'POST /api/auth/forgot/code', 'GET /api/auth/reset',
   'POST /api/auth/reset', 'POST /api/auth/verify', 'POST /api/auth/code', 'POST /api/auth/code/resend', 'POST /api/unsubscribe',
   'POST /api/auth/start', 'POST /api/auth/start/code', 'POST /api/auth/finish', 'POST /api/auth/pending', 'GET /api/auth/letter', 'GET /api/guest/support', 'POST /api/guest/support', // 28.12: регистрация без кода (letter — вернулось ли письмо, только своей попытке) и вопрос в поддержку до аккаунта
-  'POST /api/auth/apple/nonce', 'POST /api/auth/apple',
+  'POST /api/auth/apple/nonce', 'POST /api/auth/apple', // вход через Apple закрыт: отвечаем, как войти по почте
+  'GET /api/push/body/:key', // текст уведомления — по одноразовому ключу из push, один раз
   'GET /api/listings', 'GET /api/listings/map', 'GET /api/listings/:id', 'POST /api/listings/title', 'GET /api/price-hint',
   'GET /api/users/:id', 'GET /api/users/:id/reviews', 'GET /api/ads', 'POST /api/stats/ads', 'POST /api/visit', 'POST /api/stats/view', 'POST /api/stats/impressions',
   'POST /api/pay/yookassa', 'GET /api/payments/:id',
