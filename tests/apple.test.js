@@ -148,14 +148,36 @@ test('пауза: в Apple не уходит ничего, человек вид
   assert.equal((await admin.post('/api/admin/apns/pause', { on: true })).status, 200);
   assert.ok((await admin.get('/api/admin/apns')).data.pausedAt);
   assert.equal((await admin.get('/api/admin/push/texts')).data.paused, true);
+  assert.equal((await client(srv.base).get('/api/config')).data.appleMaps, false, 'карта Apple в приложении — на той же паузе');
   const n = got.length;
   assert.match((await boris.post('/api/push/test')).data.error, /на паузе/);
   assert.match((await admin.post('/api/admin/apns/test')).data.error, /на паузе/);
   assert.equal(got.length, n, 'Apple ничего не получил');
   await admin.post('/api/admin/apns/pause', { on: false });
+  assert.equal((await client(srv.base).get('/api/config')).data.appleMaps, true);
   assert.equal((await boris.post('/api/push/test')).data.ok, true);
   assert.equal(got.length, n + 1);
   await boris.post('/api/push/apns/off', { token: T2 });
+});
+
+test('старое согласие: окно с новым, до ответа в Apple по человеку ничего не уходит', async () => {
+  const T3 = '9'.repeat(64);
+  const dina = await registerUser(srv.base, { name: 'Дина', email: 'dina@test.local' });
+  assert.equal((await dina.get('/api/me')).data.user.askConsent, false, 'новая регистрация — уже по новому тексту');
+  const db = dbOf(srv); db.prepare("UPDATE users SET consent_ed = '' WHERE id = ?").run(dina.user.id); db.close(); // как до 1.153.0
+  assert.equal((await dina.get('/api/me')).data.user.askConsent, true);
+  await dina.post('/api/push/apns', { token: T3 });
+  const n = got.length;
+  assert.match((await dina.post('/api/push/test')).data.error, /новое согласие/);
+  assert.equal(got.length, n, 'до согласия — ничего');
+  assert.equal((await client(srv.base).post('/api/me/consent', { consent: true })).status, 401);
+  assert.equal((await dina.post('/api/me/consent', {})).status, 400);
+  const r = await dina.post('/api/me/consent', { consent: true });
+  assert.equal(r.data.user.askConsent, false);
+  const db2 = dbOf(srv); const row = db2.prepare('SELECT consent_ed, consent_at FROM users WHERE id = ?').get(dina.user.id); db2.close();
+  assert.equal(row.consent_ed, require('../lib/legal').EDITION); assert.ok(Date.now() - row.consent_at < 10000);
+  assert.equal((await dina.post('/api/push/test')).data.ok, true);
+  await dina.post('/api/push/apns/off', { token: T3 });
 });
 
 test('на сайте без тестового адреса Apple пауза стоит сразу и переживает перезапуск', async () => {
