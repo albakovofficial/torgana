@@ -4,7 +4,7 @@
 const { test, before, after, describe } = require('node:test');
 const assert = require('node:assert/strict');
 const { checkProhibited, PROHIBITED } = require('../lib/prohibited');
-const { startServer, client, registerUser } = require('./helpers');
+const { startServer, client, registerUser, dbOf } = require('./helpers');
 
 let srv; let anna; let admin; let guest;
 before(async () => {
@@ -112,6 +112,20 @@ describe('документы', () => {
 });
 
 describe('согласие при регистрации', () => {
+  test('30.12: тексты совпадают с тем, что делает сайт: что видят все, карты, товарный знак, сроки копий', async () => {
+    const page = async (k) => (await guest.get(`/api/pages/${k}`)).data.html;
+    const [terms, privacy, consent] = await Promise.all(['terms', 'privacy', 'consent'].map(page));
+    for (const re of [/отзывы о продавцах/, /Товарный знак/, /Яндекс Карты/, /Apple Карты/, /п\. 3\.7/]) assert.match(privacy, re);
+    assert.doesNotMatch(privacy, /ключи шифрования, которые выдаёт браузер/, 'push на сайте нет');
+    assert.match(terms, /3\.7\. Торгана — открытая площадка объявлений\. Имя, фото профиля/); assert.match(consent, /видят все посетители Торганы — п\. 3\.7/);
+  });
+
+  test('30.12: записываем, когда и на какую редакцию согласился человек', async () => {
+    const id = (await client(srv.base).post('/api/auth/register', { name: 'Вера', email: 'pub@test.local', password: 'Password123', consent: true })).data.user.id;
+    const db = dbOf(srv); const row = db.prepare('SELECT consent_at, consent_ed FROM users WHERE id = ?').get(id); db.close();
+    assert.ok(row.consent_at); assert.equal(row.consent_ed, require('../lib/legal').EDITION);
+  });
+
   test('без согласия зарегистрироваться нельзя', async () => {
     const r = await client(srv.base).post('/api/auth/register', { name: 'Вера', email: 'vera@test.local', password: 'Password123' });
     assert.equal(r.status, 400);

@@ -3,7 +3,7 @@
 // подтверждение почты (auth.js) и смена пароля (authsheet.js). То же в приложении — Screens/Login/FigureCard.swift.
 //
 // Шаг: { fig, title, sub, label, kind: 'text' | 'email' | 'password' | 'code', ac, note, cta, ok(v), dots: [n, из], prev,
-//   seg — показать переключатель «Вход / Регистрация», rules — условия пароля, consent — галочка согласия,
+//   seg — показать переключатель «Вход / Регистрация», rules — условия пароля, consent — галочка согласия и строка про соглашение под кнопкой,
 //   fill — подставить value() и при ходе вперёд, shut — замок открыт и защёлкнется, help / onHelp / peek — помощь под подсказкой (guest-support.js), submit(v) }.
 // submit возвращает { to, mid } — следующий шаг (mid — что получилось: «Код отправлен», показывается с галочкой) или { done: { title, sub, pill, safe } }.
 // instant: true — без запроса. Ошибка с полем bad: { title, sub, note } — «не подошло»: поле очищается; прочие — текст под заголовком.
@@ -18,7 +18,7 @@ export const RULES = [['8 символов', (p) => p.length >= 8], ['Загла
 export const strong = (p) => RULES.every(([, t]) => t(p));
 export const looksLikeMail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(v.trim());
 
-const H = 428, SEG = 50, BTN = 52, CONSENT = 42;
+const H = 428, SEG = 50, BTN = 52;
 
 const SAFE = '<svg viewBox="0 0 16 16" fill="none" stroke="#27b45f" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 1.3l5.7 2v4c0 3.700-2.500 6-5.700 7.400C4.800 13.300 2.300 11 2.300 7.300v-4zM5.500 7.800l1.900 1.900 3.200-3.500"/></svg>';
 const BANG = '<svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><circle cx="8" cy="8" r="6.7"/><path d="M8 4.700v4M8 11.200v.1"/></svg>';
@@ -42,8 +42,8 @@ export function authCard(host, { steps, start, seg = null, onLayout = () => {}, 
       <div class="ac-pin"><span class="ac-dot"><svg viewBox="0 0 29 29"><path pathLength="1" d="M9.500 15l3.500 3.500 6.500-7"/></svg></span><span></span></div>
       <div class="ac-note ac-sw" role="status"></div>
       <div class="ac-help ac-sw"></div>
-      <div class="ac-consent"><button type="button" class="ac-box" aria-pressed="false" aria-label="Согласен с правилами и на обработку персональных данных">${ic('check', 14, 3.4)}</button><span>Согласен с <a href="/page/rules" target="_blank">правилами</a> и на <a href="/page/consent" target="_blank">обработку персональных данных</a></span></div>
-      <div class="ac-low"><button type="button" class="ac-btn"><i class="p"></i><i class="b"></i><i class="g"></i><i class="r"></i><span class="ac-lab ac-sw"></span>
+      <div class="ac-consent"><button type="button" class="ac-box" aria-pressed="false" aria-label="Согласие на обработку моих данных">${ic('check', 14, 3.4)}</button><span>Согласие на <a href="/page/consent" target="_blank">обработку моих данных</a></span></div>
+      <div class="ac-low"><p class="ac-foot">Создавая аккаунт, вы принимаете <a href="/page/terms" target="_blank">соглашение</a> и <a href="/page/rules" target="_blank">правила</a></p><button type="button" class="ac-btn"><i class="p"></i><i class="b"></i><i class="g"></i><i class="r"></i><span class="ac-lab ac-sw"></span>
         <svg class="ac-spin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5" opacity=".28"/><g><circle class="arc" cx="12" cy="12" r="8.5" pathLength="1"/></g></svg><svg class="ac-bx" viewBox="0 0 24 24"><path d="M7 7l10 10M17 7L7 17"/></svg><svg class="ac-bt" viewBox="0 0 24 24"><path pathLength="1" d="M5.800 12.700l4 4 8.400-9.200"/></svg></button></div>
     </div></div>`);
   const q = (s) => $(s, host);
@@ -86,13 +86,13 @@ export function authCard(host, { steps, start, seg = null, onLayout = () => {}, 
   // ---------- раскладка: высота карточки, переключатель, полоски шагов ----------
   const compact = () => focused && touch();
   function layout(ms = 440) {
-    const s = !!(seg && st.seg && !compact() && !over); const dy = st.consent ? CONSENT : st.dy || 0;
-    const h = H + dy + (s ? SEG : 0) - (over ? BTN + 8 : 0);
-    const c = q('.ac-consent'), bars = q('.ac-bars'), hold = !(st.consent && !over) && +cur(c, 'opacity') > 0.05 ? 110 : 0;
+    const s = !!(seg && st.seg && !compact() && !over); const c = q('.ac-consent'), foot = q('.ac-foot'), ask = st.consent && !over, dy = st.consent ? c.offsetHeight + 8 : st.dy || 0;
+    const h = H + dy + (ask ? foot.offsetHeight - 8 : 0) + (s ? SEG : 0) - (over ? BTN + 8 : 0);
+    const bars = q('.ac-bars'), hold = !ask && +cur(c, 'opacity') > 0.05 ? 110 : 0;
     an(root, { height: [cur(root, 'height'), `${h}px`] }, ms, SOFT, hold);
     an(box, { transform: [cur(box, 'transform'), `translateY(${s ? SEG : 0}px)`] }, ms); an(low, { transform: [cur(low, 'transform'), `translateY(${dy}px)`] }, ms, SOFT, hold);
     if (seg) { const g = q('.ac-seg'); g.inert = !s; fade(g, s ? 1 : 0, s ? ms * 0.6 : 130, s ? 130 : 0); $$('[data-seg]', g).forEach((b, i) => { const on = b.dataset.seg === st.seg; b.classList.toggle('on', on); if (on) an(g.firstElementChild, { transform: [cur(g.firstElementChild, 'transform'), `translateX(${i * 100}%)`] }, ms); }); }
-    c.inert = !st.consent || over; fade(c, st.consent && !over ? 1 : 0, st.consent && !over ? 260 : 120, st.consent && !over ? 180 : 0);
+    [c, foot].forEach((e) => { e.inert = !ask; fade(e, ask ? 1 : 0, ask ? 260 : 120, ask ? 180 : 0); });
     const [n, all] = st.dots || [0, 0];
     if (!over) { while (bars.children.length < all) bars.insertAdjacentHTML('beforeend', '<i><b></b></i>'); [...bars.children].forEach((b, i) => { b.hidden = i >= all; an(b.firstElementChild, { transform: [cur(b.firstElementChild, 'transform'), `scaleX(${i < n ? 1 : 0})`] }, 420, SOFT, i < n ? i * 40 : 0); }); }
     fade(bars, n && !s && !over ? 1 : 0, n && !s && !over ? 200 : 110, n && !s && !over && seg ? 130 : 0);

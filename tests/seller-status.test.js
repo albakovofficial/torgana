@@ -73,9 +73,10 @@ test('не на учёте — отказ сразу, без модератор�
   const u = await registerUser(srv.base, { name: 'Олег Петров', email: 'oleg@test.local' });
   const b = (await u.post('/api/me/business/self', { name: 'Петров Олег Ильич', inn: GONE, file })).data.business;
   assert.equal(b.status, 'rejected'); assert.match(b.note, /не состоит на учёте/);
-  mode = 'down'; const c = (await u.post('/api/me/business/self', { name: 'Петров Олег Ильич', inn: SELF })).data.business; mode = 'ok';
+  mode = 'down'; const c = (await u.post('/api/me/business/self', { name: 'Петров Олег Ильич', inn: SELF })).data.business;
   assert.equal(c.status, 'pending'); assert.equal(c.npd.state, 'down'); assert.match(c.npd.error, /недоступен/);
   assert.ok((await admin.get(`/api/admin/users/${u.user.id}`)).data.user.bizChecks.npd, 'модератор отмечает, что проверил статус сам');
+  mode = 'ok'; // раньше — и повтор по таймеру успевал подтвердить статус до проверки выше
   await u.del('/api/me/business');
 });
 
