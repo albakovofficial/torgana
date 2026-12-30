@@ -148,11 +148,13 @@ test('пауза: в Apple не уходит ничего, человек вид
   assert.equal((await admin.post('/api/admin/apns/pause', { on: true })).status, 200);
   assert.ok((await admin.get('/api/admin/apns')).data.pausedAt);
   assert.equal((await admin.get('/api/admin/push/texts')).data.paused, true);
+  assert.equal((await client(srv.base).get('/api/config')).data.appleMaps, false, 'карта Apple в приложении — на той же паузе');
   const n = got.length;
   assert.match((await boris.post('/api/push/test')).data.error, /на паузе/);
   assert.match((await admin.post('/api/admin/apns/test')).data.error, /на паузе/);
   assert.equal(got.length, n, 'Apple ничего не получил');
   await admin.post('/api/admin/apns/pause', { on: false });
+  assert.equal((await client(srv.base).get('/api/config')).data.appleMaps, true);
   assert.equal((await boris.post('/api/push/test')).data.ok, true);
   assert.equal(got.length, n + 1);
   await boris.post('/api/push/apns/off', { token: T2 });
