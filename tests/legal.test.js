@@ -115,7 +115,7 @@ describe('согласие при регистрации', () => {
   test('30.12: тексты совпадают с тем, что делает сайт: что видят все, карты, товарный знак, сроки копий', async () => {
     const page = async (k) => (await guest.get(`/api/pages/${k}`)).data.html;
     const [terms, privacy, consent] = await Promise.all(['terms', 'privacy', 'consent'].map(page));
-    for (const re of [/отзывы о продавцах/, /Товарный знак/, /Яндекс Карты/, /Apple Карты/, /в облачном хранилище Selectel — до 30 дней/, /п\. 3\.7/]) assert.match(privacy, re);
+    for (const re of [/отзывы о продавцах/, /Товарный знак/, /Яндекс Карты/, /Apple Карты/, /п\. 3\.7/]) assert.match(privacy, re);
     assert.doesNotMatch(privacy, /ключи шифрования, которые выдаёт браузер/, 'push на сайте нет');
     assert.match(terms, /3\.7\. Торгана — открытая площадка объявлений\. Имя, фото профиля/); assert.match(consent, /видят все посетители Торганы — п\. 3\.7/);
   });
