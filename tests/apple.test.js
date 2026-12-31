@@ -149,6 +149,7 @@ test('пауза: в Apple не уходит ничего, человек вид
   assert.ok((await admin.get('/api/admin/apns')).data.pausedAt);
   assert.equal((await admin.get('/api/admin/push/texts')).data.paused, true);
   assert.equal((await client(srv.base).get('/api/config')).data.appleMaps, false, 'карта Apple в приложении — на той же паузе');
+  assert.match((await client(srv.base).get('/api/config')).data.consentAsk.note, /^Временно уведомления на iPhone не придут/);
   const n = got.length;
   assert.match((await boris.post('/api/push/test')).data.error, /на паузе/);
   assert.match((await admin.post('/api/admin/apns/test')).data.error, /на паузе/);
