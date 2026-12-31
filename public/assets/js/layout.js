@@ -77,7 +77,7 @@ export async function openNotices() {
     m.classList.add('drawer', 'nt-drawer'); m.parentElement.classList.add('drawer-back'); m.setAttribute('aria-label', 'Уведомления');
     $('[data-x]', m).onclick = close;
     m.addEventListener('click', (e) => { if (e.target.closest('a[href]')) close(); });
-    const newsP = loadNews();
+    const newsP = loadNews(); const waits = S.notices;
     let newsPainted = false;
     const show = async (k) => {
       $$('[data-nt]', m).forEach((b) => { const on = b.dataset.nt === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
@@ -88,6 +88,7 @@ export async function openNotices() {
     newsP.then((nd) => { if (nd.fresh && !newsPainted) $('.nt-dot', m).hidden = false; });
     let d;
     try { d = await api('GET', '/api/notices'); } catch (e) { $('#nt-body', m).innerHTML = String(html`<p class="muted">${e.message}</p>`); return; }
+    if (waits && !d.unread) newsP.then((nd) => { if (nd.fresh) show('news'); }); // 1.158.0: цифру дала новость — сразу её и открываем
     if (d.unread) { const n = $('.nt-n', m); n.textContent = d.unread; n.hidden = false; }
     // Карточками, как в приложении: новые — первыми, ниже «Прочитанные»; у «подешевело» — сразу «Написать продавцу».
     const fresh = d.items.filter((n) => !n.read); const seen = d.items.filter((n) => n.read);

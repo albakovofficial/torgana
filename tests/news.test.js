@@ -94,3 +94,13 @@ test('прежнее приложение окна не знает: одно у�
   assert.equal((await as('TorganaApp/2.3 (iOS; native)')).notices, 0);
   await admin.del(`/api/admin/news/${r.data.id}`);
 });
+
+test('любая новая новость — единица на колокольчике; прочитал — гаснет; старые новости новичку не считаем', async () => {
+  const eva = await registerUser(srv.base, { name: 'Ева', email: 'eva@test.local' }); const n = async () => (await eva.get('/api/me')).data.notices;
+  assert.equal(await n(), 0, 'вышли до регистрации');
+  const a = await admin.post('/api/admin/news', { title: 'Просто новость', body: '' }); await admin.post('/api/admin/news', { title: 'И ещё одна', body: '' });
+  assert.equal(await n(), 1, 'одна цифра, а не по числу новостей');
+  assert.equal((await eva.post('/api/notices/read', {})).data.unread, 1, 'открыла «Мои» — новость ещё ждёт');
+  assert.deepEqual((await eva.post('/api/news/seen', {})).data, { ok: true, fresh: 0, notices: 0 }); assert.equal(await n(), 0);
+  assert.equal((await client(srv.base).get('/api/me')).data.notices, 0); await admin.del(`/api/admin/news/${a.data.id}`);
+});
