@@ -33,7 +33,7 @@ after(async () => { await browser.close(); await srv.stop(); });
 async function page({ keep = false } = {}) {
   if (!keep) for (const d of (await seller.get('/api/my/drafts')).data.items) await seller.del(`/api/my/draft?id=${d.id}`);
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ru-RU' });
-  const [k, v] = seller.cookie.split('=');
+  const [k, v] = seller.cookie.split('; ').find((x) => x.startsWith('tg_sid=')).split('=');
   await ctx.addCookies([{ name: k, value: v, url: srv.base }]);
   await ctx.addInitScript(() => { try { localStorage.setItem('tg_cookie', 'all'); localStorage.setItem('tg_greet', '1e9'); } catch { /* нет хранилища */ } });
   await ctx.route((u) => !u.href.startsWith(srv.base), (r) => r.fulfill({ status: 200, body: '' }));
@@ -232,7 +232,7 @@ test('видео длиннее минуты: окно обрезки, край 
   try {
     execFileSync('ffmpeg', ['-v', 'error', '-y', '-f', 'lavfi', '-i', 'testsrc=s=180x320:r=5:d=90', '-c:v', 'libvpx-vp9', '-deadline', 'realtime', '-cpu-used', '8', '-pix_fmt', 'yuv420p', long]); // VP9: H.264 в тестовом браузере нет
     const u = await registerUser(s.base, { name: 'Олег', email: 'oleg@test.local' });
-    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ru-RU' }); const [k, v] = u.cookie.split('=');
+    const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ru-RU' }); const [k, v] = u.cookie.split('; ').find((x) => x.startsWith('tg_sid=')).split('=');
     await ctx.addCookies([{ name: k, value: v, url: s.base }]); const p = await ctx.newPage(); const errors = []; p.on('pageerror', (e) => errors.push(e.message));
     await p.goto(`${s.base}/new`); await pick(p, 'electronics', 'phones');
     await p.setInputFiles('#vfile', long); await p.locator('.vt-win').waitFor();

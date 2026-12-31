@@ -8,6 +8,7 @@ import { mountChat, supportName } from './chat-view.js';
 import { buddy } from './support-art.js';
 
 const HOME = '/messages/support';
+const SAY = { mail: 'Нет доступа к почте аккаунта. Прошу изменить её на: ' }; // ?say=… — начало сообщения, человек допишет сам
 /** К чему приложен вопрос: объявление, продавец или платёж. Та же карточка — у модератора (admin-support.js). */
 export const aboutCard = (a, url = a && a.url, end = ic('right', 18, 2.2)) => {
   if (!a) return '';
@@ -89,11 +90,12 @@ function chat(box, { t, about, items, many, onActivity }) {
   if (about) api('GET', `/api/support/hint?about=${encodeURIComponent(about)}`).then((r) => attach(r.about)).catch(() => attach(null));
   // Новый вопрос: пока человек пишет, показываем готовый ответ. Похоже на обман — сразу предупреждаем.
   const tip = (faq, topic) => { $('[data-tip]', box).innerHTML = String(topic === 'fraud' ? html`<p class="sq-warn">${ic('shield', 20, 2)}<span>Не переводите деньги и не называйте коды из СМС</span></p>` : faq.length ? faqOf(faq.slice(0, 1)) : ''); };
-  let timer = null; let n = 0;
+  const say = !t && SAY[new URLSearchParams(location.search).get('say')];   let timer = null; let n = 0;
   $('#chat-body', box).addEventListener('input', (e) => {
     const v = e.target.value.trim(); const k = ++n; clearTimeout(timer); box.classList.toggle('sq-writing', !!v);
     if (v.length < 4 || t) { tip([]); return; }
     timer = setTimeout(() => api('GET', `/api/support/hint?q=${encodeURIComponent(v.slice(0, 300))}`).then((r) => { if (k === n && !t) tip(r.faq, r.topic); }).catch(() => {}), 350);
   });
+  if (say) { const ta = $('#chat-body', box); ta.value = say; ta.dispatchEvent(new Event('input', { bubbles: true })); ta.focus(); }
   return () => { clearTimeout(timer); stop(); };
 }

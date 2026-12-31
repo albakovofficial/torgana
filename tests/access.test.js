@@ -24,7 +24,8 @@ for (const f of ['server.js', ...fs.readdirSync(path.join(ROOT, 'lib')).filter((
 const PUBLIC = new Set([
   'GET /api/config', 'GET /api/net', 'GET /api/metro', 'GET /api/cities', 'GET /api/cities/center', 'POST /api/near', 'POST /api/near/map', 'GET /api/me', 'GET /api/sections/info', 'GET /api/sections/tiles', 'GET /api/pages/:slug',
   'POST /api/auth/register', 'POST /api/auth/login', 'POST /api/auth/logout', 'POST /api/auth/forgot', 'POST /api/auth/forgot/code', 'GET /api/auth/reset',
-  'POST /api/auth/reset', 'POST /api/auth/verify', 'POST /api/auth/code', 'POST /api/auth/code/resend', 'POST /api/unsubscribe',
+  'POST /api/auth/reset', 'POST /api/auth/verify', 'GET /api/auth/email', 'POST /api/auth/email', // email — кнопка из письма, когда почту меняет администратор: одноразовая ссылка
+  'POST /api/auth/code', 'POST /api/auth/code/resend', 'POST /api/unsubscribe',
   'POST /api/auth/start', 'POST /api/auth/start/code', 'POST /api/auth/finish', 'POST /api/auth/pending', 'GET /api/auth/letter', 'GET /api/guest/support', 'POST /api/guest/support', // 28.12: регистрация без кода (letter — вернулось ли письмо, только своей попытке) и вопрос в поддержку до аккаунта
   'POST /api/auth/apple/nonce', 'POST /api/auth/apple', // вход через Apple закрыт: отвечаем, как войти по почте
   'GET /api/push/body/:key', // текст уведомления — по одноразовому ключу из push, один раз

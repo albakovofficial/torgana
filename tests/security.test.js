@@ -12,7 +12,7 @@ before(async () => { srv = await startServer(); anna = await registerUser(srv.ba
 after(async () => { await srv.stop(); });
 
 test('в базе — отпечаток ключа сессии, а не сам ключ; копия базы не даёт войти', async () => {
-  const tok = anna.cookie.split('=')[1];
+  const tok = /tg_sid=([a-f0-9]+)/.exec(anna.cookie)[1];
   const db = dbOf(srv);
   const rows = db.prepare('SELECT token FROM sessions').all().map((r) => r.token);
   db.close();

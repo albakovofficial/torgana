@@ -1,4 +1,4 @@
-// Код из письма для входа в модерацию: шесть клеток, рамка фокуса и кнопка. У пользователей код — на карточке
+// Код из письма для входа в модерацию: шесть клеток, рамка фокуса и кнопка. Клетки — и в смене почты (sign-in.js). При входе код — на карточке
 // с фигурой (authcard.js).
 import { $, $$, html, mmss } from './core.js';
 import { ic } from './icons.js';
@@ -7,7 +7,7 @@ import { toast } from './ui.js';
 const N = 6;
 
 // Клетки: цифры, вставка из буфера, автоподстановка кода на телефоне (one-time-code), стирание — назад.
-function codeBoxes(stage, onDone) {
+export function codeBoxes(stage, onDone) {
   stage.innerHTML = String(html`<div class="code-boxes" role="group" aria-label="Код из письма">${[0, 1, 2, 3, 4, 5].map((i) => html`<input class="code-box" inputmode="numeric" pattern="[0-9]*" maxlength="${i ? 1 : 6}" autocomplete="${i ? 'off' : 'one-time-code'}" aria-label="Цифра ${i + 1} из 6">`)}</div><span class="code-ring" aria-hidden="true"></span>`);
   const ins = $$('.code-box', stage);
   const ring = $('.code-ring', stage);

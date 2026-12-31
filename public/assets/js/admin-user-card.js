@@ -1,7 +1,7 @@
 // 1.130.0 (вариант «Б» владельца, 25.12): карточка пользователя в модерации — всё на одном экране: кто это и цифры,
 // «Написать», контакты с копированием, реклама и тариф, действия плитками, удаление — одной кнопкой с выбором.
 // Окна и запросы блокировки, накрутки и удаления — bindUserCard и bindModActions (admin.js).
-import { $, $$, NF, api, dateLong, dateShort, html, plural, raw, when } from './core.js';
+import { $, $$, NF, S, api, dateLong, dateShort, html, plural, raw, when } from './core.js';
 import { ic } from './icons.js';
 import { confirmModal, openModal, postThen, reasonModal, toast } from './ui.js';
 import { go, render } from './router.js';
@@ -10,6 +10,7 @@ import { eraseModal, pickRow } from './account-delete.js';
 import { MY_STATUS } from './profile.js';
 import { userBadges } from './admin.js';
 import { tileIc } from './cover.js';
+import { adminMail } from './sign-in.js';
 import { avaSeen, seenLine } from './presence.js';
 
 export const fmtPhone = (p) => { const d = String(p || '').replace(/\D/g, ''); return d.length === 11 ? `+7 ${d.slice(1, 4)} ${d.slice(4, 7)}-${d.slice(7, 9)}-${d.slice(9)}` : p; };
@@ -69,6 +70,7 @@ export function userActions(u) {
   const can = !u.isAdmin && !u.deletedAt;
   const list = [
     u.avatar && tile(`data-ava-remove="${u.id}"`, 'image', 'teal', 'Убрать фото'),
+    can && S.user.isOwner && tile('data-u-mail', 'mail', 'blue', u.emailPending ? 'Почта: ждём' : 'Изменить почту'),
     can && tile('data-fraud', 'warn', 'yellow', u.fraud ? 'Вернуть оценку' : 'Накрутка'),
     can && (u.blocked ? tile(`data-block="${u.id}" data-blocked="1"`, 'check', 'green', 'Разблокировать') : tile(`data-block="${u.id}" data-blocked=""`, 'lock', 'red', 'Заблокировать', 'red')),
     can && u.deactivatedAt && tile('data-u-restore', 'refresh', 'green', 'Восстановить'),
@@ -94,6 +96,7 @@ export function bindUserCard(u) {
     $('[data-u-erase]', m).onclick = () => { close(); erase(u); };
   }));
   on('.uc-act[data-u-erase]', () => erase(u));
+  on('[data-u-mail]', () => adminMail(u, render));
   on('[data-u-restore]', async () => { if (await confirmModal('Восстановить аккаунт?', 'Профиль и объявления вернутся, как были до удаления. Человеку придёт письмо.', 'Восстановить')) postThen(`/api/admin/users/${u.id}/restore`, {}, 'Аккаунт восстановлен'); });
   // 1.77.0: накрутка — оценка по отзывам скрыта на 6 месяцев; пояснение увидит продавец у себя (покупатели — «Пока без отзывов»).
   on('[data-fraud]', u.fraud

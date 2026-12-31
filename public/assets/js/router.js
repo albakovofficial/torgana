@@ -9,6 +9,7 @@ import { viewFavorites, viewHome } from './home.js';
 import { viewListing } from './listing.js';
 import { viewEditor } from './editor.js';
 import { viewConfirm, viewMailLink } from './auth.js';
+import { viewEmailLink } from './sign-in.js';
 import { viewLogin, viewRegister } from './authflow.js';
 import { viewForgot, viewReset } from './forgot.js';
 import { viewProfile } from './profile.js';
@@ -91,6 +92,7 @@ const ROUTES = [
   [/^\/forgot$/, viewForgot],
   [/^\/reset$/, viewReset],
   [/^\/(verify|unsubscribe)$/, viewMailLink],
+  [/^\/email$/, viewEmailLink],
   [/^\/confirm$/, viewConfirm],
   [/^\/favorites$/, viewFavorites],
   [/^\/messages(?:\/(\d+|support))?$/, viewMessages],

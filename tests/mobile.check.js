@@ -515,7 +515,7 @@ async function main() {
       for (const [name, url, who, open] of pages(d).filter(([n]) => !only || only.includes(n))) {
         const ctx = await browser.newContext({ ...vp, locale: 'ru-RU', ...(process.env.UI_SCHEME ? { colorScheme: process.env.UI_SCHEME } : {}) }); // UI_SCHEME=dark — тёмная тема (1.48.0)
         if (who) {
-          const [k, v] = who.cookie.split('=');
+          const [k, v] = who.cookie.split('; ').find((x) => x.startsWith('tg_sid=')).split('=');
           await ctx.addCookies([{ name: k, value: v, url: srv.base }]);
         }
         // Внешние ресурсы (шрифты и т. п.) в проверке не грузим — тест не должен зависеть от интернета.

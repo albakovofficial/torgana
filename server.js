@@ -63,7 +63,7 @@ const SECURITY_HEADERS = require('./lib/headers')({ publicUrl: PUBLIC_URL });
 let ops = null; // lib/ops.js — подключается ниже; до него ошибки только в журнал
 const api = require('./lib/router')({
   db, trustProxy: process.env.TRUST_PROXY === '1', headers: SECURITY_HEADERS, onError: (e) => ops && ops.onError(e),
-  onUser: (id, ip, req) => { if (h.trades) h.trades.seen(id, ip); if (h.presence) h.presence.seen(id, req); } // 1.77.0: сеть аккаунта — для проверки сделок; 28.12: в Торгане ли человек
+  onUser: (id, ip, req, token) => { if (h.signIn) h.signIn.seen(token, req); if (h.trades) h.trades.seen(id, ip); if (h.presence) h.presence.seen(id, req); } // 1.77.0: сеть аккаунта — для проверки сделок; 28.12: в Торгане ли человек
 });
 const { route } = api;
 
@@ -159,7 +159,9 @@ mod('admin-tiles', { mailer, backedUpAt: ops.backedUpAt, dataDir: DATA_DIR }); /
 const profile = mod('profile', { cards, secureCookies: SECURE_COOKIES });
 h.badgesOf = profile.badgesOf;
 h.signup = mod('signup', { mailer, remindAfter: Number(process.env.SIGNUP_REMIND_MS) || undefined, anyHour: process.env.SIGNUP_ANY_HOUR === '1' }); // 28.12: аккаунт — только после кода из письма
-mod('session', { mailer, codesOn, publicUser: profile.publicUser, adminEmails: ADMIN_EMAILS, secureCookies: SECURE_COOKIES });
+h.signIn = mod('sign-in', { mailer, codesOn, adminEmails: ADMIN_EMAILS, secureCookies: SECURE_COOKIES }); // «Вход и безопасность»: сеансы, смена почты
+const entry = mod('session', { mailer, codesOn, publicUser: profile.publicUser, adminEmails: ADMIN_EMAILS, secureCookies: SECURE_COOKIES });
+Object.assign(h, { mailOf: entry.mailOf, realMail: entry.realMail });
 h.account = require('./lib/account')({ route, db, h: { ...h, secureCookies: SECURE_COOKIES }, removeListing: listings.removeListing, auth, mailer }); // удаление аккаунта (1.39, 1.142)
 h.account.run(Number(process.env.ACCOUNT_TICK_MS) || undefined);
 mod('demo', { listings, uploads, dir: path.join(ROOT, 'demo'), auto: SECURE_COOKIES }); // 1.67.0: примеры объявлений — добавить и удалить в Модерации

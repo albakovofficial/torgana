@@ -191,7 +191,7 @@ describe('сессия продлевается', () => {
     assert.equal(fresh.headers.get('set-cookie'), null, 'свежую сессию не продлеваем на каждом запросе');
 
     const db = dbOf(srv);
-    const token = anna.cookie.split('=')[1];
+    const token = /tg_sid=([a-f0-9]+)/.exec(anna.cookie)[1];
     const key = require('node:crypto').createHash('sha256').update(token).digest('hex'); // 1.111.0: в базе — отпечаток ключа
     const day = 24 * 3600 * 1000;
     db.prepare('UPDATE sessions SET expires_at = ? WHERE token = ?').run(Date.now() + 3 * day, key);
