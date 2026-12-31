@@ -95,7 +95,7 @@ export function renderMailAdmin(box, { config: c, stats: st, codes, delivery: dv
   const domain = (c.from || 'no-reply@torgana.ru').split('@')[1];
   box.innerHTML = String(html`
     <div class="stats">
-      <div class="stat"><div class="n">${c.ready ? 'Подключена' : 'Нет'}</div><div class="k">${c.ready ? `письма уходят с ${c.from}` : 'письма не отправляются'}</div></div>
+      <div class="stat"><div class="n">${c.ready ? 'Работает' : 'Нет'}</div><div class="k">${c.ready ? `письма уходят с ${c.from}` : 'письма не отправляются'}</div></div>
       <div class="stat"><div class="n">${NF.format(st.sent)}</div><div class="k">отправлено за 30 дней</div></div>
       <div class="stat"><div class="n">${NF.format(st.pending)}</div><div class="k">в очереди</div></div>
       <div class="stat"><div class="n">${NF.format(st.failed)}</div><div class="k">не доставлено</div></div>

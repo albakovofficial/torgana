@@ -81,7 +81,7 @@ UI_SCHEME=dark UI_WIDTHS=768 node tests/mobile.check.js         # тёмная �
 - Selectel, пул ru-9 (Ленинградская область), Ubuntu 24.04. Сайт — `/var/www/torgana`, данные — `/var/lib/torgana` (`data/torgana.db`, `uploads/`, `backups/`), настройки — `/var/www/torgana/.env`.
 - nginx + Let's Encrypt (продление — `certbot.timer`), HTTP/2 — `deploy/http2.sh`. Службы: `torgana`, `torgana-update.timer`, `torgana-backup.timer`. Поменяли файлы служб — на сервере `bash /var/www/torgana/deploy/apply-units.sh`.
 - Доступ — веб-консоль Selectel; вставки текста в ней нет.
-- **Копии:** диск целиком — в Selectel каждый день; сайт — `deploy/backup.sh` в 04:00, 14 дней; база и фото — в облако ночью («Модерация → Копии и безопасность»). Вернуть: `bash /var/www/torgana/deploy/restore.sh list`.
+- **Копии:** диск целиком — в Selectel каждый день; сайт — `deploy/backup.sh` в 04:00, 14 дней; база и фото — в облако ночью («Модерация → Копии и защита»). Вернуть: `bash /var/www/torgana/deploy/restore.sh list`.
 
 ## Домен и почта
 

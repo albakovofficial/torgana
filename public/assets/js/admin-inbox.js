@@ -6,27 +6,27 @@ import { $$, api, html, plural, price, raw } from './core.js';
 import { ic } from './icons.js';
 import { reasonModal, toast } from './ui.js';
 import { render } from './router.js';
-import { tileIc } from './cover.js';
+import { SOFT, softIc } from './admin-tiles.js';
 import { declineModal, fixModal } from './admin.js';
 
 // Вид задачи: [подпись, цвет плашки, значок, цвет значка, группа фильтра]
-const KIND = {
-  help: ['Позвали поддержку', 'red', 'headset', 'red', 'people'],
-  issue: ['Спор по сделке', 'red', 'handshake', 'red', 'people'],
-  support: ['Вопрос в поддержку', 'violet', 'chat', 'purple', 'people'],
-  spam: ['Рассылка', 'amber', 'megaphone', 'yellow', 'people'],
+export const KIND = {
+  help: ['Позвали поддержку', 'red', 'headset', 'red', 'support'],
+  issue: ['Спор по сделке', 'red', 'handshake', 'red', 'deals'],
+  support: ['Вопрос в поддержку', 'violet', 'chat', 'purple', 'support'],
+  spam: ['Рассылка', 'amber', 'megaphone', 'yellow', 'support'],
   report: ['Жалоба', 'amber', 'flag', 'yellow', 'listings'],
-  deal: ['Проверить сделку', 'amber', 'handshake', 'yellow', 'people'],
-  review: ['Отзыв', 'blue', 'star', 'yellow', 'people'], // 21.12: отзывы о продавце и ответы продавцов — до публикации
+  deal: ['Проверить сделку', 'amber', 'handshake', 'yellow', 'deals'],
+  review: ['Отзыв', 'blue', 'star', 'yellow', 'deals'], // 21.12: отзывы о продавце и ответы продавцов — до публикации
   pending: ['Проверка', 'blue', 'inbox', 'blue', 'listings'],
   appeal: ['Апелляция', 'amber', 'reply', 'yellow', 'listings'],
   biz: ['Бизнес', 'violet', 'shield', 'purple', 'biz']
 };
 const ORDER = Object.keys(KIND);
-const FILTERS = [['', 'Все'], ['people', 'Люди'], ['listings', 'Объявления'], ['biz', 'Бизнес']];
+const FILTERS = [['', 'Все'], ['listings', 'Объявления'], ['support', 'Поддержка'], ['deals', 'Сделки'], ['biz', 'Бизнес']];
 const ROLE = { seller: 'продавца', buyer: 'покупателя' };
 
-const ago = (t) => {
+export const ago = (t) => {
   const m = Math.max(1, Math.round((Date.now() - t) / 60000));
   if (m < 60) return `${m} мин`;
   if (m < 1440) return `${Math.floor(m / 60)} ч`;
@@ -62,7 +62,7 @@ function tasks(d) {
       { t: 'Отклонить', k: 'danger', modal: declineModal(i.id) },
       { t: 'Нарушений нет', k: 'soft', modal: { title: 'Закрыть жалобы', hint: 'Объявление останется опубликованным. Комментарий видят только модераторы.', url: `/api/admin/listings/${i.id}/reports/dismiss`, okLabel: 'Закрыть жалобы', minText: 0, danger: false, placeholder: 'Например: проверили — нарушений нет' } },
       { t: 'Открыть', href: `/admin/l/${i.id}` }
-    ]);
+    ], { lid: i.id });
   }
   for (const x of d.rep.deals) {
     add('deal', x.at, `«${x.title}»`, `${x.seller ? x.seller.name : ''} ← ${x.buyer ? x.buyer.name : ''}`, [
@@ -84,17 +84,17 @@ function tasks(d) {
   // 16.12, вариант B: «на проверке» — строкой с цветной полоской и тремя круглыми кнопками (pendCard).
   for (const i of d.pending.items) {
     add('pending', i.updatedAt, i.title, [i.user.name, i.city, ago(i.updatedAt)].filter(Boolean).join(' · '), [
-      { t: 'Отклонить', modal: declineModal(i.id) },
-      { t: 'На исправление', modal: fixModal(i.id) },
-      { t: 'Опубликовать', post: `/api/admin/listings/${i.id}/restore`, ok: 'Опубликовано' }
-    ], { l: i });
+      { t: 'Отклонить', k: 'danger', modal: declineModal(i.id) },
+      { t: 'На исправление', k: 'warn', modal: fixModal(i.id) },
+      { t: 'Опубликовать', k: 'accent', post: `/api/admin/listings/${i.id}/restore`, ok: 'Опубликовано' }
+    ], { l: i, lid: i.id });
   }
   for (const i of d.appeals.items) {
     add('appeal', i.appealAt, i.title, `На исправлении: ${i.rejectReason ? `«${i.rejectReason}»` : 'причина не указана'}`, [
       { t: 'Одобрить', k: 'accent', post: `/api/admin/listings/${i.id}/restore`, ok: 'Опубликовано' },
       { t: 'Отказать', k: 'soft', modal: { title: 'Отказать по апелляции', hint: 'Ответ увидит автор.', url: `/api/admin/listings/${i.id}/appeal-deny`, okLabel: 'Отказать' } },
       { t: 'Открыть', href: `/admin/l/${i.id}` }
-    ], { quote: i.appealText ? `«${i.appealText}»` : '' });
+    ], { quote: i.appealText ? `«${i.appealText}»` : '', lid: i.id });
   }
   for (const u of d.biz.items) {
     add('biz', 0, u.name, [u.bizPending && 'Статус продавца', u.tmPending && 'Галочка бренда', u.shopPending && 'Витрина магазина'].filter(Boolean).join(' · '), [{ t: 'Проверить', k: 'accent', href: `/admin/u/${u.id}` }]);
@@ -107,7 +107,7 @@ const chip = (kind) => html`<span class="inb-kind ${KIND[kind][1]}">${KIND[kind]
 const btn = (a, i, j) => (a.href ? html`<a class="inb-act ${a.k ? `btn btn-${a.k} btn-sm` : 'inb-link'}" href="${a.href}">${a.t}</a>`
   : html`<button type="button" class="inb-act btn btn-${a.k} btn-sm" data-act="${i}:${j}">${a.t}</button>`);
 const card = (x, i) => html`<article class="inb-card">
-  <span class="inb-ic">${tileIc(KIND[x.kind][2], KIND[x.kind][3], 20)}</span>
+  <span class="inb-ic">${softIc(KIND[x.kind][2], SOFT[KIND[x.kind][3]])}</span>
   <div class="inb-body">
     <div class="inb-top">${chip(x.kind)}${x.at ? html`<span class="muted">${ago(x.at)}</span>` : ''}</div>
     <div class="inb-main">
@@ -157,19 +157,26 @@ export function bindBatches(root, done = () => render()) {
   $$('[data-batch-decline]', root).forEach((b) => { b.onclick = () => reasonModal({ ...declineModal(0), title: `Отклонить все ${b.dataset.batchN}`, hint: 'Все объявления автора на проверке снимутся насовсем: исправить или снова опубликовать их будет нельзя.', url: `/api/admin/users/${b.dataset.batchDecline}/pending`, extra: { final: true }, okLabel: 'Отклонить все', done }); });
 }
 
-export async function renderInbox(box, q) {
-  const f = q.get('f') || '';
+/** Все задачи по срочности — для ленты и для стопки «Разобрать» (admin-stack.js). */
+export async function loadTasks() {
   const L = (s) => api('GET', `/api/admin/listings?status=${s}`);
   const [chats, rep, support, reports, pending, appeals, biz] = await Promise.all([
     api('GET', '/api/admin/chats'), api('GET', '/api/admin/trades'), api('GET', '/api/admin/support'),
     L('reports'), L('pending'), L('appeals'), api('GET', '/api/admin/users?f=biz')]);
-  const all = tasks({ chats, rep, support, reports, pending, appeals, biz });
+  return tasks({ chats, rep, support, reports, pending, appeals, biz });
+}
+
+// Лента. short — на пульте телефона: только первая задача и ссылка на весь список.
+export async function renderInbox(box, q, { short = false, home = false } = {}) {
+  const f = q.get('f') === 'people' ? 'deals' : q.get('f') || ''; // people — ссылка из push об отзыве
+  const all = await loadTasks();
   const n = (g) => (g ? all.filter((x) => KIND[x.kind][4] === g).length : all.length);
-  const list = all.filter((x) => !f || KIND[x.kind][4] === f);
+  const list = short ? all.slice(0, 1) : all.filter((x) => !f || KIND[x.kind][4] === f);
+  if ((short || home) && !all.length) { box.innerHTML = ''; return 0; }
   const batches = batchesOf(list.filter((x) => x.l).map((x) => x.l));
-  box.innerHTML = String(html`<div class="adm-head inb-head"><h1>Ждут решения <span>${all.length || ''}</span></h1></div>
-    <p class="muted inb-sub">Сначала споры и вызовы поддержки, потом объявления и бизнес</p>
-    <nav class="inb-filters" aria-label="Что показать">${FILTERS.map(([k, t]) => html`<a class="${k === f ? 'on' : ''}" href="/admin${k ? `?f=${k}` : ''}"${k === f ? raw(' aria-current="page"') : ''}>${t}<b>${n(k)}</b></a>`)}</nav>
+  box.innerHTML = String(html`${short ? html`<div class="at-first"><h2>Самое срочное</h2>${all.length > 1 ? html`<a href="/admin?status=tasks">Все ${all.length} списком</a>` : ''}</div>` : html`${home ? html`<div class="at-first"><h2>Все задачи</h2></div>` : html`<div class="adm-head inb-head"><h1>Ждут решения <span>${all.length || ''}</span></h1></div>
+    <p class="muted inb-sub">Сначала споры и вызовы поддержки, потом объявления и бизнес</p>`}
+    <nav class="inb-filters" aria-label="Что показать">${FILTERS.map(([k, t]) => html`<a class="${k === f ? 'on' : ''}" href="/admin?status=tasks${k ? `&f=${k}` : ''}"${k === f ? raw(' aria-current="page"') : ''}>${t}<b>${n(k)}</b></a>`)}</nav>`}
     <div class="inb-list">${list.length ? list.map((x, i) => (x.l ? html`${batches.has(x.l.id) ? batchCard(batches.get(x.l.id)) : ''}${pendCard(x.l, x.meta, [0, 1, 2].map((j) => `data-act="${i}:${j}"`))}` : card(x, i))) : html`<div class="empty inb-empty">${ic('check', 28, 2.2)}<h3>Всё разобрано</h3><p>Новые задачи появятся здесь сами.</p></div>`}</div>`);
   bindBatches(box);
   $$('[data-act]', box).forEach((b) => {

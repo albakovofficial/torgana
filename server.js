@@ -153,6 +153,7 @@ h.hints = mod('hints'); // 25.12: подсказки — черновик, от�
 // Копия в облако (Selectel S3), письма владельцу о сбоях, вход в модерацию по коду с нового устройства.
 ops = mod('ops', { mailer, codesOn, root: ROOT, dataDir: DATA_DIR, uploadDir: UPLOAD_DIR, ownerEmail: OWNER_EMAIL, publicUrl: PUBLIC_URL, secureCookies: SECURE_COOKIES,
   deviceCheck: process.env.ADMIN_DEVICE_CHECK !== '0' });
+mod('admin-tiles', { mailer, backedUpAt: ops.backedUpAt, dataDir: DATA_DIR }); // «живые плитки» пульта и настроек
 const profile = mod('profile', { cards, secureCookies: SECURE_COOKIES });
 h.badgesOf = profile.badgesOf;
 h.signup = mod('signup', { mailer, remindAfter: Number(process.env.SIGNUP_REMIND_MS) || undefined, anyHour: process.env.SIGNUP_ANY_HOUR === '1' }); // 28.12: аккаунт — только после кода из письма

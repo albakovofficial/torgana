@@ -34,6 +34,11 @@ export async function renderSourcesAdmin(box, q) {
 }
 
 // 1.56.0: приложение для iPhone — ключ Apple для push (APNs). Он же даёт Team ID для ссылок torgana.ru → приложение.
+/** Поставить push и карту на паузу или включить — с вопросом. Одна функция для плитки «Push» и страницы «Приложение iPhone». */
+export async function pausePush(on) {
+  if (!(await confirmModal(on ? 'Поставить на паузу?' : 'Включить уведомления и карту?', on ? 'На iPhone перестанут приходить уведомления, и у вас тоже, а карта в приложении скроется. Письма и колокольчик останутся.' : 'Приложение снова начнёт обращаться к Apple. Сначала убедитесь, что срок рассмотрения прошёл.', on ? 'На паузу' : 'Включить'))) return false;
+  try { await api('POST', '/api/admin/apns/pause', { on }); toast(on ? 'Уведомления и карта на паузе' : 'Уведомления и карта включены'); return true; } catch (ex) { toast(ex.message, true); return false; }
+}
 export async function renderApnsAdmin(box) {
   const a = await api('GET', '/api/admin/apns');
   box.innerHTML = String(html`<div class="adm-head"><h1>Приложение iPhone</h1><span class="pf-badge ${a.ready && !a.pausedAt ? 'ok' : ''}">${!a.ready ? 'не подключено' : a.pausedAt ? 'на паузе' : 'push подключены'}</span></div>
@@ -68,11 +73,7 @@ export async function renderApnsAdmin(box) {
     try { await api('POST', '/api/admin/apns/test'); toast('Отправили — посмотрите на iPhone'); } catch (ex) { toast(ex.message, true); renderApnsAdmin(box); return; }
     b.disabled = false;
   };
-  $('#ap-pause').onclick = async () => {
-    const on = !a.pausedAt;
-    if (!(await confirmModal(on ? 'Поставить на паузу?' : 'Включить уведомления и карту?', on ? 'На iPhone перестанут приходить уведомления, и у вас тоже, а карта в приложении скроется. Письма и колокольчик останутся.' : 'Приложение снова начнёт обращаться к Apple. Сначала убедитесь, что срок рассмотрения прошёл.', on ? 'На паузу' : 'Включить'))) return;
-    try { await api('POST', '/api/admin/apns/pause', { on }); toast(on ? 'Уведомления и карта на паузе' : 'Уведомления и карта включены'); renderApnsAdmin(box); } catch (ex) { toast(ex.message, true); }
-  };
+  $('#ap-pause').onclick = async () => { if (await pausePush(!a.pausedAt)) renderApnsAdmin(box); };
   const off = $('#ap-off');
   if (off) off.onclick = async () => { if (!(await confirmModal('Удалить ключ Apple?', 'Push в приложение перестанут приходить, ссылки torgana.ru перестанут открываться в приложении.', 'Удалить', true))) return; try { await api('PUT', '/api/admin/apns', { clear: true }); toast('Ключ удалён'); renderApnsAdmin(box); } catch (ex) { toast(ex.message, true); } };
 }
@@ -130,7 +131,7 @@ export async function renderBackupAdmin(box) {
   const verifyLine = V ? html`<div class="bk-state ${V.ok ? 'ok' : 'bad'}">${ic(V.ok ? 'shield' : 'warn', 20, 2)}<div><b>${V.ok ? 'Копия проверена' : 'Проверка нашла расхождения'} — ${when(V.at)}</b>
       <span>копия от ${when(V.made)} (${fmtBytes(V.size)}), всего копий базы: ${V.copies}. В копии: ${NF.format(V.copy.users)} польз., ${NF.format(V.copy.listings)} объявл., ${NF.format(V.copy.messages)} сообщ.; на сайте сейчас: ${NF.format(V.live.users)}, ${NF.format(V.live.listings)}, ${NF.format(V.live.messages)}. Фото: проверено ${V.photos.ok} из ${V.photos.checked}, в облаке ${NF.format(V.photos.total)}.</span></div></div>` : '';
   const disk = sv.disk ? Math.round((1 - sv.disk.free / sv.disk.total) * 100) : null;
-  box.innerHTML = String(html`<div class="adm-head"><h1>Копии и безопасность</h1></div>
+  box.innerHTML = String(html`<div class="adm-head"><h1>Копии и защита</h1></div>
     <div class="mail-grid">
       <form class="panel settings" id="bk-f" style="max-width:none">
         <div><h2 class="h2" style="margin:0">Копия в облако Selectel</h2>
