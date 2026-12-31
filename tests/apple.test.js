@@ -166,6 +166,7 @@ test('старое согласие: окно с новым, до ответа �
   assert.equal((await dina.get('/api/me')).data.user.askConsent, false, 'новая регистрация — уже по новому тексту');
   const db = dbOf(srv); db.prepare("UPDATE users SET consent_ed = '' WHERE id = ?").run(dina.user.id); db.close(); // как до 1.153.0
   assert.equal((await dina.get('/api/me')).data.user.askConsent, true);
+  assert.match((await client(srv.base).get('/api/config')).data.consentAsk.text, /Apple \(США\)/, 'коротко, но прямо: кто и где');
   await dina.post('/api/push/apns', { token: T3 });
   const n = got.length;
   assert.match((await dina.post('/api/push/test')).data.error, /новое согласие/);
