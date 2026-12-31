@@ -149,6 +149,7 @@ test('пауза: в Apple не уходит ничего, человек вид
   assert.ok((await admin.get('/api/admin/apns')).data.pausedAt);
   assert.equal((await admin.get('/api/admin/push/texts')).data.paused, true);
   assert.equal((await client(srv.base).get('/api/config')).data.appleMaps, false, 'карта Apple в приложении — на той же паузе');
+  assert.match((await client(srv.base).get('/api/config')).data.consentAsk.note, /^Временно уведомления на iPhone не придут/);
   const n = got.length;
   assert.match((await boris.post('/api/push/test')).data.error, /на паузе/);
   assert.match((await admin.post('/api/admin/apns/test')).data.error, /на паузе/);
@@ -166,6 +167,7 @@ test('старое согласие: окно с новым, до ответа �
   assert.equal((await dina.get('/api/me')).data.user.askConsent, false, 'новая регистрация — уже по новому тексту');
   const db = dbOf(srv); db.prepare("UPDATE users SET consent_ed = '' WHERE id = ?").run(dina.user.id); db.close(); // как до 1.153.0
   assert.equal((await dina.get('/api/me')).data.user.askConsent, true);
+  assert.match((await client(srv.base).get('/api/config')).data.consentAsk.text, /Apple \(США\)/, 'коротко, но прямо: кто и где');
   await dina.post('/api/push/apns', { token: T3 });
   const n = got.length;
   assert.match((await dina.post('/api/push/test')).data.error, /новое согласие/);

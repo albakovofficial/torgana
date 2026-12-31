@@ -87,8 +87,8 @@ export async function viewBusiness(_, q) {
     <section class="biz-sec">
       <div class="biz-sec-head"><h2>Продвижение</h2></div>
       <div class="bz-promo">
-        <div class="bz-pcard"><span class="bz-ic violet">${ic('xl', 20, 1.9)}</span><span><b class="bz-ph">Продвижение в ленте</b><span class="bz-for">XL, рамка или метки на фото · 7 дней</span></span><b class="bz-from">от ${rub(Math.min(bp.xl, bp.frame, bp.tags))}</b></div>
-        <div class="bz-pcard"><span class="bz-ic blue">${ic('megaphone', 20, 1.9)}</span><span><b class="bz-ph">Реклама над поиском</b><span class="bz-for">Блок «Реклама» над выдачей в вашем городе</span></span><b class="bz-from">от ${rub(pr.promo[3])}</b></div>
+        <div class="bz-pcard"><span class="bz-ic violet">${ic('xl', 20, 1.9)}</span><span><b class="bz-ph">Продвижение в ленте</b><span class="bz-for">XL, рамка или метки на фото · 7 дней</span><small class="site-only">XL и метки пока видны только на сайте</small></span><b class="bz-from">от ${rub(Math.min(bp.xl, bp.frame, bp.tags))}</b></div>
+        <div class="bz-pcard"><span class="bz-ic blue">${ic('megaphone', 20, 1.9)}</span><span><b class="bz-ph">Реклама над поиском</b><span class="bz-for">Блок «Реклама» над выдачей в вашем городе</span>${siteOnly('promo')}</span><b class="bz-from">от ${rub(pr.promo[3])}</b></div>
       </div>
       <p class="muted biz-small">Для всех продавцов. Подключается в «Моих объявлениях» → «Продвигать».</p>
     </section>
@@ -188,6 +188,11 @@ export async function viewPay(id) {
   await poll();
 }
 
+// 1.157.0 (решение владельца 31 декабря): что приложение для iPhone пока не показывает — говорим до оплаты. Метки и XL появятся
+// в версии 2.4: когда она выйдет в App Store, убрать их отсюда. Реклама над поиском — до отдельного решения.
+const SITE_ONLY = ['xl', 'tags', 'promo'];
+export const siteOnly = (kind) => (SITE_ONLY.includes(kind) ? html`<small class="site-only">Пока видно только на сайте</small>` : '');
+
 // Продвижение объявления: срок, цена (со скидкой «Про»), что будет дальше.
 export const PROMO_STATUS = { active: ['ok', 'Продвигается'], ended: ['off', 'Завершено'], stopped: ['bad', 'Остановлено'] };
 const promoLine = (p) => (p.status === 'active' ? `до ${dateShort(p.endsAt)} · показов ${NF.format(p.shows)} · переходов ${NF.format(p.clicks)}` : p.status === 'stopped' ? (p.note || 'остановлено модератором') : `${p.startsAt ? `${dateShort(p.startsAt)} — ${dateShort(p.endsAt)}` : ''} · показов ${NF.format(p.shows)} · переходов ${NF.format(p.clicks)}`);
@@ -200,7 +205,7 @@ export async function promoteModal(listingId, title) {
     ${html`<div class="promo-pick" role="radiogroup" aria-label="Срок продвижения">${d.options.map((o) => html`<label class="promo-pick-opt"><input type="radio" name="days" value="${o.days}" ${o.days === days ? raw('checked') : ''}><span><b>${o.days} ${plural(o.days, 'день', 'дня', 'дней')}</b><em>${rub(o.price)}${o.price !== o.base ? html` <s>${rub(o.base)}</s>` : ''}</em></span></label>`)}</div>
     ${d.discount ? html`<p class="muted" style="margin:8px 0 0;font-size:13px">Скидка ${d.discount}% — тариф «Магазин Про».</p>` : ''}
     ${d.budget ? budgetPick(d.budget) : ''}
-    <ul class="promo-how"><li>${ic('megaphone', 17)}Покажем в блоке «Реклама» над выдачей и лентой тем, кто ищет похожее в городе ${d.city || 'объявления'}.</li>
+    <ul class="promo-how"><li>${ic('megaphone', 17)}Покажем в блоке «Реклама» над выдачей и лентой тем, кто ищет похожее в городе ${d.city || 'объявления'}. ${siteOnly('promo')}</li>
       <li>${ic('bolt', 17)}Запустим сразу после оплаты — без ожидания.</li>
       <li>${ic('chart', 17)}Показы и переходы из блока — в статистике объявления.</li></ul>
     <div class="modal-actions"><button class="btn btn-soft" data-x>Отмена</button>${d.ready ? html`<button class="btn btn-accent" data-ok>Продолжить</button>` : html`<button class="btn btn-soft" disabled>Оплата скоро</button>`}</div>`}`), (m, close) => {
