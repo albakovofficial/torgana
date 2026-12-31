@@ -3,7 +3,7 @@
 // модератор пишет, меняет и удаляет; обычный человек — нет; картинка — только своя загрузка.
 const { test, before, after } = require('node:test');
 const assert = require('node:assert/strict');
-const { startServer, registerUser, client, PNG_1PX } = require('./helpers');
+const { startServer, registerUser, client, dbOf, PNG_1PX } = require('./helpers');
 
 let srv; let admin; let user;
 before(async () => {
@@ -49,6 +49,7 @@ test('новости к выкладкам: ключи разные, поля в
   assert.equal(new Set(feed.map((n) => n.key)).size, feed.length);
   const titles = (await client(srv.base).get('/api/news')).data.items.map((n) => n.title);
   for (const n of feed) {
+    if (n.at > Date.now()) { assert.ok(!titles.includes(n.title), `${n.key}: ещё не вышла`); continue; }
     assert.ok(n.title.length <= 90 && n.body.length <= 1200, n.key);
     assert.doesNotMatch(`${n.title} ${n.body}`, /\b\d\.\d\b/, 'номер версии не пишем');
     if (n.image) assert.equal((await fetch(srv.base + n.image)).status, 200, n.image);
@@ -87,7 +88,7 @@ test('прежнее приложение окна не знает: одно у�
   const as = async (ua) => (await fetch(`${srv.base}/api/me`, { headers: { cookie: ivan.cookie, 'user-agent': ua } })).json();
   for (let i = 0; i < 3; i += 1) { const d = await as('TorganaApp/2.3 (iOS; native)'); assert.equal(d.popup, null); assert.equal(d.notices, 1, 'один раз, а не на каждый запрос'); }
   const n = (await ivan.get('/api/notices')).data.items[0];
-  assert.deepEqual([n.title, n.body, n.photo, n.url], ['С праздником!', 'Спасибо, что вы с нами', '/assets/news/newyear.webp', '']);
+  assert.deepEqual([n.title, n.body, n.photo, n.url], ['С праздником!', 'Спасибо, что вы с нами', '/assets/news/newyear-mini.webp', `/notices?news=${r.data.id}`]);
   assert.equal((await as('TorganaApp/2.4 (iOS; native; popup)')).popup.id, r.data.id, 'число видел, но не прочитал — окно покажем');
   await ivan.post('/api/notices/read', {});
   assert.equal((await as('TorganaApp/2.4 (iOS; native; popup)')).popup, null, 'прочитал в колокольчике');
@@ -103,4 +104,16 @@ test('любая новая новость — единица на колоко�
   assert.equal((await eva.post('/api/notices/read', {})).data.unread, 1, 'открыла «Мои» — новость ещё ждёт');
   assert.deepEqual((await eva.post('/api/news/seen', {})).data, { ok: true, fresh: 0, notices: 0 }); assert.equal(await n(), 0);
   assert.equal((await client(srv.base).get('/api/me')).data.notices, 0); await admin.del(`/api/admin/news/${a.data.id}`);
+});
+
+// 1.158.1: поздравление выходит само в 00:00.
+test('новость с датой в будущем: до срока её нет нигде, кроме модерации; настал срок — окно и цифра', async () => {
+  const id = (await admin.post('/api/admin/news', { title: 'Полночь', body: 'Бом', popupDays: 3 })).data.id; const db = dbOf(srv);
+  db.prepare('UPDATE news SET created_at = ? WHERE id = ?').run(Date.now() + 3600e3, id);
+  const oleg = await registerUser(srv.base, { name: 'Олег', email: 'oleg@test.local' }); const me = async () => (await oleg.get('/api/me')).data;
+  await oleg.post('/api/news/seen', {}); assert.notEqual(((await me()).popup || {}).title, 'Полночь'); assert.equal((await me()).notices, 0);
+  assert.ok(!(await oleg.get('/api/news')).data.items.some((n) => n.id === id)); assert.ok((await admin.get('/api/admin/news')).data.items.some((n) => n.id === id));
+  db.prepare('UPDATE news SET created_at = ? WHERE id = ?').run(Date.now(), id); db.close();
+  assert.equal((await me()).popup.id, id); assert.equal((await oleg.get('/api/news')).data.items[0].id, id);
+  await admin.del(`/api/admin/news/${id}`);
 });

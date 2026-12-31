@@ -25,9 +25,14 @@ function show(n) {
   last = n.id; wait = null;
   try { localStorage.setItem(KEY, String(n.id)); } catch { /* приватный режим */ }
   if (S.user) api('POST', '/api/popup/seen', { id: n.id }).catch(() => {});
-  openModal(String(html`${n.image ? html`<img src="${n.image}" alt="">` : ''}<div class="greet-t"><h2>${n.title}</h2>${n.body ? html`<p>${n.body}</p>` : ''}<button class="btn btn-dark" data-ok>${n.button}</button></div>`), (m, close) => {
+  openNews(n, askConsent);
+}
+
+/** Новость окном: сама при входе или по нажатию в колокольчике. */
+export function openNews(n, then = () => {}) {
+  openModal(String(html`${n.image ? html`<img src="${n.image}" alt="">` : ''}<div class="greet-t"><h2>${n.title}</h2>${n.body ? html`<p>${n.body}</p>` : ''}<button class="btn btn-dark" data-ok>${n.button || 'Понятно'}</button></div>`), (m, close) => {
     m.classList.add('greet'); m.tabIndex = -1;
     queueMicrotask(() => m.focus()); // фокус — на окне: кнопка без синей обводки, пока не дошли до неё клавишей Tab
-    $('[data-ok]', m).onclick = () => { close(); askConsent(); };
+    $('[data-ok]', m).onclick = () => { close(); then(); };
   });
 }
