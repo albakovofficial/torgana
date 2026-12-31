@@ -1,9 +1,10 @@
 // «Почему снимаете?» — одна шторка вместо кнопок «Продано» и «Снять» (решение владельца 31 декабря). В счётчик продаж идёт только
 // «Продано на Торгане»; кто купил — из переписок по объявлению, покупателя просим подтвердить. Правила счёта — lib/sales.js.
-import { $, $$, NF, api, ava, html, plural, price, when } from './core.js';
+import { $, $$, NF, api, ava, dateShort, html, plural, price, when } from './core.js';
 import { ic } from './icons.js';
 import { openModal, toast } from './ui.js';
 import { softIc } from './cover.js';
+import { go } from './router.js';
 
 // Услуги, работа и аренда не «продаются».
 const DEAL_CATS = ['services', 'jobs']; const DEAL_SUBS = ['flats_rent', 'daily', 'rooms', 'commercial'];
@@ -14,9 +15,14 @@ const optionsOf = (deal) => [
   ['pause', 'clock', 'sand', 'Сниму на время', 'Напомним через неделю'],
   ['other', 'more', 'lav', 'Другая причина', 'Напишите пару слов']];
 
-/** l — объявление (id, title, price, priceUnit, photo, category, subcategory); done — перерисовать страницу после снятия. */
+// «13 продаж» у продавца, «13 сделок» у мастера, в работе и аренде.
+const saleWord = (n, deal) => (deal ? plural(n, 'сделка', 'сделки', 'сделок') : plural(n, 'продажа', 'продажи', 'продаж'));
+// До какого дня оплачено продвижение (реклама, XL, рамка, метки): снятие срок не останавливает.
+const paidUntil = (l, now = Date.now()) => Math.max(0, ...[l.promo, ...(Array.isArray(l.boost) ? l.boost : [])].filter((x) => x && x.status === 'active' && x.endsAt > now).map((x) => x.endsAt));
+
+/** l — объявление (id, title, price, priceUnit, photo, category, subcategory, variants, promo, boost); done — перерисовать страницу после снятия. */
 export function removeSheet(l, done) {
-  const deal = isDeal(l); const photo = l.photo || (l.photos && l.photos[0]) || '';
+  const deal = isDeal(l); const many = !deal && !!l.variants; const paid = paidUntil(l); const photo = l.photo || (l.photos && l.photos[0]) || '';
   openModal('<div data-rm></div>', (m, close) => {
     m.classList.add('sheet', 'rm-sheet'); m.parentElement.classList.add('sheet-back');
     const box = $('[data-rm]', m);
@@ -30,8 +36,12 @@ export function removeSheet(l, done) {
 
     function reasons() {
       paint(html`<header class="rm-head">${photo ? html`<img src="${photo}" alt="">` : ''}<div><h2>Почему снимаете?</h2><p>${l.title}${l.price !== null && l.price !== undefined ? `, ${price(l.price, l.priceUnit)}` : ''}</p></div></header>
-        <button type="button" class="rm-main" data-r="here"><span class="rm-ok">${ic('check', 26, 2.8)}</span><span><b>${deal ? 'Договорились на Торгане' : 'Продано на Торгане'}</b><small>+1 к вашим продажам</small></span>${ic('right', 17, 2.4)}</button>
+        <button type="button" class="rm-main" data-r="here"><span class="rm-ok">${ic('check', 26, 2.8)}</span><span><b>${deal ? 'Договорились на Торгане' : many ? 'Всё продано на Торгане' : 'Продано на Торгане'}</b><small>${deal ? '+1 к вашим сделкам' : '+1 к вашим продажам'}</small></span>${ic('right', 17, 2.4)}</button>
+        ${paid ? html`<p class="rm-note">${ic('bolt', 18, 2)}<span>Продвижение идёт до ${dateShort(paid)}. После снятия срок не остановится</span></p>` : ''}
+        ${many ? html`<button type="button" class="rm-row rm-one" data-one>${softIc('tag', 'mint', 21)}<span><b>Закончился один вариант</b><small>Выберите его и нажмите «Нет в наличии»</small></span>${ic('right', 16, 2.4)}</button>` : ''}
         <div class="rm-list">${optionsOf(deal).map(([k, icon, tone, t, s]) => html`<button type="button" class="rm-row" data-r="${k}">${softIc(icon, tone, 21)}<span><b>${t}</b><small>${s}</small></span>${ic('right', 16, 2.4)}</button>`)}</div>`);
+      // Размер снимают на странице объявления (listing-variants.js): без повторной проверки модератором.
+      const one = $('[data-one]', box); if (one) one.onclick = () => { close(); const st = $('.vp-row'); if (st) st.scrollIntoView({ block: 'center', behavior: 'smooth' }); else go(`/l/${l.id}`); };
       $$('[data-r]', box).forEach((b) => { b.onclick = () => { const k = b.dataset.r; if (k === 'here') buyers(); else if (k === 'other') other(); else leave({ reason: k }); }; });
     }
     function other() {
@@ -53,8 +63,8 @@ export function removeSheet(l, done) {
       if (!r) return;
       const { total } = r.sales;
       paint(html`<div class="rm-done"><span class="rm-pic">${photo ? html`<img src="${photo}" alt="">` : softIc('tag', 'mint', 46)}<i>${ic('check', 22, 3)}</i></span><h2>${deal ? 'Поздравляем!' : 'С продажей!'}</h2><p>Объявление теперь в Архиве</p></div>
-        ${r.counted ? html`<div class="rm-count"><b>${NF.format(total)}</b><span><b>${plural(total, 'продажа', 'продажи', 'продаж')} на Торгане</b><small>видно в вашем профиле</small></span></div>`
-    : html`<div class="rm-count off">${softIc('info', 'sand', 22)}<span><b>Пока не в счёте продаж</b><small>${r.why}</small></span></div>`}
+        ${r.counted ? html`<div class="rm-count"><b>${NF.format(total)}</b><span><b>${saleWord(total, r.sales.word)} на Торгане</b><small>видно в вашем профиле</small></span></div>`
+    : html`<div class="rm-count off">${softIc('info', 'sand', 22)}<span><b>Пока не в счёте</b><small>${r.why}</small></span></div>`}
         ${r.asked && who ? html`<div class="rm-list"><div class="rm-row">${ava(who)}<span><b>Ждём ответа: ${who.name}</b><small>Подтвердит и сможет оставить отзыв</small></span></div></div>` : ''}
         <div class="rm-acts"><button type="button" class="btn btn-accent btn-lg btn-block" data-ok>Готово</button><button type="button" class="rm-quiet" data-undo>Вернуть объявление</button></div>`);
       let undone = false; const bye = () => { if (!undone) done(); };
@@ -65,9 +75,11 @@ export function removeSheet(l, done) {
   });
 }
 
-/** Зелёная плашка в карточке профиля: «13 продаж на Торгане, 9 подтвердили покупатели». */
+/** Зелёная плашка в карточке профиля: «13 продаж на Торгане, 9 подтвердили покупатели»; у мастера — «сделок» и «клиенты». */
 export const salesPlate = (s, href = '') => {
   if (!s || !s.total) return '';
-  const body = html`${softIc('bag', 'white', 22)}<span><b>${NF.format(s.total)} ${plural(s.total, 'продажа', 'продажи', 'продаж')} на Торгане</b><small>${s.confirmed ? (s.confirmed === s.total ? `${s.total === 1 ? 'подтвердил покупатель' : 'все подтвердили покупатели'}` : `${NF.format(s.confirmed)} ${plural(s.confirmed, 'подтвердил покупатель', 'подтвердили покупатели', 'подтвердили покупатели')}`) : 'по словам продавца'}</small></span>`;
+  const who = s.word ? ['клиент', 'клиенты'] : ['покупатель', 'покупатели']; const n = s.confirmed;
+  const sub = !n ? (s.word ? 'по словам исполнителя' : 'по словам продавца') : n === s.total && n > 1 ? `все подтвердили ${who[1]}` : n === s.total ? `подтвердил ${who[0]}` : `${NF.format(n)} ${plural(n, `подтвердил ${who[0]}`, `подтвердили ${who[1]}`, `подтвердили ${who[1]}`)}`;
+  const body = html`${softIc(s.word ? 'handshake' : 'bag', 'white', 22)}<span><b>${NF.format(s.total)} ${saleWord(s.total, s.word)} на Торгане</b><small>${sub}</small></span>`;
   return href ? html`<a class="sl-plate" href="${href}">${body}</a>` : html`<div class="sl-plate">${body}</div>`;
 };

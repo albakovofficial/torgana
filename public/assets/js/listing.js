@@ -383,7 +383,7 @@ export async function viewListing(id) {
       } catch (e) { toast(e.message, true); }
     };
   });
-  const rm = $('[data-remove]'); if (rm) rm.onclick = () => removeSheet(l, render);
+  const rm = $('[data-remove]'); if (rm) rm.onclick = () => removeSheet({ ...l, promo: data.promo, boost: data.boost }, render);
   const del = $('[data-delete]');
   if (del) {
     del.onclick = async () => { if (await deleteListing(l.id)) go('/profile', true); };

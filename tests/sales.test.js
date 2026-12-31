@@ -132,6 +132,14 @@ test('«Сниму на время» — через неделю одно нап
   assert.equal(got.length, 1); assert.match(got[0].body, /Лыжи/);
 });
 
+test('мастер: в профиле «сделки», а не «продажи»', async () => {
+  const s = first;
+  assert.equal((await count(s)).word, undefined);
+  sql("UPDATE listings SET category = 'services' WHERE user_id = ?", s.user.id);
+  assert.equal((await count(s)).word, 'deal');
+  sql("UPDATE listings SET category = 'hobby' WHERE user_id = ?", s.user.id);
+});
+
 test('статистика продаж модератору и поиск по номеру, имени и телефону', async () => {
   const d = (await admin.get('/api/admin/sales')).data;
   assert.ok(d.total >= d.confirmed && d.confirmed >= 3); assert.equal(d.weeks.length, 4); assert.ok(d.reasons.elsewhere >= 1); assert.ok(d.off.nobody >= 1); assert.equal(d.texts[0].text, 'переезжаю');

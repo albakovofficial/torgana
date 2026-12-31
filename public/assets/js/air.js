@@ -56,8 +56,8 @@ export function infoCard({ sh = null, nums = [], rep = null, repHref = '', tail 
       ${sh.site ? html`<a class="air-meta link" href="${/^https?:/i.test(sh.site) ? sh.site : `https://${sh.site}`}" target="_blank" rel="nofollow noopener ugc">${ic('link', 15, 2)}<span>${sh.site.replace(/^https?:\/\/(www\.)?/i, '').replace(/\/$/, '')}</span></a>` : ''}
     </div>` : '';
   return html`<section class="air-card air-info">
-    ${about}
     ${salesPlate(sales, salesHref)}
+    ${about}
     ${nums.length ? html`<div class="air-nums n${nums.length}">${nums.map(([n, label, href]) => (href
     ? html`<a class="air-num" href="${href}"><b>${NF.format(n)}</b><span>${label}</span></a>`
     : html`<div class="air-num"><b>${NF.format(n)}</b><span>${label}</span></div>`))}</div>` : ''}
