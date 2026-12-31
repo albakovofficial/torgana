@@ -98,11 +98,13 @@ test('опубликовал снова — продажа без подтвер
   assert.equal((await buyer.get(`/api/conversations/${cid}`)).data.deal.other, false, 'вопрос покупателю отозван');
 });
 
-test('прежнее приложение («Продано» без причины) проходит те же проверки', async () => {
-  const s = await newSeller(); const id = await item(s, 'Часы'); await s.patch(`/api/listings/${id}`, { status: 'sold' });
-  assert.equal((await count(s)).total, 0, 'никто не писал');
-  const x = await item(s, 'Зонт'); await talk(s, buyer, x, 1); await s.patch(`/api/listings/${x}`, { status: 'sold' });
-  assert.equal((await count(s)).total, 1);
+test('прежняя кнопка «Продано» (старое приложение и всё, что было раньше) в счёт не идёт, подтверждённая сделка — идёт', async () => {
+  const s = await newSeller(); const x = await item(s, 'Зонт'); const c = await talk(s, buyer, x);
+  await s.patch(`/api/listings/${x}`, { status: 'sold' });
+  const y = await item(s, 'Часы'); sql("UPDATE listings SET status = 'sold' WHERE id = ?", y);
+  assert.deepEqual(await count(s), { total: 0, confirmed: 0 });
+  for (const u of [s, buyer]) await u.post(`/api/conversations/${c}/deal`, { answer: 'yes' });
+  assert.deepEqual(await count(s), { total: 1, confirmed: 1 });
 });
 
 test('подозрительный продавец — модератору; «снять» оставляет только подтверждённые, «всё в порядке» — не трогает', async () => {
