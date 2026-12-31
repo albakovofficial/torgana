@@ -180,3 +180,15 @@
   .own-act span { font-size: 12.5px; letter-spacing: -.02em; }
 }
 .rc-more { color: var(--accent); font-weight: 600; } .rc-note { margin: 10px 0 0; font-size: 14px; }
+
+/* ---------- 1.158.0: новость окном при входе (greet.js) ---------- */
+.modal.greet { max-width: 440px; padding: 0; overflow: hidden auto; text-align: center; animation: greet-in .42s cubic-bezier(.2, .9, .3, 1.12); }
+.modal.greet:focus { outline: none; }
+.greet > img { display: block; width: 100%; aspect-ratio: 9 / 5; object-fit: cover; }
+.greet-t { padding: 24px 26px 26px; } .greet-t h2 { margin: 0; font-size: 28px; letter-spacing: -.02em; overflow-wrap: anywhere; }
+.greet-t p { margin: 10px 0 0; font-size: 16.5px; line-height: 1.5; color: var(--text-2); white-space: pre-line; overflow-wrap: anywhere; }
+.greet-t .btn { width: 100%; margin-top: 22px; }
+@media (max-width: 600px) { .modal.greet { border-radius: 30px; } .greet-t { padding: 20px 20px 20px; } .modal .greet-t h2 { font-size: 26px; } }
+@keyframes greet-in { from { opacity: 0; transform: translateY(26px) scale(.95); } }
+@media (prefers-reduced-motion: reduce) { .modal.greet { animation: none; } }
+.nwa-on { color: var(--accent); font-weight: 700; }

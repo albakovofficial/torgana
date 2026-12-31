@@ -27,6 +27,7 @@ import { ic } from './icons.js';
 import { toast } from './ui.js';
 import { renderFooter } from './footer.js';
 import { askConsent } from './reconsent.js';
+import { greet } from './greet.js';
 import { cookieBar, metrikaStart, renderBottomNav, renderHeader, setFresh, setNotices, setUnread } from './layout.js';
 import { render } from './router.js';
 import { payPending } from './business.js';
@@ -140,6 +141,7 @@ function applyMe(r) {
   setFresh(r.fresh);
   setNotices(r.notices);
   if (changed) askConsent();
+  greet(r.popup);
   return changed;
 }
 export async function refreshMe() {

@@ -20,7 +20,7 @@ after(async () => { await browser.close(); await srv.stop(); });
 async function page({ user = anna, width = 390, height = 844, store = {} } = {}) {
   const ctx = await browser.newContext({ viewport: { width, height }, locale: 'ru-RU' });
   if (user) { const [k, v] = user.cookie.split('='); await ctx.addCookies([{ name: k, value: v, url: srv.base }]); }
-  await ctx.addInitScript((o) => { try { localStorage.setItem('tg_cookie', 'necessary'); if (!sessionStorage.getItem('set')) { sessionStorage.setItem('set', '1'); for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v); } } catch { /* нет хранилища */ } }, store);
+  await ctx.addInitScript((o) => { try { localStorage.setItem('tg_cookie', 'necessary'); localStorage.setItem('tg_greet', '1e9'); if (!sessionStorage.getItem('set')) { sessionStorage.setItem('set', '1'); for (const [k, v] of Object.entries(o)) localStorage.setItem(k, v); } } catch { /* нет хранилища */ } }, store);
   await ctx.route((u) => !u.href.startsWith(srv.base), (r) => r.fulfill({ status: 200, body: '' }));
   const p = await ctx.newPage();
   p.errors = []; p.on('pageerror', (e) => p.errors.push(e.message));
