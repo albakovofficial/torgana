@@ -19,7 +19,7 @@ export function askConsent() {
 function show() {
   const t = S.config.consentAsk;
   openModal(String(html`<h2>${t.title}</h2>
-    <p>${t.text} <a href="/page/consent" target="_blank" rel="noopener">Подробнее</a></p>
+    <p>${t.text} <a class="rc-more" href="/page/consent" target="_blank" rel="noopener">Подробнее</a></p>
     <p class="muted rc-note">${t.note}</p>
     <div class="modal-actions"><button class="btn btn-soft" data-x>Позже</button><button class="btn btn-dark" data-ok>Принимаю</button></div>`), (m, close) => {
     $('[data-x]', m).onclick = () => { try { localStorage.setItem(KEY, String(Date.now())); } catch { /* приватный режим */ } close(); };
