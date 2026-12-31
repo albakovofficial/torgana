@@ -359,6 +359,7 @@ function pages(d) {
     ['admin-log', '/admin?status=log', d.admin],
     ['admin-notify', '/admin?status=notify', d.admin],
     ['admin-notify-texts', '/admin?status=notify#texts', d.admin, 'push-texts'], // 1.66.0: тексты push — открытый редактор
+    ['admin-android', '/admin?status=android', d.admin], // 1.157.0: push через RuStore и Google
     ['admin-settings', '/admin?status=settings', d.admin], // 1.47.2: настройки — плитками
     ['admin-listings-sold', '/admin?status=sold', d.admin], // 1.47.2: статусы объявлений — вкладками
     ['admin-home', '/admin', d.admin, 'adm-home'], // 1.78.0: лента «Ждут решения», меню из пяти пунктов

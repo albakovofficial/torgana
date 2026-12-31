@@ -14,6 +14,7 @@ import { batchCard, batchesOf, bindBatches, pendCard, renderInbox } from './admi
 import { renderLogAdmin, renderModPane, renderRepAdmin, renderSiteAdmin } from './admin-content.js';
 import { renderSupportAdmin } from './admin-support.js';
 import { renderNewsAdmin } from './admin-news.js';
+import { renderAndroidAdmin } from './admin-android.js';
 import { renderApnsAdmin, renderBackupAdmin, renderDemoAdmin, renderSeoAdmin, renderSourcesAdmin } from './admin-settings.js';
 import { renderBillingAdmin, renderPaymentsAdmin } from './admin-money.js';
 import { renderMailAdmin, renderNotifyAdmin } from './admin-notify.js';
@@ -87,6 +88,7 @@ const TABS = {
 };
 const ADMIN_SETTINGS = [['payments', 'card', 'Деньги', 'Платежи, реклама, настройки оплаты'], ['log', 'list', 'Журнал действий', 'Кто и что сделал в модерации'],
   ['notify', 'bell', 'Уведомления', 'Push модератору, тексты, пробные'], ['mail', 'mail', 'Почта', 'Отправка писем, коды, очередь'], ['apns', 'phone', 'Приложение iPhone', 'Push через Apple, ссылки в приложение'],
+  ['android', 'phone', 'Приложение Android', 'Push через RuStore и Google, ссылки в приложение'],
   ['seo', 'search', 'Поиск и статистика', 'Вебмастер, Метрика, карта сайта'], ['backup', 'shield', 'Копии и безопасность', 'Резервные копии базы, защита входа'], ['demo', 'image', 'Примеры объявлений', 'Добавить или удалить 50 примеров'], ['news', 'megaphone', 'Новости Торганы', 'Что нового — в колокольчике у всех'],
   ['site', 'refresh', 'Версия сайта', 'Обновления и откат']];
 // Раздел → пункт меню, который подсвечивается.
@@ -164,6 +166,7 @@ export async function viewAdmin(_, q) {
     users: () => renderUsersAdmin(box, q),
     biz: () => renderUsersAdmin(box, new URLSearchParams({ f: 'biz', q: q.get('q') || '' }), 'Проверка бизнеса'),
     apns: () => renderApnsAdmin(box),
+    android: () => renderAndroidAdmin(box),
     audience: () => renderAudienceAdmin(box, q),
     sources: () => renderSourcesAdmin(box, q),
     seo: () => renderSeoAdmin(box),

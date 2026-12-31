@@ -102,18 +102,20 @@ Object.assign(h, { replyStats: chat.replyStats, unreadCount: chat.unreadCount, c
 
 h.autoChecks = require('./lib/checks')({ db, marketEstimate: listings.marketEstimate });
 h.goodPrice = require('./lib/goodprice')({ db }); // 1.48.0: «Хорошая цена»
-// Push — только в приложение Торгана для iPhone (Apple APNs). 1.60.0: push в браузер (web-push) убраны.
+// Push — только в приложения Торгана: iPhone (Apple APNs) и Android (RuStore, Google). 1.60.0: push в браузер (web-push) убраны.
 h.pushBody = mod('push-body', { baseUrl: BASE_URL }); // настоящий текст push — по одноразовому ключу
 h.apns = mod('apns', { testUrl: process.env.APNS_TEST_URL || '', baseUrl: BASE_URL });
 db.exec("DROP TABLE IF EXISTS push_subs; DELETE FROM settings WHERE key = 'vapid';"); // подписки браузеров и их ключ больше не нужны
-h.alerts = mod('alerts', { mailer, apns: h.apns, categories: CATEGORIES });
+h.androidPush = mod('android-push', { baseUrl: BASE_URL, rustoreUrl: process.env.RUSTORE_PUSH_URL || undefined, googleUrl: process.env.FCM_URL || undefined, oauthUrl: process.env.FCM_OAUTH_URL || undefined }); // 1.157.0: приложение для Android — RuStore и Google
+h.push = require('./lib/push')({ apns: h.apns, android: h.androidPush }); // на все телефоны человека сразу
+h.alerts = mod('alerts', { mailer, push: h.push, categories: CATEGORIES });
 // 1.104.0: число на значке приложения — одно для push и для /api/me: непрочитанные чаты и ответы поддержки, колокольчик,
 // у модератора ещё «Ждут решения». Раньше push модератору приходил с 0 и стирал число, а поддержка в него не попадала.
 h.badgeOf = (uid) => {
   const u = db.prepare('SELECT is_admin FROM users WHERE id = ?').get(uid);
   return chat.unreadCount(uid) + h.support.unreadFor(uid) + h.alerts.unreadNotices(uid) + (u && u.is_admin && h.inboxCount ? h.inboxCount() : 0);
 };
-h.apns.setBadge(h.badgeOf);
+h.push.setBadge(h.badgeOf);
 const { logEvent, audit, setBlocked, inboxCount } = mod('moderation', { mailer }); // очередь, проверка, жалобы, история
 Object.assign(h, { logEvent, audit, setBlocked, inboxCount }); // журнал модерации и блокировка нужны и отзывам, и поддержке, и чатам
 h.support = mod('support', { mailer });
@@ -164,7 +166,7 @@ h.seo = require('./lib/seo')({ db, base: BASE_URL, getSetting: db.setting, statu
 // 1.58.0: IndexNow — Яндекс узнаёт о новых, изменённых и снятых объявлениях за минуты (lib/indexnow.js).
 h.indexnow = require('./lib/indexnow')({ db, base: PUBLIC_URL, listingPath: h.seo.listingPath, endpoint: process.env.INDEXNOW_URL ?? 'https://yandex.com/indexnow', every: Number(process.env.INDEXNOW_EVERY) || 5 * 60 * 1000 });
 mod('site', { mailer, codesOn, dataDir: DATA_DIR });
-const { serveStatic } = require('./lib/static')({ db, headers: SECURITY_HEADERS, publicDir: PUBLIC_DIR, uploadDir: UPLOAD_DIR, seo: h.seo, indexnow: h.indexnow, apns: h.apns, video: h.video, attach: h.attach });
+const { serveStatic } = require('./lib/static')({ db, headers: SECURITY_HEADERS, publicDir: PUBLIC_DIR, uploadDir: UPLOAD_DIR, seo: h.seo, indexnow: h.indexnow, apns: h.apns, android: h.androidPush, video: h.video, attach: h.attach });
 
 // ---------- сервер ----------
 
