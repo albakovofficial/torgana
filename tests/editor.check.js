@@ -35,7 +35,7 @@ async function page({ keep = false } = {}) {
   const ctx = await browser.newContext({ viewport: { width: 390, height: 844 }, locale: 'ru-RU' });
   const [k, v] = seller.cookie.split('=');
   await ctx.addCookies([{ name: k, value: v, url: srv.base }]);
-  await ctx.addInitScript(() => { try { localStorage.setItem('tg_cookie', 'all'); } catch { /* нет хранилища */ } });
+  await ctx.addInitScript(() => { try { localStorage.setItem('tg_cookie', 'all'); localStorage.setItem('tg_greet', '1e9'); } catch { /* нет хранилища */ } });
   await ctx.route((u) => !u.href.startsWith(srv.base), (r) => r.fulfill({ status: 200, body: '' }));
   const p = await ctx.newPage();
   p.errors = [];

@@ -7,7 +7,7 @@ import { openModal, toast } from './ui.js';
 const KEY = 'tg_consent_later'; const WAIT = 3 * 24 * 3600 * 1000;
 const later = () => { try { return Date.now() - Number(localStorage.getItem(KEY) || 0) < WAIT; } catch { return false; } };
 // Документы и вход окном не закрываем: согласие как раз читают.
-const busy = () => /^\/(page|login|register|confirm|forgot|reset)/.test(location.pathname) || $('.modal-back');
+const busy = () => /^\/(page|login|register|confirm|forgot|reset)/.test(location.pathname) || $('.modal-back, .greet');
 let timer = 0;
 
 export function askConsent() {

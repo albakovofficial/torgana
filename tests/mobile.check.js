@@ -271,6 +271,7 @@ async function seed(base, browser, srv) {
 function pages(d) {
   return [
     ['home', '/', null],
+    ['greet', '/', null], ['greet-user', '/', d.buyer], ['admin-news', '/admin?status=news', d.admin], // 1.158.0: новость окном при входе
     ['home-near', '/?tab=near', null],
     ['home-near-map', '/?tab=near', null, 'near-map'],
     ['search', `/search?q=${encodeURIComponent('коляска до 50 000 с доставкой')}`, null],
@@ -519,6 +520,7 @@ async function main() {
         // Скрипт Яндекс Карт подменяем заглушкой: рисует точки простыми блоками с той же карточкой, что в балуне.
         await ctx.route(/api-maps\.yandex\.ru/, (r) => r.fulfill({ status: 200, contentType: 'text/javascript', body: YMAPS_STUB }));
         // Плашку cookie показываем только на своей странице проверки, на остальных — выбор уже сделан.
+        if (!name.startsWith('greet')) await ctx.addInitScript(() => { try { localStorage.setItem('tg_greet', '1e9'); } catch { /* нет */ } }); // 1.158.0: окно новости — только на своей странице
         if (name !== 'cookie') await ctx.addInitScript(() => { try { localStorage.setItem('tg_cookie', 'necessary'); } catch { /* нет */ } });
         // «…-app» — страница внутри приложения: мост TorganaApp и классы, которые ставит приложение (WebController.bootScript).
         if (name.endsWith('-app')) {
@@ -529,6 +531,8 @@ async function main() {
           });
         }
         if (name.startsWith('home-near')) await ctx.addInitScript(() => { try { localStorage.setItem('tg_city', 'Казань'); } catch { /* нет */ } });
+        if (name.startsWith('greet')) await ctx.route(`${srv.base}/api/me`, async (r) => { const x = await r.fetch(); await r.fulfill({ response: x, json: { ...await x.json(), popup: { id: 5, title: 'С Новым годом!', image: '/assets/news/newyear.webp', button: 'Спасибо!',
+          body: 'Пусть в 2027-м найдётся всё, что вы ищете, а лишнее быстро обретёт нового хозяина.\n\nСпасибо, что вы с Торганой.' } } }); });
         const page = await ctx.newPage();
         const errors = [];
         page.on('pageerror', (e) => errors.push(`JS: ${e.message}`));
@@ -542,6 +546,7 @@ async function main() {
         await page.waitForTimeout(150);
         // 1.154.0: ошибка в коде карточки входа давала аккуратную страницу «Не получилось» — проверка её пропускала.
         if (['login', 'register', 'forgot'].includes(name) && !(await page.$('#af-card .ac-row input'))) errors.push('нет карточки с полем ввода');
+        if (name.startsWith('greet')) await page.waitForSelector('.modal.greet img', { timeout: 4000 }).then(() => page.waitForTimeout(500)).catch(() => errors.push('окно новости не открылось'));
         if (open === 'near-map') {
           await page.click('.nr-mapb').catch(() => errors.push('нет кнопки карты'));
           await page.waitForTimeout(700);
