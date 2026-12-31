@@ -10,10 +10,10 @@ import { go } from './router.js';
 const DEAL_CATS = ['services', 'jobs']; const DEAL_SUBS = ['flats_rent', 'daily', 'rooms', 'commercial'];
 const isDeal = (l) => DEAL_CATS.includes(l.category) || DEAL_SUBS.includes(l.subcategory);
 const optionsOf = (deal) => [
-  ['elsewhere', 'link', 'blue', deal ? 'Договорились в другом месте' : 'Продано в другом месте', 'В счёт на Торгане не идёт'],
-  ['keep', 'heart', 'rose', deal ? 'Больше не предлагаю' : 'Больше не продаю', deal ? 'Объявление уйдёт в Архив' : 'Оставлю себе'],
-  ['pause', 'clock', 'sand', 'Сниму на время', 'Напомним через неделю'],
-  ['other', 'more', 'lav', 'Другая причина', 'Напишите пару слов']];
+  ['elsewhere', deal ? 'Договорились в другом месте' : 'Продано в другом месте', 'В счёт на Торгане не идёт'],
+  ['keep', deal ? 'Больше не предлагаю' : 'Больше не продаю', deal ? 'Объявление уйдёт в Архив' : 'Оставлю себе'],
+  ['pause', 'Сниму на время', 'Напомним через неделю'],
+  ['other', 'Другая причина', 'Напишите пару слов']];
 
 // «13 продаж» у продавца, «13 сделок» у мастера, в работе и аренде.
 const saleWord = (n, deal) => (deal ? plural(n, 'сделка', 'сделки', 'сделок') : plural(n, 'продажа', 'продажи', 'продаж'));
@@ -38,8 +38,7 @@ export function removeSheet(l, done) {
       paint(html`<header class="rm-head">${photo ? html`<img src="${photo}" alt="">` : ''}<div><h2>Почему снимаете?</h2><p>${l.title}${l.price !== null && l.price !== undefined ? `, ${price(l.price, l.priceUnit)}` : ''}</p></div></header>
         <button type="button" class="rm-main" data-r="here"><span class="rm-ok">${ic('check', 26, 2.8)}</span><span><b>${deal ? 'Договорились на Торгане' : many ? 'Всё продано на Торгане' : 'Продано на Торгане'}</b><small>${deal ? '+1 к вашим сделкам' : '+1 к вашим продажам'}</small></span>${ic('right', 17, 2.4)}</button>
         ${paid ? html`<p class="rm-note">${ic('bolt', 18, 2)}<span>Продвижение идёт до ${dateShort(paid)}. После снятия срок не остановится</span></p>` : ''}
-        ${many ? html`<button type="button" class="rm-row rm-one" data-one>${softIc('tag', 'mint', 21)}<span><b>Закончился один вариант</b><small>Выберите его и нажмите «Нет в наличии»</small></span>${ic('right', 16, 2.4)}</button>` : ''}
-        <div class="rm-list">${optionsOf(deal).map(([k, icon, tone, t, s]) => html`<button type="button" class="rm-row" data-r="${k}">${softIc(icon, tone, 21)}<span><b>${t}</b><small>${s}</small></span>${ic('right', 16, 2.4)}</button>`)}</div>`);
+        <div class="rm-list">${many ? html`<button type="button" class="rm-row" data-one><span><b>Закончился один вариант</b><small>Выберите его и нажмите «Нет в наличии»</small></span>${ic('right', 16, 2.4)}</button>` : ''}${optionsOf(deal).map(([k, t, s]) => html`<button type="button" class="rm-row" data-r="${k}"><span><b>${t}</b><small>${s}</small></span>${ic('right', 16, 2.4)}</button>`)}</div>`);
       // Размер снимают на странице объявления (listing-variants.js): без повторной проверки модератором.
       const one = $('[data-one]', box); if (one) one.onclick = () => { close(); const st = $('.vp-row'); if (st) st.scrollIntoView({ block: 'center', behavior: 'smooth' }); else go(`/l/${l.id}`); };
       $$('[data-r]', box).forEach((b) => { b.onclick = () => { const k = b.dataset.r; if (k === 'here') buyers(); else if (k === 'other') other(); else leave({ reason: k }); }; });
@@ -54,7 +53,7 @@ export function removeSheet(l, done) {
       if (!items.length) { finish(await send({ reason: 'here' })); return; }
       paint(html`<h2>${deal ? 'С кем договорились?' : 'Кому продали?'}</h2><p class="rm-sub">${deal ? 'Человек подтвердит и сможет оставить отзыв' : 'Подтвердит покупку и сможет оставить отзыв'}</p>
         <div class="rm-list">${items.map((b) => html`<button type="button" class="rm-row" data-c="${b.conversationId}">${ava(b)}<span><b>${b.name}</b>${b.text ? html`<small class="one">«${b.text}»</small>` : ''}</span><small>${when(b.at)}</small></button>`)}</div>
-        <div class="rm-list"><button type="button" class="rm-row" data-c="">${softIc('info', 'blue', 21)}<span><b>Его нет в списке</b><small>Снимем без подтверждения</small></span>${ic('right', 16, 2.4)}</button></div>
+        <div class="rm-list"><button type="button" class="rm-row" data-c=""><span><b>Его нет в списке</b><small>Снимем без подтверждения</small></span>${ic('right', 16, 2.4)}</button></div>
         <button type="button" class="rm-quiet" data-b>Назад</button>`);
       $('[data-b]', box).onclick = reasons;
       $$('[data-c]', box).forEach((b) => { b.onclick = async () => { const id = Number(b.dataset.c); finish(await send({ reason: 'here', ...(id ? { conversationId: id } : {}) }), items.find((x) => x.conversationId === id)); }; });
