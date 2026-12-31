@@ -3,7 +3,6 @@
 // То же в приложении — ConsentSheet.swift.
 import { $, S, api, html } from './core.js';
 import { openModal, toast } from './ui.js';
-import { line } from './service-docs.js';
 
 const KEY = 'tg_consent_later'; const WAIT = 3 * 24 * 3600 * 1000;
 const later = () => { try { return Date.now() - Number(localStorage.getItem(KEY) || 0) < WAIT; } catch { return false; } };
@@ -18,10 +17,10 @@ export function askConsent() {
 }
 
 function show() {
-  openModal(String(html`<h2>Мы обновили согласие</h2>
-    <p class="muted" style="margin:0 0 14px">Дописали про приложение для iPhone: уведомления и карта в нём работают через компанию Apple (США).</p>
-    <ul class="dv-list">${line('Что получает Apple', 'Адрес устройства, номер чата или объявления, участок карты и запрос адреса')}${line('Чего не получает', 'Имени, фото и текста сообщений')}</ul>
-    <p class="muted rc-docs">Полный текст: <a href="/page/consent" target="_blank" rel="noopener">согласие на обработку данных</a> и <a href="/page/privacy" target="_blank" rel="noopener">политика</a>. Можно отложить: всё будет работать как раньше, только уведомления на iPhone не придут.</p>
+  const t = S.config.consentAsk;
+  openModal(String(html`<h2>${t.title}</h2>
+    <p>${t.text} <a class="rc-more" href="/page/consent" target="_blank" rel="noopener">Подробнее</a></p>
+    <p class="muted rc-note">${t.note}</p>
     <div class="modal-actions"><button class="btn btn-soft" data-x>Позже</button><button class="btn btn-dark" data-ok>Принимаю</button></div>`), (m, close) => {
     $('[data-x]', m).onclick = () => { try { localStorage.setItem(KEY, String(Date.now())); } catch { /* приватный режим */ } close(); };
     $('[data-ok]', m).onclick = async (e) => {
