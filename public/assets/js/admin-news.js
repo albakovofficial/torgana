@@ -22,7 +22,7 @@ export async function renderNewsAdmin(box) {
       <p class="muted" style="margin:0;font-size:13px">Картинка — по желанию: без неё новость покажется красивым текстом. Лучше широкая, примерно 9 : 5. Окно открывается каждому один раз — на сайте и в приложении; в старых версиях приложения новость ждёт в колокольчике.</p>
     </section>
     <section class="nwa-list" style="max-width:640px">${items.map((n) => html`<article class="nwa-it" data-id="${n.id}">
-      ${n.image ? html`<img src="${n.image}" alt="" loading="lazy">` : ''}<div><small>${dateShort(n.at)}${n.popupUntil > Date.now() ? html` · <b class="nwa-on">окно до ${dateShort(n.popupUntil - 1)}</b>` : ''}${n.shown ? ` · увидели ${NF.format(n.shown)}` : ''}</small><b>${n.title}</b><p>${n.body}</p></div>
+      ${n.image ? html`<img src="${n.image}" alt="" loading="lazy">` : ''}<div><small>${n.at > Date.now() ? html`<b class="nwa-on">выйдет ${dateShort(n.at)} в ${new Date(n.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}</b>` : dateShort(n.at)}${n.popupUntil > Date.now() ? html` · <b class="nwa-on">окно до ${dateShort(n.popupUntil - 1)}</b>` : ''}${n.shown ? ` · увидели ${NF.format(n.shown)}` : ''}</small><b>${n.title}</b><p>${n.body}</p></div>
       <span class="nwa-acts"><button type="button" class="btn btn-soft btn-sm" data-edit>Изменить</button><button type="button" class="btn btn-soft btn-sm" data-del aria-label="Удалить">${ic('trash', 16, 2)}</button></span></article>`)}</section>`);
   const f = $('.nwa-form', box);
   const paintPic = () => {
