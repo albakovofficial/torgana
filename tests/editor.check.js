@@ -188,9 +188,11 @@ test('черновики и архив: ушли с подачи — черно�
   await admin.post(`/api/admin/listings/${id}/restore`);
   await p.goto(`${srv.base}/profile`);
   await p.click(`[data-off="${id}"]`);
+  await p.click('.rm-sheet [data-r="pause"]'); // 31.12: «Почему снимаете?» — «Сниму на время»
   await p.click('.toast button'); // «Вернуть»
   await p.waitForSelector(`[data-off="${id}"]`);
   await p.click(`[data-off="${id}"]`);
+  await p.click('.rm-sheet [data-r="keep"]');
   await p.waitForSelector('.toast.has-act');
   await p.click('.my-seg [data-st="archived"]');
   await p.click(`[data-repost="${id}"]`);

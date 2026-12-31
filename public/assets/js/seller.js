@@ -60,8 +60,8 @@ export async function viewUser(id, q) {
     ${sellerPlates(u)}
     <div class="air-cols">
       <aside class="air-side">
-        ${infoCard({ sh, rep: sh && sh.official ? null : u.rep, repHref: `/u/${u.id}?tab=reviews`, tail: sinceLine(u.joinedAt),
-    nums: [[u.activeCount, 'в продаже', `/u/${u.id}`], [u.soldCount || 0, 'продано'], [followers, numWord(followers, 'подписчик', 'подписчика', 'подписчиков')]] })}
+        ${infoCard({ sh, rep: sh && sh.official ? null : u.rep, repHref: `/u/${u.id}?tab=reviews`, tail: sinceLine(u.joinedAt), sales: u.sales,
+    nums: [[u.activeCount, u.sales && u.sales.word ? numWord(u.activeCount, 'объявление', 'объявления', 'объявлений') : 'в продаже', `/u/${u.id}`], [followers, numWord(followers, 'подписчик', 'подписчика', 'подписчиков')]] })}
       </aside>
       <section class="air-main">
         <div class="air-mhead"><h2>${tab === 'reviews' ? 'Отзывы' : sh ? 'Витрина' : 'Объявления'}</h2>${tab === 'reviews' ? html`<a class="air-pill" href="/u/${u.id}">${ic('left', 16, 2.2)}К объявлениям</a>` : ''}</div>

@@ -120,7 +120,7 @@ async function seed(base, browser, srv) {
   await seller.post(`/api/offers/${of1.data.message.offerId}/decline`);
   await buyer.post(`/api/conversations/${conv.data.id}/offer`, { price: 31500 });
   await buyer.post(`/api/users/${seller.user.id}/follow`, { follow: true });
-  // 1.18: копия в поддельное хранилище S3 и её проверка — для страницы «Копии и безопасность».
+  // 1.18: копия в поддельное хранилище S3 и её проверка — для страницы «Копии и защита».
   const s3 = await fakeS3();
   await admin.put('/api/admin/backup', { endpoint: s3.endpoint, region: 'ru-1', bucket: s3.bucket, accessKey: s3.access, secretKey: s3.secret, prefix: 'torgana' });
   await admin.post('/api/admin/backup/run');
@@ -164,6 +164,8 @@ async function seed(base, browser, srv) {
 
   // 1.12: магазин с тарифом «Магазин Про», витрина, продвижение (запускается сразу после оплаты), платежи (поддельная ЮKassa).
   await admin.put('/api/admin/seo', { yandex: 'a1b2c3d4e5f60718', metrika: '98765432' });
+  // Ключ push (свой, ненастоящий) — чтобы на плитке «Push» был переключатель; устройств нет, в Apple ничего не уходит.
+  await admin.put('/api/admin/apns', { teamId: 'TEAMID1234', keyId: 'KEYID12345', key: require('node:crypto').generateKeyPairSync('ec', { namedCurve: 'P-256' }).privateKey.export({ type: 'pkcs8', format: 'pem' }) });
   await admin.put('/api/admin/billing', { config: { shopId: '123456', secret: 'test_AbCdEfGhIjKlMnOp', receipts: true, vat: 1, mode: 'full_payment' } });
   const shop = await registerUser(base, { name: 'Ольга Детство', email: 'shop@test.local' });
   await shop.post('/api/me/business', { name: 'ООО «Детство»', inn: '7707083893', ogrn: '1027700132195' });
@@ -341,7 +343,7 @@ function pages(d) {
     ['chat-link-leave', `/messages/${d.convRisk}`, d.buyer, '.msg-link'],
     ['chat-support', `/messages/${d.convSup}`, d.buyer],
     ['admin-chats', `/admin?status=chats&c=${d.convSup}`, d.admin],
-    ['admin', '/admin', d.admin],
+    ['admin', '/admin', d.admin], ['admin-tasks', '/admin?status=tasks', d.admin], ['admin-do', '/admin?status=do', d.admin],
     ['admin-mail', '/admin?status=mail', d.admin],
     ['admin-site', '/admin?status=site', d.admin],
     ['admin-users', '/admin?status=users', d.admin],
@@ -362,7 +364,7 @@ function pages(d) {
     ['admin-notify-texts', '/admin?status=notify#texts', d.admin, 'push-texts'], // 1.66.0: тексты push — открытый редактор
     ['admin-settings', '/admin?status=settings', d.admin], // 1.47.2: настройки — плитками
     ['admin-listings-sold', '/admin?status=sold', d.admin], // 1.47.2: статусы объявлений — вкладками
-    ['admin-home', '/admin', d.admin, 'adm-home'], // 1.78.0: лента «Ждут решения», меню из пяти пунктов
+    ['admin-home', '/admin', d.admin, 'adm-tiles'], ['admin-push', '/admin?status=settings', d.admin, 'adm-push'], ['admin-sales', '/admin?status=sales', d.admin], ['admin-feed', '/admin?status=tasks', d.admin, 'adm-home'], ['admin-stack', '/admin?status=do', d.admin, 'adm-stack'], // «живые плитки», лента и стопка «Разобрать»
     ['admin-pending', '/admin?status=pending', d.admin],
     ['admin-check', `/admin/l/${d.pending}`, d.admin],
     ['admin-reports', '/admin?status=reports', d.admin],
@@ -370,6 +372,7 @@ function pages(d) {
     ['support-chat', '/messages/support', d.buyer],
     ['support-new', '/messages/support', d.seller],
     ['contacts', '/page/contacts', null],
+    ['listing-remove', `/l/${d.s1}`, d.shop, '[data-remove]'], // 31.12: «Почему снимаете?»
     ['listing-pending', `/l/${d.pending}`, d.seller],
     ['forgot', '/forgot', null],
     ['reset-expired', `/reset?token=${'0'.repeat(64)}`, null],
@@ -651,21 +654,46 @@ async function main() {
           if ((await page.$$('.doc-sec h2 .doc-n')).length < 5) errors.push('разделы правил без номеров');
           if ((await page.$$('.rules-list li .ban-t')).length < 10) errors.push('запрещённое не плитками с пояснением');
           if (!(await page.isVisible(vp.viewport.width <= 900 ? '.doc-toc-m' : '.doc-toc'))) errors.push('нет содержания');
+        } else if (open === 'adm-tiles') {
+          // Пульт плитками: сколько ждёт решения, четыре раздела; на телефоне из задач — одна самая срочная, на компьютере — вся лента.
+          if (!(await page.isVisible('.at-hero .at-go'))) errors.push('нет кнопки «Разобрать»');
+          if ((await page.$$('.at-home .at-tile')).length !== 5) errors.push('плиток разделов не 5');
+          const out = await page.$$eval('.at-tile, .at-hero', (xs) => xs.filter((x) => { const b = x.getBoundingClientRect(); return [...x.querySelectorAll('*')].some((y) => { const c = y.getBoundingClientRect(); return c.width && (c.right > b.right + 1 || c.bottom > b.bottom + 1); }); }).map((x) => x.textContent.trim().slice(0, 30)));
+          if (out.length) errors.push(`текст вылезает из плитки: ${out.join('; ')}`);
+          const shown = (await page.$$('.at-feed .inb-card, .at-feed .inb-pend')).length;
+          if (vp.viewport.width <= 900 ? shown !== 1 : shown < 4) errors.push(`под плитками задач: ${shown}`);
+        } else if (open === 'adm-push') {
+          // Переключатель push на плитке: сначала вопрос; отказались — остался как был, согласились — сменился и сохранился.
+          const on = () => page.isChecked('[data-push]'); const was = await on();
+          await page.click('.at-sw'); await page.click('.modal [data-x]'); await page.waitForTimeout(200);
+          if ((await on()) !== was) errors.push('отказались, а push переключился');
+          for (const want of [!was, was]) { await page.click('.at-sw'); await page.click('.modal [data-ok]'); await page.waitForTimeout(500); if ((await on()) !== want) errors.push('push не переключился'); }
+          const out = await page.$$eval('.at-tile, .at-hero', (xs) => xs.filter((x) => { const b = x.getBoundingClientRect(); return [...x.querySelectorAll('*')].some((y) => { const c = y.getBoundingClientRect(); return c.width && !y.closest('.at-sw') && (c.right > b.right + 1 || c.bottom > b.bottom + 1); }); }).map((x) => x.textContent.trim().slice(0, 30)));
+          if (out.length) errors.push(`текст вылезает из плитки: ${out.join('; ')}`);
+        } else if (open === 'adm-stack') {
+          // Стопка: одна задача на экране, «Потом» показывает следующую и возвращает эту в конец, число задач не меняется.
+          const title = () => page.textContent('.stk-card h2'); const was = await title(); const total = (await page.textContent('.stk-no')).split(' из ')[1];
+          if (await page.$('.stk-card ~ .stk-card')) errors.push('в стопке видно больше одной задачи');
+          for (let i = 0; i < Number(total); i++) {
+            await page.waitForTimeout(250);
+            const cut = await page.$$eval('.stk-acts .btn', (xs) => xs.filter((x) => x.scrollWidth > x.clientWidth + 1).map((x) => x.textContent)); if (cut.length) errors.push(`кнопка не помещается: ${cut.join(', ')}`);
+            await page.click('[data-later]');
+          }
+          if ((await title()) !== was) errors.push('«Потом» теряет задачи');
+          if (!(await page.textContent('.stk-no')).startsWith('1 из')) errors.push('«Потом» посчиталось решением');
         } else if (open === 'adm-home') {
           // 1.78.0: пульт — одна лента «Ждут решения» по срочности, решение прямо в ленте; меню из пяти пунктов.
-          // Телефон: ниже ленты — четыре раздела, кнопки по две в ряд (не налезают), «‹» в обложке.
+          // Телефон: кнопки по две в ряд (не налезают), «‹» в обложке.
           const cards = await page.$$('.inb-card');
           if (cards.length < 4) errors.push(`в ленте не хватает задач: ${cards.length}`);
           const kinds = await page.$$eval('.inb-kind', (xs) => xs.map((x) => x.textContent));
           if (kinds[0] !== 'Позвали поддержку') errors.push(`первой в ленте не «Позвали поддержку», а «${kinds[0]}»`);
           if (!(await page.$('.inb-card [data-act]'))) errors.push('в ленте нет кнопок решения');
-          if ((await page.$$('.inb-filters a')).length !== 4) errors.push('фильтров не 4');
+          if ((await page.$$('.inb-filters a')).length !== 5) errors.push('фильтров не 5');
           if (await page.$('.adm-tile, .adm-next')) errors.push('остались плитки очередей или «Следующие в очереди»');
           const overlap = await page.$$eval('.inb-acts', (rows) => rows.some((r) => { const bs = [...r.children].map((c) => c.getBoundingClientRect()); return bs.some((x, i) => bs.some((y, j) => i < j && x.right > y.left + 1 && y.right > x.left + 1 && x.bottom > y.top + 1 && y.bottom > x.top + 1)); }));
           if (overlap) errors.push('кнопки в ленте налезают друг на друга');
           if (vp.viewport.width <= 900) {
-            const n = (await page.$$('.adm-home-lists .adm-row')).length;
-            if (n !== 4) errors.push(`под лентой не 4 раздела, а ${n}`);
             if (!(await page.isVisible('.pcover.adm-cover .pc-back'))) errors.push('нет «‹» в обложке');
           } else {
             if ((await page.$$('.adm-nav a')).length !== 5) errors.push(`в меню модерации не 5 пунктов, а ${(await page.$$('.adm-nav a')).length}`);

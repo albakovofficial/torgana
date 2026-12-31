@@ -46,6 +46,11 @@ export async function renderRepAdmin(box) {
         <span>Продавец: ${who(x.seller)} · покупатель: ${who(x.buyer)}</span>
         <div class="adm-person-act"><button class="btn btn-accent btn-sm" data-dl-ok="${x.id}">Засчитать</button><button class="btn btn-line btn-sm" data-dl-no="${x.id}">Не засчитывать</button></div>
       </div>`]];
+  lists.push(['Подозрительные продажи', d.sales || [], 'Счётчик «Продано на Торгане» растёт, а покупатели не подтверждают.', (x) => html`<div class="tr-adm-row">
+        <b>${x.whyText}</b><span class="muted">${when(x.at)}</span>
+        <span>Продавец: ${who({ email: '', ...x.seller })} · в счёте ${x.total}, подтверждено ${x.confirmed}</span>
+        <div class="adm-person-act"><button class="btn btn-accent btn-sm" data-sl="${x.id}:ok">Всё в порядке</button><button class="btn btn-line btn-sm" data-sl="${x.id}:drop">Не засчитывать</button></div>
+      </div>`]);
   const none = lists.filter(([, l]) => !l.length).map(([t]) => t.toLowerCase());
   box.innerHTML = String(html`<div class="adm-head"><h1>Сделки и отзывы</h1></div>
     ${lists.filter(([, l]) => l.length).map(([t, l, sub, row]) => html`<section class="panel tr-adm"><h2 class="h2" style="margin:0">${t} · ${l.length}</h2>${sub ? html`<p class="muted" style="margin:0;font-size:14px">${sub}</p>` : ''}${l.map(row)}</section>`)}
@@ -55,6 +60,7 @@ export async function renderRepAdmin(box) {
   $$('[data-is-no]', box).forEach((b) => { b.onclick = () => postThen(`/api/admin/issues/${b.dataset.isNo}`, { decision: 'dismiss' }, 'Жалоба закрыта'); });
   $$('[data-rv-ok]', box).forEach((b) => { b.onclick = () => postThen(`/api/admin/reviews/${b.dataset.rvOk}`, { decision: 'ok' }, 'Опубликовано'); });
   $$('[data-rv-no]', box).forEach((b) => { b.onclick = () => reasonModal({ title: 'Отклонить', hint: 'Причину увидит автор — он сможет исправить.', url: `/api/admin/reviews/${b.dataset.rvNo}`, okLabel: 'Отклонить', extra: { decision: 'reject' }, reasons: ['Телефон или ссылка в тексте', 'Оскорбления', 'Отзыв о товаре, а не о продавце', 'Не относится к сделке'], placeholder: 'Причина' }); });
+  $$('[data-sl]', box).forEach((b) => { const [id, decision] = b.dataset.sl.split(':'); b.onclick = () => postThen(`/api/admin/sales/${id}`, { decision }, decision === 'ok' ? 'Продажи остаются' : 'Остались только подтверждённые'); });
   $$('[data-dl-ok]', box).forEach((b) => { b.onclick = () => postThen(`/api/admin/deals/${b.dataset.dlOk}`, { decision: 'count' }, 'Сделка засчитана'); });
   $$('[data-dl-no]', box).forEach((b) => { b.onclick = () => postThen(`/api/admin/deals/${b.dataset.dlNo}`, { decision: 'drop' }, 'Не засчитана'); });
 }
@@ -67,7 +73,7 @@ const LOG_TEXT = {
   'biz-verified': 'Подтвердил бизнес', 'biz-rejected': 'Отказал в подтверждении бизнеса', 'support-reply': 'Ответил в поддержке', 'support-close': 'Закрыл обращение', 'support-reopen': 'Снова открыл обращение', 'support-msg-remove': 'Удалил сообщение в поддержке', 'support-msg-restore': 'Вернул сообщение в поддержке',
   'billing-settings': 'Изменил настройки оплаты', 'billing-prices': 'Изменил цены', 'payment-refund': 'Оформил возврат', 'promo-erid': 'Указал erid и запустил рекламу',
   'promo-stopped': 'Отключил рекламу над поиском', 'plan-stopped': 'Отключил тариф', 'boost-stopped': 'Отключил продвижение', 'user-deactivated': 'Удалил аккаунт', 'user-restored': 'Восстановил аккаунт', 'user-erased': 'Стёр аккаунт навсегда', 'seo-settings': 'Изменил настройки поиска и Метрики', 'ads-settings': 'Изменил настройки рекламы', 'shop-cleared': 'Очистил витрину магазина', 'starter-settings': 'Изменил бесплатный старт', 'issue-confirmed': 'Подтвердил жалобу по сделке', 'issue-dismissed': 'Закрыл жалобу по сделке', 'deal-counted': 'Засчитал подозрительную сделку', 'deal-dropped': 'Не засчитал подозрительную сделку', 'tm-verified': 'Выдал галочку бренда', 'shop-approved': 'Одобрил витрину', 'shop-rejected': 'Вернул витрину на исправление', 'tm-rejected': 'Вернул заявку на галочку на исправление', 'tm-doc-viewed': 'Открыл документ заявки на галочку',
-  'fraud-hide': 'Скрыл оценку за накрутку', 'fraud-undo': 'Вернул оценку', 'review-approved': 'Опубликовал отзыв', 'review-rejected': 'Отклонил отзыв', 'reply-approved': 'Опубликовал ответ на отзыв', 'reply-rejected': 'Отклонил ответ на отзыв', 'chat-joined': 'Подключился к чату', 'chat-closed': 'Завершил разговор в чате', 'chat-spam-approved': 'Снял запрет на новые диалоги', 'chat-spam-dismissed': 'Закрыл дело о рассылке'
+  'sales-ok': 'Проверил продажи: всё в порядке', 'sales-dropped': 'Снял неподтверждённые продажи', 'fraud-hide': 'Скрыл оценку за накрутку', 'fraud-undo': 'Вернул оценку', 'review-approved': 'Опубликовал отзыв', 'review-rejected': 'Отклонил отзыв', 'reply-approved': 'Опубликовал ответ на отзыв', 'reply-rejected': 'Отклонил ответ на отзыв', 'chat-joined': 'Подключился к чату', 'chat-closed': 'Завершил разговор в чате', 'chat-spam-approved': 'Снял запрет на новые диалоги', 'chat-spam-dismissed': 'Закрыл дело о рассылке'
 };
 const LOG_TONE = { 'promo-erid': 'ok', 'promo-stopped': 'bad', 'plan-stopped': 'bad', 'boost-stopped': 'bad', 'user-deactivated': 'bad', 'user-erased': 'bad', 'user-restored': 'ok', 'shop-cleared': 'bad', 'service-doc-ok': 'ok', 'service-doc-no': 'bad', 'biz-verified': 'ok', 'biz-rejected': 'bad', 'tm-verified': 'ok', 'tm-rejected': 'bad', 'shop-approved': 'ok', 'shop-rejected': 'bad', rejected: 'bad', 'appeal-denied': 'bad', 'user-blocked': 'bad', approved: 'ok', restored: 'ok', 'appeal-approved': 'ok', 'user-unblocked': 'ok' };
 export function logRow(e) {

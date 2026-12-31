@@ -142,6 +142,7 @@ h.blocks = mod('blocks'); // 1.48.0: чёрный список
 require('./lib/gender').dropMedal(db); // 21.12: медали «Один из первых» больше нет — убрать её колонки
 h.deals = mod('deals', { alerts: h.alerts }); // предложение цены, быстрые ответы, подписки
 h.trades = mod('trades', { replyStats: chat.replyStats }); // 1.46.0: сделки в чате и жалобы по сделке
+h.sales = mod('sales'); // 31.12: почему сняли объявление, «Продано на Торгане» и защита счётчика от накруток
 h.presence = require('./lib/presence')({ db, now });
 h.style = mod('style'); // 27.12: награды и коллекция оформления, стикеры
 h.reviews = mod('reviews'); // 21.12: отзывы о продавце вместо уровней
@@ -153,6 +154,8 @@ h.hints = mod('hints'); // 25.12: подсказки — черновик, от�
 // Копия в облако (Selectel S3), письма владельцу о сбоях, вход в модерацию по коду с нового устройства.
 ops = mod('ops', { mailer, codesOn, root: ROOT, dataDir: DATA_DIR, uploadDir: UPLOAD_DIR, ownerEmail: OWNER_EMAIL, publicUrl: PUBLIC_URL, secureCookies: SECURE_COOKIES,
   deviceCheck: process.env.ADMIN_DEVICE_CHECK !== '0' });
+mod('admin-search'); // поиск на пульте модерации
+mod('admin-tiles', { mailer, backedUpAt: ops.backedUpAt, dataDir: DATA_DIR }); // «живые плитки» пульта и настроек
 const profile = mod('profile', { cards, secureCookies: SECURE_COOKIES });
 h.badgesOf = profile.badgesOf;
 h.signup = mod('signup', { mailer, remindAfter: Number(process.env.SIGNUP_REMIND_MS) || undefined, anyHour: process.env.SIGNUP_ANY_HOUR === '1' }); // 28.12: аккаунт — только после кода из письма
