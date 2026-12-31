@@ -6,6 +6,7 @@ import { go } from './router.js';
 import { tileIc } from './cover.js';
 import { openMenu } from './profile.js';
 import { loadNews, paintNews } from './news.js';
+import { openNews } from './greet.js';
 
 // 1.48.0: оформление — как на устройстве, светлое или тёмное (выбор хранится на этом устройстве; до отрисовки его ставит theme.js).
 export const THEMES = [['auto', 'auto', 'Как на устройстве', 'Само переключится вместе с телефоном или компьютером'], ['light', 'sun', 'Светлое', 'Всегда светлое'], ['dark', 'moon', 'Тёмное', 'Бережёт глаза вечером']];
@@ -76,8 +77,14 @@ export async function openNotices() {
     <div class="nt-body" id="nt-body"><div class="loader"></div></div><div class="nt-body" id="nw-body" hidden><div class="loader"></div></div>`), async (m, close) => {
     m.classList.add('drawer', 'nt-drawer'); m.parentElement.classList.add('drawer-back'); m.setAttribute('aria-label', 'Уведомления');
     $('[data-x]', m).onclick = close;
-    m.addEventListener('click', (e) => { if (e.target.closest('a[href]')) close(); });
-    const newsP = loadNews(); const waits = S.notices;
+    const newsP = loadNews();
+    m.addEventListener('click', async (e) => {
+      const a = e.target.closest('a[href]'); if (!a) return;
+      const id = Number((/^\/notices\?news=(\d+)/.exec(a.getAttribute('href')) || [])[1]);
+      if (!id) { close(); return; }
+      e.preventDefault(); e.stopPropagation(); // 1.158.1: поздравление из колокольчика открывается окном
+      const n = (await newsP).items.find((x) => x.id === id); if (n) { close(); openNews(n); }
+    }); const waits = S.notices;
     let newsPainted = false;
     const show = async (k) => {
       $$('[data-nt]', m).forEach((b) => { const on = b.dataset.nt === k; b.classList.toggle('on', on); b.setAttribute('aria-selected', on ? 'true' : 'false'); });
