@@ -99,13 +99,12 @@ const adminLabel = (k) => { const x = NAV.find(([key]) => key === k) || ADMIN_SE
 const LISTING_TABS = TABS.pending.map(([k]) => k);
 const QUEUES = ['pending', 'reports', 'appeals'];
 // Как у телефона в вёрстке модерации (app.css, max-width: 900px).
-const waitText = (n) => (n ? `${n} ${plural(n, 'ждёт', 'ждут', 'ждут')} решения` : 'Всё разобрано');
 export function adminShell(active, stats, body, { title = '', back = '' } = {}) {
   const on = ADMIN_PARENT[active] || active;
   // Обложка на телефоне: у настроек «‹» ведёт к их списку, у остального — на пульт; у пульта — в профиль.
   const inSettings = on === 'settings' && active !== 'settings';
   const label = title || (active === 'home' ? 'Модерация' : SUB_LABEL[active] && on === 'home' ? SUB_LABEL[active] : inSettings ? adminLabel(TABS.money.some(([k]) => k === active) ? 'payments' : active) : adminLabel(on));
-  const cover = pageCover({ title: label, sub: active === 'tasks' ? waitText(stats.inbox) : active === 'home' ? greeting() : active === 'settings' ? '\u00a0' : '', back: back || (active === 'home' ? '/profile' : inSettings ? '/admin?status=settings' : '/admin'),
+  const cover = pageCover({ title: label, sub: active === 'tasks' ? (stats.inbox ? 'Сначала самые срочные' : 'Всё разобрано') : active === 'home' ? greeting() : active === 'settings' ? '\u00a0' : '', back: back || (active === 'home' ? '/profile' : inSettings ? '/admin?status=settings' : '/admin'),
     cls: 'adm-cover' }); // 31.12: без значка — одна спокойная шапка на весь блок модерации
   return html`<div class="wrap adm">
     <aside class="adm-side">

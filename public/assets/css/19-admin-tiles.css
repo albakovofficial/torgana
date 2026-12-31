@@ -72,3 +72,4 @@
 }
 @media (max-width: 360px) { .at-hero { padding: 16px; } .at-wait b { font-size: 56px; } .at-wait span { font-size: 15.5px; } .at-go { padding: 0 18px; font-size: 15px; } .at-tile { padding: 14px 12px; } .at-top { gap: 8px; } .at-top b { font-size: 14px; } .at-top .sf { width: 30px; height: 30px; } .at-tile small, .at-st { font-size: 12.5px; } .at-s b { font-size: 13.5px; } .stk-acts .btn { padding: 0 4px; font-size: 13.5px; letter-spacing: -.01em; } }
 @media (min-width: 901px) and (max-width: 1180px) { .at-news .at-time { font-size: 52px; } .at-top { gap: 8px; } .at-top b { font-size: 14.5px; } }
+@media (min-width: 901px) and (max-width: 1060px) { .at-home { grid-template-columns: repeat(2, minmax(0, 1fr)); } .at-set { grid-template-columns: repeat(6, minmax(0, 1fr)); } .at-set .at-news { grid-row: auto; } .at-set .at-s { grid-column: span 2; } }
