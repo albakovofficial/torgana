@@ -50,7 +50,8 @@ test('объявления, люди, журнал и письма считаю�
 
 test('новость с датой в будущем — «следующая», вышедшая — «последняя»', async () => {
   const db = dbOf(srv);
-  db.prepare('INSERT INTO news (title, created_at, updated_at) VALUES (?, ?, ?)').run('Скоро', Date.now() + 2 * 3600 * 1000, Date.now());
+  // Через 5 минут: раньше любой новости, запланированной заранее (поздравление в 00:00).
+  db.prepare('INSERT INTO news (title, created_at, updated_at) VALUES (?, ?, ?)').run('Скоро', Date.now() + 5 * 60 * 1000, Date.now());
   db.close();
   const d = await tiles();
   assert.equal(d.news.next.title, 'Скоро');
