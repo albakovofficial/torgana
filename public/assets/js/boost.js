@@ -1,7 +1,7 @@
 // Продвижение: XL-карточка, рамка, метки — выбор, цена и оплата.
 import { $, $$, NF, PAY, S, api, dateShort, daysLeft, html, raw, rub } from './core.js';
 import { ic } from './icons.js';
-import { dayWord, goPay } from './business.js';
+import { dayWord, goPay, siteOnly } from './business.js';
 
 // ================= продвижение в ленте (1.21) =================
 // Один выбор для формы объявления и окна «Продвинуть»: XL-карточка, рамка, метки (до двух) и пакет «Всё в одном».
@@ -78,7 +78,7 @@ export function boostPicker(busy = {}, onlyFree = false) {
     <div class="bp-grid">${(onlyFree ? free : BOOST).map(([k, icon, t, sub]) => html`<label class="bp-opt${busy[k] ? ' busy' : ''}">
       <span class="bp-top"><span class="bp-ic">${ic(icon, 20, 1.9)}</span><input type="checkbox" data-bk="${k}" ${busy[k] ? raw('disabled') : ''}></span>
       <span class="bp-t"><b>${t}</b><em>${busy[k] ? boostState(busy[k]) : rub(pr[k])}</em></span>
-      <small>${sub}</small></label>`)}</div>
+      <small>${sub}</small>${siteOnly(k)}</label>`)}</div>
     <div class="bp-tags hidden" data-bp-tags role="group" aria-label="Метки на фото"><span class="bp-tags-h">Выберите одну или две</span>
       ${S.config.billing.boostTags.map((t) => html`<button type="button" class="bp-chip" data-tag="${t}" aria-pressed="false">${t}</button>`)}</div>
     ${free.length === 3 && pr.all < sum ? html`<label class="bp-all"><input type="checkbox" data-bk="all"><span class="bp-ic">${ic('bolt', 20, 1.9)}</span>

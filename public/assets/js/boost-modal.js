@@ -5,7 +5,7 @@ import { $, $$, S, api, html, raw, rub } from './core.js';
 import { ic } from './icons.js';
 import { openModal, toast } from './ui.js';
 import { card } from './cards.js';
-import { PROMO_STATUS, budgetPick, fromBudget, promoteModal } from './business.js';
+import { PROMO_STATUS, budgetPick, fromBudget, promoteModal, siteOnly } from './business.js';
 import { boostBusy, boostCard, boostErr, boostPay, boostPrices, boostQuote } from './boost.js';
 
 const KINDS = [['xl', 'XL-карточка', 'На две ячейки, три фото и описание'], ['frame', 'Яркая рамка', 'Синяя обводка вокруг карточки'], ['tags', 'Метки на фото', 'Одна или две, на выбор']];
@@ -30,7 +30,7 @@ export async function boostModal(listingId, title, promo = null) {
   const all = Object.keys(busy).length >= 3;
   const canAll = !Object.keys(busy).length && pr.all < sum;
   const row = ([k, t, sub]) => html`<label class="bm2-row${busy[k] ? ' busy' : ''}">${mini(k)}
-    <span class="bm2-rt"><b>${t}</b><small>${busy[k] ? (busy[k].status === 'waiting' ? 'Уже оплачено — включится с публикацией' : 'Уже включено') : sub}</small></span>
+    <span class="bm2-rt"><b>${t}</b><small>${busy[k] ? (busy[k].status === 'waiting' ? 'Уже оплачено — включится с публикацией' : 'Уже включено') : sub}</small>${siteOnly(k)}</span>
     <em>${busy[k] ? '' : rub(pr[k])}</em><input type="checkbox" role="switch" class="bm2-sw" data-k="${k}" ${busy[k] ? raw('disabled checked') : ''} aria-label="${t}"></label>`;
   openModal(String(html`<div class="bm2">
     <div class="bm2-head"><div><h2>Продвижение на ${d.days} дней</h2><p>«${title}»</p></div><button type="button" class="bm2-x" data-x aria-label="Закрыть">${ic('close', 18, 2.2)}</button></div>
@@ -47,7 +47,7 @@ export async function boostModal(listingId, title, promo = null) {
       <div class="bm2-tags hidden" data-tags role="group" aria-label="Метки на фото"><span class="bm2-th"><span>Какие метки показать на фото</span><span data-tagn>0 из 2</span></span>
         <div class="bm2-chips">${S.config.billing.boostTags.map((t) => html`<button type="button" class="bm2-chip" data-tag="${t}" aria-pressed="false">${t}</button>`)}</div></div>
       ${d.budget ? budgetPick(d.budget) : ''}`}
-    <button type="button" class="bm-biz" data-biz>${ic('megaphone', 18, 2)}<span><b>Реклама над поиском</b><small>${promo ? PROMO_STATUS[promo.status][1].toLowerCase() : 'отдельный блок над выдачей'}</small></span>${ic('right', 18, 2)}</button>
+    <button type="button" class="bm-biz" data-biz>${ic('megaphone', 18, 2)}<span><b>Реклама над поиском</b><small>${promo ? PROMO_STATUS[promo.status][1].toLowerCase() : 'отдельный блок над выдачей'}</small>${siteOnly('promo')}</span>${ic('right', 18, 2)}</button>
     <div class="bm2-foot"><span class="bm2-terms">${all ? 'Все виды продвижения уже включены. ' : 'Оплата на странице ЮKassa, чек придёт на почту из профиля. '}<a href="/page/terms#paid">Условия</a></span>
       ${!all && d.ready ? html`<span class="bm2-total"><small>Итого за ${d.days} дней</small><span><b data-total>0 ₽</b><s class="hidden" data-old>${rub(sum)}</s></span></span>
       <button type="button" class="btn btn-accent bm2-pay" data-ok disabled>Выберите, что включить</button>` : html`<button type="button" class="btn btn-soft" data-x>Закрыть</button>`}</div>
