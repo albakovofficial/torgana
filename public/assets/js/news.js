@@ -1,6 +1,7 @@
 // 1.112.0: «Что нового» — новости Торганы в колокольчике, капсула «Торгана» (владелец 18.12): картинка на всю ширину
 // карточки, новость без картинки — просто текст. Длинный текст сворачивается, «Подробнее» раскрывает его на месте.
 import { $$, api, dateShort, html } from './core.js';
+import { setNotices } from './layout.js';
 
 
 const card = (n) => html`<article class="nw-card ${n.image ? 'pic' : 'txt'}">
@@ -17,7 +18,7 @@ export function paintNews(box, data) {
     if (p.scrollHeight > p.clientHeight + 2) b.hidden = false;
     b.onclick = () => { const open = p.classList.toggle('open'); b.textContent = open ? 'Свернуть' : 'Подробнее'; };
   });
-  if (data.fresh) api('POST', '/api/news/seen', {}).catch(() => {});
+  if (data.fresh) api('POST', '/api/news/seen', {}).then((r) => setNotices(r.notices)).catch(() => {});
 }
 
 export const loadNews = () => api('GET', '/api/news').catch(() => ({ items: [], fresh: 0 }));

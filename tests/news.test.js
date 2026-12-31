@@ -55,3 +55,52 @@ test('новости к выкладкам: ключи разные, поля в
     assert.equal(titles.filter((t) => t === n.title).length, 1, n.key);
   }
 });
+
+// 1.158.0: новость окном при входе — каждому один раз; прежнему приложению — число на колокольчике.
+test('окно: гостю и вошедшему, один раз; прочитал новости — больше не показываем; срок вышел — нет', async () => {
+  const g = client(srv.base);
+  const r = await admin.post('/api/admin/news', { title: 'Окно на пробу', body: 'Первая строка\n\nвторая', image: '/assets/news/newyear.webp', popupDays: 3, button: 'Спасибо!' });
+  assert.equal(r.status, 200);
+  const p = (await g.get('/api/me')).data.popup;
+  assert.deepEqual(p, { id: r.data.id, title: 'Окно на пробу', body: 'Первая строка\n\nвторая', image: '/assets/news/newyear.webp', button: 'Спасибо!' });
+  assert.equal((await g.post('/api/popup/seen', { id: p.id })).status, 200, 'гостя помнит его браузер');
+  assert.equal((await user.get('/api/me')).data.popup.id, p.id);
+  assert.equal((await user.get('/api/me')).data.notices, 0, 'на сайте — окном, а не в колокольчик');
+  await user.post('/api/popup/seen', { id: p.id });
+  assert.equal((await user.get('/api/me')).data.popup, null);
+  const row = async () => (await admin.get('/api/admin/news')).data.items.find((n) => n.id === p.id);
+  assert.equal((await row()).shown, 1); assert.ok((await row()).popupUntil > Date.now());
+  const vera = await registerUser(srv.base, { name: 'Вера', email: 'vera@test.local' });
+  await vera.post('/api/news/seen', {}); assert.equal((await vera.get('/api/me')).data.popup, null, 'прочитала в «Торгане»');
+  assert.equal((await admin.put(`/api/admin/news/${p.id}`, { title: 'Окно на пробу', body: 'Текст', image: '' })).status, 200);
+  assert.ok((await row()).popupUntil > Date.now(), 'прежнее приложение правит текст, срок окна не трогает');
+  assert.equal((await admin.put(`/api/admin/news/${p.id}`, { title: 'Окно на пробу', body: 'Текст', image: '', popupDays: 0 })).status, 200);
+  assert.notEqual(((await g.get('/api/me')).data.popup || {}).id, p.id);
+  assert.equal((await admin.post('/api/admin/news', { title: 'Окно навсегда', body: '', popupDays: 400 })).status, 400);
+  assert.equal((await user.post('/api/admin/news', { title: 'Чужое окно', popupDays: 3 })).status, 403);
+  await admin.del(`/api/admin/news/${p.id}`);
+});
+
+test('прежнее приложение окна не знает: одно уведомление в колокольчик с картинкой; новое приложение — окно', async () => {
+  const r = await admin.post('/api/admin/news', { title: 'С праздником!', body: 'Спасибо,\n\nчто вы с нами', image: '/assets/news/newyear.webp', popupDays: 1 });
+  const ivan = await registerUser(srv.base, { name: 'Иван', email: 'ivan@test.local' });
+  const as = async (ua) => (await fetch(`${srv.base}/api/me`, { headers: { cookie: ivan.cookie, 'user-agent': ua } })).json();
+  for (let i = 0; i < 3; i += 1) { const d = await as('TorganaApp/2.3 (iOS; native)'); assert.equal(d.popup, null); assert.equal(d.notices, 1, 'один раз, а не на каждый запрос'); }
+  const n = (await ivan.get('/api/notices')).data.items[0];
+  assert.deepEqual([n.title, n.body, n.photo, n.url], ['С праздником!', 'Спасибо, что вы с нами', '/assets/news/newyear.webp', '']);
+  assert.equal((await as('TorganaApp/2.4 (iOS; native; popup)')).popup.id, r.data.id, 'число видел, но не прочитал — окно покажем');
+  await ivan.post('/api/notices/read', {});
+  assert.equal((await as('TorganaApp/2.4 (iOS; native; popup)')).popup, null, 'прочитал в колокольчике');
+  assert.equal((await as('TorganaApp/2.3 (iOS; native)')).notices, 0);
+  await admin.del(`/api/admin/news/${r.data.id}`);
+});
+
+test('любая новая новость — единица на колокольчике; прочитал — гаснет; старые новости новичку не считаем', async () => {
+  const eva = await registerUser(srv.base, { name: 'Ева', email: 'eva@test.local' }); const n = async () => (await eva.get('/api/me')).data.notices;
+  assert.equal(await n(), 0, 'вышли до регистрации');
+  const a = await admin.post('/api/admin/news', { title: 'Просто новость', body: '' }); await admin.post('/api/admin/news', { title: 'И ещё одна', body: '' });
+  assert.equal(await n(), 1, 'одна цифра, а не по числу новостей');
+  assert.equal((await eva.post('/api/notices/read', {})).data.unread, 1, 'открыла «Мои» — новость ещё ждёт');
+  assert.deepEqual((await eva.post('/api/news/seen', {})).data, { ok: true, fresh: 0, notices: 0 }); assert.equal(await n(), 0);
+  assert.equal((await client(srv.base).get('/api/me')).data.notices, 0); await admin.del(`/api/admin/news/${a.data.id}`);
+});

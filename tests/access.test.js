@@ -29,7 +29,7 @@ const PUBLIC = new Set([
   'POST /api/auth/apple/nonce', 'POST /api/auth/apple', // вход через Apple закрыт: отвечаем, как войти по почте
   'GET /api/push/body/:key', // текст уведомления — по одноразовому ключу из push, один раз
   'GET /api/listings', 'GET /api/listings/map', 'GET /api/listings/:id', 'POST /api/listings/title', 'GET /api/price-hint',
-  'GET /api/users/:id', 'GET /api/users/:id/reviews', 'GET /api/ads', 'POST /api/stats/ads', 'POST /api/visit', 'POST /api/stats/view', 'POST /api/stats/impressions',
+  'GET /api/users/:id', 'GET /api/users/:id/reviews', 'GET /api/ads', 'POST /api/stats/ads', 'POST /api/visit', 'POST /api/popup/seen', 'POST /api/stats/view', 'POST /api/stats/impressions',
   'POST /api/pay/yookassa', 'GET /api/payments/:id',
   'GET /api/news' // 1.112.0: новости Торганы видны всем (у гостя без точки «непрочитано»)
 ]);
