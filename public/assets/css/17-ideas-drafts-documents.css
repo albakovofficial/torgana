@@ -192,3 +192,5 @@
 @keyframes greet-in { from { opacity: 0; transform: translateY(26px) scale(.95); } }
 @media (prefers-reduced-motion: reduce) { .modal.greet { animation: none; } }
 .nwa-on { color: var(--accent); font-weight: 700; }
+.nwa-form [hidden] { display: none; } .nwa-form textarea.input { height: auto; min-height: 112px; padding-block: 12px; }
+@media (max-width: 600px) { .nwa-it { flex-wrap: wrap; } .nwa-it > div { flex: 1 1 140px; } .nwa-acts { flex: 1 0 100%; } .nwa-acts [data-edit] { flex: 1; } }
