@@ -77,7 +77,7 @@ function editorPage({ l, src, st, draft, sendLabel, canSchedule, canBoost }) {
       <a class="pf-back" href="${l ? `/l/${l.id}` : '/'}" ${l ? '' : raw('data-ed-back')}>${ic('left', 18, 2)}${l ? 'К объявлению' : 'Назад'}</a>
       <h1><span class="ed-h-pc">${l ? 'Редактирование' : 'Новое объявление'}</span><span class="ed-h-m" id="ed-mh"></span></h1>
       <p>${l ? 'После сохранения объявление снова проверит модератор — обычно несколько часов. Пока идёт проверка, его не видно в поиске.' : 'Бесплатно и без лимитов. Каждое объявление проверяет модератор — обычно это несколько часов.'}</p>
-      ${draft ? html`<div class="ed-draft">${ic('refresh', 15, 2.2)}<span>${draft.source === 'ios' ? 'Черновик с iPhone' : 'Черновик'} от ${when(draft.at)}</span><button type="button" id="draft-drop">Удалить</button></div>` : ''}
+      ${draft ? html`<div class="ed-draft">${ic('refresh', 15, 2.2)}<span>${draft.source === 'ios' ? 'Черновик с iPhone' : draft.source === 'android' ? 'Черновик с Android' : 'Черновик'} от ${when(draft.at)}</span><button type="button" id="draft-drop">Удалить</button></div>` : ''}
     </div>
     <nav class="ed-steps" aria-label="Шаги">${ED_STEPS.map(([sid, t], i) => html`<button type="button" data-step="${i}" aria-controls="${sid}" aria-label="Шаг ${i + 1}: ${t}"><i></i><span>${ic('check', 14, 2.6)}${t}</span></button>`)}</nav>
     <div class="ed-line"><b id="ed-ml"></b><span id="ed-kept" hidden>${ic('check', 13, 2.6)}Черновик сохранён</span></div>

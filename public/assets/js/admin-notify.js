@@ -14,18 +14,20 @@ export async function renderNotifyAdmin(box, tab = location.hash === '#texts' ? 
   const firstKey = (k) => (d.items.find((x) => x.admin && x.group === k) || {}).key;
   const test = async (btn, body) => {
     btn.disabled = true;
-    try { const r = await api('POST', '/api/admin/push/test', body); toast(r.sent > 1 ? `Отправлено: ${r.sent} — проверьте iPhone` : 'Отправлено — проверьте iPhone'); } catch (e) { toast(e.message, true); }
+    try { const r = await api('POST', '/api/admin/push/test', body); toast(r.sent > 1 ? `Отправлено: ${r.sent} — проверьте телефон` : 'Отправлено — проверьте телефон'); } catch (e) { toast(e.message, true); }
     btn.disabled = false;
   };
-  // Состояние iPhone: нет ключа Apple → в «Приложение iPhone»; нет устройства → куда нажать в приложении.
-  const phone = !d.apple ? html`<div class="nt-dev warn"><span class="nt-dev-ic">${ic('warn', 20, 2)}</span><span><b>Push не подключены</b><small>Сначала вставьте ключ Apple — без него уведомления не уходят никому</small></span><a class="btn btn-dark btn-sm" href="/admin?status=apns">Подключить</a></div>`
-    : d.paused ? html`<div class="nt-dev warn"><span class="nt-dev-ic">${ic('bell', 20, 2)}</span><span><b>Уведомления на iPhone на паузе</b><small>Не уходят никому, вам тоже. Письма и колокольчик работают</small></span><a class="btn btn-dark btn-sm" href="/admin?status=apns">Открыть</a></div>`
-    : !d.devices ? html`<div class="nt-dev warn"><span class="nt-dev-ic">${ic('phone', 20, 2)}</span><span><b>На вашем iPhone уведомления не включены</b><small>Приложение Торгана → Профиль → ⚙ → Уведомления → «Включить уведомления»</small></span></div>`
-      : html`<div class="nt-dev"><span class="nt-dev-ic">${ic('phone', 20, 2)}</span><span><b>iPhone подключён</b><small>Push приходят на ${d.devices} ${plural(d.devices, 'устройство', 'устройства', 'устройств')}</small></span><button class="btn btn-soft btn-sm" type="button" data-test-all>Все пробные</button></div>`;
+  // Состояние телефонов модератора: нет ключей → в «Приложение …»; всё на паузе; нет устройства → куда нажать в приложении.
+  const n = d.devices + (d.androidDevices || 0); const able = (d.apple || d.android) && n > 0;
+  const stop = (icon, title, sub, act = '') => html`<div class="nt-dev warn"><span class="nt-dev-ic">${ic(icon, 20, 2)}</span><span><b>${title}</b><small>${sub}</small></span>${act}</div>`;
+  const phone = !d.apple && !d.android ? stop('warn', 'Push не подключены', 'Сначала вставьте ключи — без них уведомления не уходят никому', html`<a class="btn btn-dark btn-sm" href="/admin?status=apns">Подключить</a>`)
+    : (!d.apple || d.paused) && (!d.android || d.androidPaused) ? stop('bell', 'Уведомления на паузе', 'Не уходят никому, вам тоже. Письма и колокольчик работают', html`<a class="btn btn-dark btn-sm" href="/admin?status=${d.apple ? 'apns' : 'android'}">Открыть</a>`)
+    : !n ? stop('phone', 'На вашем телефоне уведомления не включены', 'Приложение Торгана → Профиль → Настройки → Уведомления → «Включить уведомления»')
+      : html`<div class="nt-dev"><span class="nt-dev-ic">${ic('phone', 20, 2)}</span><span><b>Телефон подключён</b><small>Push приходят на ${n} ${plural(n, 'устройство', 'устройства', 'устройств')}</small></span><button class="btn btn-soft btn-sm" type="button" data-test-all>Все пробные</button></div>`;
   const meTab = html`${phone}
-    <section class="nt-sec"><h2 class="h2">Push модератору</h2><p class="muted">Сразу, на iPhone с приложением. Ваши собственные действия не присылаем.</p>
+    <section class="nt-sec"><h2 class="h2">Push модератору</h2><p class="muted">Сразу, на телефон с приложением. Ваши собственные действия не присылаем.</p>
       <div class="nt-rows" id="ntp">${d.kinds.map(({ k, name, sub }) => html`<div class="nt-row"><span class="nt-t"><b>${name}</b><small>${sub}</small></span>
-        <button class="btn btn-line btn-sm" type="button" data-test="${firstKey(k)}" ${d.apple && d.devices ? '' : raw('disabled')}>Пробное</button>
+        <button class="btn btn-line btn-sm" type="button" data-test="${firstKey(k)}" ${able ? '' : raw('disabled')}>Пробное</button>
         <label class="mini-switch"><input type="checkbox" name="push" value="${k}" aria-label="${name}" ${cur.push.includes(k) ? raw('checked') : ''}><span class="track"></span></label></div>`)}</div></section>
     <section class="nt-sec"><h2 class="h2">Письма о новом</h2><p class="muted">${S.config.mail ? `На ${S.user.email}. У каждого модератора — свои настройки.` : raw('Почта ещё не подключена — письма начнут приходить после настройки в разделе <a href="/admin?status=mail">«Почта»</a>.')}</p>
       <form id="nt" class="nt-form">
@@ -40,7 +42,7 @@ export async function renderNotifyAdmin(box, tab = location.hash === '#texts' ? 
       <label class="field"><span>Заголовок</span><input class="input" name="title" maxlength="30" value="${x.title || x.defTitle}"></label>
       <label class="field"><span>Текст</span><textarea class="input" name="body" rows="3" maxlength="300">${x.body || x.defBody}</textarea></label>
       ${x.vars.length ? html`<div class="pt-vars"><small class="muted">Подставится само — нажмите, чтобы вставить:</small>${x.vars.map((v) => html`<button type="button" class="chip" data-var="${v}">{${v}}</button>`)}</div>` : ''}
-      <div class="pt-act"><button class="btn btn-accent" type="submit">Сохранить</button><button class="btn btn-soft" type="button" data-test="${x.key}" ${d.apple && d.devices ? '' : raw('disabled')}>${ic('phone', 16, 2)}Прислать себе</button>
+      <div class="pt-act"><button class="btn btn-accent" type="submit">Сохранить</button><button class="btn btn-soft" type="button" data-test="${x.key}" ${able ? '' : raw('disabled')}>${ic('phone', 16, 2)}Прислать себе</button>
         <button class="btn btn-line" type="button" data-reset ${own(x) ? '' : raw('disabled')}>${ic('refresh', 16, 2)}Стандартный</button></div>
     </form></details>`;
   const block = (title, sub, items) => (items.length ? html`<section class="nt-sec"><h2 class="h2">${title}</h2>${sub ? html`<p class="muted">${sub}</p>` : ''}<div class="pt-list">${items.map(row)}</div></section>` : '');
