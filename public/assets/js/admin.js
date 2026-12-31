@@ -10,7 +10,10 @@ import { pageCover } from './cover.js';
 import { renderAdsAdmin, renderUsersAdmin } from './admin-users.js';
 import { renderChatsAdmin } from './admin-chats.js';
 import { renderAudienceAdmin } from './admin-audience.js';
-import { batchCard, batchesOf, bindBatches, pendCard, renderInbox } from './admin-inbox.js';
+import { batchCard, batchesOf, bindBatches, loadTasks, pendCard, renderInbox } from './admin-inbox.js';
+import { bindSettings, greeting, healthText, homeHero, homeTiles, loadTiles, settingsTiles } from './admin-tiles.js';
+import { renderStack } from './admin-stack.js';
+import { bindSearch, renderSalesAdmin, searchField } from './admin-sales.js';
 import { renderLogAdmin, renderModPane, renderRepAdmin, renderSiteAdmin } from './admin-content.js';
 import { renderSupportAdmin } from './admin-support.js';
 import { renderNewsAdmin } from './admin-news.js';
@@ -76,35 +79,34 @@ export const statusLabel = (l) => (l.status === 'rejected' && l.rejectFinal ? '�
 // Телефон: меню нет — сверху обложка раздела со «‹», на пульте под лентой — разделы списком.
 // [ключ, значок, название, счётчик из /api/admin/stats, подпись на телефоне]
 const NAV = [['home', 'inbox', 'Ждут решения', 'inbox', ''], ['pending', 'tag', 'Объявления', '', 'проверка, жалобы, апелляции, все статусы'],
-  ['users', 'users', 'Люди', '', 'поиск, блокировка, сделки, чаты, поддержка'], ['dash', 'chart', 'Статистика', '', 'сводка, посещаемость, откуда приходят'],
+  ['users', 'users', 'Люди', '', 'поиск, блокировка, сделки, чаты, поддержка'], ['dash', 'chart', 'Статистика', '', 'сводка, продажи, посещаемость, откуда приходят'],
   ['settings', 'gear', 'Настройки', '', 'деньги, журнал, почта, приложение']];
 // Вкладки разделов: [ключ, название, счётчик]
 const TABS = {
   pending: [['pending', 'На проверке', 'pending'], ['reports', 'Жалобы', 'reports'], ['appeals', 'Апелляции', 'appeals'], ['active', 'Опубликованные'], ['nodocs', 'Без документов', 'nodocs'], ['rejected', 'На исправлении'], ['declined', 'Отклонённые', 'declined'], ['sold', 'Проданные'], ['archived', 'Снятые']],
   users: [['users', 'Люди'], ['chats', 'Чаты', 'chats'], ['support', 'Поддержка', 'support'], ['rep', 'Сделки и отзывы', 'rep'], ['biz', 'Бизнес', 'biz']],
-  dash: [['dash', 'Сводка'], ['audience', 'Посещаемость'], ['sources', 'Откуда приходят']],
+  dash: [['dash', 'Сводка'], ['sales', 'Продажи'], ['audience', 'Посещаемость'], ['sources', 'Откуда приходят']],
   money: [['payments', 'Платежи'], ['ads', 'Реклама'], ['billing', 'Настройки оплаты']]
 };
 const ADMIN_SETTINGS = [['payments', 'card', 'Деньги', 'Платежи, реклама, настройки оплаты'], ['log', 'list', 'Журнал действий', 'Кто и что сделал в модерации'],
   ['notify', 'bell', 'Уведомления', 'Push модератору, тексты, пробные'], ['mail', 'mail', 'Почта', 'Отправка писем, коды, очередь'], ['apns', 'phone', 'Приложение iPhone', 'Push через Apple, ссылки в приложение'],
-  ['seo', 'search', 'Поиск и статистика', 'Вебмастер, Метрика, карта сайта'], ['backup', 'shield', 'Копии и безопасность', 'Резервные копии базы, защита входа'], ['demo', 'image', 'Примеры объявлений', 'Добавить или удалить 50 примеров'], ['news', 'megaphone', 'Новости Торганы', 'Что нового — в колокольчике у всех'],
+  ['seo', 'search', 'Поиск и статистика', 'Вебмастер, Метрика, карта сайта'], ['backup', 'shield', 'Копии и защита', 'Резервные копии базы, защита входа'], ['demo', 'image', 'Примеры объявлений', 'Добавить или удалить 50 примеров'], ['news', 'megaphone', 'Новости Торганы', 'Что нового — в колокольчике у всех'],
   ['site', 'refresh', 'Версия сайта', 'Обновления и откат']];
 // Раздел → пункт меню, который подсвечивается.
 const ADMIN_PARENT = Object.fromEntries([...TABS.pending.map(([k]) => [k, 'pending']), ...TABS.users.map(([k]) => [k, 'users']), ...TABS.dash.map(([k]) => [k, 'dash']),
-  ...TABS.money.map(([k]) => [k, 'settings']), ...ADMIN_SETTINGS.map(([k]) => [k, 'settings'])]);
-const SUB_LABEL = { ads: 'Реклама', billing: 'Настройки оплаты' };
+  ...TABS.money.map(([k]) => [k, 'settings']), ...ADMIN_SETTINGS.map(([k]) => [k, 'settings']), ['tasks', 'home'], ['do', 'home']]);
+const SUB_LABEL = { tasks: 'Ждут решения', do: 'Разобрать', ads: 'Реклама', billing: 'Настройки оплаты' };
 const adminLabel = (k) => { const x = NAV.find(([key]) => key === k) || ADMIN_SETTINGS.find(([key]) => key === k); return x ? x[2] : SUB_LABEL[k] || 'Модерация'; };
 const LISTING_TABS = TABS.pending.map(([k]) => k);
 const QUEUES = ['pending', 'reports', 'appeals'];
 // Как у телефона в вёрстке модерации (app.css, max-width: 900px).
-const waitText = (n) => (n ? `${n} ${plural(n, 'ждёт', 'ждут', 'ждут')} решения` : 'Всё разобрано');
 export function adminShell(active, stats, body, { title = '', back = '' } = {}) {
   const on = ADMIN_PARENT[active] || active;
   // Обложка на телефоне: у настроек «‹» ведёт к их списку, у остального — на пульт; у пульта — в профиль.
   const inSettings = on === 'settings' && active !== 'settings';
-  const label = title || (active === 'home' ? 'Модерация' : inSettings ? adminLabel(TABS.money.some(([k]) => k === active) ? 'payments' : active) : adminLabel(on));
-  const cover = pageCover({ title: label, sub: active === 'home' ? waitText(stats.inbox) : '', back: back || (active === 'home' ? '/profile' : inSettings ? '/admin?status=settings' : '/admin'),
-    icon: active === 'home' ? 'shield' : (NAV.find(([k]) => k === on) || [])[1] || 'shield', tone: on === 'settings' ? 'gray' : 'blue', cls: 'adm-cover' });
+  const label = title || (active === 'home' ? 'Модерация' : SUB_LABEL[active] && on === 'home' ? SUB_LABEL[active] : inSettings ? adminLabel(TABS.money.some(([k]) => k === active) ? 'payments' : active) : adminLabel(on));
+  const cover = pageCover({ title: label, sub: active === 'tasks' ? (stats.inbox ? 'Сначала самые срочные' : 'Всё разобрано') : active === 'home' ? greeting() : active === 'settings' ? '\u00a0' : '', back: back || (active === 'home' ? '/profile' : inSettings ? '/admin?status=settings' : '/admin'),
+    cls: 'adm-cover' }); // 31.12: без значка — одна спокойная шапка на весь блок модерации
   return html`<div class="wrap adm">
     <aside class="adm-side">
       <nav class="pf-nav adm-nav" aria-label="Разделы модерации">${NAV.map(([k, icon, t, cnt]) => navLink(k === 'home' ? '/admin' : `/admin?status=${k}`, icon, t, k === on, cnt && stats[cnt] ? html`<span class="badge">${stats[cnt]}</span>` : ''))}</nav>
@@ -112,16 +114,19 @@ export function adminShell(active, stats, body, { title = '', back = '' } = {}) 
     <section class="adm-main">${cover}${body}</section>
   </div>`;
 }
-// Пульт: лента «Ждут решения»; на телефоне под ней — остальные разделы списком.
-async function renderAdminHome(box, q) {
-  await renderInbox(box, q);
-  box.insertAdjacentHTML('beforeend', String(html`<section class="adm-list adm-home-lists"><div class="adm-list-h">Разделы</div><div class="adm-rows">${NAV.slice(1).map(([k, icon, t, , sub]) => html`<a class="adm-row" href="/admin?status=${k}"><span class="adm-row-ic ${k === 'settings' ? 'gray' : 'blue'}">${ic(icon, 19, 2)}</span>
-    <span class="adm-row-t"><b>${t}</b><small>${sub}</small></span>${ic('right', 18, 2)}</a>`)}</div></section>`));
+// Пульт: «живые плитки» (admin-tiles.js), под ними — лента; на телефоне от неё только самая срочная задача, остальное — «Разобрать» или списком.
+async function renderAdminHome(box, q, stats) {
+  const d = await loadTiles();
+  box.innerHTML = String(html`<div class="adm-head at-head"><h1>Модерация</h1><p>${greeting()}</p></div>${searchField()}${homeHero(stats)}${homeTiles(d)}<div class="at-feed"></div>`);
+  bindSearch(box, statusLabel);
+  await renderInbox($('.at-feed', box), q, { short: isNarrow(), home: true });
 }
-// Раздел «Настройки» — плитки; внутри каждой настройки — ссылка назад.
-function renderSettingsHub(box) {
-  box.innerHTML = String(html`<div class="adm-head"><h1>Настройки</h1></div>
-    <div class="set-hub">${ADMIN_SETTINGS.map(([k, icon, t, sub]) => html`<a class="set-tile" href="/admin?status=${k}"><span class="set-tile-ic">${ic(icon, 22, 2)}</span><span class="set-tile-t"><b>${t}</b><small>${k === 'mail' && !S.config.mail ? 'Не подключена — письма не уходят' : sub}</small></span>${k === 'mail' && !S.config.mail ? html`<i class="set-tile-warn">${ic('warn', 14, 2.4)}</i>` : ''}${ic('right', 18, 2)}</a>`)}</div>`);
+// Раздел «Настройки» — те же плитки; внутри каждой настройки — ссылка назад.
+async function renderSettingsHub(box) {
+  const d = await loadTiles(); const text = healthText(d);
+  const sub = $('.adm-cover .pc-sub'); if (sub) sub.textContent = text;
+  box.innerHTML = String(html`<div class="adm-head at-head"><h1>Настройки</h1><p>${text}</p></div>${settingsTiles(d)}`);
+  bindSettings(box, d, () => renderSettingsHub(box));
 }
 // Вкладки раздела — под заголовком (у очереди с объявлением рядом заголовок свой — тогда сверху).
 function adminSubNav(box, status, stats) {
@@ -148,7 +153,7 @@ export async function viewAdmin(_, q) {
   if (!requireAuth()) return;
   if (!S.user.isAdmin) { viewNotFound(); return; }
   // Без раздела — пульт (и на телефоне, и на компьютере).
-  let status = q.get('status') || 'home';
+  let status = q.get('status') || (q.get('f') ? 'tasks' : 'home'); // /admin?f=people — ссылка из push об отзыве
   if (status === 'listings') { go('/admin?status=active', true); return; }
   const [stats, dev] = await Promise.all([api('GET', '/api/admin/stats'), api('GET', '/api/admin/device').catch(() => null)]);
   setTitle(status === 'home' ? 'Модерация' : `${adminLabel(status)} — модерация`);
@@ -159,11 +164,14 @@ export async function viewAdmin(_, q) {
   const extra = extraUrl ? await api('GET', extraUrl) : null;
   const head = (h1, right = '') => html`<div class="adm-head"><h1>${h1}</h1>${right}</div>`;
   const R = {
-    home: () => renderAdminHome(box, q),
+    home: () => renderAdminHome(box, q, stats),
+    tasks: () => renderInbox(box, q),
+    do: async () => renderStack(box, await loadTasks()),
     dash: () => renderDashboard(box),
     users: () => renderUsersAdmin(box, q),
     biz: () => renderUsersAdmin(box, new URLSearchParams({ f: 'biz', q: q.get('q') || '' }), 'Проверка бизнеса'),
     apns: () => renderApnsAdmin(box),
+    sales: () => renderSalesAdmin(box),
     audience: () => renderAudienceAdmin(box, q),
     sources: () => renderSourcesAdmin(box, q),
     seo: () => renderSeoAdmin(box),

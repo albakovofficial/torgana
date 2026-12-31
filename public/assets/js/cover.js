@@ -6,6 +6,8 @@ import { ic } from './icons.js';
 
 // Плитка со значком: квадрат со скруглением и градиентом тона (blue, red, purple, yellow, teal, green, gray).
 // Те же плитки — у тем помощи и «главного» в документах.
+/** Значок в мягком круге: плитки модерации, шторка «Почему снимаете?», плашка продаж. Тона — .sf-… в 19-admin-tiles.css. */
+export const softIc = (icon, tone = 'blue', size = 20) => html`<span class="sf sf-${tone}" aria-hidden="true">${ic(icon, size, 2)}</span>`;
 export const tileIc = (icon, tone = 'blue', size = 22) => html`<span class="tile-ic t-${tone}" aria-hidden="true">${ic(icon, size, 2)}</span>`;
 
 // title — заголовок (h1); sub — строка под ним; back — куда ведёт «‹»; icon/tone — значок справа;

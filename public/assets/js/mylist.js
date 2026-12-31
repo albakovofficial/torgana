@@ -1,5 +1,5 @@
 // «Мои объявления» — 1.100.0, дизайн «Воздух»: вкладки по статусам и крупные карточки. Под фото — цена, название,
-// город; строка «просмотры · в избранном · до …», полоска «Продвинуть» и кнопки «Продано» / «Изменить».
+// город; строка «просмотры · в избранном · до …», полоска «Продвинуть» и кнопка «Продано или снять» (remove-sheet.js).
 // Остальное (статистика, скидка, закрепить, поделиться, удалить…) — в «⋯», как раньше.
 import { $, $$, NF, PAY, S, api, canPin, dateShort, daysLeft, esc, html, lpath, price, raw, rub, shortWhen } from './core.js';
 import { P, ic, svg } from './icons.js';
@@ -7,6 +7,7 @@ import { openModal, toast } from './ui.js';
 import { reviewLine } from './messages.js';
 import { appealModal } from './listing.js';
 import { deleteListing } from './editor.js';
+import { removeSheet } from './remove-sheet.js';
 import { BOOST, boostBusy, boostOn, boostPrices, mlBoostRow } from './boost.js';
 import { boostModal } from './boost-modal.js';
 import { priceFrom } from './variants.js';
@@ -57,7 +58,7 @@ function card(i) {
       ${canBoost ? html`<button type="button" class="air-lboost" data-boost="${i.id}">${tileIc('bolt', 'blue', 17)}<span><b>${free.length < 3 ? 'Добавить продвижение' : 'Продвинуть'}</b><small>${free.length === 3 ? 'XL, рамка или метки' : free.map(([k]) => ({ xl: 'XL', frame: 'рамка', tags: 'метки' })[k]).join(', ')}</small></span><em>от ${rub(Math.min(...free.map(([k]) => boostPrices()[k])))}</em></button>` : ''}
       ${live && i.expiresAt ? autoSwitch(i.autoRenew, i.expiresAt, 'Автопубликация', { id: i.id }) : ''}
       <div class="air-lacts">
-        ${live ? html`<button type="button" class="air-lact" data-sold="${i.id}">${ic('check', 16, 2.4)}Продано</button><button type="button" class="air-lact" data-off="${i.id}">${ic('archive', 17, 2)}В архив</button>` : ''}
+        ${live ? html`<button type="button" class="air-lact" data-off="${i.id}">${ic('check', 16, 2.4)}Продано или снять</button>` : ''}
         ${i.rejectFinal || live ? '' : html`<a class="air-lact ${i.status === 'rejected' ? 'accent' : ''}" href="/edit/${i.id}">${ic('edit', 16, 2)}${i.status === 'rejected' ? 'Исправить' : 'Изменить'}</a>`}
       </div>
       ${i.status === 'scheduled' ? html`<div class="ml-note ok">${ic('clock', 15, 2)} Проверено — опубликуем ${atTime(i.publishAt)} (мск). Видно только вам.</div>` : ''}
@@ -108,19 +109,16 @@ export function renderMyListings(items, drafts, status, reload) {
   const head = document.querySelector('.air-mhead [href="/new"]');
   if (head) head.classList.toggle('hidden', !items.length && !drafts.length);
   const byId = Object.fromEntries(items.map((i) => [String(i.id), i]));
-  const setStatus = async (i, to, msg, back) => {
+  const setStatus = async (i, to, msg) => {
     try {
       await api('PATCH', `/api/listings/${i.id}`, { status: to });
-      // «Вернуть» — как было: прежние дата и срок (keep).
-      toast(msg, false, back && { label: 'Вернуть', run: async () => { try { await api('PATCH', `/api/listings/${i.id}`, { status: 'active', keep: true }); } catch (e) { toast(e.message, true); } reload(); } });
+      toast(msg);
       reload();
     } catch (e) { toast(e.message, true); }
   };
-  const sold = (i) => setStatus(i, 'sold', 'Продано. Объявление в Архиве', true);
-  const off = (i) => setStatus(i, 'archived', 'Снято. Объявление в Архиве', true);
+  const off = (i) => removeSheet(i, reload);
   bindAuto(byId);
   $$('[data-repost]').forEach((b) => { b.onclick = () => repostSheet(byId[b.dataset.repost], reload); });
-  $$('[data-sold]').forEach((b) => { b.onclick = () => sold(byId[b.dataset.sold]); });
   $$('[data-off]').forEach((b) => { b.onclick = () => off(byId[b.dataset.off]); });
   $$('[data-draft-del]').forEach((b) => { b.onclick = () => deleteDraft(b.dataset.draftDel, reload); });
   $$('[data-boost]').forEach((b) => { b.onclick = () => { const i = byId[b.dataset.boost]; boostModal(i.id, i.title, i.promo); }; });
@@ -129,7 +127,7 @@ export function renderMyListings(items, drafts, status, reload) {
       const i = byId[b.dataset.more];
       const acts = [{ icon: 'eye', label: 'Открыть объявление', href: `/l/${i.id}` }, ...(i.rejectFinal ? [] : [{ icon: 'edit', label: i.status === 'rejected' ? 'Исправить' : 'Изменить', href: `/edit/${i.id}` }])];
       if (['active', 'sold', 'archived'].includes(i.status)) acts.splice(1, 0, { icon: 'chart', label: 'Статистика', href: `/profile/stats/${i.id}` });
-      if (i.status === 'active') acts.push({ icon: 'check', label: 'Отметить «Продано»', run: () => sold(i) }, { icon: 'archive', label: 'Снять с публикации', run: () => off(i) });
+      if (i.status === 'active') acts.push({ icon: 'check', label: 'Продано или снять', run: () => off(i) });
       if (i.status === 'sold' || i.status === 'archived') acts.push({ icon: 'refresh', label: 'Опубликовать снова', run: () => repostSheet(i, reload) });
       if (i.status === 'scheduled') acts.push({ icon: 'refresh', label: 'Опубликовать сейчас', run: () => setStatus(i, 'active', 'Опубликовано') }, { icon: 'pause', label: 'Не публиковать', run: () => setStatus(i, 'archived', 'Публикация отменена') });
       if (i.status === 'rejected' && !i.appealAt && !i.appealReply) acts.push({ icon: 'chat', label: 'Подать апелляцию', run: () => appealModal(i.id, reload) });
