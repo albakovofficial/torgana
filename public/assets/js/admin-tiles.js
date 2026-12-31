@@ -3,12 +3,13 @@
 // push, деньги — с одного взгляда. Числа — из /api/admin/tiles (lib/admin-tiles.js), «ждут решения» — из /api/admin/stats, как у меню.
 import { $, MONTHS, NF, api, html, plural } from './core.js';
 import { ic } from './icons.js';
+import { softIc } from './cover.js';
+import { salesTile } from './admin-sales.js';
 import { pausePush } from './admin-settings.js';
 
 export const loadTiles = () => api('GET', '/api/admin/tiles');
-/** Значок раздела в мягком круге; те же значки — у задач в ленте и в стопке. SOFT — тона tileIc → мягкие. */
+/** Тона tileIc → мягкие (softIc): те же значки у задач в ленте и в стопке. */
 export const SOFT = { blue: 'blue', red: 'rose', purple: 'lav', yellow: 'sand', green: 'mint', teal: 'sky' };
-export const softIc = (icon, tone = 'blue', size = 20) => html`<span class="sf sf-${tone}" aria-hidden="true">${ic(icon, size, 2)}</span>`;
 
 export function greeting() { const h = new Date().getHours(); return h < 5 ? 'Доброй ночи' : h < 12 ? 'Доброе утро' : h < 18 ? 'Добрый день' : 'Добрый вечер'; }
 export function healthText({ checks }) { const ok = checks.filter((c) => c.ok).length; return ok === checks.length ? 'Всё в порядке' : `${ok} из ${checks.length} в порядке`; }
@@ -51,6 +52,7 @@ export function homeTiles(d) {
     ${tile('users', 'users', 'lav', 'Люди', num(NF.format(d.users.total), today(d.users.today, 'новый', 'новых', 'новых')))}
     ${tile('dash', 'chart', 'mint', 'Статистика', bars(d.listings.week, 'Подано объявлений'))}
     ${tile('settings', 'gear', 'sand', 'Настройки', num(`${ok} из ${d.checks.length}`, trouble ? bad(trouble.text) : good('всё в порядке')))}
+    ${salesTile(d.sales)}
   </nav>`;
 }
 

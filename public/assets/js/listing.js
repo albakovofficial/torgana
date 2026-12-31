@@ -16,6 +16,7 @@ import { nameSeal } from './badges.js';
 import { mountVariantPicker } from './listing-variants.js';
 import { saleChip, wasPrice } from './sale.js';
 import { repostSheet } from './myarchive.js';
+import { removeSheet } from './remove-sheet.js';
 import { videoPlayer } from './video-player.js';
 import { bindSeller, statusLine } from './seller-status.js';
 import { docBadge, docEntry } from './service-docs.js';
@@ -109,8 +110,7 @@ export async function viewListing(id) {
     const tile = (attrs, icon, label, cls = '') => html`<button type="button" class="own-act ${cls}" ${raw(attrs)}>${ic(icon, 20, 1.9)}<span>${label}</span></button>`;
     const tiles = [
       ['active', 'sold', 'archived'].includes(l.status) ? html`<a class="own-act" href="/profile/stats/${l.id}">${ic('chart', 20, 1.9)}<span>Статистика</span></a>` : '',
-      l.status === 'active' ? tile('data-status="sold"', 'check', 'Продано') : '',
-      l.status === 'active' ? tile('data-status="archived"', 'pause', 'Снять') : '',
+      l.status === 'active' ? tile('data-remove', 'check', 'Продано или снять') : '',
       l.status === 'scheduled' ? tile('data-status="archived"', 'pause', 'Не публиковать') : '',
       l.status === 'sold' || (l.status === 'archived' && !isExpired(l)) ? tile('data-status="active"', 'refresh', 'Опубликовать снова') : ''
     ].filter((x) => String(x));
@@ -378,11 +378,12 @@ export async function viewListing(id) {
       if (b.dataset.status === 'active' && l.status !== 'scheduled') { repostSheet({ ...l, price: l.price }, render); return; } // 1.139.0: новая дата и автопубликация
       try {
         await api('PATCH', `/api/listings/${l.id}`, { status: b.dataset.status });
-        toast({ sold: 'Отмечено как проданное', active: l.status === 'scheduled' ? 'Объявление опубликовано' : 'Объявление снова опубликовано', archived: l.status === 'scheduled' ? 'Публикация отменена' : 'Снято с публикации' }[b.dataset.status]);
+        toast(b.dataset.status === 'active' ? 'Объявление опубликовано' : 'Публикация отменена');
         render();
       } catch (e) { toast(e.message, true); }
     };
   });
+  const rm = $('[data-remove]'); if (rm) rm.onclick = () => removeSheet(l, render);
   const del = $('[data-delete]');
   if (del) {
     del.onclick = async () => { if (await deleteListing(l.id)) go('/profile', true); };

@@ -364,7 +364,7 @@ function pages(d) {
     ['admin-notify-texts', '/admin?status=notify#texts', d.admin, 'push-texts'], // 1.66.0: тексты push — открытый редактор
     ['admin-settings', '/admin?status=settings', d.admin], // 1.47.2: настройки — плитками
     ['admin-listings-sold', '/admin?status=sold', d.admin], // 1.47.2: статусы объявлений — вкладками
-    ['admin-home', '/admin', d.admin, 'adm-tiles'], ['admin-push', '/admin?status=settings', d.admin, 'adm-push'], ['admin-feed', '/admin?status=tasks', d.admin, 'adm-home'], ['admin-stack', '/admin?status=do', d.admin, 'adm-stack'], // «живые плитки», лента и стопка «Разобрать»
+    ['admin-home', '/admin', d.admin, 'adm-tiles'], ['admin-push', '/admin?status=settings', d.admin, 'adm-push'], ['admin-sales', '/admin?status=sales', d.admin], ['admin-feed', '/admin?status=tasks', d.admin, 'adm-home'], ['admin-stack', '/admin?status=do', d.admin, 'adm-stack'], // «живые плитки», лента и стопка «Разобрать»
     ['admin-pending', '/admin?status=pending', d.admin],
     ['admin-check', `/admin/l/${d.pending}`, d.admin],
     ['admin-reports', '/admin?status=reports', d.admin],
@@ -372,6 +372,7 @@ function pages(d) {
     ['support-chat', '/messages/support', d.buyer],
     ['support-new', '/messages/support', d.seller],
     ['contacts', '/page/contacts', null],
+    ['listing-remove', `/l/${d.s1}`, d.shop, '[data-remove]'], // 31.12: «Почему снимаете?»
     ['listing-pending', `/l/${d.pending}`, d.seller],
     ['forgot', '/forgot', null],
     ['reset-expired', `/reset?token=${'0'.repeat(64)}`, null],
@@ -656,7 +657,7 @@ async function main() {
         } else if (open === 'adm-tiles') {
           // Пульт плитками: сколько ждёт решения, четыре раздела; на телефоне из задач — одна самая срочная, на компьютере — вся лента.
           if (!(await page.isVisible('.at-hero .at-go'))) errors.push('нет кнопки «Разобрать»');
-          if ((await page.$$('.at-home .at-tile')).length !== 4) errors.push('плиток разделов не 4');
+          if ((await page.$$('.at-home .at-tile')).length !== 5) errors.push('плиток разделов не 5');
           const out = await page.$$eval('.at-tile, .at-hero', (xs) => xs.filter((x) => { const b = x.getBoundingClientRect(); return [...x.querySelectorAll('*')].some((y) => { const c = y.getBoundingClientRect(); return c.width && (c.right > b.right + 1 || c.bottom > b.bottom + 1); }); }).map((x) => x.textContent.trim().slice(0, 30)));
           if (out.length) errors.push(`текст вылезает из плитки: ${out.join('; ')}`);
           const shown = (await page.$$('.at-feed .inb-card, .at-feed .inb-pend')).length;

@@ -6,7 +6,9 @@ import { $$, api, html, plural, price, raw } from './core.js';
 import { ic } from './icons.js';
 import { reasonModal, toast } from './ui.js';
 import { render } from './router.js';
-import { SOFT, softIc } from './admin-tiles.js';
+import { softIc } from './cover.js';
+import { SOFT } from './admin-tiles.js';
+import { salesTask } from './admin-sales.js';
 import { declineModal, fixModal } from './admin.js';
 
 // Вид задачи: [подпись, цвет плашки, значок, цвет значка, группа фильтра]
@@ -17,6 +19,7 @@ export const KIND = {
   spam: ['Рассылка', 'amber', 'megaphone', 'yellow', 'support'],
   report: ['Жалоба', 'amber', 'flag', 'yellow', 'listings'],
   deal: ['Проверить сделку', 'amber', 'handshake', 'yellow', 'deals'],
+  sales: ['Подозрительные продажи', 'amber', 'bag', 'yellow', 'deals'], // 31.12: счётчик «Продано на Торгане» (lib/sales.js)
   review: ['Отзыв', 'blue', 'star', 'yellow', 'deals'], // 21.12: отзывы о продавце и ответы продавцов — до публикации
   pending: ['Проверка', 'blue', 'inbox', 'blue', 'listings'],
   appeal: ['Апелляция', 'amber', 'reply', 'yellow', 'listings'],
@@ -71,6 +74,7 @@ function tasks(d) {
       { t: 'Чат', href: chatUrl(x.conversationId) }
     ], { flag: x.flagText, warn: true });
   }
+  for (const x of d.rep.sales || []) add(...salesTask(x));
   for (const x of d.rep.reviews || []) {
     const reply = x.part === 'reply';
     add('review', x.at, reply ? `Ответ продавца ${x.seller ? x.seller.name : ''}` : `${'★'.repeat(x.stars)}${'☆'.repeat(5 - x.stars)} — о продавце ${x.seller ? x.seller.name : ''}`,

@@ -5,7 +5,8 @@ import { ic } from './icons.js';
 import { reasonModal, toast } from './ui.js';
 import { photoViewer } from './photos.js';
 import { KIND, ago, riskOf } from './admin-inbox.js';
-import { SOFT, softIc } from './admin-tiles.js';
+import { softIc } from './cover.js';
+import { SOFT } from './admin-tiles.js';
 
 const RANK = { accent: 0, soft: 1, warn: 2, danger: 3 }; // три решения: спокойное — сверху во всю ширину, под ним «На исправление» и «Отклонить»
 const look = (x, a) => (x.l && a.k === 'accent' ? `btn stk-ok${riskOf(x.l)[0] === 'bad' ? ' risky' : ''}` : `btn btn-${a.k || 'soft'}`);

@@ -226,7 +226,6 @@ export async function viewProfile(section, q) {
     ? pageCover({ title: 'Отзывы и сделки', back: '/profile', icon: 'star', tone: 'yellow' })
     : '';
   const sh = u.shop;
-  const nSold = count('sold');
   const followers = u.followers || 0;
   // 1.100.0 «Воздух»: «Мои объявления» — шапка с обложкой, слева карточка с цифрами и уровнем и плитки разделов,
   // справа инструменты тарифа и объявления. Разделы (отзывы и сделки, статистика, бизнес…) — своя шапка, слева те же плитки.
@@ -236,8 +235,8 @@ export async function viewProfile(section, q) {
     actions: html`${whiteBtn('share', 'Поделиться', '', 'data-share-me')}${whiteBtn('edit', sh ? 'Изменить витрину' : 'Изменить профиль', sh ? '/profile/business/shop' : '/profile/settings')}` })}
     <div class="air-cols">
       <aside class="air-side">
-        ${infoCard({ sh, rep: sh && sh.official ? null : u.rep, repHref: '/profile/reviews',
-    nums: [[nActive, plural(nActive, 'активное', 'активных', 'активных'), '/profile?status=active'], [nSold, 'продано', '/profile?status=sold'], [followers, plural(followers, 'подписчик', 'подписчика', 'подписчиков')]],
+        ${infoCard({ sh, rep: sh && sh.official ? null : u.rep, repHref: '/profile/reviews', sales: u.sales, salesHref: '/profile?status=sold',
+    nums: [[nActive, plural(nActive, 'активное', 'активных', 'активных'), '/profile?status=active'], [followers, plural(followers, 'подписчик', 'подписчика', 'подписчиков')]],
     tail: u.plan ? html`Тариф «${u.plan.name}» ${u.plan.trial ? 'бесплатно ' : ''}до ${dayMonth(u.plan.until)}${PAY && !NATIVE ? html` · <a href="/business">Продлить</a>` : ''}` : '' })}
         ${navTiles('listings')}
       </aside>
